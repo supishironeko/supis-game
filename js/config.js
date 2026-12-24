@@ -8,7 +8,7 @@
   /* Login dan riwayat lewat Google Sheet. Tempel URL Web App (/exec) di sini, lihat backend/SETUP.md.
      Selama kosong, situs berjalan dalam mode tamu dan riwayat hanya ada di browser. */
   Supis.config = {
-    API_URL: '',
+    API_URL: 'https://script.google.com/macros/s/AKfycbxjXRVe7JxxkqiEufwKGybAqbXKLKxB8Ba07LNNFoGW8p4KHQvIFszzvKZL0PajG8rb0Q/exec',
     SESSION_DAYS: 30,
   };
 
