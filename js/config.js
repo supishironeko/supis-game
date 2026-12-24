@@ -1,0 +1,47 @@
+/* Daftar game: satu-satunya sumber data untuk homepage, navigasi, dan rekor.
+   Menambah game baru: tambahkan satu entri di sini, lalu buat halaman dan skripnya. */
+(function () {
+  'use strict';
+
+  const Supis = (window.Supis = window.Supis || {});
+
+  /* scores[].key    : kunci LocalStorage untuk rekor
+     scores[].order  : 'high' = makin besar makin baik, 'low' = makin kecil makin baik
+     scores[].format : 'number' atau 'time' (detik) */
+  Supis.games = [
+    {
+      id: 'snake',
+      title: 'Snake',
+      tagline: 'Makan, memanjang, jangan tabrak diri sendiri.',
+      scores: [{ key: 'snake', label: 'Rekor', order: 'high', format: 'number' }],
+    },
+    {
+      id: 'tictactoe',
+      title: 'Tic Tac Toe',
+      tagline: 'Tiga sejajar lawan komputer atau teman di sebelahmu.',
+      scores: [{ key: 'tictactoe', label: 'Menang beruntun', order: 'high', format: 'number' }],
+    },
+    {
+      id: 'space-shooter',
+      title: 'Space Shooter',
+      tagline: 'Tahan gelombang musuh dengan tiga nyawa.',
+      scores: [{ key: 'space-shooter', label: 'Rekor', order: 'high', format: 'number' }],
+    },
+    {
+      id: 'flappy-bird',
+      title: 'Flappy Bird Clone',
+      tagline: 'Satu tombol, banyak pipa, refleks yang menentukan.',
+      scores: [{ key: 'flappy-bird', label: 'Rekor', order: 'high', format: 'number' }],
+    },
+    {
+      id: 'sudoku',
+      title: 'Sudoku',
+      tagline: 'Isi 81 kotak dengan logika, dari Easy sampai Hard.',
+      scores: [
+        { key: 'sudoku-easy', label: 'Easy', order: 'low', format: 'time' },
+        { key: 'sudoku-medium', label: 'Medium', order: 'low', format: 'time' },
+        { key: 'sudoku-hard', label: 'Hard', order: 'low', format: 'time' },
+      ],
+    },
+  ];
+})();

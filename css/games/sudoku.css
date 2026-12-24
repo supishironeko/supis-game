@@ -1,0 +1,297 @@
+/* Sudoku: papan, papan angka, dan alat bantu. Warna diambil dari tokens.css. */
+
+[data-game="sudoku"] {
+  --sdk-line: color-mix(in srgb, var(--game-deep) 34%, var(--surface));
+  --sdk-same: color-mix(in srgb, var(--game) 24%, var(--surface));
+  --sdk-bad: color-mix(in srgb, var(--bad) 82%, var(--ink));
+  --sdk-gap: 8px;
+}
+
+.sdk {
+  /* Sisi papan: memenuhi lebar, tapi menyisakan ruang untuk papan angka di bawahnya.
+     Sengaja panjang pasti (cqi), bukan aspect-ratio, supaya hitung ulang layout tetap murah di HP. */
+  --size: min(100cqi, max(320px, 100svh - 440px));
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--sdk-gap);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sdk > * { width: var(--size); }
+
+/* ---------- Papan ---------- */
+
+.sdk-board {
+  height: var(--size);
+  contain: strict;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr));
+  border: 3px solid var(--game-deep);
+  border-radius: var(--radius-s);
+  background: var(--game-deep);
+  overflow: hidden;
+}
+
+.sdk-row { display: contents; }
+
+.sdk-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  /* Garis tipis antarkotak digambar di dalam kotak supaya tidak menggeser ukuran. */
+  box-shadow: inset 0 0 0 0.5px var(--sdk-line);
+  color: var(--game-deep);
+  font-size: calc(var(--size) * 0.066);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sdk-cell > * { grid-area: 1 / 1; }
+.sdk-digit { display: block; }
+
+.sdk-cell.is-given { color: var(--ink); font-weight: 700; }
+.sdk-cell.is-peer { background: var(--game-tint); }
+.sdk-cell.is-same { background: var(--sdk-same); }
+
+.sdk-cell.is-selected {
+  background: var(--sdk-same);
+  box-shadow: inset 0 0 0 3px var(--game-deep);
+}
+
+/* Bingkai lebih tipis supaya tidak menutupi catatan di pinggir kotak. */
+.sdk-cell.is-selected.has-notes { box-shadow: inset 0 0 0 2px var(--game-deep); }
+
+.sdk-cell:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.sdk-cell.has-notes:focus-visible { outline-width: 2px; outline-offset: -2px; }
+
+/* Bentrok: angka merah bergaris bawah dan segitiga di sudut. */
+.sdk-cell.is-conflict,
+.sdk-cell.is-wrong { color: var(--sdk-bad); }
+
+.sdk-cell.is-conflict .sdk-digit {
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.12em;
+}
+
+.sdk-cell.is-conflict::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: solid transparent;
+  border-width: 0 calc(var(--size) * 0.026) calc(var(--size) * 0.026) 0;
+  border-right-color: var(--sdk-bad);
+}
+
+/* Hasil Cek jawaban: angka dicoret. */
+.sdk-cell.is-wrong::after {
+  content: "";
+  position: absolute;
+  width: 72%;
+  height: 2px;
+  background: var(--sdk-bad);
+  transform: rotate(-45deg);
+}
+
+/* Setelah menyerah: jawaban untuk kotak kosong, dan untuk kotak yang salah isi. */
+.sdk-cell.is-shown {
+  background: var(--game-tint);
+  color: var(--game-deep);
+  font-weight: 500;
+}
+
+.sdk-cell.is-shown[data-was] {
+  box-shadow: inset 0 0 0 2px var(--sdk-bad);
+  background: var(--surface);
+}
+
+.sdk-cell.is-shown[data-was]::before {
+  content: attr(data-was);
+  position: absolute;
+  top: 0.2em;
+  right: 0.3em;
+  color: var(--sdk-bad);
+  font-size: calc(var(--size) * 0.03);
+  text-decoration: line-through;
+}
+
+/* Catatan 3x3 */
+.sdk-notes { display: none; }
+
+.sdk-cell.has-notes .sdk-notes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 8%;
+  color: var(--ink-soft);
+  font-size: calc(var(--size) * 0.03);
+  font-weight: 500;
+}
+
+.sdk-notes .is-same { color: var(--game-deep); font-weight: 700; text-decoration: underline; }
+
+/* ---------- Status ---------- */
+
+.sdk-status {
+  min-height: 1.4em;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.sdk-status[data-tone="bad"] { color: var(--sdk-bad); font-weight: 600; }
+.sdk-status[data-tone="ok"] { color: color-mix(in srgb, var(--ok) 80%, var(--ink)); font-weight: 600; }
+
+/* ---------- Papan angka dan alat ---------- */
+
+.sdk-pad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sdk-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sdk-key,
+.sdk-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sdk-key {
+  border-color: var(--game-deep);
+  background: var(--game-tint);
+  color: var(--game-deep);
+}
+
+.sdk-key-digit { font-size: 1.5rem; }
+
+.sdk-left {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Mode catatan: angka di tombol ikut mengecil seperti catatan di papan. */
+.sdk-pad.is-notes .sdk-key-digit { font-size: 1rem; }
+.sdk-pad.is-notes .sdk-key { border-style: dashed; }
+
+.sdk-key.is-done {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.sdk-tool {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.75rem;
+}
+
+.sdk-tool .icon { width: 18px; height: 18px; }
+.sdk-tool[aria-disabled="true"] { border-color: var(--line); color: var(--ink-soft); }
+.sdk-tool[aria-pressed="true"] { border-color: var(--game-deep); background: var(--game); color: var(--game-on); }
+.sdk-tool[data-confirm] { border-color: var(--sdk-bad); background: var(--sdk-bad); color: var(--surface); }
+
+/* Selama solusi ditampilkan, tombol memang tidak bisa dipakai. */
+.sdk.is-locked .sdk-pad,
+.sdk.is-locked .sdk-tools { opacity: 0.4; }
+
+@media (hover: hover) {
+  .sdk-key:hover { background: var(--sdk-same); }
+  .sdk-tool:hover { background: var(--ground); }
+  .sdk-tool[aria-pressed="true"]:hover { background: var(--game-deep); }
+  .sdk-tool[data-confirm]:hover { background: var(--sdk-bad); }
+}
+
+.sdk-key:active,
+.sdk-tool:active { transform: translateY(1px); }
+
+/* HUD tetap satu baris walau tingkatnya Medium dan waktunya sudah belasan menit. */
+@media (max-width: 599px) {
+  [data-game="sudoku"] .hud { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; column-gap: 8px; }
+  [data-game="sudoku"] .hud-value { font-size: 1.2rem; white-space: nowrap; }
+}
+
+@media (max-width: 359px) {
+  [data-game="sudoku"] .stage-frame .stage { padding-inline: 2px; }
+  [data-game="sudoku"] .hud-value { font-size: 1.05rem; }
+  .sdk-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sdk-tool { flex-direction: row; gap: 8px; min-height: 44px; font-size: 0.875rem; }
+  .sdk-erase { flex-direction: column; gap: 2px; font-size: 0.75rem; }
+}
+
+/* ---------- Layar lebar: papan di kiri, tombol di kanan ---------- */
+
+@media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+  [data-game="sudoku"] .stage-frame { max-width: none; }
+
+  .sdk {
+    --side: clamp(190px, 31cqi, 240px);
+    --size: min(100cqi - var(--side) - 20px, max(320px, 100svh - 224px));
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto auto 1fr;
+    justify-content: center;
+    align-items: start;
+    column-gap: 20px;
+    row-gap: 12px;
+  }
+
+  .sdk > * { grid-column: 2; width: var(--side); }
+  .sdk > .sdk-board { grid-area: 1 / 1 / -1 / 2; width: var(--size); }
+
+  .sdk-status { min-height: 2.8em; font-size: 0.95rem; text-align: left; }
+  .sdk-pad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sdk-erase { grid-column: 1 / -1; }
+  .sdk-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sdk-key { min-height: clamp(44px, 9svh, 64px); }
+  .sdk-key-digit { font-size: 1.65rem; }
+  .sdk-erase { flex-direction: row; gap: 8px; min-height: 44px; font-size: 0.875rem; }
+  .sdk-tools .sdk-tool { min-height: 52px; font-size: 0.8125rem; }
+}

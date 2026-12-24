@@ -1,0 +1,87 @@
+/* SUPIS GAME - design tokens. Dipakai semua halaman, dimuat paling awal. */
+
+@font-face {
+  font-family: "Bungee";
+  src: url("../assets/fonts/bungee.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lexend";
+  src: url("../assets/fonts/lexend.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Warna dasar: karpet arcade 90-an, teal tua dengan konfeti coral dan kuning koin */
+  --carpet: #0a3f4a;
+  --carpet-deep: #062c35;
+  --ground: #e6f2f0;
+  --surface: #ffffff;
+  --ink: #0b2a33;
+  --ink-soft: #47636b;
+  --line: #c3d9d7;
+  --coin: #ffc531;
+  --coin-deep: #d99a00;
+  --coral: #ff6552;
+  --aqua: #7fdcd2;
+
+  /* Status */
+  --ok: #1f8a4c;
+  --bad: #c9302c;
+
+  /* Warna game, ditimpa oleh [data-game] di bawah */
+  --game: var(--coin);       /* bidang warna */
+  --game-deep: var(--ink);   /* teks atau garis di atas latar terang */
+  --game-on: var(--ink);     /* teks di atas --game */
+  --game-tint: #f3f8f7;      /* latar lembut */
+
+  --font-display: "Bungee", "Arial Black", sans-serif;
+  --font-body: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --edge: 3px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+[data-game="snake"] {
+  --game: #4cc06a;
+  --game-deep: #1c6b36;
+  --game-on: #06230f;
+  --game-tint: #e4f6e8;
+}
+
+[data-game="tictactoe"] {
+  --game: #ff6552;
+  --game-deep: #b02f1f;
+  --game-on: #2b0701;
+  --game-tint: #ffe9e5;
+}
+
+[data-game="space-shooter"] {
+  --game: #5b5be6;
+  --game-deep: #3b3bb8;
+  --game-on: #ffffff;
+  --game-tint: #e9e9fd;
+}
+
+[data-game="flappy-bird"] {
+  --game: #3db8ea;
+  --game-deep: #0b6489;
+  --game-on: #03202d;
+  --game-tint: #e0f4fc;
+}
+
+[data-game="sudoku"] {
+  --game: #c2447e;
+  --game-deep: #972d5e;
+  --game-on: #ffffff;
+  --game-tint: #fae6ef;
+}

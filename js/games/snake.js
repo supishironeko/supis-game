@@ -1,0 +1,471 @@
+/* Snake: logika berbasis grid, gambar diinterpolasi antar kotak supaya gerakannya halus. */
+(function () {
+  'use strict';
+
+  const CELL = 24;
+  const GRID = 20;
+  const SIZE = CELL * GRID;
+  const FULL = GRID * GRID;
+
+  const FOOD_POINTS = 10;
+  const BONUS_POINTS = 30;
+  const BONUS_EVERY = 5; // makanan biasa
+  const BONUS_LIFE = 7; // detik
+  const BONUS_MIN_FREE = 30; // papan terlalu penuh: tidak ada bonus lagi
+
+  const SLOWEST = 0.15; // detik per langkah
+  const FASTEST = 0.075;
+  const SPEEDUP = 0.002; // per makanan
+
+  const END_DELAY = 0.55; // jeda singkat supaya pemain melihat tabrakannya
+
+  const DIRS = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+  };
+  const KEYS = {
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+  };
+
+  const shell = Supis.mount({
+    id: 'snake',
+    pausable: true,
+    hud: [
+      { id: 'score', label: 'Skor', value: 0 },
+      { id: 'best', label: 'Rekor', value: Supis.scores.text('snake') },
+      { id: 'length', label: 'Panjang', value: 3 },
+    ],
+    intro: {
+      title: 'Snake',
+      text: 'Arahkan ular dengan tombol panah, WASD, atau usapan. Makan apel, jangan menabrak dinding atau badan sendiri.',
+    },
+    onStart: reset,
+    onReady: showIdle,
+  });
+
+  const { ctx } = Supis.canvas(shell.stage, SIZE, SIZE, 'Papan Snake berukuran 20 x 20 kotak');
+
+  const styles = getComputedStyle(document.body);
+  const token = (name) => styles.getPropertyValue(name).trim();
+  const COLOR = {
+    tint: token('--game-tint'),
+    grass: token('--game'),
+    snake: token('--game-deep'),
+    dark: token('--game-on'),
+    food: token('--coral'),
+    coin: token('--coin'),
+    coinDeep: token('--coin-deep'),
+    white: token('--surface'),
+  };
+
+  let cells; // kepala ada di indeks 0
+  let oldTail; // kotak yang baru ditinggalkan ekor, null bila ular baru saja memanjang
+  let dir;
+  let turns; // antrean belokan, maksimal dua
+  let food;
+  let bonus; // { x, y, left } atau null
+  let score;
+  let eaten;
+  let clock; // waktu sejak langkah terakhir
+  let ending; // { left, crashed, report } saat ronde hampir selesai
+  let effects;
+
+  function reset() {
+    // Restart ditekan saat animasi akhir: ronde itu sudah selesai, jadi rekornya tetap dihitung.
+    if (ending) Supis.scores.submit('snake', score);
+    cells = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
+    oldTail = null;
+    dir = DIRS.right;
+    turns = [];
+    bonus = null;
+    score = 0;
+    eaten = 0;
+    clock = 0;
+    ending = null;
+    effects = [];
+    food = { x: 14, y: 10 };
+    updateHud();
+  }
+
+  /** Papan di balik layar Start: ular diam di atas, tidak tertutup kartu. */
+  function showIdle() {
+    reset();
+    cells = [];
+    for (let x = 9; x >= 3; x--) cells.push({ x, y: 2 });
+    for (let y = 3; y <= 6; y++) cells.push({ x: 3, y });
+    food = { x: 13, y: 2 };
+  }
+
+  function updateHud() {
+    shell.setHud('score', score);
+    shell.setHud('best', Supis.scores.text('snake'));
+    shell.setHud('length', cells.length);
+  }
+
+  /* ---------- Logika ---------- */
+
+  const same = (a, b) => Boolean(a && b) && a.x === b.x && a.y === b.y;
+  const interval = () => Math.max(FASTEST, SLOWEST - eaten * SPEEDUP);
+
+  function turn(name) {
+    const next = DIRS[name];
+    const last = turns.length ? turns[turns.length - 1] : dir;
+    // Dibandingkan dengan belokan terakhir di antrean, jadi putar balik 180 derajat mustahil.
+    const sameAxis = (next.x !== 0) === (last.x !== 0);
+    if (ending || sameAxis || turns.length >= 2) return;
+    turns.push(next);
+    Supis.sound.play('turn');
+  }
+
+  function freeCell() {
+    const taken = new Set(cells.concat(food || [], bonus || []).map((c) => c.y * GRID + c.x));
+    const free = [];
+    for (let i = 0; i < FULL; i++) if (!taken.has(i)) free.push(i);
+    if (!free.length) return null;
+    const pick = free[Math.floor(Math.random() * free.length)];
+    return { x: pick % GRID, y: Math.floor(pick / GRID) };
+  }
+
+  function placeFood() {
+    food = null;
+    food = freeCell();
+    if (!food && bonus) {
+      // Satu-satunya kotak kosong sedang ditempati bonus.
+      food = { x: bonus.x, y: bonus.y };
+      bonus = null;
+    }
+  }
+
+  function placeBonus() {
+    if (bonus || eaten % BONUS_EVERY !== 0 || FULL - cells.length < BONUS_MIN_FREE) return;
+    bonus = Object.assign(freeCell(), { left: BONUS_LIFE });
+    Supis.sound.play('sparkle');
+  }
+
+  function step() {
+    if (turns.length) dir = turns.shift();
+    const head = { x: cells[0].x + dir.x, y: cells[0].y + dir.y };
+    const grows = same(head, food);
+
+    if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID) {
+      crash('Ularnya menabrak dinding.');
+      return;
+    }
+    // Ekor pergi pada langkah yang sama, jadi kotaknya boleh dimasuki kecuali ular memanjang.
+    const solid = grows ? cells : cells.slice(0, -1);
+    if (solid.some((cell) => same(cell, head))) {
+      crash('Ularnya menabrak badannya sendiri.');
+      return;
+    }
+
+    cells.unshift(head);
+    oldTail = grows ? null : cells.pop();
+    if (grows) eatFood(head);
+    else if (same(head, bonus)) eatBonus(head);
+  }
+
+  function eatFood(at) {
+    eaten += 1;
+    score += FOOD_POINTS;
+    Supis.sound.play('eat', 1 + Math.min(eaten, 40) * 0.015); // nadanya naik seiring panjang ular
+    celebrate(at, FOOD_POINTS, COLOR.food);
+    if (cells.length === FULL) {
+      food = null;
+      ending = {
+        left: END_DELAY,
+        crashed: false,
+        report: { result: 'win', title: 'Papan penuh!', message: 'Skor kamu ' + score + '. Tidak ada kotak yang tersisa.' },
+      };
+    } else {
+      placeFood();
+      placeBonus();
+    }
+    updateHud();
+  }
+
+  function eatBonus(at) {
+    score += BONUS_POINTS;
+    bonus = null;
+    Supis.sound.play('coin');
+    celebrate(at, BONUS_POINTS, COLOR.coin);
+    updateHud();
+  }
+
+  function crash(cause) {
+    Supis.sound.play('hit');
+    ending = {
+      left: END_DELAY,
+      crashed: true,
+      report: { result: 'over', title: 'Game Over', message: 'Skor kamu ' + score + '. ' + cause },
+    };
+  }
+
+  function update(dt) {
+    updateEffects(dt);
+    if (ending) {
+      ending.left -= dt;
+      if (ending.left <= 0) {
+        shell.finish(Object.assign({ score }, ending.report));
+        updateHud();
+      }
+      return;
+    }
+    if (bonus) {
+      bonus.left -= dt;
+      if (bonus.left <= 0) bonus = null;
+    }
+    clock += dt;
+    if (clock >= interval()) {
+      clock -= interval();
+      step();
+    }
+  }
+
+  /* ---------- Efek kecil saat makan ---------- */
+
+  function celebrate(at, points, color) {
+    if (Supis.reducedMotion) return;
+    const x = center(at.x);
+    const y = center(at.y);
+    effects.push({ text: '+' + points, x, y: y - 14, vx: 0, vy: -34, life: 0.7, left: 0.7 });
+    for (let i = 0; i < 7; i++) {
+      const angle = (i / 7) * Math.PI * 2;
+      effects.push({ color, x, y, vx: Math.cos(angle) * 70, vy: Math.sin(angle) * 70, life: 0.35, left: 0.35 });
+    }
+  }
+
+  function updateEffects(dt) {
+    for (const fx of effects) {
+      fx.x += fx.vx * dt;
+      fx.y += fx.vy * dt;
+      fx.left -= dt;
+    }
+    effects = effects.filter((fx) => fx.left > 0);
+  }
+
+  /* ---------- Gambar ---------- */
+
+  const center = (cell) => (cell + 0.5) * CELL;
+
+  const checker = new Path2D();
+  for (let i = 0; i < FULL; i++) {
+    const x = i % GRID;
+    const y = Math.floor(i / GRID);
+    if ((x + y) % 2) checker.rect(x * CELL, y * CELL, CELL, CELL);
+  }
+
+  // Rumpun rumput sebagai hiasan, letaknya tetap.
+  const tufts = new Path2D();
+  for (const [x, y] of [[2, 3], [15, 2], [9, 6], [17, 8], [3, 14], [12, 13], [7, 17], [16, 17]]) {
+    const cx = center(x);
+    const cy = center(y) + 5;
+    tufts.moveTo(cx - 2, cy);
+    tufts.lineTo(cx - 6, cy - 7);
+    tufts.moveTo(cx, cy);
+    tufts.lineTo(cx, cy - 10);
+    tufts.moveTo(cx + 2, cy);
+    tufts.lineTo(cx + 6, cy - 7);
+  }
+
+  function circle(x, y, radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawBoard() {
+    ctx.fillStyle = COLOR.tint;
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = COLOR.grass;
+    ctx.globalAlpha = 0.38;
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.globalAlpha = 0.16;
+    ctx.fill(checker);
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = COLOR.grass;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.stroke(tufts);
+    ctx.globalAlpha = 1;
+  }
+
+  function pulse(time, speed) {
+    return Supis.reducedMotion ? 1 : 1 + Math.sin(time * speed) * 0.06;
+  }
+
+  function drawFood(time) {
+    if (!food) return;
+    ctx.save();
+    ctx.translate(center(food.x), center(food.y));
+    const scale = 1.12 * pulse(time, 5);
+    ctx.scale(scale, scale);
+    circle(-3, 1.5, 7.5, COLOR.food);
+    circle(3, 1.5, 7.5, COLOR.food);
+    circle(-5, -1, 2, COLOR.white);
+    ctx.fillStyle = COLOR.snake;
+    ctx.beginPath();
+    ctx.ellipse(3.5, -8, 4.5, 2.5, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBonus(time) {
+    if (!bonus) return;
+    const x = center(bonus.x);
+    const y = center(bonus.y);
+    // Cincin yang habis menunjukkan sisa waktu.
+    ctx.strokeStyle = COLOR.dark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + (bonus.left / BONUS_LIFE) * Math.PI * 2);
+    ctx.stroke();
+    const radius = 10 * pulse(time, 9);
+    circle(x, y, radius, COLOR.coinDeep);
+    circle(x, y, radius - 2.5, COLOR.coin);
+    ctx.fillStyle = COLOR.coinDeep;
+    ctx.fillRect(x - 1.5, y - 4, 3, 8);
+  }
+
+  /** Titik tengah ular dari kepala ke ekor. progress 0..1 adalah kemajuan langkah saat ini. */
+  function bodyPoints(progress) {
+    const points = cells.map((cell) => ({ x: center(cell.x), y: center(cell.y) }));
+    const tail = points[points.length - 1];
+    if (oldTail) {
+      points.push({
+        x: tail.x + (center(oldTail.x) - tail.x) * (1 - progress),
+        y: tail.y + (center(oldTail.y) - tail.y) * (1 - progress),
+      });
+    }
+    const neck = points[1];
+    points[0] = {
+      x: neck.x + (points[0].x - neck.x) * progress,
+      y: neck.y + (points[0].y - neck.y) * progress,
+    };
+    return points;
+  }
+
+  function drawSnake(time) {
+    const moving = shell.state !== 'ready' && !ending && !Supis.reducedMotion;
+    const progress = moving ? Math.min(1, clock / interval()) : 1;
+    const points = bodyPoints(progress);
+
+    ctx.save();
+    if (ending && ending.crashed && ending.left > 0 && !Supis.reducedMotion) {
+      ctx.translate(Math.sin(time * 70) * 6 * ending.left, 0);
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    points.forEach((point) => ctx.lineTo(point.x, point.y));
+    ctx.strokeStyle = COLOR.snake;
+    ctx.lineWidth = 18;
+    ctx.stroke();
+    // Bintik di punggung, ikut bergerak bersama badan.
+    ctx.strokeStyle = COLOR.grass;
+    ctx.lineWidth = 7;
+    ctx.setLineDash([0, CELL]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const facing = { x: cells[0].x - cells[1].x, y: cells[0].y - cells[1].y };
+    drawHead(points[0], facing);
+    ctx.restore();
+  }
+
+  function drawHead(at, facing) {
+    const crashed = ending && ending.crashed;
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(Math.atan2(facing.y, facing.x));
+    if (!crashed) {
+      ctx.strokeStyle = COLOR.food;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(17, 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = COLOR.snake;
+    ctx.beginPath();
+    ctx.ellipse(1, 0, 13, 11.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const side of [-1, 1]) {
+      circle(3, side * 6, 4.5, COLOR.white);
+      if (crashed) {
+        ctx.strokeStyle = COLOR.dark;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(1, side * 6 - 2);
+        ctx.lineTo(5, side * 6 + 2);
+        ctx.moveTo(5, side * 6 - 2);
+        ctx.lineTo(1, side * 6 + 2);
+        ctx.stroke();
+      } else {
+        circle(4.5, side * 6, 2.3, COLOR.dark);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    ctx.font = '700 18px Lexend, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const fx of effects) {
+      ctx.globalAlpha = Math.min(1, (fx.left / fx.life) * 1.5);
+      if (fx.text) {
+        const y = Math.max(14, fx.y);
+        const x = Math.min(SIZE - 20, Math.max(20, fx.x));
+        ctx.strokeStyle = COLOR.white;
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(fx.text, x, y);
+        ctx.fillStyle = COLOR.dark;
+        ctx.fillText(fx.text, x, y);
+      } else {
+        circle(fx.x, fx.y, 3, fx.color);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function render(time) {
+    drawBoard();
+    drawFood(time);
+    drawBonus(time);
+    drawSnake(time);
+    drawEffects();
+  }
+
+  /* ---------- Input ---------- */
+
+  shell.onKey((code, info) => {
+    const name = KEYS[code];
+    if (!name) return false;
+    if (!info.repeat) turn(name);
+    return true;
+  });
+
+  Supis.onSwipe(shell.stage, (name) => {
+    if (shell.state === 'playing') turn(name);
+  });
+
+  shell.touchControls(
+    [
+      { code: 'ArrowUp', label: 'Atas', icon: 'up' },
+      { code: 'ArrowLeft', label: 'Kiri', icon: 'left' },
+      { code: 'ArrowDown', label: 'Bawah', icon: 'down' },
+      { code: 'ArrowRight', label: 'Kanan', icon: 'right' },
+    ],
+    'dpad'
+  );
+
+  shell.ready();
+  shell.loop(update, render);
+})();

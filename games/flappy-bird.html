@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flappy Bird Clone - SUPIS GAME</title>
+  <meta name="description" content="Main Flappy Bird Clone di browser dengan satu tombol atau satu ketukan. Rekor tersimpan di browser ini.">
+  <meta name="theme-color" content="#062c35">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/games.css">
+</head>
+<body class="page-game" data-game="flappy-bird">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Flappy Bird Clone</h1>
+      <p>Kepakkan sayap di waktu yang pas dan lewati celah pipa.</p>
+      <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+
+    <section id="game" aria-label="Area permainan Flappy Bird Clone"></section>
+
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Jaga burung tetap terbang dan lewati celah pipa sebanyak mungkin.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Keyboard</dt>
+            <dd><kbd>Spasi</kbd>, <kbd>Panah atas</kbd>, atau <kbd>W</kbd> untuk mengepak</dd>
+          </div>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Klik atau ketuk papan</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd><kbd>P</kbd> atau <kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <h3>Skor</h3>
+        <p>Setiap pipa yang terlewati bernilai 1 poin. Celahnya makin sempit dan terbangnya makin cepat sampai batas tertentu.</p>
+        <h3>Akhir permainan</h3>
+        <p>Menabrak pipa atau tanah berarti Game Over.</p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Tidak perlu akun. Rekor hanya disimpan di browser ini.</p>
+  </footer>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/core.js"></script>
+  <script src="../js/sound.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/games/flappy-bird.js"></script>
+</body>
+</html>

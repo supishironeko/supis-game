@@ -1,0 +1,161 @@
+/* Tic Tac Toe: papan coral tebal dengan ubin yang terasa bisa ditekan.
+   Seluruh stage adalah papannya, baris giliran duduk di bagian atas. */
+
+.ttt {
+  /* Sisakan ruang untuk navigasi, judul, HUD, dan baris status di layar pendek. */
+  --around: 330px;
+  --board: min(100%, 480px, max(224px, 100svh - var(--around)));
+  --drop: clamp(5px, 1.6vw, 8px);
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 2.4vw, 14px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(8px, 2.4vw, 16px) clamp(10px, 3vw, 18px) calc(clamp(10px, 3vw, 18px) + var(--drop));
+  background: var(--game);
+}
+
+/* Coral memenuhi bingkai sampai ke tepi, berapa pun jarak bawaan stage. */
+[data-game="tictactoe"] .stage {
+  padding: 0;
+  background: var(--game);
+}
+
+/* Layar lebar: HUD ada di samping, jadi yang tersisa hanya navigasi dan baris giliran. */
+@media (min-width: 1000px) {
+  .ttt { --around: 230px; }
+}
+
+/* Baris giliran */
+.ttt-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 36px;
+  margin: 0;
+  color: var(--game-on);
+  font: 600 1.125rem/1.2 var(--font-body);
+  text-align: center;
+}
+
+.ttt-chip {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.ttt-status[data-mark="X"] .ttt-chip { color: var(--game-deep); }
+.ttt-status[data-mark="O"] .ttt-chip { color: var(--carpet); }
+.ttt-status[data-mark=""] .ttt-chip { display: none; }
+
+/* Hanya untuk pembaca layar */
+.ttt-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Papan */
+.ttt-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2.6vw, 14px);
+  width: var(--board);
+  aspect-ratio: 1;
+}
+
+.ttt-tile {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 0 var(--drop) 0 var(--game-deep);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease), background-color 120ms;
+}
+
+.ttt-tile[aria-disabled="true"] { cursor: default; }
+
+@media (hover: hover) {
+  .ttt-tile[aria-disabled="false"]:hover { background: var(--game-tint); }
+}
+
+/* Ubin turun saat ditekan, dan tetap sedikit turun setelah terisi */
+.ttt-tile[data-mark] {
+  transform: translateY(calc(var(--drop) / 2));
+  box-shadow: 0 calc(var(--drop) / 2) 0 var(--game-deep);
+}
+
+.ttt-tile[aria-disabled="false"]:active {
+  transform: translateY(var(--drop));
+  box-shadow: 0 0 0 var(--game-deep);
+}
+
+.ttt-tile:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -4px;
+}
+
+/* Tanda X dan O */
+.ttt-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 17;
+  stroke-linecap: round;
+}
+
+.ttt-tile[data-mark="X"] { color: var(--game-deep); }
+.ttt-tile[data-mark="O"] { color: var(--carpet); }
+
+.ttt-tile .ttt-mark > * {
+  stroke-dasharray: 1;
+  animation: ttt-draw 170ms ease-out backwards;
+}
+
+.ttt-tile .ttt-mark > circle { animation-duration: 280ms; }
+.ttt-tile .ttt-mark > path + path { animation-delay: 120ms; }
+
+@keyframes ttt-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+/* Garis pemenang */
+.ttt-board[data-winner] .ttt-tile:not(.is-win) { background: var(--game-tint); }
+.ttt-board[data-winner] .ttt-tile:not(.is-win) .ttt-mark { opacity: 0.4; }
+
+.ttt-tile.is-win {
+  background: var(--coin);
+  animation: ttt-hop 420ms var(--ease);
+}
+
+@keyframes ttt-hop {
+  40% { transform: translateY(-6px) scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttt-tile,
+  .ttt-tile.is-win,
+  .ttt-tile .ttt-mark > * {
+    animation: none;
+    transition: none;
+  }
+}

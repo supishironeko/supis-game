@@ -1,0 +1,171 @@
+/* Homepage: karpet arcade di hero, dan lima kabinet yang berdiri di atasnya. */
+
+/* ---------- Hero ---------- */
+.hero {
+  --band: 210px;     /* tinggi jalur konfeti di belakang kabinet */
+  --tile: 420px;
+  --focus: var(--coin);
+  position: relative;
+  padding-block: 28px calc(var(--band) + 4px);
+  background: var(--carpet);
+  color: var(--surface);
+}
+
+/* Konfeti dimulai tepat di tepi ubin, jadi tidak ada bentuk yang terpotong di dekat teks. */
+.hero::before, .hero::after {
+  content: "";
+  position: absolute;
+  background-image: url("../assets/images/carpet.svg");
+  background-size: var(--tile) auto;
+}
+
+.hero::before { inset: auto 0 0; height: var(--band); }
+
+.hero > .wrap { position: relative; }
+
+.hero h1 {
+  max-width: 13em;
+  font-size: clamp(1.6rem, 8vw, 3.5rem);
+}
+
+.hero p {
+  max-width: 46ch;
+  margin-top: 14px;
+  font-size: 1.05rem;
+}
+
+/* ---------- Barisan kabinet ---------- */
+.arcade {
+  position: relative;
+  margin-top: -120px;
+  padding-bottom: 16px;
+}
+
+/* HP: dua, dua, lalu Sudoku melebar sendiri. */
+.cabinets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 12px;
+}
+
+.cab {
+  --side: 5px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  min-width: 0;
+}
+
+/* Siluet kabinet: papan nama dan panel kontrol menonjol, layar dan badan sedikit masuk. */
+.cab-marquee {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  padding: 8px 6px;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--game);
+  color: var(--game-on);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.cab-screen {
+  position: relative;
+  height: 132px;
+  margin-inline: var(--side);
+  padding: 8px;
+  background: var(--ink);
+}
+
+.cab-screen svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+
+/* Di atas layar supaya kepala joystick terlihat, tapi klik tetap jatuh ke tautan Play. */
+.cab-panel {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  height: 32px;
+  border: var(--edge) solid var(--ink);
+  border-radius: 4px;
+  background: var(--game);
+}
+
+.cab-panel svg { width: auto; max-width: 100%; height: 26px; margin-inline: auto; overflow: visible; }
+
+.cab-base {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-inline: var(--side);
+  padding: 12px 10px 14px;
+  border: var(--edge) solid var(--ink);
+  border-top: 0;
+  background: var(--surface);
+}
+
+.cab-tagline { font-size: 0.9rem; line-height: 1.4; }
+
+.cab-records { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; line-height: 1.3; }
+.cab-records dt { color: var(--ink-soft); font-size: 0.8rem; }
+.cab-records dd { color: var(--game-deep); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.cab-play { width: 100%; }
+.cab-play::after { content: ""; position: absolute; inset: 0; } /* seluruh kabinet bisa diklik */
+/* Tanpa transform saat ditekan: transform membuat ::after menyusut ke tombol dan kliknya batal. */
+.cab-play:active { transform: none; box-shadow: 0 1px 0 var(--ink); }
+
+@media (max-width: 699px) {
+  .cab:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+  .cab:last-child:nth-child(odd) .cab-marquee,
+  .cab:last-child:nth-child(odd) .cab-panel { grid-column: 1 / -1; }
+  .cab:last-child:nth-child(odd) .cab-marquee { min-height: 46px; }
+  .cab:last-child:nth-child(odd) .cab-screen { height: auto; margin-right: 0; }
+  .cab:last-child:nth-child(odd) .cab-screen svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
+  .cab:last-child:nth-child(odd) .cab-base { grid-column: 2; grid-row: 2; margin-left: 0; border-left: 0; border-bottom: 0; }
+}
+
+/* Tablet: tiga di atas, dua yang lebih lebar di bawah. */
+@media (min-width: 700px) {
+  .hero { --band: 250px; --tile: 560px; padding-top: 36px; }
+  .arcade { margin-top: -130px; }
+  .cabinets { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 16px; }
+  .cab { grid-column: span 2; }
+  .cab:nth-child(n + 4) { grid-column: span 3; }
+  .cab-screen { height: 164px; }
+  .cab-base { padding: 14px; }
+}
+
+/* Desktop: lima kabinet berjajar. Teks hero di kiri, konfeti di kanan. */
+@media (min-width: 1040px) {
+  .hero { --band: 260px; --tile: 640px; padding-block: 32px calc(var(--band) + 28px); }
+  .hero::before { right: 50%; background-position: right top; }
+  .hero::after { inset: 0 0 0 50%; }
+  .hero > .wrap { z-index: 1; }
+  .hero h1 { font-size: min(3.5rem, 4.6vw); }
+  .arcade { margin-top: -250px; }
+  .cabinets { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .cab, .cab:nth-child(n + 4) { grid-column: auto; }
+  .cab-marquee { font-size: 1.1rem; }
+}
+
+/* ---------- Satu gerakan kecil per layar saat kabinet disorot ---------- */
+.mv { transition: transform 0.28s var(--ease), opacity 0.2s; }
+[data-game="tictactoe"] .mv, [data-game="sudoku"] .mv { opacity: 0; }
+
+.cab:hover .mv, .cab:focus-within .mv { opacity: 1; }
+[data-game="snake"]:is(:hover, :focus-within) .mv { transform: translateX(25px); }
+[data-game="space-shooter"]:is(:hover, :focus-within) .mv { transform: translateY(-46px); }
+[data-game="flappy-bird"]:is(:hover, :focus-within) .mv { transform: translateY(-13px) rotate(-3deg); }

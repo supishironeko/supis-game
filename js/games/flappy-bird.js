@@ -1,0 +1,573 @@
+/* Flappy Bird Clone: burung layang-layang terbang di antara tiang kertas bergaris.
+   Di antarmuka tiangnya disebut "pipa". Semua gambar dibuat dengan kode di canvas. */
+(function () {
+  'use strict';
+
+  const Supis = window.Supis;
+  const { sound, reducedMotion } = Supis;
+
+  /* ---------- Pengaturan ---------- */
+
+  const ID = 'flappy-bird';
+  const W = 400;
+  const H = 600;
+  const GROUND_Y = 524;
+
+  const GRAVITY = 1350;
+  const FLAP_SPEED = -400;
+  const MAX_FALL = 520;
+
+  const BIRD_X = 112;
+  const BIRD_R = 11; // lebih kecil dari gambarnya supaya senggolan tipis masih selamat
+  const START_Y = 250;
+
+  const PIPE_W = 62;
+  const PIPE_SPACING = 220;
+  const FIRST_PIPE_X = W + 120;
+  const EDGE_MARGIN = 54; // jarak celah dari langit-langit dan tanah
+  const MAX_SHIFT = 165; // beda tinggi terbesar antara dua celah berurutan, selalu terkejar
+
+  const FLASH_TIME = 0.14;
+  const LAND_TIME = 0.45;
+
+  /** Kesulitan naik pelan mengikuti skor, lalu berhenti di batasnya. */
+  const gapFor = (points) => Math.max(138, 178 - points * 1.2);
+  const speedFor = (points) => Math.min(184, 128 + points * 1.6);
+
+  /* ---------- Warna, diturunkan dari tokens.css ---------- */
+
+  const css = getComputedStyle(document.body);
+  const token = (name) => css.getPropertyValue(name).trim();
+
+  /** Campur dua warna #rrggbb. t = 0 memberi a, t = 1 memberi b. */
+  function mix(a, b, t) {
+    let out = '#';
+    for (let i = 1; i < 7; i += 2) {
+      const from = parseInt(a.slice(i, i + 2), 16);
+      const to = parseInt(b.slice(i, i + 2), 16);
+      out += Math.round(from + (to - from) * t).toString(16).padStart(2, '0');
+    }
+    return out;
+  }
+
+  const SKY = token('--game');
+  const DEEP = token('--game-deep');
+  const INK = token('--ink');
+  const CORAL = token('--coral');
+  const COLOR = {
+    sky: SKY,
+    skyMid: mix(SKY, '#ffffff', 0.2),
+    skyLow: mix(SKY, '#ffffff', 0.42),
+    cloud: mix(SKY, '#ffffff', 0.84),
+    hillFar: mix(SKY, DEEP, 0.32),
+    hillNear: mix(SKY, DEEP, 0.7),
+    ground: token('--carpet'),
+    groundTop: token('--aqua'),
+    groundMark: mix(token('--carpet'), token('--aqua'), 0.1),
+    ink: INK,
+    paper: '#fff6e6',
+    coral: CORAL,
+    coin: token('--coin'),
+    wing: mix(INK, SKY, 0.38),
+  };
+  const DISPLAY = '"Bungee", "Arial Black", sans-serif';
+  const BODY = '"Lexend", system-ui, sans-serif';
+
+  /* ---------- Bentuk siap pakai ---------- */
+
+  function cloudPath(scale) {
+    const path = new Path2D();
+    const puff = (x, y, r) => {
+      path.moveTo((x + r) * scale, y * scale);
+      path.arc(x * scale, y * scale, r * scale, 0, Math.PI * 2);
+    };
+    puff(-26, 2, 14);
+    puff(-6, -8, 21);
+    puff(20, 0, 16);
+    path.rect(-26 * scale, 2 * scale, 46 * scale, 14 * scale);
+    return path;
+  }
+
+  /** Satu petak bukit selebar W yang ujungnya menyambung. */
+  function hillPath(base, height, waves, shift) {
+    const path = new Path2D();
+    path.moveTo(0, GROUND_Y);
+    for (let x = 0; x <= W; x += 8) {
+      const turn = (x / W) * Math.PI * 2;
+      path.lineTo(x, base - height * (0.5 + 0.35 * Math.sin(turn * waves + shift) + 0.15 * Math.sin(turn * (waves + 1))));
+    }
+    path.lineTo(W + 1, GROUND_Y);
+    path.closePath();
+    return path;
+  }
+
+  function shape(draw) {
+    const path = new Path2D();
+    draw(path);
+    return path;
+  }
+
+  const CLOUDS = [cloudPath(1), cloudPath(1.5)];
+  const HILL_FAR = hillPath(GROUND_Y - 20, 110, 1, 1);
+  const HILL_NEAR = hillPath(GROUND_Y, 72, 2, 3.4);
+
+  const KITE = shape((p) => {
+    p.moveTo(0, -17);
+    p.lineTo(12, -3);
+    p.lineTo(0, 17);
+    p.lineTo(-12, -3);
+    p.closePath();
+  });
+
+  // Alur miring di tanah, diulang tiap 40 piksel
+  const FURROW = shape((p) => {
+    p.moveTo(16, 9);
+    p.lineTo(34, 9);
+    p.lineTo(-34, H - GROUND_Y);
+    p.lineTo(-52, H - GROUND_Y);
+    p.closePath();
+  });
+
+  // Burung menghadap kanan, titik tengah di (0, 0).
+  const BIRD = {
+    body: shape((p) => {
+      p.moveTo(20, -2);
+      p.bezierCurveTo(16, -17, -4, -17, -15, -3);
+      p.lineTo(-20, 1);
+      p.bezierCurveTo(-8, 17, 14, 15, 20, -2);
+      p.closePath();
+    }),
+    belly: shape((p) => {
+      p.moveTo(19, 1);
+      p.bezierCurveTo(8, 5, -8, 5, -19, 1);
+      p.bezierCurveTo(-8, 16, 13, 14, 19, 1);
+      p.closePath();
+    }),
+    throat: shape((p) => {
+      p.moveTo(20, -3);
+      p.bezierCurveTo(14, -1, 10, 1, 8, 5);
+      p.bezierCurveTo(13, 9, 19, 5, 20, -3);
+      p.closePath();
+    }),
+    tail: shape((p) => {
+      p.moveTo(-12, -4);
+      p.lineTo(-35, -11);
+      p.lineTo(-23, 0);
+      p.lineTo(-35, 8);
+      p.lineTo(-12, 5);
+      p.closePath();
+    }),
+    beak: shape((p) => {
+      p.moveTo(17, -7);
+      p.lineTo(29, -1);
+      p.lineTo(18, 2);
+      p.closePath();
+    }),
+    wing: shape((p) => {
+      p.moveTo(8, 0);
+      p.bezierCurveTo(4, -10, -10, -22, -24, -24);
+      p.bezierCurveTo(-20, -12, -14, -2, -5, 3);
+      p.closePath();
+    }),
+  };
+
+  /* ---------- Keadaan permainan ---------- */
+
+  // phase: 'wait' (melayang menunggu kepakan pertama), 'fly', 'fall' (sudah menabrak)
+  let phase, hint;
+  let birdY, birdV, tilt, wingTime;
+  let score, travelled, clock, flash, landed;
+
+  const pipes = Array.from({ length: 4 }, () => ({ x: 0, center: 0, gap: 0, passed: false }));
+  const clouds = [
+    { x: 40, y: 92, size: 0, speed: 0.1 },
+    { x: 210, y: 170, size: 1, speed: 0.16 },
+    { x: 380, y: 64, size: 1, speed: 0.16 },
+    { x: 470, y: 232, size: 0, speed: 0.1 },
+  ];
+  const CLOUD_LOOP = W + 160;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const shell = Supis.mount({
+    id: ID,
+    hud: [
+      { id: 'score', label: 'Skor', value: 0 },
+      { id: 'best', label: 'Rekor', value: Supis.scores.text(ID) },
+    ],
+    pausable: true,
+    onStart: reset,
+    onReady: reset,
+    onResume() {
+      // Setelah jeda, tunggu kepakan dulu supaya tidak langsung jatuh.
+      if (phase !== 'fly') return;
+      phase = 'wait';
+      hint = 'Ketuk atau tekan Spasi untuk lanjut';
+    },
+  });
+  const { canvas, ctx } = Supis.canvas(shell.stage, W, H, 'Arena Flappy Bird Clone');
+
+  function reset() {
+    phase = 'wait';
+    hint = 'Ketuk atau tekan Spasi';
+    birdY = START_Y;
+    birdV = 0;
+    tilt = 0;
+    wingTime = 1;
+    score = 0;
+    travelled = 0;
+    clock = 0;
+    flash = 0;
+    landed = 0;
+    let center = START_Y;
+    pipes.forEach((pipe, index) => {
+      placePipe(pipe, FIRST_PIPE_X + index * PIPE_SPACING, center, index);
+      center = pipe.center;
+    });
+    shell.setHud('score', 0);
+    shell.setHud('best', Supis.scores.text(ID));
+  }
+
+  /* ---------- Pipa ---------- */
+
+  /** order: urutan pipa sejak mulai, dipakai untuk menentukan lebar celah. */
+  function placePipe(pipe, x, previousCenter, order) {
+    pipe.x = x;
+    pipe.gap = gapFor(order);
+    pipe.passed = false;
+    const reach = order < 3 ? 80 : MAX_SHIFT; // pembukaan yang santai
+    const top = EDGE_MARGIN + pipe.gap / 2;
+    const bottom = GROUND_Y - EDGE_MARGIN - pipe.gap / 2;
+    const low = Math.max(top, previousCenter - reach);
+    const high = Math.min(bottom, previousCenter + reach);
+    pipe.center = low + Math.random() * (high - low);
+  }
+
+  function lastPipe() {
+    let last = pipes[0];
+    for (const pipe of pipes) if (pipe.x > last.x) last = pipe;
+    return last;
+  }
+
+  function hitsPipe(pipe) {
+    const nearX = clamp(BIRD_X, pipe.x, pipe.x + PIPE_W);
+    const dx = BIRD_X - nearX;
+    if (dx * dx >= BIRD_R * BIRD_R) return false;
+    const room = Math.sqrt(BIRD_R * BIRD_R - dx * dx);
+    return birdY - room < pipe.center - pipe.gap / 2 || birdY + room > pipe.center + pipe.gap / 2;
+  }
+
+  function updatePipes(step) {
+    for (const pipe of pipes) {
+      pipe.x -= step;
+      if (!pipe.passed && pipe.x + PIPE_W < BIRD_X - BIRD_R) {
+        pipe.passed = true;
+        addPoint();
+      }
+      if (pipe.x < -PIPE_W - 8) {
+        const last = lastPipe();
+        // Tiga pipa lain sudah ada di depan, jadi urutannya skor + 3.
+        placePipe(pipe, last.x + PIPE_SPACING, last.center, score + 3);
+      }
+    }
+  }
+
+  function addPoint() {
+    score++;
+    shell.setHud('score', score);
+    sound.play(score % 10 === 0 ? 'levelup' : 'score');
+  }
+
+  /* ---------- Burung ---------- */
+
+  function flap() {
+    if (phase === 'fall') return;
+    phase = 'fly';
+    birdV = FLAP_SPEED;
+    wingTime = 0;
+    sound.play('flap');
+  }
+
+  function moveBird(dt) {
+    birdV = Math.min(MAX_FALL, birdV + GRAVITY * dt);
+    birdY += birdV * dt;
+    if (birdY < BIRD_R + 4) {
+      birdY = BIRD_R + 4; // langit-langit hanya menahan
+      birdV = Math.max(0, birdV);
+    }
+    const target = birdV < 0 ? -0.42 : clamp((birdV - 120) / 330, 0, 1) * 1.25;
+    tilt += (target - tilt) * (birdV < 0 ? 0.3 : 0.12);
+  }
+
+  function crash() {
+    phase = 'fall';
+    flash = FLASH_TIME;
+    if (birdV < 0) birdV = 0;
+    sound.play('hit');
+    if (birdY < GROUND_Y - 90) sound.play('fall');
+  }
+
+  /* ---------- Satu langkah permainan ---------- */
+
+  function update(dt) {
+    clock += dt;
+    wingTime += dt;
+    flash = Math.max(0, flash - dt);
+    if (phase === 'wait') {
+      waitForFlap();
+    } else if (phase === 'fly') {
+      fly(dt);
+    } else {
+      fall(dt);
+    }
+  }
+
+  function waitForFlap() {
+    tilt *= 0.85;
+    if (score || travelled) return; // jeda di tengah jalan: diam di tempat
+    if (!reducedMotion) birdY = START_Y + Math.sin(clock * 4) * 6;
+    if (wingTime > 0.5) wingTime = 0;
+  }
+
+  function fly(dt) {
+    const step = speedFor(score) * dt;
+    travelled += step;
+    moveBird(dt);
+    updatePipes(step);
+    if (birdY + BIRD_R >= GROUND_Y) {
+      crash();
+      return;
+    }
+    for (const pipe of pipes) {
+      if (hitsPipe(pipe)) {
+        crash();
+        return;
+      }
+    }
+  }
+
+  function fall(dt) {
+    if (birdY + BIRD_R < GROUND_Y) {
+      moveBird(dt);
+      return;
+    }
+    birdY = GROUND_Y - BIRD_R;
+    landed += dt;
+    if (landed < LAND_TIME) return;
+    shell.finish({
+      result: 'over',
+      title: 'Game Over',
+      message: score ? 'Kamu melewati ' + score + ' pipa.' : 'Belum ada pipa yang terlewati. Coba lagi!',
+      score,
+    });
+    shell.setHud('best', Supis.scores.text(ID));
+  }
+
+  /* ---------- Gambar ---------- */
+
+  function fill(path, color) {
+    ctx.fillStyle = color;
+    ctx.fill(path);
+  }
+
+  /** Gambar petak selebar W berulang sesuai jarak tempuh. */
+  function drawLoop(path, color, offset) {
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(-(offset % W), 0);
+    ctx.fill(path);
+    ctx.translate(W, 0);
+    ctx.fill(path);
+    ctx.restore();
+  }
+
+  function drawSky() {
+    ctx.fillStyle = COLOR.sky;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = COLOR.skyMid;
+    ctx.fillRect(0, 210, W, H);
+    ctx.fillStyle = COLOR.skyLow;
+    ctx.fillRect(0, 340, W, H);
+    for (const cloud of clouds) {
+      const x = (((cloud.x - travelled * cloud.speed) % CLOUD_LOOP) + CLOUD_LOOP) % CLOUD_LOOP - 80;
+      ctx.save();
+      ctx.translate(x, cloud.y);
+      fill(CLOUDS[cloud.size], COLOR.cloud);
+      ctx.restore();
+    }
+    drawKite(300, 128, 0.22);
+    drawLoop(HILL_FAR, COLOR.hillFar, travelled * 0.2);
+    drawLoop(HILL_NEAR, COLOR.hillNear, travelled * 0.4);
+  }
+
+  /** Layangan kecil di kejauhan, sengaja pucat supaya tidak dikira rintangan. */
+  function drawKite(startX, y, speed) {
+    const loop = W * 2;
+    const x = (((startX - travelled * speed) % loop) + loop) % loop - 60;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(0.35);
+    ctx.strokeStyle = COLOR.cloud;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 17);
+    ctx.quadraticCurveTo(12, 34, 0, 46);
+    ctx.quadraticCurveTo(-8, 56, 2, 66);
+    ctx.stroke();
+    fill(KITE, COLOR.cloud);
+    ctx.beginPath();
+    ctx.moveTo(0, -17);
+    ctx.lineTo(0, 17);
+    ctx.moveTo(-12, -3);
+    ctx.lineTo(12, -3);
+    ctx.strokeStyle = COLOR.skyMid;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGround() {
+    ctx.fillStyle = COLOR.ground;
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    ctx.fillStyle = COLOR.groundMark;
+    ctx.save();
+    ctx.translate(-(travelled % 40), GROUND_Y);
+    for (let i = 0; i < 14; i++) {
+      ctx.fill(FURROW);
+      ctx.translate(40, 0);
+    }
+    ctx.restore();
+    ctx.fillStyle = COLOR.groundTop;
+    ctx.fillRect(0, GROUND_Y, W, 9);
+    ctx.fillStyle = COLOR.ink;
+    ctx.fillRect(0, GROUND_Y - 1, W, 3);
+  }
+
+  /** Tiang kertas bergaris dengan ujung membulat. dir: -1 menggantung dari atas, 1 berdiri dari tanah. */
+  function drawPole(x, tip, dir) {
+    const end = dir < 0 ? -12 : GROUND_Y;
+    const length = Math.abs(end - tip);
+    ctx.save();
+    ctx.translate(x, tip);
+    ctx.scale(1, dir); // sekarang tiang selalu memanjang ke arah y positif dari ujungnya
+    ctx.beginPath();
+    ctx.moveTo(1.5, length);
+    ctx.lineTo(1.5, 13);
+    ctx.quadraticCurveTo(1.5, 1.5, 13, 1.5);
+    ctx.lineTo(PIPE_W - 13, 1.5);
+    ctx.quadraticCurveTo(PIPE_W - 1.5, 1.5, PIPE_W - 1.5, 13);
+    ctx.lineTo(PIPE_W - 1.5, length);
+    ctx.closePath();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = COLOR.paper;
+    ctx.fillRect(0, 0, PIPE_W, length);
+    ctx.fillStyle = COLOR.coral;
+    ctx.fillRect(0, 0, PIPE_W, 20);
+    for (let y = 48; y < length; y += 56) ctx.fillRect(0, y, PIPE_W, 28);
+    ctx.fillStyle = COLOR.ink; // sisi gelap, bikin tiang terasa bulat
+    ctx.globalAlpha = 0.14;
+    ctx.fillRect(PIPE_W - 17, 0, 17, length);
+    ctx.restore();
+    ctx.strokeStyle = COLOR.ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = COLOR.ink; // tali pengikat
+    ctx.fillRect(0, 20, PIPE_W, 3);
+    ctx.restore();
+  }
+
+  function drawPipes() {
+    for (const pipe of pipes) {
+      if (pipe.x > W || pipe.x < -PIPE_W) continue;
+      drawPole(pipe.x, pipe.center - pipe.gap / 2, -1);
+      drawPole(pipe.x, pipe.center + pipe.gap / 2, 1);
+    }
+  }
+
+  function drawBird(y) {
+    // Sayap turun cepat saat mengepak lalu kembali naik.
+    const beat = wingTime < 0.24 ? Math.sin((wingTime / 0.24) * Math.PI) : 0;
+    ctx.save();
+    ctx.translate(BIRD_X, y);
+    ctx.rotate(tilt);
+    fill(BIRD.tail, COLOR.ink);
+    fill(BIRD.beak, COLOR.coin);
+    fill(BIRD.body, COLOR.ink);
+    fill(BIRD.belly, COLOR.paper);
+    fill(BIRD.throat, COLOR.coral);
+    ctx.fillStyle = COLOR.paper;
+    ctx.beginPath();
+    ctx.arc(11, -5, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = COLOR.ink;
+    ctx.beginPath();
+    ctx.arc(12, -5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(1, -1);
+    ctx.scale(1, 1 - beat * 1.8);
+    fill(BIRD.wing, COLOR.wing);
+    ctx.restore();
+  }
+
+  function drawTexts() {
+    if (shell.state === 'ready') return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    if (phase === 'wait') {
+      ctx.font = '600 18px ' + BODY;
+      const half = ctx.measureText(hint).width / 2;
+      ctx.strokeStyle = COLOR.ink; // garis tebal berujung bulat sebagai latar teks
+      ctx.lineWidth = 40;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - half, 350);
+      ctx.lineTo(W / 2 + half, 350);
+      ctx.stroke();
+      ctx.fillStyle = COLOR.paper;
+      ctx.fillText(hint, W / 2, 356);
+    }
+    if (phase !== 'wait' || score) {
+      ctx.font = '46px ' + DISPLAY;
+      ctx.strokeStyle = COLOR.ink;
+      ctx.lineWidth = 8;
+      ctx.strokeText(score, W / 2, 72);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(score, W / 2, 72);
+    }
+    ctx.restore();
+  }
+
+  function render(time) {
+    const idle = shell.state === 'ready';
+    drawSky();
+    drawPipes();
+    drawGround();
+    drawBird(idle && !reducedMotion ? birdY + Math.sin(time * 4) * 6 : birdY);
+    if (flash > 0) {
+      ctx.save();
+      ctx.globalAlpha = (flash / FLASH_TIME) * (reducedMotion ? 0.2 : 0.65);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    drawTexts();
+  }
+
+  /* ---------- Input ---------- */
+
+  shell.onKey((code, info) => {
+    if (code !== 'Space' && code !== 'ArrowUp' && code !== 'KeyW') return false;
+    if (!info.repeat) flap();
+    return true;
+  });
+
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', (event) => {
+    if (shell.state === 'playing' && event.button === 0) flap();
+  });
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+  shell.loop(update, render);
+  shell.ready();
+})();

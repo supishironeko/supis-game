@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <!-- Ubin karpet arcade. Tidak ada bentuk yang menyentuh tepi, jadi bisa diulang ke segala arah.
+       Warnanya sama dengan coin, coral, dan aqua di css/tokens.css (berkas SVG tidak bisa membaca token). -->
+  <defs>
+    <path id="S" d="M-26 6c5-16 13-16 17 0s12 16 17 0 12-16 17 0" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+    <path id="Z" d="M-27 8l11-16 11 16 11-16 11 16 11-16" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="miter"/>
+    <path id="T" d="M0-17 18 14h-36z" fill="currentColor"/>
+    <path id="O" d="M0-15 16 13h-32z" fill="none" stroke="currentColor" stroke-width="5"/>
+    <circle id="D" r="8" fill="currentColor"/>
+    <circle id="d" r="5" fill="currentColor"/>
+  </defs>
+  <use href="#S" color="#7fdcd2" transform="translate(187 164) rotate(135) scale(1.25)"/>
+  <use href="#Z" color="#ff6552" transform="translate(404 220) rotate(285) scale(1.25)"/>
+  <use href="#T" color="#ffc531" transform="translate(409 361) rotate(195) scale(0.95)"/>
+  <use href="#S" color="#ffc531" transform="translate(303 125) rotate(150) scale(1.1)"/>
+  <use href="#Z" color="#ff6552" transform="translate(182 287) rotate(210) scale(1.25)"/>
+  <use href="#T" color="#ffc531" transform="translate(132 346) rotate(210) scale(1.1)"/>
+  <use href="#O" color="#7fdcd2" transform="translate(477 48) rotate(45) scale(0.95)"/>
+  <use href="#S" color="#7fdcd2" transform="translate(40 305) rotate(90) scale(0.95)"/>
+  <use href="#Z" color="#7fdcd2" transform="translate(200 372) rotate(60) scale(0.95)"/>
+  <use href="#T" color="#7fdcd2" transform="translate(583 282) rotate(300) scale(0.95)"/>
+  <use href="#S" color="#ffc531" transform="translate(55 182) rotate(75) scale(1.1)"/>
+  <use href="#O" color="#ff6552" transform="translate(381 25) rotate(30) scale(1.1)"/>
+  <use href="#Z" color="#7fdcd2" transform="translate(309 282) rotate(165) scale(0.95)"/>
+  <use href="#T" color="#ffc531" transform="translate(600 33) rotate(180) scale(1.1)"/>
+  <use href="#S" color="#ff6552" transform="translate(48 58) rotate(225) scale(1.1)"/>
+  <use href="#Z" color="#ff6552" transform="translate(571 109) rotate(60) scale(1.25)"/>
+  <use href="#T" color="#ff6552" transform="translate(495 343) rotate(255) scale(1.1)"/>
+  <use href="#O" color="#ffc531" transform="translate(571 227) rotate(120) scale(1.1)"/>
+  <use href="#S" color="#ffc531" transform="translate(579 358) rotate(45) scale(1.25)"/>
+  <use href="#Z" color="#ff6552" transform="translate(200 70) rotate(120) scale(1.25)"/>
+  <use href="#T" color="#ff6552" transform="translate(330 380) rotate(75) scale(0.6)"/>
+  <use href="#S" color="#ffc531" transform="translate(407 109) rotate(135) scale(0.75)"/>
+  <use href="#O" color="#ff6552" transform="translate(82 393) rotate(315) scale(0.6)"/>
+  <use href="#Z" color="#7fdcd2" transform="translate(349 178) rotate(105) scale(0.6)"/>
+  <use href="#T" color="#ff6552" transform="translate(541 283) rotate(15) scale(0.75)"/>
+  <use href="#O" color="#ffc531" transform="translate(265 235) rotate(225) scale(0.6)"/>
+  <use href="#T" color="#ff6552" transform="translate(104 247) rotate(15) scale(0.75)"/>
+  <use href="#S" color="#ff6552" transform="translate(381 300) rotate(165) scale(0.6)"/>
+  <use href="#Z" color="#ff6552" transform="translate(475 135) rotate(165) scale(0.6)"/>
+  <use href="#O" color="#ff6552" transform="translate(432 59) rotate(150) scale(0.75)"/>
+  <use href="#T" color="#ffc531" transform="translate(277 330) rotate(15) scale(0.6)"/>
+  <use href="#T" color="#7fdcd2" transform="translate(453 363) rotate(330) scale(0.75)"/>
+  <use href="#D" color="#ff6552" transform="translate(523 38) rotate(0) scale(1)"/>
+  <use href="#d" color="#ff6552" transform="translate(307 230) rotate(315) scale(1)"/>
+  <use href="#D" color="#ff6552" transform="translate(611 225) rotate(210) scale(1)"/>
+  <use href="#d" color="#7fdcd2" transform="translate(373 335) rotate(225) scale(1)"/>
+  <use href="#D" color="#7fdcd2" transform="translate(276 39) rotate(60) scale(1)"/>
+  <use href="#d" color="#ffc531" transform="translate(445 29) rotate(45) scale(1)"/>
+  <use href="#D" color="#7fdcd2" transform="translate(95 128) rotate(315) scale(1)"/>
+  <use href="#d" color="#ff6552" transform="translate(266 74) rotate(150) scale(1)"/>
+  <use href="#D" color="#7fdcd2" transform="translate(47 240) rotate(135) scale(1)"/>
+  <use href="#d" color="#ffc531" transform="translate(593 159) rotate(210) scale(1)"/>
+  <use href="#D" color="#7fdcd2" transform="translate(544 192) rotate(315) scale(1)"/>
+  <use href="#d" color="#7fdcd2" transform="translate(121 296) rotate(105) scale(1)"/>
+  <use href="#D" color="#ffc531" transform="translate(517 67) rotate(345) scale(1)"/>
+  <use href="#d" color="#7fdcd2" transform="translate(94 343) rotate(75) scale(1)"/>
+  <use href="#D" color="#ffc531" transform="translate(508 184) rotate(15) scale(1)"/>
+  <use href="#d" color="#ffc531" transform="translate(255 48) rotate(90) scale(1)"/>
+  <use href="#D" color="#ffc531" transform="translate(127 89) rotate(330) scale(1)"/>
+  <use href="#d" color="#ff6552" transform="translate(482 9) rotate(0) scale(1)"/>
+</svg>

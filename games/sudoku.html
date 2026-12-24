@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sudoku - SUPIS GAME</title>
+  <meta name="description" content="Main Sudoku di browser dengan tiga tingkat: Easy, Medium, dan Hard. Waktu terbaik tersimpan di browser ini.">
+  <meta name="theme-color" content="#062c35">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/games.css">
+  <link rel="stylesheet" href="../css/games/sudoku.css">
+</head>
+<body class="page-game" data-game="sudoku">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Sudoku</h1>
+      <p>Isi papan 9x9 tanpa angka kembar di baris, kolom, dan kotaknya.</p>
+      <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+
+    <section id="game" aria-label="Area permainan Sudoku"></section>
+
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Isi semua kotak dengan angka 1 sampai 9. Tiap baris, kolom, dan kotak 3x3 tidak boleh punya angka yang sama.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Keyboard</dt>
+            <dd><kbd>Panah</kbd> untuk pindah kotak, <kbd>1</kbd> sampai <kbd>9</kbd> untuk mengisi, <kbd>Backspace</kbd> untuk menghapus, <kbd>N</kbd> untuk mode catatan</dd>
+          </div>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Pilih kotak, lalu pilih angka di papan angka</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd><kbd>P</kbd> atau <kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <h3>Bantuan</h3>
+        <p>Angka yang bentrok langsung ditandai. Mode catatan menyimpan calon angka di dalam kotak, Undo membatalkan langkah terakhir, dan Cek jawaban menunjukkan angka yang masih salah.</p>
+        <h3>Akhir permainan</h3>
+        <p>Kamu menang kalau semua kotak terisi benar. Menyerah dihitung kalah. Rekornya adalah waktu tercepat di tiap tingkat.</p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Tidak perlu akun. Rekor hanya disimpan di browser ini.</p>
+  </footer>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/core.js"></script>
+  <script src="../js/sound.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/games/sudoku.js"></script>
+</body>
+</html>
