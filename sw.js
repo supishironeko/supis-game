@@ -1,0 +1,182 @@
+/* Service worker SUPIS GAME: utamakan jaringan supaya pemain selalu dapat versi terbaru,
+   dan pakai cache saat offline atau koneksinya macet.
+   Naikkan VERSION bila daftar SHELL berubah. Isi file lain diperbarui sendiri. */
+'use strict';
+
+const VERSION = 'v2';
+// Domain github.io dipakai bersama proyek lain, jadi hanya cache berawalan ini yang boleh disentuh.
+const PREFIX = 'supis-game-';
+const CACHE = PREFIX + VERSION;
+const TIMEOUT_MS = 3000;
+const SLOW_MS = 20000; // setelah satu kali macet, langsung pakai cache selama ini
+
+const SHELL = [
+  'index.html',
+  'akun.html',
+  'games/snake.html',
+  'games/tictactoe.html',
+  'games/space-shooter.html',
+  'games/flappy-bird.html',
+  'games/sudoku.html',
+  'css/tokens.css',
+  'css/style.css',
+  'css/homepage.css',
+  'css/games.css',
+  'css/account.css',
+  'css/games/tictactoe.css',
+  'css/games/sudoku.css',
+  'js/config.js',
+  'js/core.js',
+  'js/sound.js',
+  'js/music.js',
+  'js/account.js',
+  'js/navigation.js',
+  'js/pwa.js',
+  'js/main.js',
+  'js/account-page.js',
+  'js/games/snake.js',
+  'js/games/tictactoe.js',
+  'js/games/space-shooter.js',
+  'js/games/flappy-bird.js',
+  'js/games/sudoku.js',
+  'assets/fonts/bungee.woff2',
+  'assets/fonts/lexend.woff2',
+  'assets/images/carpet.svg',
+  'assets/icons/favicon.svg',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/maskable-512.png',
+  'assets/icons/apple-touch-icon.png',
+  'manifest.webmanifest',
+];
+
+const SCOPE = self.registration.scope;
+let slowUntil = 0;
+let refreshing = null;
+
+/* ---------- Cache ---------- */
+
+/** Kunci cache tanpa query dan hash. Alamat folder disamakan dengan index.html di dalamnya. */
+function keyOf(url) {
+  const { origin, pathname } = new URL(url);
+  return origin + pathname + (pathname.endsWith('/') ? 'index.html' : '');
+}
+
+/** Baca isi respons sampai habis lalu simpan salinannya. Gagal bila koneksi putus di tengah jalan.
+    Salinan dibuat dari nol supaya respons hasil redirect tetap boleh dipakai untuk membuka halaman. */
+async function store(url, response) {
+  const body = await response.clone().arrayBuffer();
+  try {
+    const cache = await caches.open(CACHE);
+    await cache.put(keyOf(url), new Response(body, { status: 200, headers: response.headers }));
+  } catch (err) {
+    /* penyimpanan penuh atau diblokir, respons aslinya tetap dipakai */
+  }
+}
+
+async function fromCache(url) {
+  try {
+    const cache = await caches.open(CACHE);
+    const key = keyOf(url);
+    // GitHub Pages juga melayani alamat tanpa .html
+    return (await cache.match(key)) || (await cache.match(key + '.html'));
+  } catch (err) {
+    return undefined;
+  }
+}
+
+// Hanya respons utuh dari situs sendiri: bukan 404, bukan potongan (206), bukan opaque.
+function isStorable(response) {
+  return response.status === 200 && response.type === 'basic';
+}
+
+/** Ambil seluruh SHELL. File yang gagal dilewati, jadi satu file hilang tidak menggagalkan pemasangan. */
+function refreshShell() {
+  refreshing =
+    refreshing ||
+    Promise.allSettled(
+      SHELL.map(async (path) => {
+        const url = new URL(path, SCOPE).href;
+        const response = await fetch(url, { cache: 'no-cache' });
+        if (isStorable(response)) await store(url, response);
+      })
+    ).then(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/* ---------- Siklus hidup ---------- */
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting(); // aktif tanpa memuat ulang halaman yang sedang dimainkan
+  event.waitUntil(refreshShell());
+});
+
+async function removeOldCaches() {
+  const names = await caches.keys();
+  await Promise.all(names.filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.delete(name)));
+}
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(removeOldCaches().then(() => self.clients.claim()));
+});
+
+/* ---------- Permintaan ---------- */
+
+function isNewer(response, cached) {
+  return ['etag', 'last-modified'].some((name) => response.headers.get(name) !== cached.headers.get(name));
+}
+
+async function fromNetwork(event, cachedPromise) {
+  const { request } = event;
+  // no-cache: tanya server dulu, karena GitHub Pages menyuruh browser menyimpan file selama 10 menit.
+  const response = await fetch(request, { cache: 'no-cache' });
+  if (response.status >= 500 && (await cachedPromise)) throw new Error('Server bermasalah');
+  if (isStorable(response) && !response.redirected) {
+    const cached = await cachedPromise;
+    await store(request.url, response);
+    // Halamannya berubah berarti ada versi baru: perbarui semua file supaya versi offline tidak campur aduk.
+    if (request.mode === 'navigate' && cached && isNewer(response, cached)) event.waitUntil(refreshShell());
+  }
+  slowUntil = 0;
+  return response;
+}
+
+/** Isi cache setelah jaringan tidak menjawab selama batas waktunya. */
+async function afterTimeout(network, cachedPromise) {
+  let answered = false;
+  const done = () => {
+    answered = true;
+  };
+  network.then(done, done);
+  const timeout = Date.now() < slowUntil ? 0 : TIMEOUT_MS;
+  await new Promise((resolve) => setTimeout(resolve, timeout));
+  const cached = await cachedPromise;
+  if (answered || !cached) return network; // tidak ada cadangan: tunggu saja jaringannya
+  if (timeout) slowUntil = Date.now() + SLOW_MS;
+  return cached;
+}
+
+async function answer(request, network, cachedPromise) {
+  try {
+    return await Promise.race([network, afterTimeout(network, cachedPromise)]);
+  } catch (err) {
+    const cached = await cachedPromise;
+    if (cached) return cached;
+    // Halaman yang belum pernah tersimpan: antar pemain ke beranda.
+    if (request.mode === 'navigate' && keyOf(request.url) !== keyOf(SCOPE)) return Response.redirect(SCOPE);
+    return Response.error();
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  // Domain lain (termasuk backend), proyek lain di domain yang sama, selain GET, dan
+  // permintaan sebagian (Range) dibiarkan langsung ke jaringan.
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE) || request.headers.has('range')) return;
+  const cachedPromise = fromCache(request.url);
+  const network = fromNetwork(event, cachedPromise);
+  event.waitUntil(network.catch(() => {}));
+  event.respondWith(answer(request, network, cachedPromise));
+});

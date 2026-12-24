@@ -5,6 +5,13 @@
 
   const Supis = (window.Supis = window.Supis || {});
 
+  /* Login dan riwayat lewat Google Sheet. Tempel URL Web App (/exec) di sini, lihat backend/SETUP.md.
+     Selama kosong, situs berjalan dalam mode tamu dan riwayat hanya ada di browser. */
+  Supis.config = {
+    API_URL: '',
+    SESSION_DAYS: 30,
+  };
+
   /* scores[].key    : kunci LocalStorage untuk rekor
      scores[].order  : 'high' = makin besar makin baik, 'low' = makin kecil makin baik
      scores[].format : 'number' atau 'time' (detik) */

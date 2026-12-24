@@ -6,7 +6,16 @@
   <title>Flappy Bird Clone - SUPIS GAME</title>
   <meta name="description" content="Main Flappy Bird Clone di browser dengan satu tombol atau satu ketukan. Rekor tersimpan di browser ini.">
   <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Flappy Bird Clone - SUPIS GAME">
+  <meta property="og:description" content="Main Flappy Bird Clone di browser dengan satu tombol atau satu ketukan. Rekor tersimpan di browser ini.">
+  <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/games.css">
@@ -30,7 +39,7 @@
         <p>Jaga burung tetap terbang dan lewati celah pipa sebanyak mungkin.</p>
         <h3>Kontrol</h3>
         <dl>
-          <div>
+          <div class="for-keyboard">
             <dt>Keyboard</dt>
             <dd><kbd>Spasi</kbd>, <kbd>Panah atas</kbd>, atau <kbd>W</kbd> untuk mengepak</dd>
           </div>
@@ -40,7 +49,7 @@
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd><kbd>P</kbd> atau <kbd>Esc</kbd></dd>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
           </div>
         </dl>
         <h3>Skor</h3>
@@ -53,13 +62,15 @@
   </main>
 
   <footer class="site-footer wrap">
-    <p>Tidak perlu akun. Rekor hanya disimpan di browser ini.</p>
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
   </footer>
 
   <script src="../js/config.js"></script>
   <script src="../js/core.js"></script>
   <script src="../js/sound.js"></script>
+  <script src="../js/account.js"></script>
   <script src="../js/navigation.js"></script>
+  <script src="../js/pwa.js"></script>
   <script src="../js/games/flappy-bird.js"></script>
 </body>
 </html>

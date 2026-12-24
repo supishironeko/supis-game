@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Akun dan riwayat - SUPIS GAME</title>
+  <meta name="description" content="Lihat riwayat bermain dan rekormu di SUPIS GAME, atau masuk supaya riwayatnya ikut ke perangkat lain.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Akun dan riwayat - SUPIS GAME">
+  <meta property="og:description" content="Lihat riwayat bermain dan rekormu di SUPIS GAME, atau masuk supaya riwayatnya ikut ke perangkat lain.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/account.css">
+</head>
+<body class="page-account" data-view="akun">
+  <header id="site-nav"><a class="logo wrap" href="index.html">SUPIS GAME</a></header>
+
+  <main>
+    <div class="band">
+      <div class="wrap">
+        <h1><span class="only-akun">Akun</span><span class="both"> dan </span><span class="only-riwayat">riwayat</span></h1>
+      </div>
+    </div>
+
+    <div class="account-layout wrap">
+      <noscript><p class="notice">Halaman ini butuh JavaScript untuk membaca riwayat di browser ini. Nyalakan dulu di pengaturan browser, lalu muat ulang.</p></noscript>
+
+      <section id="akun" class="account" aria-label="Akun" tabindex="-1"></section>
+
+      <section id="riwayat" class="history" aria-label="Riwayat" tabindex="-1">
+        <div id="summary"></div>
+        <div id="rounds"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Riwayat menampilkan paling banyak 300 ronde terakhir. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/account-page.js"></script>
+</body>
+</html>

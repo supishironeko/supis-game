@@ -436,6 +436,7 @@
   }
 
   function render(time) {
+    lockTouch();
     drawBoard();
     drawFood(time);
     drawBonus(time);
@@ -452,9 +453,52 @@
     return true;
   });
 
-  Supis.onSwipe(shell.stage, (name) => {
-    if (shell.state === 'playing') turn(name);
+  /* Usapan: boleh dimulai di mana saja di area game (papan, bingkai, sela tombol, HUD), bahkan dari
+     tombol arah, jadi jempol bisa digeser seperti joystick. Belokan pertama cukup 12px, belokan
+     berikutnya tanpa mengangkat jari perlu 22px supaya lengkungan jempol tidak terbaca sebagai belokan. */
+  const SWIPE_FIRST = 12;
+  const SWIPE_NEXT = 22;
+  let swipe = null; // { id, x, y, need }
+
+  function readSwipe(event) {
+    if (!swipe || event.pointerId !== swipe.id) return;
+    if (shell.state !== 'playing') {
+      swipe = null;
+      return;
+    }
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    const long = Math.max(Math.abs(dx), Math.abs(dy));
+    const short = Math.min(Math.abs(dx), Math.abs(dy));
+    if (long < swipe.need || (short > long * 0.8 && long < swipe.need * 2)) return; // masih terlalu miring, tunggu sebentar
+    swipe = { id: swipe.id, x: event.clientX, y: event.clientY, need: SWIPE_NEXT };
+    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+  }
+
+  shell.root.addEventListener('pointerdown', (event) => {
+    if (shell.state !== 'playing' || event.target.closest('.toolbar')) return;
+    const onButton = event.target.closest('.touch-btn');
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, need: onButton ? SWIPE_NEXT : SWIPE_FIRST };
   });
+  window.addEventListener('pointermove', readSwipe);
+  window.addEventListener('pointerup', (event) => {
+    readSwipe(event); // usapan kilat kadang baru terbaca saat jari diangkat
+    if (swipe && event.pointerId === swipe.id) swipe = null;
+  });
+  window.addEventListener('pointercancel', () => (swipe = null));
+
+  /** Gulir dan seleksi teks dimatikan hanya selama bermain, jadi halaman tetap bisa digulir di layar Start. */
+  let touchLocked = false;
+  function lockTouch() {
+    const locked = shell.state === 'playing';
+    if (locked === touchLocked) return;
+    touchLocked = locked;
+    shell.root.style.touchAction = locked ? 'none' : '';
+    shell.root.style.userSelect = shell.root.style.webkitUserSelect = locked ? 'none' : '';
+  }
+
+  // Rekor dari server bisa datang di tengah permainan.
+  document.addEventListener('supis:account', () => shell.setHud('best', Supis.scores.text('snake')));
 
   shell.touchControls(
     [

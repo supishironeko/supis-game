@@ -73,6 +73,12 @@
   const DISPLAY = '"Bungee", "Arial Black", sans-serif';
   const BODY = '"Lexend", system-ui, sans-serif';
 
+  // Ukuran huruf terkecil di layar (piksel CSS), supaya tetap terbaca saat canvas kecil.
+  const MIN_HINT = 13;
+  const MIN_SCORE = 24;
+
+  const keyboard = window.matchMedia('(hover: hover) and (pointer: fine)');
+
   /* ---------- Bentuk siap pakai ---------- */
 
   function cloudPath(scale) {
@@ -177,6 +183,7 @@
   let phase, hint;
   let birdY, birdV, tilt, wingTime;
   let score, travelled, clock, flash, landed;
+  let lastStep, lastRise; // perpindahan pada langkah terakhir, untuk memperhalus gambar di antara dua langkah
 
   const pipes = Array.from({ length: 4 }, () => ({ x: 0, center: 0, gap: 0, passed: false }));
   const clouds = [
@@ -202,14 +209,18 @@
       // Setelah jeda, tunggu kepakan dulu supaya tidak langsung jatuh.
       if (phase !== 'fly') return;
       phase = 'wait';
-      hint = 'Ketuk atau tekan Spasi untuk lanjut';
+      hint = hintText('melanjutkan');
     },
   });
   const { canvas, ctx } = Supis.canvas(shell.stage, W, H, 'Arena Flappy Bird Clone');
 
+  function hintText(purpose) {
+    return (keyboard.matches ? 'Tekan Spasi atau klik' : 'Ketuk') + ' untuk ' + purpose;
+  }
+
   function reset() {
     phase = 'wait';
-    hint = 'Ketuk atau tekan Spasi';
+    hint = hintText('terbang');
     birdY = START_Y;
     birdV = 0;
     tilt = 0;
@@ -219,6 +230,8 @@
     clock = 0;
     flash = 0;
     landed = 0;
+    lastStep = 0;
+    lastRise = 0;
     let center = START_Y;
     pipes.forEach((pipe, index) => {
       placePipe(pipe, FIRST_PIPE_X + index * PIPE_SPACING, center, index);
@@ -304,6 +317,7 @@
     flash = FLASH_TIME;
     if (birdV < 0) birdV = 0;
     sound.play('hit');
+    sound.buzz(60);
     if (birdY < GROUND_Y - 90) sound.play('fall');
   }
 
@@ -313,6 +327,13 @@
     clock += dt;
     wingTime += dt;
     flash = Math.max(0, flash - dt);
+    lastStep = 0;
+    const fromY = birdY;
+    move(dt);
+    lastRise = birdY - fromY;
+  }
+
+  function move(dt) {
     if (phase === 'wait') {
       waitForFlap();
     } else if (phase === 'fly') {
@@ -332,6 +353,7 @@
   function fly(dt) {
     const step = speedFor(score) * dt;
     travelled += step;
+    lastStep = step;
     moveBird(dt);
     updatePipes(step);
     if (birdY + BIRD_R >= GROUND_Y) {
@@ -381,7 +403,7 @@
     ctx.restore();
   }
 
-  function drawSky() {
+  function drawSky(travelled) {
     ctx.fillStyle = COLOR.sky;
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = COLOR.skyMid;
@@ -395,15 +417,15 @@
       fill(CLOUDS[cloud.size], COLOR.cloud);
       ctx.restore();
     }
-    drawKite(300, 128, 0.22);
+    drawKite(300, 128, travelled * 0.22);
     drawLoop(HILL_FAR, COLOR.hillFar, travelled * 0.2);
     drawLoop(HILL_NEAR, COLOR.hillNear, travelled * 0.4);
   }
 
   /** Layangan kecil di kejauhan, sengaja pucat supaya tidak dikira rintangan. */
-  function drawKite(startX, y, speed) {
+  function drawKite(startX, y, offset) {
     const loop = W * 2;
-    const x = (((startX - travelled * speed) % loop) + loop) % loop - 60;
+    const x = (((startX - offset) % loop) + loop) % loop - 60;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(0.35);
@@ -425,7 +447,7 @@
     ctx.restore();
   }
 
-  function drawGround() {
+  function drawGround(travelled) {
     ctx.fillStyle = COLOR.ground;
     ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
     ctx.fillStyle = COLOR.groundMark;
@@ -476,11 +498,12 @@
     ctx.restore();
   }
 
-  function drawPipes() {
+  function drawPipes(shift) {
     for (const pipe of pipes) {
-      if (pipe.x > W || pipe.x < -PIPE_W) continue;
-      drawPole(pipe.x, pipe.center - pipe.gap / 2, -1);
-      drawPole(pipe.x, pipe.center + pipe.gap / 2, 1);
+      const x = pipe.x + shift;
+      if (x > W || x < -PIPE_W) continue;
+      drawPole(x, pipe.center - pipe.gap / 2, -1);
+      drawPole(x, pipe.center + pipe.gap / 2, 1);
     }
   }
 
@@ -509,41 +532,58 @@
     ctx.restore();
   }
 
+  /** Pasang font berukuran size, dibesarkan bila perlu, tapi tidak lebih lebar dari canvas. Mengembalikan ukurannya. */
+  function setFont(weight, size, family, minCss, text) {
+    const cssScale = canvas.width / Math.min(window.devicePixelRatio || 1, 2) / W;
+    let fitted = Math.max(size, minCss / cssScale);
+    ctx.font = weight + fitted + 'px ' + family;
+    const room = (W - 60) / ctx.measureText(text).width;
+    if (room < 1) {
+      fitted *= room;
+      ctx.font = weight + fitted + 'px ' + family;
+    }
+    return fitted;
+  }
+
   function drawTexts() {
     if (shell.state === 'ready') return;
     ctx.save();
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
     if (phase === 'wait') {
-      ctx.font = '600 18px ' + BODY;
+      const size = setFont('600 ', 18, BODY, MIN_HINT, hint);
       const half = ctx.measureText(hint).width / 2;
       ctx.strokeStyle = COLOR.ink; // garis tebal berujung bulat sebagai latar teks
-      ctx.lineWidth = 40;
+      ctx.lineWidth = size + 22;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(W / 2 - half, 350);
       ctx.lineTo(W / 2 + half, 350);
       ctx.stroke();
       ctx.fillStyle = COLOR.paper;
-      ctx.fillText(hint, W / 2, 356);
+      ctx.fillText(hint, W / 2, 350 + size * 0.34);
     }
     if (phase !== 'wait' || score) {
-      ctx.font = '46px ' + DISPLAY;
+      const size = setFont('', 46, DISPLAY, MIN_SCORE, score);
+      const y = 40 + size * 0.7;
       ctx.strokeStyle = COLOR.ink;
-      ctx.lineWidth = 8;
-      ctx.strokeText(score, W / 2, 72);
+      ctx.lineWidth = size * 0.17;
+      ctx.strokeText(score, W / 2, y);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(score, W / 2, 72);
+      ctx.fillText(score, W / 2, y);
     }
     ctx.restore();
   }
 
-  function render(time) {
+  /** blend: posisi di antara langkah sebelumnya (0) dan langkah terakhir (1), supaya mulus di layar 90 atau 120 Hz. */
+  function render(time, blend = 1) {
     const idle = shell.state === 'ready';
-    drawSky();
-    drawPipes();
-    drawGround();
-    drawBird(idle && !reducedMotion ? birdY + Math.sin(time * 4) * 6 : birdY);
+    const behind = 1 - blend;
+    const seen = travelled - lastStep * behind;
+    drawSky(seen);
+    drawPipes(lastStep * behind);
+    drawGround(seen);
+    drawBird(idle && !reducedMotion ? birdY + Math.sin(time * 4) * 6 : birdY - lastRise * behind);
     if (flash > 0) {
       ctx.save();
       ctx.globalAlpha = (flash / FLASH_TIME) * (reducedMotion ? 0.2 : 0.65);

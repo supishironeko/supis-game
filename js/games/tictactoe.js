@@ -232,8 +232,8 @@
 
     if (mode === 'two') {
       return winner
-        ? { result: 'win', title: winner + ' menang!', message: 'Tiga sejajar. Ronde berikutnya giliran pembuka ditukar.' }
-        : { result: 'draw', title: 'Seri', message: 'Papan penuh tanpa pemenang. Tanding ulang?' };
+        ? { track: false, result: 'win', title: winner + ' menang!', message: 'Tiga sejajar. Ronde berikutnya giliran pembuka ditukar.' }
+        : { track: false, result: 'draw', title: 'Seri', message: 'Papan penuh tanpa pemenang. Tanding ulang?' };
     }
 
     if (winner === 'X') {

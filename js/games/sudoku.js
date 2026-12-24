@@ -141,7 +141,10 @@
 
   const REVEAL_MS = 1500;
   const CONFIRM_MS = 2500;
+  const SAVE_EVERY_MS = 5000;
   const HELP = 'Pilih kotak, lalu isi angkanya.';
+  const INTRO = 'Isi angka 1 sampai 9 tanpa ada yang kembar di baris, kolom, dan kotak 3x3.';
+  const DETACHED = 'Sudoku dibuka di tab lain. Progres dan rekor di tab ini tidak dicatat.';
 
   let puzzle = null; // null = papan kosong di layar Start
   let values = new Array(81).fill(0);
@@ -178,7 +181,106 @@
     },
   };
 
+  /* ---------- Simpanan puzzle yang belum selesai ----------
+     Satu simpanan per profil. Simpanan dipegang tab yang terakhir memulai atau melanjutkan (tab),
+     jadi satu puzzle tidak bisa dimainkan dobel untuk mengejar waktu yang lebih pendek. */
+
+  const tab = Supis.uid();
+  let saveKey = '';
+  let saving = false; // true selama ronde ini punya progres yang perlu disimpan
+  let savedAt = 0;
+  let offer = null; // simpanan yang ditawarkan di layar Start
+  let offeredKey = ''; // profil pemilik tawaran itu
+
+  function profileKey() {
+    const session = Supis.store.get('session', null);
+    const id = session && session.user && session.user.id;
+    return id ? 'sudoku:save@' + id : 'sudoku:save';
+  }
+
+  function isList(list, max) {
+    return Array.isArray(list) && list.length === 81 && list.every((n) => Number.isInteger(n) && n >= 0 && n <= max);
+  }
+
+  function isValidSave(data) {
+    if (!data || data.version !== 1 || !Object.hasOwn(LEVELS, data.level)) return false;
+    const { givens, solution, values: filled, notes: marks, wrong: marked, elapsed } = data;
+    if (!isList(givens, 9) || !isList(solution, 9) || !isList(filled, 9) || !isList(marks, ALL_DIGITS)) return false;
+    if (!Array.isArray(marked) || !marked.every((i) => Number.isInteger(i) && filled[i] > 0)) return false;
+    if (typeof elapsed !== 'number' || !isFinite(elapsed) || elapsed < 0) return false;
+    if (solution.includes(0) || findConflicts(solution).size) return false;
+    if (givens.some((given, i) => given && (given !== solution[i] || given !== filled[i]))) return false;
+    if (filled.every((value, i) => value === solution[i])) return false;
+    return hasOneSolution(givens);
+  }
+
+  function readSave() {
+    const data = Supis.store.get(profileKey(), null);
+    return isValidSave(data) ? data : null;
+  }
+
+  function writeSave() {
+    savedAt = performance.now();
+    Supis.store.set(saveKey, {
+      version: 1,
+      tab,
+      level: puzzle.level,
+      givens: puzzle.givens,
+      solution: puzzle.solution,
+      revealed: puzzle.revealed,
+      solved: puzzle.solved,
+      values,
+      notes,
+      wrong: [...wrong],
+      selected,
+      elapsed: Math.round(clock.elapsed()),
+    });
+  }
+
+  function ownsSave() {
+    const data = Supis.store.get(saveKey, null);
+    return Boolean(data) && data.tab === tab;
+  }
+
+  function save() {
+    checkOwner();
+    if (saving) writeSave();
+  }
+
+  /** Bila simpanan sudah diambil alih atau dihapus tab lain, ronde di sini lanjut tanpa dicatat. */
+  function checkOwner() {
+    if (!saving || ownsSave()) return;
+    saving = false;
+    puzzle.detached = true;
+    say(DETACHED, 'bad');
+  }
+
+  function clearSave() {
+    checkOwner();
+    if (saving) Supis.store.set(saveKey, null);
+    saving = false;
+  }
+
   /* ---------- Shell dan DOM ---------- */
+
+  const intro = { title: 'Sudoku', text: INTRO };
+  const levelOption = {
+    id: 'difficulty',
+    label: 'Tingkat',
+    value: 'easy',
+    choices: Object.keys(LEVELS).map((value) => ({ value, label: LEVELS[value].label })),
+  };
+  const resumeOption = {
+    id: 'resume',
+    label: 'Puzzle tersimpan',
+    value: 'continue',
+    choices: [
+      { value: 'continue', label: 'Lanjutkan' },
+      { value: 'new', label: 'Puzzle baru' },
+    ],
+  };
+  // Shell membaca daftar ini tiap kali layar Start dibuat, jadi isinya boleh berubah.
+  const startOptions = [levelOption];
 
   const shell = Supis.mount({
     id: 'sudoku',
@@ -191,20 +293,14 @@
     pausable: true,
     confirmRestart: true,
     menuLabel: 'Puzzle baru',
-    intro: { title: 'Sudoku', text: 'Isi angka 1 sampai 9 tanpa ada yang kembar di baris, kolom, dan kotak 3x3.' },
-    options: [
-      {
-        id: 'difficulty',
-        label: 'Tingkat',
-        value: 'easy',
-        choices: Object.keys(LEVELS).map((value) => ({ value, label: LEVELS[value].label })),
-      },
-    ],
+    intro,
+    options: startOptions,
     onStart,
     onReady,
-    onOption: (id, value) => showLevel(value),
+    onOption,
     onPause() {
       clock.stop();
+      save();
       clearTimeout(revealTimer);
       resetGiveUp();
       concealed = true;
@@ -290,6 +386,18 @@
   const status = el('p', { class: 'sdk-status', role: 'status', 'aria-live': 'polite' });
   const view = el('div', { class: 'sdk' }, [board, status, pad, tools]);
   shell.stage.append(view);
+  // Safari di iPhone baru menampilkan :active bila ada pendengar touchstart.
+  view.addEventListener('touchstart', () => {}, { passive: true });
+
+  /** Beri tahu CSS berapa tinggi yang sudah terpakai di atas papan, supaya papan dan tombolnya
+      pas di layar apa pun isi header halamannya. */
+  function fit() {
+    const top = Math.round(shell.stage.getBoundingClientRect().top + window.scrollY) + 'px';
+    if (view.style.getPropertyValue('--sdk-top') !== top) view.style.setProperty('--sdk-top', top);
+  }
+  new ResizeObserver(fit).observe(document.body);
+  window.addEventListener('resize', fit);
+  fit();
 
   /* ---------- Tampilan ---------- */
 
@@ -299,7 +407,8 @@
   }
 
   function sayHelp() {
-    say(noteMode ? 'Mode catatan aktif.' : HELP);
+    if (puzzle.detached) say(DETACHED, 'bad');
+    else say(noteMode ? 'Mode catatan aktif.' : HELP);
   }
 
   function showLevel(level) {
@@ -309,6 +418,10 @@
 
   function showTime() {
     shell.setHud('time', Supis.formatTime(clock.seconds()));
+  }
+
+  function countFilled(list) {
+    return list.filter(Boolean).length;
   }
 
   function digitsIn(mask) {
@@ -388,7 +501,7 @@
     noteButton.setAttribute('aria-pressed', String(noteMode));
     pad.classList.toggle('is-notes', noteMode);
     undoButton.setAttribute('aria-disabled', String(history.length === 0));
-    shell.setHud('filled', values.filter(Boolean).length + '/81');
+    shell.setHud('filled', countFilled(values) + '/81');
   }
 
   /* ---------- Aksi pemain ---------- */
@@ -416,6 +529,7 @@
       notes[i] = mask;
     }
     render();
+    save();
   }
 
   function rejectGiven() {
@@ -514,6 +628,7 @@
     }
     wrong = new Set(mine.filter((i) => values[i] !== puzzle.solution[i]));
     render();
+    save();
     if (wrong.size) say(wrong.size + ' angka masih salah.', 'bad');
     else say('Semua angka sejauh ini benar.', 'ok');
     Supis.sound.play(wrong.size ? 'error' : 'levelup');
@@ -545,6 +660,7 @@
     }
     resetGiveUp();
     clock.stop();
+    clearSave();
     showTime();
     revealing = true;
     puzzle.revealed = true;
@@ -556,6 +672,8 @@
   function finishGiveUp() {
     view.inert = true;
     shell.finish({
+      mode: puzzle.level,
+      seconds: clock.seconds(),
       result: 'lose',
       title: 'Menyerah dulu',
       message: 'Tidak apa-apa. Coba puzzle lain, atau tekan Restart untuk mengulang yang ini.',
@@ -566,17 +684,20 @@
 
   function win() {
     clock.stop();
+    clearSave();
     showTime();
     view.inert = true;
     say('Papan selesai.', 'ok');
     const level = puzzle.level;
     const time = Supis.formatTime(clock.seconds());
-    const end = { result: 'win', title: 'Sudoku beres!', message: 'Tingkat ' + LEVELS[level].label + ' selesai dalam ' + time + '.' };
+    const end = { mode: level, seconds: clock.seconds(), result: 'win', title: 'Sudoku beres!', message: 'Tingkat ' + LEVELS[level].label + ' selesai dalam ' + time + '.' };
     if (puzzle.revealed) {
       // Solusinya sudah pernah dibuka lewat Menyerah, jadi tidak adil dihitung sebagai rekor.
       end.message += ' Rekor tidak dicatat karena solusinya sudah dibuka.';
     } else if (puzzle.solved) {
       end.message += ' Rekor tidak dicatat karena puzzle ini sudah pernah kamu selesaikan.';
+    } else if (puzzle.detached) {
+      end.message += ' Rekor tidak dicatat karena Sudoku juga dibuka di tab lain.';
     } else {
       end.score = clock.seconds();
       end.scoreKey = 'sudoku-' + level;
@@ -589,7 +710,6 @@
   function resetRound() {
     clearTimeout(revealTimer);
     resetGiveUp();
-    clock.reset();
     values = puzzle ? puzzle.givens.slice() : new Array(81).fill(0);
     notes = new Array(81).fill(0);
     wrong = new Set();
@@ -601,26 +721,127 @@
   }
 
   function onStart({ reason, options }) {
+    setOffer(null);
     // Restart memakai tingkat puzzle itu sendiri, walau pilihan di layar akhir sudah diganti.
-    if (reason !== 'restart' || !puzzle) puzzle = generate(options.difficulty);
-    resetRound();
+    if (reason === 'restart' && puzzle) restartPuzzle();
+    else if (reason === 'start' && options.resume === 'continue') continuePuzzle(options.difficulty);
+    else newPuzzle(options.difficulty);
     view.inert = false;
     showLevel(puzzle.level);
-    sayHelp();
     select(selected);
     clock.start();
     showTime();
+    saving = !puzzle.detached;
+    if (saving) writeSave();
   }
 
+  function newPuzzle(level) {
+    saveKey = profileKey();
+    puzzle = generate(level);
+    clock.reset();
+    resetRound();
+    sayHelp();
+  }
+
+  /** Waktu tetap jalan, karena angka yang sudah ketemu bisa diisi ulang dalam sekejap.
+      Baru mulai dari nol bila puzzle ini memang sudah tidak dihitung untuk rekor. */
+  function restartPuzzle() {
+    const unranked = puzzle.revealed || puzzle.solved;
+    if (unranked) clock.reset();
+    resetRound();
+    if (unranked || puzzle.detached) sayHelp();
+    else say('Papan dikosongkan. Waktunya tetap jalan.');
+  }
+
+  function continuePuzzle(level) {
+    const data = readSave();
+    if (!data) {
+      newPuzzle(level);
+      say('Puzzle tersimpan sudah tidak ada, jadi ini puzzle baru.');
+      return;
+    }
+    saveKey = profileKey();
+    puzzle = { level: data.level, givens: data.givens, solution: data.solution, revealed: data.revealed === true, solved: data.solved === true };
+    resetRound();
+    values = data.values;
+    notes = data.notes;
+    wrong = new Set(data.wrong);
+    if (cells[data.selected]) selected = data.selected;
+    clock.reset();
+    clock.total = data.elapsed;
+    say('Puzzle dilanjutkan dari ' + Supis.formatTime(clock.seconds()) + '.', 'ok');
+  }
+
+  /* ---------- Layar Start ---------- */
+
   function onReady() {
+    // Dari tombol "Puzzle baru" progresnya tetap tersimpan sampai puzzle baru benar-benar dimulai.
+    const leaving = puzzle !== null;
+    clock.stop();
+    save();
+    saving = false;
     puzzle = null;
+    clock.reset();
     resetRound();
     view.inert = true;
-    showLevel(shell.options.difficulty);
-    showTime();
+    offeredKey = profileKey();
+    setOffer(readSave());
+    shell.options.resume = offer && !leaving ? 'continue' : 'new';
+    if (shell.options.resume === 'continue') shell.options.difficulty = offer.level;
     say('');
     render();
+    showChoice();
   }
+
+  function setOffer(data) {
+    offer = data;
+    startOptions.splice(0, startOptions.length, ...(offer ? [resumeOption, levelOption] : [levelOption]));
+    intro.text = offer
+      ? 'Puzzle ' + LEVELS[offer.level].label + ' kamu belum selesai: ' + countFilled(offer.values) + ' dari 81 kotak terisi, waktu ' + Supis.formatTime(offer.elapsed / 1000) + '.'
+      : INTRO;
+  }
+
+  function onOption(id, value) {
+    if (id === 'resume' && value === 'continue') choose('difficulty', offer.level);
+    if (id === 'difficulty' && offer && value !== offer.level) choose('resume', 'new');
+    if (shell.state === 'ready') showChoice();
+    else showLevel(value);
+  }
+
+  // Memilih tingkat lain berarti puzzle baru, dan sebaliknya "Lanjutkan" memakai tingkat yang tersimpan.
+  function choose(id, value) {
+    shell.options[id] = value;
+    shell.root.querySelector('input[name="opt-' + id + '"][value="' + value + '"]').checked = true;
+  }
+
+  /** HUD di layar Start mengikuti pilihan: progres tersimpan, atau puzzle baru. */
+  function showChoice() {
+    const saved = offer && shell.options.resume === 'continue' ? offer : null;
+    showLevel(shell.options.difficulty);
+    shell.setHud('time', Supis.formatTime(saved ? saved.elapsed / 1000 : 0));
+    shell.setHud('filled', (saved ? countFilled(saved.values) : 0) + '/81');
+  }
+
+  /* ---------- Perubahan dari luar: tab lain, akun, tombol kembali browser ---------- */
+
+  // Tawaran di layar Start disusun ulang bila simpanannya muncul, hilang, atau milik profil lain.
+  function refreshOffer() {
+    if (shell.state !== 'ready') return;
+    if (profileKey() === offeredKey && Boolean(readSave()) === Boolean(offer)) return;
+    shell.ready();
+  }
+
+  window.addEventListener('storage', () => {
+    checkOwner();
+    refreshOffer();
+  });
+  document.addEventListener('supis:account', refreshOffer);
+  window.addEventListener('pagehide', save);
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    if (saving && !ownsSave()) location.reload(); // halaman lama, puzzlenya sudah dilanjutkan di halaman lain
+    else refreshOffer();
+  });
 
   /* ---------- Keyboard ---------- */
 
@@ -651,7 +872,9 @@
 
   // Interval hanya menyegarkan angka di HUD, bukan sumber waktunya.
   setInterval(() => {
-    if (shell.state === 'playing') showTime();
+    if (shell.state !== 'playing') return;
+    showTime();
+    if (performance.now() - savedAt > SAVE_EVERY_MS) save();
   }, 250);
 
   shell.ready();

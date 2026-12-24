@@ -16,7 +16,9 @@
   const DEATH_TIME = 1.1;
   const BANNER_TIME = 1.7;
 
-  const SHIP = { speed: 300, r: 10, minX: 24, maxX: W - 24, minY: 380, maxY: H - 38, startY: H - 80 };
+  const SHIP = { speed: 330, r: 10, minX: 24, maxX: W - 24, minY: 380, maxY: H - 38, startY: H - 80 };
+  const EASE_FROM = 0.5; // tombol arah mulai dari separuh kecepatan, jadi ketukan singkat bisa menggeser sedikit
+  const EASE_TIME = 0.1;
   const FIRE_EVERY = 0.17;
   const SHOTS_PER_SOUND = 3;
   const SHOT_SPEED = 620;
@@ -33,13 +35,21 @@
   const GUNNER_LAST_SHOT_Y = 360; // jangan menembak dari jarak terlalu dekat
   const CLEAN_BONUS = 50;
   const FULL_LIFE_BONUS = 50;
+  const POWER_SPEED = 88;
 
   const POWER_LABEL = { spread: 'Tembakan tiga', shield: 'Perisai', life: 'Nyawa +1' };
   const WAVE_TIPS = {
-    1: 'Tahan Spasi, atau seret pesawat',
     2: 'Ada yang terbang zigzag',
     3: 'Awas, yang besar bisa menembak',
   };
+
+  const HELP_KEYBOARD = 'Panah untuk terbang, tahan Spasi';
+  const HELP_TOUCH = 'Seret pesawat, tembak otomatis';
+  const keyboard = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  // Ukuran huruf terkecil di layar (piksel CSS), supaya tetap terbaca saat canvas kecil.
+  const MIN_TEXT = 12;
+  const MIN_TITLE = 18;
 
   const MOVE_KEYS = {
     ArrowLeft: [-1, 0], KeyA: [-1, 0],
@@ -146,7 +156,7 @@
 
   const shots = makePool(60, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
   const bolts = makePool(40, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
-  const enemies = makePool(40, () => ({ type: '', def: null, x: 0, y: 0, baseX: 0, sway: 0, phase: 0, speed: 0, hp: 0, flash: 0, reload: 0 }));
+  const enemies = makePool(40, () => ({ type: '', def: null, x: 0, y: 0, lastX: 0, lastY: 0, baseX: 0, sway: 0, phase: 0, speed: 0, hp: 0, flash: 0, reload: 0 }));
   const powers = makePool(4, () => ({ kind: '', x: 0, y: 0 }));
   const chips = makePool(reducedMotion ? 24 : 130, () => ({ x: 0, y: 0, vx: 0, vy: 0, size: 1, spin: 0, angle: 0, life: 0, span: 1, color: '' }));
   const notes = makePool(6, () => ({ x: 0, y: 0, text: '', life: 0 }));
@@ -158,7 +168,7 @@
 
   /* ---------- Keadaan permainan ---------- */
 
-  const ship = { x: 0, y: 0, tilt: 0 };
+  const ship = { x: 0, y: 0, lastX: 0, lastY: 0, tilt: 0, pushX: 0, pushY: 0, push: 0 };
   const drag = { id: null, lastX: 0, lastY: 0, dx: 0, dy: 0 };
   let score, lives, wave, clock;
   let safe, dying, spread, shielded;
@@ -193,6 +203,8 @@
     for (const pool of [shots, bolts, enemies, powers, chips, notes]) clearPool(pool);
     ship.x = W / 2;
     ship.y = SHIP.startY;
+    ship.lastX = ship.x;
+    ship.lastY = ship.y;
     ship.tilt = 0;
     score = 0;
     lives = MAX_LIVES;
@@ -310,6 +322,8 @@
     enemy.phase = entry.phase;
     enemy.x = enemy.baseX + Math.sin(enemy.phase) * enemy.sway;
     enemy.y = -34;
+    enemy.lastX = enemy.x;
+    enemy.lastY = enemy.y;
     enemy.speed = def.speed * waveSetup(wave).speed;
     enemy.hp = entry.type === 'gunner' ? Math.min(8, def.hp + Math.floor(wave / 5)) : def.hp;
     enemy.flash = 0;
@@ -349,13 +363,16 @@
     }
     mx = Math.sign(mx);
     my = Math.sign(my);
-    const step = (SHIP.speed * dt) / (mx && my ? Math.SQRT2 : 1);
-    const fromX = ship.x;
+    if (mx !== ship.pushX || my !== ship.pushY) ship.push = EASE_FROM; // arah baru: mulai pelan lagi
+    ship.pushX = mx;
+    ship.pushY = my;
+    const step = (SHIP.speed * ship.push * dt) / (mx && my ? Math.SQRT2 : 1);
+    ship.push = Math.min(1, ship.push + ((1 - EASE_FROM) * dt) / EASE_TIME);
     ship.x = clamp(ship.x + mx * step + drag.dx, SHIP.minX, SHIP.maxX);
     ship.y = clamp(ship.y + my * step + drag.dy, SHIP.minY, SHIP.maxY);
     drag.dx = 0;
     drag.dy = 0;
-    const lean = clamp((ship.x - fromX) / (SHIP.speed * dt), -1, 1);
+    const lean = clamp((ship.x - ship.lastX) / (SHIP.speed * dt), -1, 1);
     ship.tilt += (lean - ship.tilt) * 0.18;
   }
 
@@ -396,6 +413,7 @@
     lives--;
     shell.setHud('lives', lives);
     shake = 0.35;
+    sound.buzz(lives > 0 ? 40 : 120);
     if (lives > 0) {
       burst(ship.x, ship.y, COLOR.hull, 10);
       sound.play('hurt');
@@ -438,6 +456,8 @@
     for (const enemy of enemies) {
       if (!enemy.on) continue;
       const { def } = enemy;
+      enemy.lastX = enemy.x;
+      enemy.lastY = enemy.y;
       const slow = enemy.type === 'gunner' && enemy.y > GUNNER_SLOW_Y ? 0.6 : 1;
       enemy.y += enemy.speed * slow * dt;
       enemy.phase += def.swayRate * dt;
@@ -550,7 +570,7 @@
   function updatePowers(dt) {
     for (const power of powers) {
       if (!power.on) continue;
-      power.y += 88 * dt;
+      power.y += POWER_SPEED * dt;
       if (power.y > H + 20) power.on = false;
       else if (!dying && near(power, ship, 38)) collect(power);
     }
@@ -608,8 +628,9 @@
     shakeY = between(-power, power);
   }
 
+  const pace = reducedMotion ? 0.35 : 1;
+
   function updateSky(dt) {
-    const pace = reducedMotion ? 0.35 : 1;
     for (const star of stars) {
       star.y += star.speed * pace * dt;
       if (star.y > H + 3) {
@@ -625,6 +646,8 @@
 
   function update(dt) {
     clock += dt;
+    ship.lastX = ship.x;
+    ship.lastY = ship.y;
     updateSky(dt);
     updateEffects(dt);
     if (dying) {
@@ -646,14 +669,18 @@
     updatePowers(dt);
   }
 
-  /* ---------- Gambar ---------- */
+  /* ---------- Gambar ----------
+     lag: berapa detik gambar tertinggal dari langkah terakhir (0 sampai 1/60). Benda digambar di posisinya saat itu,
+     supaya gerakan tetap mulus di layar 90 atau 120 Hz. */
+
+  const blended = (now, last, behind) => now + (last - now) * behind;
 
   function fill(path, color) {
     ctx.fillStyle = color;
     ctx.fill(path);
   }
 
-  function drawSky() {
+  function drawSky(lag) {
     ctx.fillStyle = COLOR.night;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
@@ -670,16 +697,16 @@
     ctx.restore();
     for (const star of stars) {
       ctx.fillStyle = COLOR.stars[star.layer];
-      ctx.fillRect(star.x, star.y, star.size, star.size);
+      ctx.fillRect(star.x, star.y - star.speed * pace * lag, star.size, star.size);
     }
   }
 
-  function drawShip(time) {
+  function drawShip(time, behind) {
     if (dying || (shell.state === 'over' && lives <= 0)) return;
     // Kebal: berkedip, atau cukup transparan bila gerakan dikurangi.
     const faded = safe > 0 && (reducedMotion || Math.floor(clock * 9) % 2 === 0);
     ctx.save();
-    ctx.translate(ship.x, ship.y);
+    ctx.translate(blended(ship.x, ship.lastX, behind), blended(ship.y, ship.lastY, behind));
     if (faded) ctx.globalAlpha = 0.35;
     ctx.save();
     ctx.transform(1 - Math.abs(ship.tilt) * 0.18, ship.tilt * 0.12, 0, 1, 0, 0);
@@ -732,9 +759,9 @@
     ctx.restore();
   }
 
-  function drawPower(power) {
+  function drawPower(power, lag) {
     ctx.save();
-    ctx.translate(power.x, power.y);
+    ctx.translate(power.x, power.y - POWER_SPEED * lag);
     fill(SHAPE.capsule, COLOR.hull);
     if (power.kind === 'shield') fill(SHAPE.iconShield, COLOR.wing);
     if (power.kind === 'life') fill(SHAPE.iconLife, COLOR.coral);
@@ -751,24 +778,24 @@
     ctx.restore();
   }
 
-  function drawPool(pool, path, color, turned) {
+  function drawPool(pool, path, color, turned, lag) {
     ctx.fillStyle = color;
     for (const item of pool) {
       if (!item.on) continue;
       ctx.save();
-      ctx.translate(item.x, item.y);
+      ctx.translate(item.x - item.vx * lag, item.y - item.vy * lag);
       if (turned) ctx.rotate(Math.atan2(item.vx, -item.vy));
       ctx.fill(path);
       ctx.restore();
     }
   }
 
-  function drawChips() {
+  function drawChips(lag) {
     for (const chip of chips) {
       if (!chip.on) continue;
       const size = chip.size * (chip.life / chip.span);
       ctx.save();
-      ctx.translate(chip.x, chip.y);
+      ctx.translate(chip.x - chip.vx * lag, chip.y - chip.vy * lag);
       ctx.rotate(chip.angle);
       ctx.scale(size, size);
       fill(SHAPE.chip, chip.color);
@@ -776,26 +803,57 @@
     }
   }
 
-  function drawTexts() {
+  /** Pasang font berukuran size, dibesarkan bila canvas sedang kecil. Mengembalikan ukurannya. */
+  function setFont(weight, size, family, minCss) {
+    const cssScale = canvas.width / Math.min(window.devicePixelRatio || 1, 2) / W;
+    const fitted = Math.max(size, minCss / cssScale);
+    ctx.font = weight + fitted + 'px ' + family;
+    return fitted;
+  }
+
+  /** Tulis teks di tengah x, dipecah menjadi beberapa baris bila terlalu lebar, dan tidak keluar dari canvas. */
+  function writeLines(text, x, y, lineHeight) {
+    let line = '';
+    for (const word of text.split(' ')) {
+      const longer = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(longer).width > W - 24) {
+        writeLine(line, x, y);
+        y += lineHeight;
+        line = word;
+      } else {
+        line = longer;
+      }
+    }
+    writeLine(line, x, y);
+  }
+
+  function writeLine(line, x, y) {
+    const half = Math.min(W / 2, ctx.measureText(line).width / 2 + 8);
+    ctx.fillText(line, clamp(x, half, W - half), y, W - 16);
+  }
+
+  function drawBanner() {
+    ctx.globalAlpha = Math.min(1, banner * 4, (BANNER_TIME - banner) * 6);
+    setFont('', 36, DISPLAY, MIN_TITLE);
+    writeLine('Gelombang ' + wave, W / 2, 200);
+    const tip = wave === 1 ? (keyboard.matches ? HELP_KEYBOARD : HELP_TOUCH) : WAVE_TIPS[wave];
+    if (!tip) return;
+    const size = setFont('500 ', 17, BODY, MIN_TEXT);
+    ctx.fillStyle = COLOR.hullShade;
+    writeLines(tip, W / 2, 208 + size * 1.2, size * 1.3);
+  }
+
+  function drawTexts(lag) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = COLOR.hull;
-    ctx.font = '600 16px ' + BODY;
+    setFont('600 ', 16, BODY, MIN_TEXT);
     for (const note of notes) {
       if (!note.on) continue;
       ctx.globalAlpha = Math.min(1, note.life * 2.5);
-      ctx.fillText(note.text, note.x, note.y);
+      writeLine(note.text, note.x, note.y + (reducedMotion ? 0 : 24 * lag));
     }
-    if (banner > 0) {
-      ctx.globalAlpha = Math.min(1, banner * 4, (BANNER_TIME - banner) * 6);
-      ctx.font = '36px ' + DISPLAY;
-      ctx.fillText('Gelombang ' + wave, W / 2, 200);
-      if (WAVE_TIPS[wave]) {
-        ctx.font = '500 17px ' + BODY;
-        ctx.fillStyle = COLOR.hullShade;
-        ctx.fillText(WAVE_TIPS[wave], W / 2, 228);
-      }
-    }
+    if (banner > 0) drawBanner();
     ctx.restore();
   }
 
@@ -808,19 +866,24 @@
     drawEnemy('drifter', 390, 92, 1, 0);
   }
 
-  function render(time) {
-    drawSky();
+  /** blend: posisi di antara langkah sebelumnya (0) dan langkah terakhir (1). */
+  function render(time, blend = 1) {
+    const behind = 1 - blend;
+    const lag = behind / 60;
+    drawSky(lag);
     ctx.save();
     ctx.translate(shakeX, shakeY);
     if (shell.state === 'ready') drawIdleFormation();
-    for (const power of powers) if (power.on) drawPower(power);
-    drawPool(shots, SHAPE.shot, COLOR.coin, true);
-    for (const enemy of enemies) if (enemy.on) drawEnemy(enemy.type, enemy.x, enemy.y, enemy.hp, enemy.flash);
-    drawShip(shell.state === 'ready' ? time : clock);
-    drawPool(bolts, SHAPE.bolt, COLOR.coralSoft, false);
-    drawChips();
+    for (const power of powers) if (power.on) drawPower(power, lag);
+    drawPool(shots, SHAPE.shot, COLOR.coin, true, lag);
+    for (const enemy of enemies) {
+      if (enemy.on) drawEnemy(enemy.type, blended(enemy.x, enemy.lastX, behind), blended(enemy.y, enemy.lastY, behind), enemy.hp, enemy.flash);
+    }
+    drawShip(shell.state === 'ready' ? time : clock, behind);
+    drawPool(bolts, SHAPE.bolt, COLOR.coralSoft, false, lag);
+    drawChips(lag);
     ctx.restore();
-    drawTexts();
+    drawTexts(lag);
   }
 
   /* ---------- Input ---------- */
@@ -840,9 +903,8 @@
   ], 'row');
 
   // Seret: pesawat mengikuti pergeseran jari, bukan posisinya, jadi tidak melompat dan tidak tertutup.
-  canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', (event) => {
-    if (shell.state !== 'playing' || dying || drag.id !== null || event.button !== 0) return;
+  function startDrag(event) {
+    if (shell.state !== 'playing' || dying || drag.id !== null) return;
     const at = view.toLogical(event);
     drag.id = event.pointerId;
     drag.lastX = at.x;
@@ -852,12 +914,25 @@
     } catch (err) {
       /* pointer sudah dilepas */
     }
+  }
+
+  /** Satu banding satu di HP. Di tablet pesawat bergerak lebih jauh dari jari, supaya tidak perlu sapuan panjang. */
+  function dragGain() {
+    return clamp(canvas.clientWidth / 400, 1, 1.5);
+  }
+
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.button === 0) startDrag(event);
   });
   canvas.addEventListener('pointermove', (event) => {
+    // Jari yang masih menempel sejak sebelum jeda, atau jari kedua saat jari pertama diangkat, langsung mengambil alih.
+    if (drag.id === null && event.buttons === 1) startDrag(event);
     if (event.pointerId !== drag.id) return;
     const at = view.toLogical(event);
-    drag.dx += at.x - drag.lastX;
-    drag.dy += at.y - drag.lastY;
+    const gain = event.pointerType === 'mouse' ? 1 : dragGain();
+    drag.dx += (at.x - drag.lastX) * gain;
+    drag.dy += (at.y - drag.lastY) * gain;
     drag.lastX = at.x;
     drag.lastY = at.y;
   });

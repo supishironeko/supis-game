@@ -1,0 +1,547 @@
+/* Akun dan riwayat bermain. Semua data disimpan dulu di browser, lalu dikirim ke Google Sheet
+   lewat backend/Code.gs bila pemain login. Kontraknya ada di docs/V2.md.
+
+   Simpanan (lewat Supis.store):
+     session              : { token, expiresAt, user }
+     account:log:<profil> : { entries, total, syncedAt }, profil = 'guest' atau id pengguna
+     account:queue:<id>   : ronde pengguna itu yang belum diterima server, terlama dulu */
+(function () {
+  'use strict';
+
+  const { store } = Supis;
+  const API_URL = String((Supis.config && Supis.config.API_URL) || '').trim();
+  const enabled = /^https?:\/\//.test(API_URL);
+
+  const GUEST = 'guest';
+  const HISTORY_LIMIT = 300;
+  const BATCH = 50; // batas saveHistory per permintaan
+  // Kira-kira 400 KB, jauh di bawah kuota LocalStorage. Bila penuh, yang terlama yang dilepas.
+  const QUEUE_LIMIT = 2000;
+
+  const READ_TIMEOUT = 15000;
+  const SAVE_TIMEOUT = 30000;
+  const LOGIN_TIMEOUT = 45000; // Apps Script yang baru bangun ditambah hashing bisa lama
+
+  const AFTER_FINISH = 300;
+  const AFTER_LOAD = 700;
+  const RETRY_FIRST = 4000;
+  const RETRY_MAX = 5 * 60000;
+  const RETRY_LIMITED = 10 * 60000;
+  const STALE_AFTER = 15 * 60000; // selang memeriksa sesi dan mengambil rekor baru saat halaman dibuka
+
+  const TEXT = {
+    offline: 'Kamu sedang offline. Coba lagi setelah internet nyambung.',
+    timeout: 'Server lama menjawab. Coba lagi sebentar lagi.',
+    unreachable: 'Server tidak bisa dihubungi. Coba lagi sebentar lagi.',
+    odd: 'Jawaban server tidak dikenali. Coba lagi sebentar lagi.',
+    disabled: 'Login belum diaktifkan di situs ini.',
+    guest: 'Kamu belum masuk.',
+    clock: 'Tanggal di perangkat ini sepertinya salah. Betulkan dulu, lalu masuk lagi.',
+    name: 'Nama harus 2 sampai 60 karakter.',
+    email: 'Format email tidak valid.',
+    password: 'Password harus 8 sampai 128 karakter dan berisi minimal 1 huruf dan 1 angka.',
+    login: 'Isi email dan password dulu.',
+    samePassword: 'Password baru harus berbeda dari yang lama.',
+    oldPassword: 'Isi password lama dulu.',
+  };
+
+  let status = 'idle';
+  let flushing = null; // Promise pengiriman yang sedang berjalan
+  let refreshing = null; // { token, promise }
+  let timer = 0;
+  let failures = 0;
+  let announced = false;
+
+  const sending = new Set(); // id yang sedang dalam perjalanan
+  // Ronde dari tab ini yang belum diterima server. Bila tab lain kebetulan menimpa antrean
+  // pada saat yang sama, ronde ini ditulis lagi pada penyimpanan berikutnya.
+  const own = new Map(); // id -> { userId, entry }
+
+  /* ---------- Pemberitahuan ---------- */
+
+  /** Kirim supis:account setelah pekerjaan yang sedang berjalan selesai, sekali untuk beberapa perubahan. */
+  function announce() {
+    if (announced) return;
+    announced = true;
+    Promise.resolve().then(() => {
+      announced = false;
+      document.dispatchEvent(new CustomEvent('supis:account'));
+    });
+  }
+
+  function setStatus(next) {
+    if (status === next) return;
+    status = next;
+    announce();
+  }
+
+  /* ---------- Sesi ---------- */
+
+  function readSession() {
+    const session = store.get('session', null);
+    if (!session) return null;
+    const { token, expiresAt, user } = session;
+    const usable = enabled && typeof token === 'string' && user && typeof user.id === 'string' && user.id && Date.parse(expiresAt) > Date.now();
+    if (usable) return session;
+    endSession();
+    return null;
+  }
+
+  // Antrean pengguna itu sengaja dibiarkan, dan dikirim setelah ia login lagi.
+  function endSession() {
+    store.set('session', null);
+    clearTimeout(timer);
+    failures = 0;
+    status = 'idle';
+    announce();
+  }
+
+  /** Server menolak token. Diabaikan bila sementara itu sudah ada sesi lain. */
+  function rejectToken(token) {
+    const session = store.get('session', null);
+    if (session && session.token === token) endSession();
+  }
+
+  function profile() {
+    const session = readSession();
+    return session ? session.user.id : GUEST;
+  }
+
+  /* ---------- Riwayat lokal ---------- */
+
+  const list = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item.id === 'string' && typeof item.at === 'string') : []);
+  const ids = (entries) => new Set(entries.map((entry) => entry.id));
+  const emptyTotal = () => ({ plays: 0, seconds: 0, games: {} });
+
+  function readLog(name) {
+    const log = store.get('account:log:' + name, null) || {};
+    const total = log.total && log.total.games ? log.total : emptyTotal();
+    return { entries: list(log.entries), total, syncedAt: log.syncedAt || 0 };
+  }
+
+  const writeLog = (name, log) => store.set('account:log:' + name, log);
+
+  /** Gabungkan tanpa id ganda, terbaru dulu. Untuk id yang sama, daftar pertama yang dipakai. */
+  function merge(first, second) {
+    const taken = ids(first);
+    return first
+      .concat(second.filter((entry) => !taken.has(entry.id)))
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, HISTORY_LIMIT);
+  }
+
+  function addToTotal(total, entries) {
+    const next = { plays: total.plays || 0, seconds: total.seconds || 0, games: Object.assign({}, total.games) };
+    for (const entry of entries) {
+      const game = Object.assign({ plays: 0, wins: 0, lastAt: '' }, next.games[entry.game]);
+      next.plays += 1;
+      next.seconds += entry.seconds || 0;
+      game.plays += 1;
+      if (entry.result === 'win') game.wins += 1;
+      if (!game.lastAt || Date.parse(entry.at) > Date.parse(game.lastAt)) game.lastAt = entry.at;
+      next.games[entry.game] = game;
+    }
+    return next;
+  }
+
+  function addToLog(name, entries) {
+    const log = readLog(name);
+    const known = ids(log.entries);
+    const fresh = entries.filter((entry) => !known.has(entry.id));
+    log.entries = merge(log.entries, fresh);
+    log.total = addToTotal(log.total, fresh);
+    writeLog(name, log);
+  }
+
+  /* ---------- Antrean kirim ---------- */
+
+  function readQueue(userId) {
+    const queue = list(store.get('account:queue:' + userId, []));
+    if (!own.size) return queue;
+    const queued = ids(queue);
+    const done = ids(readLog(userId).entries); // sudah dikirim oleh tab lain
+    for (const [id, item] of own) {
+      if (item.userId !== userId || queued.has(id)) continue;
+      if (done.has(id)) own.delete(id);
+      else queue.push(item.entry);
+    }
+    return queue;
+  }
+
+  const writeQueue = (userId, queue) => store.set('account:queue:' + userId, queue.slice(-QUEUE_LIMIT));
+
+  function enqueue(userId, entries) {
+    const queue = readQueue(userId);
+    const known = ids(queue);
+    writeQueue(userId, queue.concat(entries.filter((entry) => !known.has(entry.id))));
+  }
+
+  /** Pindahkan yang sudah diterima server dari antrean ke riwayat, dan buang yang ditolak permanen. */
+  function settle(userId, saved, rejected) {
+    const queue = readQueue(userId);
+    addToLog(userId, queue.filter((entry) => saved.has(entry.id)));
+    for (const id of [...saved, ...rejected]) own.delete(id);
+    writeQueue(userId, queue.filter((entry) => !saved.has(entry.id) && !rejected.has(entry.id)));
+    announce();
+  }
+
+  /* ---------- Jaringan ---------- */
+
+  /** Selalu menghasilkan { ok, error?, code? }. network: true berarti server tidak terjangkau. */
+  async function call(action, data, timeout) {
+    const controller = new AbortController();
+    const limit = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // menghindari CORS preflight
+        body: JSON.stringify(Object.assign({ action }, data)),
+        credentials: 'omit',
+        cache: 'no-store',
+        keepalive: true, // tetap terkirim walau pemain langsung pindah halaman
+        signal: controller.signal,
+      });
+      const answer = await response.json();
+      if (answer && answer.ok === true) return answer;
+      if (answer && answer.ok === false) return { ok: false, error: String(answer.error || TEXT.odd), code: answer.code };
+      return { ok: false, error: TEXT.odd };
+    } catch (err) {
+      const error = navigator.onLine === false ? TEXT.offline : controller.signal.aborted ? TEXT.timeout : TEXT.unreachable;
+      return { ok: false, error, network: true };
+    } finally {
+      clearTimeout(limit);
+    }
+  }
+
+  async function sendBatch(session, batch) {
+    const { token, user } = session;
+    batch.forEach((entry) => sending.add(entry.id));
+    const answer = await call('saveHistory', { token, entries: batch }, SAVE_TIMEOUT);
+    batch.forEach((entry) => sending.delete(entry.id));
+    if (answer.code === 'session') rejectToken(token);
+    if (!answer.ok) return answer;
+
+    const saved = new Set([].concat(answer.saved || []));
+    const rejected = new Set([].concat(answer.rejected || []));
+    if (!batch.some((entry) => saved.has(entry.id) || rejected.has(entry.id))) return { ok: false, error: TEXT.odd };
+    settle(user.id, saved, rejected);
+    return answer;
+  }
+
+  /** Kirim antrean sampai habis, terlama dulu supaya urutan di Sheet ikut waktu. */
+  async function drain() {
+    for (;;) {
+      const session = readSession();
+      if (!session) return { ok: true };
+      const batch = readQueue(session.user.id).slice(0, BATCH);
+      if (!batch.length) return { ok: true };
+      setStatus('syncing');
+      const answer = await sendBatch(session, batch);
+      if (!answer.ok) return answer;
+    }
+  }
+
+  function flush() {
+    if (!flushing) {
+      flushing = drain().then((answer) => {
+        flushing = null;
+        return conclude(answer);
+      });
+    }
+    return flushing;
+  }
+
+  /** Perbarui status dan atur percobaan berikutnya, makin lama makin jarang. */
+  function conclude(answer) {
+    const session = readSession();
+    if (answer.ok || !session) {
+      failures = 0;
+      setStatus('idle');
+      // Ada ronde yang selesai saat riwayat sedang diambil.
+      if (session && readQueue(session.user.id).length) schedule(AFTER_FINISH);
+    } else {
+      const wait = answer.code === 'limit' ? RETRY_LIMITED : Math.min(RETRY_MAX, RETRY_FIRST * 2 ** failures);
+      failures += 1;
+      setStatus(answer.network ? 'offline' : 'idle');
+      schedule(wait * (0.8 + Math.random() * 0.4));
+    }
+    return answer;
+  }
+
+  function schedule(delay) {
+    clearTimeout(timer);
+    timer = setTimeout(syncNow, delay);
+  }
+
+  function syncNow() {
+    clearTimeout(timer);
+    const session = readSession();
+    if (!session) return;
+    if (navigator.onLine === false) {
+      setStatus('offline'); // event 'online' yang melanjutkan
+      return;
+    }
+    if (Date.now() - readLog(session.user.id).syncedAt > STALE_AFTER) refresh();
+    else if (readQueue(session.user.id).length) flush();
+    else setStatus('idle');
+  }
+
+  /** Halaman ditinggalkan: kirim yang belum dalam perjalanan. Jawabannya boleh tidak sempat dibaca,
+      karena ronde yang sama akan dikirim lagi dan server mengenali id-nya. */
+  function sendBeforeLeaving() {
+    const session = readSession();
+    if (!session || navigator.onLine === false) return;
+    const batch = readQueue(session.user.id).filter((entry) => !sending.has(entry.id)).slice(0, BATCH);
+    if (!batch.length) return;
+    clearTimeout(timer);
+    if (flushing) sendBatch(session, batch).then(conclude);
+    else flush();
+  }
+
+  /* ---------- Ambil dari server ---------- */
+
+  function refresh() {
+    const session = readSession();
+    if (!session) return Promise.resolve({ ok: true });
+    if (refreshing && refreshing.token === session.token) return refreshing.promise;
+    const job = { token: session.token };
+    job.promise = download(session).then((answer) => {
+      if (refreshing === job) refreshing = null;
+      return answer.ok ? { ok: true } : { ok: false, error: answer.error };
+    });
+    refreshing = job;
+    return job.promise;
+  }
+
+  async function download(session) {
+    const { token, user } = session;
+    const sent = await flush();
+    if (sent.network || sent.code === 'session') return sent;
+
+    setStatus('syncing');
+    const before = ids(readLog(user.id).entries);
+    const answer = await call('history', { token }, READ_TIMEOUT);
+    if (answer.code === 'session') rejectToken(token);
+    if (answer.ok) acceptHistory(user.id, answer, before);
+    // Kegagalan menyimpan tadi sudah punya jadwal ulang sendiri, jangan dianggap beres.
+    if (answer.ok && !sent.ok) setStatus('idle');
+    else conclude(answer);
+    return answer;
+  }
+
+  function acceptHistory(userId, answer, before) {
+    const server = list(answer.entries);
+    const onServer = ids(server);
+    const log = readLog(userId);
+    // Baru diterima server saat permintaan ini berjalan, jadi belum tentu ikut di jawabannya.
+    const newer = log.entries.filter((entry) => !before.has(entry.id) && !onServer.has(entry.id));
+    const total = answer.summary && answer.summary.games ? answer.summary : addToTotal(emptyTotal(), server);
+    writeLog(userId, { entries: merge(server, newer), total: addToTotal(total, newer), syncedAt: Date.now() });
+    settle(userId, new Set(), onServer); // yang sudah ada di server tidak perlu dikirim lagi
+    if (profile() === userId) submitBests(answer.bests || {});
+    announce();
+  }
+
+  function submitBests(bests) {
+    for (const game of Supis.games) {
+      for (const { key } of game.scores) {
+        if (typeof bests[key] === 'number' && isFinite(bests[key])) Supis.scores.submit(key, bests[key]);
+      }
+    }
+  }
+
+  /* ---------- Ronde selesai ---------- */
+
+  function record(event) {
+    try {
+      const { id, game, mode, result, score, seconds, at } = event.detail;
+      const entry = { id, game, mode, result, score, seconds, at };
+      const session = readSession();
+      if (session) {
+        own.set(id, { userId: session.user.id, entry });
+        enqueue(session.user.id, [entry]);
+        schedule(AFTER_FINISH);
+      } else {
+        addToLog(GUEST, [entry]);
+      }
+      announce();
+    } catch (err) {
+      /* riwayat tidak boleh mengganggu permainan */
+    }
+  }
+
+  /* ---------- Data tamu ---------- */
+
+  /** Rekor tamu yang rondenya tidak ada di riwayat (misalnya dari sebelum riwayat dicatat), sebagai entri.
+      Id-nya tetap untuk rekor yang sama, jadi tidak bisa masuk dua kali. */
+  function recordsWithoutEntry(entries) {
+    const oldest = entries.length ? Date.parse(entries[entries.length - 1].at) - 1000 : Date.now();
+    const found = [];
+    for (const game of Supis.games) {
+      for (const { key, format } of game.scores) {
+        const score = store.get('best:' + key, null);
+        const mode = key === game.id ? '' : key.slice(game.id.length + 1);
+        if (typeof score !== 'number' || !isFinite(score) || score <= 0) continue;
+        if (entries.some((entry) => entry.game === game.id && entry.score === score && (!mode || entry.mode === mode))) continue;
+        found.push({
+          id: 'rekor-' + key + '-' + String(score).replace(/\D/g, '_'),
+          game: game.id,
+          mode,
+          result: mode || game.id === 'tictactoe' ? 'win' : 'over',
+          score,
+          seconds: format === 'time' ? score : 0,
+          at: new Date(oldest).toISOString(),
+        });
+      }
+    }
+    return found;
+  }
+
+  function guestEntries() {
+    const { entries } = readLog(GUEST);
+    return entries.concat(recordsWithoutEntry(entries));
+  }
+
+  async function importGuest() {
+    const session = readSession();
+    if (!session) return { ok: false, error: TEXT.guest };
+    const known = ids(readLog(session.user.id).entries);
+    enqueue(session.user.id, guestEntries().filter((entry) => !known.has(entry.id)).reverse());
+    for (const game of Supis.games) {
+      for (const { key } of game.scores) {
+        const score = store.get('best:' + key, null);
+        if (score === null) continue;
+        if (typeof score === 'number' && isFinite(score)) Supis.scores.submit(key, score);
+        store.set('best:' + key, null);
+      }
+    }
+    store.set('account:log:' + GUEST, null);
+    announce();
+    await flush(); // bila gagal, datanya sudah aman di antrean akun
+    return { ok: true };
+  }
+
+  /* ---------- Masuk, keluar, password ---------- */
+
+  const clean = (value) => (typeof value === 'string' ? value.trim() : '');
+  const strongPassword = (value) => typeof value === 'string' && value.length >= 8 && value.length <= 128 && /[A-Za-z]/.test(value) && /[0-9]/.test(value);
+  const refuse = (error) => Promise.resolve({ ok: false, error });
+
+  async function enter(action, data) {
+    const answer = await call(action, Object.assign({ sessionDays: Supis.config.SESSION_DAYS }, data), LOGIN_TIMEOUT);
+    if (!answer.ok) return { ok: false, error: answer.error };
+    const { token, expiresAt, user } = answer;
+    if (!token || !user || !user.id) return { ok: false, error: TEXT.odd };
+    store.set('session', { token, expiresAt, user: { id: user.id, name: user.name, email: user.email } });
+    if (!readSession()) return { ok: false, error: TEXT.clock };
+    failures = 0;
+    announce();
+    refresh();
+    return { ok: true };
+  }
+
+  function register(data) {
+    const name = clean(data && data.name);
+    const email = clean(data && data.email);
+    const password = data && data.password;
+    if (!enabled) return refuse(TEXT.disabled);
+    if (name.length < 2 || name.length > 60) return refuse(TEXT.name);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return refuse(TEXT.email);
+    if (!strongPassword(password)) return refuse(TEXT.password);
+    return enter('register', { name, email, password });
+  }
+
+  function login(data) {
+    const email = clean(data && data.email);
+    const password = data && data.password;
+    if (!enabled) return refuse(TEXT.disabled);
+    if (!email || !password) return refuse(TEXT.login);
+    return enter('login', { email, password });
+  }
+
+  async function logout() {
+    const session = readSession();
+    if (session) {
+      endSession();
+      store.set('account:log:' + session.user.id, null); // salinannya ada di server, yang belum terkirim tetap di antrean
+      await call('logout', { token: session.token }, READ_TIMEOUT);
+    }
+    return { ok: true };
+  }
+
+  async function changePassword(data) {
+    const { oldPassword, newPassword } = data || {};
+    const session = readSession();
+    if (!session) return { ok: false, error: TEXT.guest };
+    if (!oldPassword) return { ok: false, error: TEXT.oldPassword };
+    if (!strongPassword(newPassword)) return { ok: false, error: TEXT.password };
+    if (oldPassword === newPassword) return { ok: false, error: TEXT.samePassword };
+    const answer = await call('changePassword', { token: session.token, oldPassword, newPassword }, LOGIN_TIMEOUT);
+    if (answer.code === 'session') rejectToken(session.token);
+    return answer.ok ? { ok: true } : { ok: false, error: answer.error };
+  }
+
+  /* ---------- API publik ---------- */
+
+  Supis.account = {
+    enabled,
+    register,
+    login,
+    logout,
+    changePassword,
+    refresh,
+    importGuest,
+    get user() {
+      const session = readSession();
+      return session ? Object.assign({}, session.user) : null;
+    },
+    get status() {
+      return status;
+    },
+    get pending() {
+      const session = readSession();
+      return session ? readQueue(session.user.id).length : 0;
+    },
+    get guestCount() {
+      return readSession() ? guestEntries().length : 0;
+    },
+    history() {
+      const name = profile();
+      const { entries } = readLog(name);
+      return name === GUEST ? entries : merge(entries, readQueue(name));
+    },
+    summary() {
+      const name = profile();
+      const log = readLog(name);
+      if (name === GUEST) return log.total;
+      const known = ids(log.entries);
+      return addToTotal(log.total, readQueue(name).filter((entry) => !known.has(entry.id)));
+    },
+  };
+
+  /* ---------- Mulai ---------- */
+
+  document.addEventListener('supis:finish', record);
+  readSession(); // sesi yang sudah lewat dibuang sebelum rekor pertama dibaca
+
+  if (enabled) {
+    if (navigator.onLine === false && readSession()) status = 'offline';
+    schedule(AFTER_LOAD);
+    window.addEventListener('online', () => {
+      failures = 0;
+      syncNow();
+    });
+    window.addEventListener('offline', () => {
+      if (readSession()) setStatus('offline');
+    });
+    window.addEventListener('pagehide', sendBeforeLeaving);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) sendBeforeLeaving();
+      else syncNow();
+    });
+  }
+  // Tab lain masuk, keluar, atau menambah riwayat.
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === 'supis:session' || event.key.startsWith('supis:account:')) announce();
+  });
+})();

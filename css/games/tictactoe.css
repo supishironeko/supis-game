@@ -1,29 +1,42 @@
 /* Tic Tac Toe: papan coral tebal dengan ubin yang terasa bisa ditekan.
    Seluruh stage adalah papannya, baris giliran duduk di bagian atas. */
 
+/* Ukuran papan dihitung dari lebar #game (cqw) dan tinggi layar, memakai variabel dari games.css:
+   --around (tinggi di luar bingkai), --beside (panel skor di samping), --frame (tebal bingkai).
+   --turn-w : lebar baris giliran bila duduk di samping papan
+   --own    : tinggi milik .ttt sendiri selain papan */
 .ttt {
-  /* Sisakan ruang untuk navigasi, judul, HUD, dan baris status di layar pendek. */
-  --around: 330px;
-  --board: min(100%, 480px, max(224px, 100svh - var(--around)));
   --drop: clamp(5px, 1.6vw, 8px);
+  --pad-x: clamp(10px, 3vw, 20px);
+  --pad-y: clamp(8px, 1.6svh, 16px);
+  --space: clamp(8px, 1.6svh, 14px);
+  --turn-w: 0px;
+  --own: calc(2 * var(--pad-y) + 36px + var(--space) + var(--drop));
+  --board: min(
+    40rem,
+    100cqw - var(--beside, 0px) - 2 * var(--frame, 8px) - 2 * var(--pad-x) - var(--turn-w),
+    max(180px, 100svh - var(--around, 230px) - var(--own))
+  );
   display: grid;
   justify-items: center;
-  gap: clamp(8px, 2.4vw, 14px);
+  align-content: center;
+  gap: var(--space);
   box-sizing: border-box;
   width: 100%;
-  padding: clamp(8px, 2.4vw, 16px) clamp(10px, 3vw, 18px) calc(clamp(10px, 3vw, 18px) + var(--drop));
+  padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) + var(--drop));
   background: var(--game);
 }
 
-/* Coral memenuhi bingkai sampai ke tepi, berapa pun jarak bawaan stage. */
+/* Bingkai memeluk papan, dan coral memenuhinya sampai ke tepi. */
+[data-game="tictactoe"] .stage-frame {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--game);
+}
+
 [data-game="tictactoe"] .stage {
   padding: 0;
   background: var(--game);
-}
-
-/* Layar lebar: HUD ada di samping, jadi yang tersisa hanya navigasi dan baris giliran. */
-@media (min-width: 1000px) {
-  .ttt { --around: 230px; }
 }
 
 /* Baris giliran */
@@ -59,6 +72,34 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* HP mendatar dan jendela pendek: giliran pindah ke samping, jadi papan dapat seluruh tinggi. */
+@media (min-width: 480px) and (max-height: 520px) and (orientation: landscape) {
+  .ttt {
+    --pad-y: 10px;
+    --turn-w: calc(clamp(5.5rem, 17vw, 9rem) + var(--space));
+    --own: calc(2 * var(--pad-y) + var(--drop));
+    grid-template-columns: calc(var(--turn-w) - var(--space)) auto;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .ttt-status { flex-direction: column; font-size: 1rem; }
+  .ttt-chip { width: 48px; height: 48px; }
+}
+
+/* Tablet mendatar: skor dan tombol di kiri papan, sama seperti game canvas. */
+@media (min-width: 480px) and (min-height: 521px) and (orientation: landscape) and (pointer: coarse) {
+  [data-game="tictactoe"] #game.game-shell {
+    display: grid;
+    grid-template-columns: var(--left, 170px) auto;
+    justify-content: center;
+    gap: 0 var(--gap, 20px);
+  }
+  [data-game="tictactoe"] #game .game-bar { flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 16px; margin: 0; }
+  [data-game="tictactoe"] #game .hud { flex: none; gap: 8px 18px; }
+  [data-game="tictactoe"] #game .toolbar { order: -1; flex-direction: column; }
 }
 
 /* Papan */

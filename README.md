@@ -1,6 +1,6 @@
 # SUPIS GAME
 
-Website mini arcade berisi lima game yang langsung bisa dimainkan di browser, tanpa login dan tanpa instalasi. Dibuat dengan HTML, CSS, dan JavaScript murni, tanpa framework dan tanpa build step.
+Website mini arcade berisi lima game yang langsung bisa dimainkan di browser. Login tidak wajib, hanya untuk menyimpan riwayat. Dibuat dengan HTML, CSS, dan JavaScript murni, tanpa framework dan tanpa build step.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
@@ -15,12 +15,14 @@ Website mini arcade berisi lima game yang langsung bisa dimainkan di browser, ta
 ## Fitur
 
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.
-- Rekor tersimpan di browser lewat LocalStorage dan tampil di homepage.
-- 31 efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Tombol bisu di pojok kanan atas, dan pilihannya diingat.
-- Kontrol keyboard, mouse, dan layar sentuh. Tata letak dari lebar 320px sampai desktop.
+- Rekor dan riwayat bermain tersimpan di browser. Dengan login, keduanya ikut tersimpan di Google Sheet dan bisa dilihat dari perangkat lain.
+- Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
+- Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
+- 31 efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
+- Kontrol keyboard, mouse, dan layar sentuh, dari lebar 320px sampai layar 2560px.
 - Jeda otomatis saat pindah tab atau membuka menu.
 - Mengikuti pengaturan "kurangi gerakan" di perangkat.
-- Sudoku: catatan, Undo, penanda angka bentrok, Cek jawaban, dan Menyerah.
+- Sudoku: puzzle yang belum selesai tersimpan otomatis, catatan, Undo, penanda angka bentrok, Cek jawaban, dan Menyerah.
 
 ## Menjalankan di komputer
 
@@ -51,36 +53,48 @@ Lalu buka `http://localhost:8000`.
 
 Semua path relatif, jadi nama repository boleh apa saja.
 
+## Mengaktifkan login
+
+Login memakai Google Sheet milikmu sendiri lewat Google Apps Script, gratis. Ikuti [backend/SETUP.md](backend/SETUP.md), lalu tempel URL `/exec` ke `API_URL` di `js/config.js` dan push. Selama `API_URL` kosong, situs berjalan dalam mode tamu.
+
 ## Struktur folder
 
 ```
 supis-game/
 ├── index.html            homepage
+├── akun.html             login, rekor, dan riwayat
+├── manifest.webmanifest, sw.js   aplikasi dan mode offline
 ├── games/                satu halaman per game
 ├── css/
 │   ├── tokens.css        warna dan font
 │   ├── style.css         dasar, navigasi, tombol
-│   ├── homepage.css
+│   ├── homepage.css, account.css
 │   ├── games.css         HUD, overlay, tombol sentuh
 │   └── games/            gaya khusus Tic Tac Toe dan Sudoku
 ├── js/
 │   ├── config.js         daftar game
 │   ├── core.js           rekor dan shell bersama
-│   ├── sound.js          efek suara
+│   ├── sound.js, music.js   efek suara dan musik latar
+│   ├── account.js        login, riwayat, sinkronisasi
+│   ├── account-page.js   tampilan akun.html
+│   ├── pwa.js
 │   ├── navigation.js
 │   ├── main.js           homepage
 │   └── games/            satu skrip per game
+├── backend/              Google Apps Script untuk login, dan panduannya
 ├── assets/               font, ikon, gambar
 └── docs/ARCHITECTURE.md  kontrak antar-modul dan cara menambah game
 ```
 
 ## Keterbatasan
 
-- Rekor hanya ada di satu browser. Menghapus data browser ikut menghapus rekor.
-- Permainan yang sedang berjalan tidak disimpan. Memuat ulang halaman berarti mulai dari awal.
+- Tanpa login, rekor dan riwayat hanya ada di satu browser dan hilang bila datanya dihapus.
+- Skor dikirim dari browser, jadi pemain yang paham teknis bisa memalsukannya.
+- Belum ada reset password otomatis. Cara manualnya ada di `backend/SETUP.md`.
+- Selain Sudoku, permainan yang sedang berjalan hilang bila halaman dimuat ulang.
 - Skor Snake, Space Shooter, dan Flappy Bird Clone dicatat saat Game Over. Restart di tengah permainan membuang skor itu.
-- Restart Sudoku di tengah permainan mengulang puzzle yang sama dengan waktu dari nol.
-- Di HP yang pendek atau posisi mendatar, Sudoku dan Tic Tac Toe perlu sedikit digulir.
+- Restart Sudoku mengosongkan papan, tapi waktunya tetap jalan.
+- Di HP yang sangat kecil (320x568), baris alat Sudoku perlu sedikit digulir.
 - Butuh browser keluaran 2023 atau lebih baru.
 - Sudah diuji di Chrome desktop dan simulasi layar sentuh Chrome. Belum diuji di Safari, Firefox, atau HP sungguhan.
 

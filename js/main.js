@@ -1,8 +1,9 @@
-/* Homepage: menyusun kabinet game dari Supis.games, lengkap dengan ilustrasi layar dan rekor tersimpan. */
+/* Homepage: kabinet game dari Supis.games, rekor tersimpan, dan tiket "terakhir main". */
 (function () {
   'use strict';
 
-  const { el, games, scores } = window.Supis;
+  const Supis = window.Supis;
+  const { el, games, ui } = Supis;
 
   /* ---------- Ilustrasi layar ----------
      Kanvas gambar 200x150. Latar digambar lebih lebar (x -120 sampai 320) supaya layar kabinet
@@ -138,11 +139,10 @@
       'dl',
       { class: 'cab-records' },
       game.scores.map((item) => {
-        const empty = scores.best(item.key) === null;
-        return el('div', {}, [
-          el('dt', {}, item.label),
-          el('dd', empty ? { class: 'is-empty', html: '<span aria-hidden="true">-</span><span class="visually-hidden">belum ada</span>' } : {}, empty ? [] : scores.text(item.key)),
-        ]);
+        let value = ui.best(item);
+        const empty = !value;
+        if (empty) value = game.scores.length === 1 ? 'Belum ada' : [el('span', { 'aria-hidden': 'true' }, '-'), el('span', { class: 'visually-hidden' }, 'belum ada')];
+        return el('div', {}, [el('dt', {}, item.label), el('dd', { class: empty && 'is-empty' }, value)]);
       })
     );
   }
@@ -161,13 +161,50 @@
     ]);
   }
 
+  /* ---------- Terakhir main ---------- */
+
+  const ticket = document.getElementById('last-played');
+
+  function lastPlayed() {
+    const history = Supis.account ? Supis.account.history() : [];
+    return history.find((entry) => games.some((game) => game.id === entry.game));
+  }
+
+  function renderTicket() {
+    const entry = lastPlayed();
+    ticket.hidden = !entry;
+    if (!entry) return;
+    const score = ui.score(entry);
+    const outcome = [ui.mode(entry), !(score && entry.result === 'over') && ui.result(entry), score && score.label + ' ' + score.value].filter(Boolean).join(', ');
+    ticket.dataset.game = entry.game;
+    ticket.replaceChildren(
+      el('div', { class: 'ticket-scene', html: SCENES[entry.game] ? svg(SCENES[entry.game]()) : '' }),
+      el('div', { class: 'ticket-body' }, [
+        el('h2', { id: 'ticket-title' }, [el('span', {}, 'Terakhir main'), ' ', el('b', {}, ui.title(entry.game))]),
+        el('p', {}, outcome),
+        el('p', { class: 'ticket-when' }, ui.day(entry.at) + ', ' + ui.clock(entry.at)),
+      ]),
+      el('div', { class: 'ticket-actions' }, [
+        el('a', { class: 'btn btn-primary', href: 'games/' + entry.game + '.html' }, 'Main lagi'),
+        el('a', { class: 'ticket-history', href: 'akun.html#riwayat' }, 'Lihat riwayat'),
+      ])
+    );
+  }
+
+  /* ---------- Tampilkan ---------- */
+
   const list = document.getElementById('game-list');
+  list.append(...games.map(cabinet));
 
   function render() {
-    list.replaceChildren(...games.map(cabinet));
+    // Hanya rekornya yang diganti, jadi fokus keyboard di tombol Play tidak hilang.
+    games.forEach((game, index) => list.children[index].querySelector('.cab-records').replaceWith(records(game)));
+    renderTicket();
+    document.getElementById('login-hint').hidden = !(Supis.account && Supis.account.enabled && !Supis.account.user);
   }
 
   render();
+  document.addEventListener('supis:account', render); // masuk, keluar, atau riwayat baru dari server
   // Kembali dengan tombol Back bisa memakai halaman dari cache, jadi rekornya dibaca ulang.
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) render();

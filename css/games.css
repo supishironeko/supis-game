@@ -1,8 +1,13 @@
-/* Halaman game: tata letak halaman, dan semua elemen yang dibuat shell (js/core.js). */
+/* Halaman game: tata letak halaman, dan semua elemen yang dibuat shell (js/core.js).
 
-/* ---------- Tata letak halaman ----------
-   Sempit: judul, game, petunjuk ditumpuk.
-   Lebar : judul dan petunjuk di kiri, game di kanan memakai seluruh tinggi layar. */
+   Susunan game berbasis canvas per jenis perangkat:
+   HP tegak          bilah skor satu baris, layar, tombol sentuh mengisi sisa tinggi layar
+   Tablet tegak      layar di atas, di bawahnya panel kontrol: skor di samping tombol sentuh
+   Sentuh mendatar   skor di kiri, layar setinggi layar perangkat, tombol di sudut bawah
+   Laptop, desktop   petunjuk di kiri, layar di tengah, skor dan tombol di kanan */
+
+.page-game .wrap { max-width: 100rem; }
+
 .play-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -11,18 +16,20 @@
   padding-block: 12px 24px;
 }
 
-.play-head h1 { font-size: clamp(1.35rem, 6vw, 2rem); }
-.play-head p { margin-top: 4px; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.4; }
+.play-head h1 { font-size: 2rem; }
+.play-head p:not(.notice) { margin-top: 4px; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.4; }
 
 /* ---------- Shell ----------
    --around   : tinggi semua yang ada di atas dan bawah canvas (navigasi, judul, HUD, jarak)
    --pad      : tinggi tombol sentuh, 0 bila tidak tampil
-   --beside   : lebar yang dipakai panel di samping canvas */
+   --beside   : lebar yang dipakai panel di samping canvas
+   --max-h    : tinggi canvas paling besar, supaya masih nyaman dilihat di monitor besar */
 #game {
-  --around: 262px;
+  --around: calc(var(--nav-h) + var(--safe-t) + 164px);
   --pad: 0px;
   --beside: 0px;
-  --frame: 4px;
+  --max-h: 68rem;
+  --frame: 8px;
   container-type: inline-size;
   min-width: 0;
 }
@@ -40,7 +47,7 @@
 .hud-label { color: var(--ink-soft); font-size: 0.8rem; line-height: 1.3; }
 .hud-value {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.8rem;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -56,7 +63,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
-  max-width: 580px;
+  max-width: 36.25rem;
   margin-inline: auto;
   border: var(--frame) solid var(--ink);
   border-radius: var(--radius-m);
@@ -67,14 +74,13 @@
 .stage-frame > * { grid-area: 1 / 1; min-width: 0; }
 .stage { display: grid; justify-items: center; align-content: center; outline: none; }
 
-.stage:not(:has(.stage-canvas)) { padding: 8px 6px; }
 .stage-frame:has(.stage-canvas) { width: fit-content; max-width: 100%; background: var(--carpet-deep); }
 
 .stage-canvas {
   display: block;
   width: min(
     100cqw - var(--beside) - 2 * var(--frame),
-    max(200px, 100svh - var(--around) - var(--pad)) * var(--w) / var(--h)
+    max(180px, min(var(--max-h), 100svh - var(--around) - var(--pad))) * var(--w) / var(--h)
   );
   aspect-ratio: var(--w) / var(--h);
 }
@@ -92,7 +98,7 @@
 .overlay-card {
   --sign: var(--game);
   --sign-on: var(--game-on);
-  width: 340px;
+  width: 21.25rem;
   max-width: 100%;
   border: var(--edge) solid var(--ink);
   border-radius: var(--radius-m);
@@ -150,7 +156,7 @@
 .option-choice input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* ---------- Tombol sentuh ---------- */
-.touch-controls { display: none; }
+.touch-controls { display: none; touch-action: none; }
 
 .touch-btn {
   display: grid;
@@ -173,20 +179,23 @@
 .touch-btn .icon { width: 28px; height: 28px; }
 .touch-btn.is-down { background: var(--game); color: var(--game-on); transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 
-@media (hover: none), (pointer: coarse) {
-  #game:has([data-layout="dpad"]) { --pad: 142px; }
-  #game:has([data-layout="row"]) { --pad: 80px; }
 
-  .touch-controls { display: grid; justify-content: center; margin-top: 14px; padding-bottom: 6px; touch-action: none; }
+@media (pointer: coarse) {
+  #game { --key-w: 72px; --key-h: 60px; }
+  .touch-controls { display: grid; justify-content: center; gap: 8px; }
 
   /* Silang rapat: kiri dan kanan berada di tengah tinggi tombol atas dan bawah. Urutan: atas, kiri, bawah, kanan. */
-  .touch-controls[data-layout="dpad"] { grid-template: repeat(4, 28px) / repeat(3, minmax(56px, 84px)); gap: 4px 8px; }
-  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(1) { grid-area: 1 / 2 / 3 / 3; margin-bottom: 4px; }
-  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(2) { grid-area: 2 / 1 / 4 / 2; }
-  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(3) { grid-area: 3 / 2 / 5 / 3; margin-top: 4px; }
-  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(4) { grid-area: 2 / 3 / 4 / 4; }
+  .touch-controls[data-layout="dpad"] { grid-template: repeat(4, calc(var(--key-h) / 2)) / repeat(3, var(--key-w)); row-gap: 0; }
+  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(1) { grid-area: 1 / 2 / 3 / 3; margin-bottom: 5px; }
+  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(2) { grid-area: 2 / 1 / 4 / 2; margin-block: 2px; }
+  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(3) { grid-area: 3 / 2 / 5 / 3; margin-top: 5px; }
+  .touch-controls[data-layout="dpad"] .touch-btn:nth-child(4) { grid-area: 2 / 3 / 4 / 4; margin-block: 2px; }
 
-  .touch-controls[data-layout="row"] { grid-auto-flow: column; grid-auto-columns: minmax(56px, 120px); grid-auto-rows: 56px; gap: 12px; }
+  /* Baris: jempol kiri bergerak, jempol kanan menembak. */
+  .touch-controls[data-layout="row"] { display: flex; justify-content: flex-start; gap: 10px; width: 100%; }
+  .touch-controls[data-layout="row"] .touch-btn { width: var(--key-w); height: var(--key-h); }
+  .touch-controls[data-layout="row"] .touch-btn[data-code="Space"] { order: 1; width: calc(var(--key-w) * 1.35); margin-left: auto; background: var(--coin); }
+  .touch-controls[data-layout="row"] .touch-btn[data-code="Space"].is-down { background: var(--game); }
 }
 
 /* ---------- Petunjuk dan game lain ---------- */
@@ -212,44 +221,229 @@ kbd {
 .more-games a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-underline-offset: 4px; }
 .more-games a:hover { color: var(--game-deep); text-decoration-thickness: 2px; }
 
+.stage:not(:has(.stage-canvas)) { padding: 8px; }
+
+/* ---------- HP ---------- */
 @media (max-width: 599px) {
-  .page-game { --gutter: 12px; }
+  .play-layout { gap: 0; padding-top: 6px; }
+
+  /* Judul sudah ada di bilah atas (js/navigation.js), yang ini tinggal untuk pembaca layar. */
+  body:has(.nav-title) .play-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  #game { --frame: 4px; --around: calc(var(--nav-h) + var(--safe-t) + 72px); }
+  .stage:not(:has(.stage-canvas)) { padding: 8px 6px; }
+
+  .game-bar { flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 6px; }
+  .hud { flex: 1; flex-wrap: nowrap; justify-content: space-between; column-gap: 8px; min-width: 0; max-width: 260px; overflow: hidden; }
+  .hud-item { min-width: 0; }
+  .hud-label { font-size: 0.75rem; white-space: nowrap; }
+  .hud-value { font-size: 1.15rem; white-space: nowrap; }
+
+  /* Tombol cukup ikon. Teksnya tetap terbaca oleh pembaca layar, dan muncul saat minta konfirmasi. */
+  .toolbar { flex-wrap: nowrap; gap: 6px; margin-left: auto; }
+  .btn-tool { width: 44px; padding: 0; }
+  .btn-tool .icon { width: 22px; height: 22px; }
+  .btn-tool:not([data-confirm]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .btn-tool[data-confirm] { width: auto; padding-inline: 4px; font-size: 0.75rem; }
+  .btn-tool[data-confirm] .icon { display: none; }
+
+  .for-keyboard { display: none; }
+  .play-info { margin-top: 20px; }
 }
 
-@media (max-width: 379px) {
-  .toolbar { gap: 6px; }
-  .btn-tool { gap: 5px; padding-inline: 7px; }
+@media (max-width: 599px) and (hover: hover) {
+  .for-keyboard { display: block; }
 }
 
-@media (max-width: 339px) {
-  .btn-tool .icon { display: none; }
+/* Tiga tombol dan empat angka tidak muat satu baris. Rekor Sudoku sudah tampil di layar Start dan beranda. */
+@media (max-width: 479px) {
+  .page-game[data-game="sudoku"] .hud-item:has([data-hud="best"]) { display: none; }
+  .page-game[data-game="sudoku"] .hud-value { font-size: 1rem; }
+  .page-game[data-game="sudoku"] .hud { flex: 1 1 0; }
 }
 
-@media (min-width: 600px) {
-  #game { --frame: 8px; --around: 268px; }
-  .stage:not(:has(.stage-canvas)) { padding: 16px; }
-  .hud-value { font-size: 1.8rem; }
+@media (max-width: 359px) {
+  .hud { column-gap: 6px; }
+  .hud-item:has([data-hud="best"]) { display: none; } /* rekor juga ada di beranda */
+  .hud-value { font-size: 1.05rem; }
+  .page-game[data-game="sudoku"] .hud-item:has([data-hud="filled"]) { display: none; }
+  .page-game .nav-title { font-size: 0.9rem; }
 }
 
-/* HP yang pendek: deskripsi disembunyikan supaya canvas dapat ruang. */
-@media (max-width: 599px) and (max-height: 700px) {
-  #game { --around: 226px; }
-  .play-head p:not(.notice) { display: none; }
+/* HP tegak dengan tombol sentuh: tombolnya mengisi sisa layar supaya tepat di jempol. */
+@media (max-width: 599px) and (orientation: portrait) and (pointer: coarse) {
+  #game { --key-h: clamp(56px, 9.6svh, 84px); --key-w: clamp(64px, 24vw, 104px); }
+  #game:has([data-layout="dpad"]) { --pad: calc(2 * var(--key-h) + 14px); }
+  #game:has([data-layout="row"]) { --pad: calc(var(--key-h) + 18px); }
+
+  #game.game-shell:has(.touch-controls) {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    min-height: calc(100svh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 40px);
+  }
+  .controls:has(.touch-controls) { display: grid; align-items: center; padding-block: 10px 4px; }
+  .touch-controls[data-layout="row"] { padding-inline: 4px; }
 }
 
-/* ---------- Layar lebar ---------- */
-@media (min-width: 1000px) {
+/* ---------- Tablet dan jendela sedang ---------- */
+@media (min-width: 600px) and (max-width: 999px) {
+  .play-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
+  .play-head p:not(.notice) { margin: 0; }
+  #game { --around: calc(var(--nav-h) + var(--safe-t) + 150px); }
+}
+
+/* Petunjuk mengalir dalam dua kolom di bawah game. */
+@media (min-width: 600px) and (max-width: 999px), (min-width: 600px) and (pointer: coarse) {
+  .play-info { margin-top: 24px; }
+  .how-to { max-width: none; columns: 2; column-gap: 40px; }
+  .how-to h2 { column-span: all; }
+  .how-to h3 { break-after: avoid; }
+  .how-to dl > div, .how-to p { break-inside: avoid; }
+}
+
+/* Tablet tegak: panel kontrol di bawah layar, seperti panel di badan kabinet. */
+@media (min-width: 600px) and (orientation: portrait) and (pointer: coarse) {
+  .play-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
+  .play-head p:not(.notice) { margin: 0; }
+
+  #game { --key-w: clamp(72px, 12vw, 110px); --key-h: 76px; --max-h: 100rem; --around: calc(var(--nav-h) + var(--safe-t) + 192px); }
+  #game:has([data-layout="dpad"]) { --around: calc(var(--nav-h) + var(--safe-t) + 100px); --pad: calc(2 * var(--key-h) + 20px); }
+  #game:has([data-layout="row"]) { --pad: 20px; }
+
+  #game.game-shell:has(.stage-canvas) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 24px; }
+  #game:has(.stage-canvas) .stage-frame { grid-area: 1 / 1 / 2 / -1; }
+  #game:has(.stage-canvas) .game-bar { grid-area: 2 / 1; flex-wrap: wrap; margin: 0; }
+  #game:has(.stage-canvas) .controls { grid-area: 2 / 2; }
+
+  /* Bergerak di kiri, menembak di kanan, skor di tengahnya. */
+  #game.game-shell:has([data-layout="row"]) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  #game:has([data-layout="row"]) :is(.controls, .touch-controls) { display: contents; }
+  #game:has([data-layout="row"]) .touch-btn { grid-area: 2 / 1; }
+  #game:has([data-layout="row"]) .touch-btn:last-child { grid-area: 2 / 2; }
+  #game:has([data-layout="row"]) .touch-btn[data-code="Space"] { grid-area: 2 / 4; margin: 0; }
+  #game:has([data-layout="row"]) .game-bar { grid-area: 2 / 3; flex-direction: column; align-items: center; gap: 10px; }
+}
+
+/* ---------- Sentuh mendatar (HP dan tablet), dan jendela yang sangat pendek ---------- */
+@media (min-width: 480px) and (orientation: landscape) and (pointer: coarse), (min-width: 480px) and (max-width: 1100px) and (max-height: 520px) {
+  .play-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 12px; }
+  body:has(.nav-title) .play-head { position: static; width: auto; height: auto; clip-path: none; order: 1; margin-top: 12px; }
+  .play-info { order: 2; margin-top: 0; }
+
+  #game {
+    --frame: 4px;
+    --gap: clamp(8px, 1.6vw, 20px);
+    --left: clamp(94px, 15vw, 170px);
+    --key-w: clamp(44px, 6.6vw, 84px);
+    --key-h: clamp(56px, 13svh, 88px);
+    --max-h: 100rem;
+    --around: calc(var(--nav-h) + var(--safe-t) + 32px);
+    --beside: calc(2 * (var(--left) + var(--gap)));
+  }
+  #game:has([data-layout="dpad"]) { --beside: calc(var(--left) + 3 * var(--key-w) + 16px + 2 * var(--gap)); --pad: 0px; }
+  #game:has([data-layout="row"]) { --left: calc(2 * var(--key-w) + 8px); --beside: calc(var(--left) + 1.35 * var(--key-w) + 2 * var(--gap)); --pad: 0px; }
+
+  body:not([data-game="sudoku"]) #game.game-shell {
+    display: grid;
+    grid-template-columns: var(--left) minmax(0, 1fr) var(--left);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px var(--gap);
+    min-height: 0;
+  }
+  body #game.game-shell:has([data-layout="dpad"]) { grid-template-columns: var(--left) minmax(0, 1fr) auto; }
+
+  /* Tic Tac Toe tidak butuh ruang kosong di kanan. */
+  [data-game="tictactoe"] #game { --beside: calc(var(--left) + var(--gap)); }
+  body[data-game="tictactoe"] #game.game-shell { grid-template-columns: var(--left) minmax(0, 1fr); }
+  body:not([data-game="sudoku"]) #game .stage-frame { grid-area: 1 / 2 / 3 / 3; }
+  body:not([data-game="sudoku"]) #game .controls { grid-area: 1 / 3 / 3 / 4; display: grid; align-items: end; padding-block: 0 6svh; }
+  body:not([data-game="sudoku"]) #game .controls:empty { display: none; }
+
+  body:not([data-game="sudoku"]) #game .game-bar { grid-area: 1 / 1; flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 12px; margin: 0; }
+  body:not([data-game="sudoku"]) #game .hud { flex: none; flex-flow: row wrap; justify-content: flex-start; gap: 6px 18px; }
+  body:not([data-game="sudoku"]) #game .hud-item { display: block; }
+  body:not([data-game="sudoku"]) #game .toolbar { order: -1; flex-wrap: wrap; margin: 0; gap: 6px; }
+
+  /* Bergerak di sudut kiri bawah, menembak di sudut kanan bawah. */
+  body #game.game-shell:has([data-layout="row"]) { grid-template: minmax(0, 1fr) auto / var(--key-w) var(--key-w) minmax(0, 1fr) auto; column-gap: 8px; }
+  body #game:has([data-layout="row"]) .stage-frame { grid-area: 1 / 3 / 3 / 4; }
+  body #game:has([data-layout="row"]) .game-bar { grid-area: 1 / 1 / 2 / 3; }
+  body #game:has([data-layout="row"]) :is(.controls, .touch-controls) { display: contents; }
+  body #game:has([data-layout="row"]) .touch-btn { grid-area: 2 / 1; margin-bottom: 6svh; }
+  body #game:has([data-layout="row"]) .touch-btn:last-child { grid-area: 2 / 2; }
+  body #game:has([data-layout="row"]) .touch-btn[data-code="Space"] { grid-area: 2 / 4; margin-left: 0; }
+}
+
+/* HP mendatar: bilah navigasi pindah ke sisi kiri, jadi layar game dapat seluruh tinggi. */
+@media (min-width: 480px) and (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  .page-game { --gutter: 10px; --nav-h: 0px; display: grid; grid-template: 1fr auto / auto minmax(0, 1fr); }
+  .page-game > main, .page-game > .site-footer { grid-column: 2; }
+  .page-game > .wrap { padding-left: var(--gutter); }
+  .page-game .play-layout { padding-top: 8px; }
+
+  .page-game #site-nav {
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 1 / 3 / 2;
+    width: calc(56px + var(--safe-l));
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--safe-t) 0 var(--safe-b) var(--safe-l);
+  }
+  .page-game .nav-bar { flex-direction: column; gap: 6px; height: 100%; padding: 8px 0; }
+  .page-game :is(.logo-text, .nav-title, .nav-account, .nav-toggle span) { display: none; }
+  .page-game .logo { flex-direction: column; gap: 0; margin: 0 0 auto; }
+  .page-game .logo svg { width: 32px; height: 32px; }
+  .page-game .nav-toggle { display: inline-flex; }
+
+  .page-game .nav-games { display: none; top: 0; left: 100%; right: auto; width: 260px; max-height: 100dvh; padding: 8px; border: 0; border-left: var(--edge) solid var(--coin); }
+  .page-game .nav-games.is-open { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .page-game .nav-games a { min-height: 44px; font-size: 1rem; }
+  .page-game .nav-extra { display: block; }
+  .page-game .sound-panel { top: auto; right: auto; bottom: 0; left: calc(100% + 10px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+
+  #game { --around: 24px; }
+  body:not([data-game="sudoku"]) #game .hud-label { font-size: 0.75rem; }
+  body:not([data-game="sudoku"]) #game .hud-value { font-size: 1.15rem; }
+
+  /* Tombol cukup ikon. */
+  #game .btn-tool { justify-content: center; width: 44px; padding: 0; }
+  .btn-tool .icon { width: 22px; height: 22px; }
+  .btn-tool:not([data-confirm]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #game .btn-tool[data-confirm] { width: auto; padding-inline: 6px; }
+  .btn-tool[data-confirm] .icon { display: none; }
+
+  /* Sudoku: skor di kiri, papan dan papan angka di kanannya. */
+  [data-game="sudoku"] #game.game-shell { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 12px; }
+  [data-game="sudoku"] #game .game-bar { flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 12px; margin: 0; }
+  [data-game="sudoku"] #game .hud { flex: none; flex-flow: row wrap; justify-content: flex-start; gap: 6px 16px; }
+  [data-game="sudoku"] #game .hud-value { font-size: 1.15rem; }
+  [data-game="sudoku"] #game .toolbar { order: -1; flex-flow: row wrap; margin: 0; gap: 6px; }
+  [data-game="sudoku"] #game .stage-frame { grid-column: 2; }
+  .stage:not(:has(.stage-canvas)) { padding: 8px; }
+
+  .overlay { padding: 6px; }
+  .overlay-title { padding: 8px 12px; font-size: 1.15rem; }
+  .overlay-text { margin: 8px 12px 0; font-size: 0.9rem; line-height: 1.35; }
+  .overlay[data-kind="paused"] .overlay-text { display: none; }
+  .overlay-actions { gap: 8px; padding: 10px 12px 12px; }
+  .overlay-actions .btn { flex-basis: 84px; padding-inline: 6px; font-size: 0.9rem; }
+  .overlay-actions .btn-primary { min-height: 44px; }
+}
+
+/* ---------- Laptop dan desktop ---------- */
+@media (min-width: 1000px) and (min-height: 521px) and (pointer: fine), (min-width: 1000px) and (min-height: 521px) and (pointer: none) {
   .play-layout {
-    grid-template: auto 1fr / 270px minmax(0, 1fr);
-    gap: 16px 40px;
-    padding-block: 24px;
+    grid-template: auto 1fr / 17rem minmax(0, 1fr);
+    gap: 1rem 2.5rem;
+    padding-block: 1.5rem;
   }
   .play-head h1 { font-size: 2.1rem; }
-  .play-head p { margin-top: 8px; font-size: 1rem; }
+  .play-head p:not(.notice) { margin-top: 8px; font-size: 1rem; }
   .play-info { margin-top: 8px; }
   .more-games { display: none; } /* navigasi atas sudah menampilkan semua game */
 
-  #game { --around: 128px; --beside: 168px; grid-area: 1 / 2 / 3 / 3; }
+  #game { --around: calc(var(--nav-h) + 3rem + 16px); --beside: calc(9.5rem + 1rem); grid-area: 1 / 2 / 3 / 3; }
 
   /* Sudoku sudah menaruh papan angka di samping papan, jadi HUD-nya tetap di atas. */
   [data-game="sudoku"] #game { width: 100%; margin-inline: auto; }
@@ -257,46 +451,23 @@ kbd {
   /* Panel samping seperti sisi mesin: HUD besar di atas, tombol di bawahnya. */
   body:not([data-game="sudoku"]) #game.game-shell {
     display: grid;
-    grid-template-columns: minmax(0, auto) 152px;
+    grid-template-columns: minmax(0, auto) 9.5rem;
     justify-content: center;
     align-content: start;
-    gap: 0 16px;
+    gap: 0 1rem;
   }
-  .stage-frame { width: 580px; }
   [data-game="sudoku"] .stage-frame { width: 100%; max-width: none; }
 
-  body:not([data-game="sudoku"]) {
-    .stage-frame { grid-area: 1 / 1; }
-    .controls { grid-area: 2 / 1; }
-    .game-bar { grid-area: 1 / 2; flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 24px; margin: 0; }
-    .hud { flex-direction: column; gap: 14px; }
-    .hud-label { font-size: 0.9rem; }
-    .hud-value { font-size: 2.1rem; }
-    .toolbar { flex-direction: column; }
-    .btn-tool { justify-content: flex-start; }
-  }
+  body:not([data-game="sudoku"]) .stage-frame { grid-area: 1 / 1; }
+  body:not([data-game="sudoku"]) .controls { grid-area: 2 / 1; }
+  body:not([data-game="sudoku"]) .game-bar { grid-area: 1 / 2; flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 1.5rem; margin: 0; }
+  body:not([data-game="sudoku"]) .hud { flex-direction: column; gap: 0.9rem; }
+  body:not([data-game="sudoku"]) .hud-label { font-size: 0.9rem; }
+  body:not([data-game="sudoku"]) .hud-value { font-size: 2.1rem; }
+  body:not([data-game="sudoku"]) .toolbar { flex-direction: column; }
+  body:not([data-game="sudoku"]) .btn-tool { justify-content: flex-start; }
 }
 
-@media (min-width: 1200px) {
-  .play-layout { grid-template-columns: 310px minmax(0, 1fr); }
-}
-
-/* ---------- HP mendatar: game paling atas, HUD di kiri, tombol sentuh di kanan ---------- */
-@media (max-height: 520px) and (min-width: 560px) and (max-width: 999px) {
-  .play-layout { padding-top: 8px; }
-  .play-head { order: 1; }
-  .play-info { order: 2; }
-  #game { --around: 80px; --beside: 316px; --frame: 4px; }
-  #game:has(.touch-controls) { --pad: 0px; }
-  #game.game-shell:has(.stage-canvas) {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr) 180px;
-    gap: 0 8px;
-    align-items: center;
-  }
-  #game:has(.stage-canvas) .game-bar { flex-flow: column; align-items: stretch; margin: 0; }
-  #game:has(.stage-canvas) .hud-value { font-size: 1.3rem; }
-  #game:has(.stage-canvas) .touch-controls { margin-top: 0; }
-  #game .touch-controls[data-layout="dpad"] { grid-template-columns: repeat(3, 54px); }
-  #game .touch-controls[data-layout="row"] { grid-auto-columns: 54px; gap: 8px; }
+@media (min-width: 1200px) and (pointer: fine) {
+  .play-layout { grid-template-columns: 19.5rem minmax(0, 1fr); }
 }

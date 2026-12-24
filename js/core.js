@@ -46,17 +46,23 @@
     return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
   };
 
+  // Rekor dipisah per akun, jadi dua orang yang memakai browser yang sama tidak saling menimpa.
+  function bestKey(key) {
+    const session = Supis.store.get('session', null);
+    return session && session.user && session.user.id ? 'best@' + session.user.id + ':' + key : 'best:' + key;
+  }
+
   Supis.scores = {
     /** Rekor tersimpan, atau null bila belum ada. */
     best(key) {
-      const value = Supis.store.get('best:' + key, null);
+      const value = Supis.store.get(bestKey(key), null);
       return typeof value === 'number' && isFinite(value) ? value : null;
     },
     /** Rekor sebagai teks siap tampil. */
     text(key) {
       const value = this.best(key);
       if (value === null) return '-';
-      return scoreConfig(key).format === 'time' ? Supis.formatTime(value) : String(value);
+      return scoreConfig(key).format === 'time' ? Supis.formatTime(value) : Supis.formatNumber(value);
     },
     /** Simpan bila lebih baik. Mengembalikan true jika menjadi rekor baru. */
     submit(key, value) {
@@ -64,7 +70,7 @@
       const best = this.best(key);
       if (order === 'high' && value <= 0) return false;
       if (best !== null && (order === 'high' ? value <= best : value >= best)) return false;
-      Supis.store.set('best:' + key, value);
+      Supis.store.set(bestKey(key), value);
       return true;
     },
   };
@@ -88,6 +94,13 @@
 
   Supis.icon = function (name) {
     return '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  };
+
+  Supis.formatNumber = (value) => value.toLocaleString('id-ID');
+
+  Supis.uid = function () {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + '-' + Math.random().toString(36).slice(2, 12);
   };
 
   /* ---------- Bantuan DOM dan canvas ---------- */
@@ -185,6 +198,8 @@
     const keys = new Set();
 
     let state = 'ready';
+    let playedMs = 0; // waktu bermain ronde ini, tanpa jeda
+    let playingSince = 0;
     let guardUntil = 0;
     let guardTimer = 0;
     let focusPrimary = null;
@@ -293,6 +308,8 @@
     }
 
     function setState(next) {
+      if (state === 'playing') playedMs += performance.now() - playingSince;
+      playingSince = performance.now();
       state = next;
       root.dataset.state = next;
       if (next !== 'playing') keys.clear();
@@ -309,6 +326,7 @@
       clearTimeout(guardTimer);
       overlay.hidden = true;
       setState('playing');
+      playedMs = 0;
       sound.play('start');
       stage.focus({ preventScroll: true });
       config.onStart({ reason, options: Object.assign({}, options) });
@@ -352,10 +370,25 @@
       if (config.onResume) config.onResume();
     }
 
-    /** Akhiri ronde: { result: 'win'|'lose'|'draw'|'over', title, message, score, scoreKey } */
+    /** Akhiri ronde: { result: 'win'|'lose'|'draw'|'over', title, message, score, scoreKey, mode, seconds, track }
+        mode  : mode atau tingkat untuk riwayat, bawaan: pilihan pertama di options
+        seconds: lama bermain, bawaan: waktu ronde tanpa jeda
+        track : false bila ronde ini tidak perlu masuk riwayat */
     function finish(end) {
       if (state !== 'playing') return false;
       setState('over');
+      if (end.track !== false) {
+        const detail = {
+          id: Supis.uid(),
+          game: config.id,
+          mode: end.mode || (optionDefs.length ? options[optionDefs[0].id] : ''),
+          result: end.result,
+          score: typeof end.score === 'number' ? end.score : null,
+          seconds: typeof end.seconds === 'number' ? end.seconds : Math.round(playedMs / 1000),
+          at: new Date().toISOString(),
+        };
+        document.dispatchEvent(new CustomEvent('supis:finish', { detail })); // dicatat oleh account.js
+      }
       const isRecord = typeof end.score === 'number' && Supis.scores.submit(end.scoreKey || config.id, end.score);
       sound.play(isRecord ? 'record' : { win: 'win', draw: 'draw' }[end.result] || 'lose');
       showOverlay({
@@ -465,7 +498,7 @@
       return group;
     }
 
-    /** update(dt) berjalan 60x per detik hanya saat bermain. render(waktu) berjalan tiap frame. */
+    /** update(dt) berjalan 60x per detik hanya saat bermain. render(waktu, alpha) berjalan tiap frame. */
     function loop(update, render) {
       let last = performance.now();
       let pending = 0;
@@ -481,7 +514,8 @@
         } else {
           pending = 0;
         }
-        render(now / 1000);
+        // Bagian langkah yang belum dihitung (0..1), supaya gambar tetap mulus di layar 90 atau 120 Hz.
+        render(now / 1000, state === 'playing' ? pending / STEP : 1);
         requestAnimationFrame(frameTick);
       }
       requestAnimationFrame(frameTick);
@@ -501,7 +535,7 @@
         return state;
       },
       setHud(id, value) {
-        const text = String(value);
+        const text = typeof value === 'number' ? Supis.formatNumber(value) : String(value);
         if (hudNodes[id].textContent !== text) hudNodes[id].textContent = text;
       },
       onKey(handler) {

@@ -1,80 +1,288 @@
-/* Navigasi bersama: mengisi #site-nav di setiap halaman, dan #more-games di halaman game. */
+/* Navigasi bersama: bilah atas, menu bawah di HP, panel suara, dan tombol pasang aplikasi.
+   Di akhir berkas ada Supis.ui: format riwayat yang dipakai main.js dan account-page.js. */
 (function () {
   'use strict';
 
-  const { el, icon, sound, games } = window.Supis;
+  const Supis = window.Supis;
+  const { el, sound, games } = Supis;
   const current = document.body.dataset.game || '';
-  // Homepage ada di akar situs, halaman game ada satu tingkat di bawahnya.
+  const page = current ? 'game' : document.body.classList.contains('page-account') ? 'account' : 'home';
+  // Homepage dan akun.html ada di akar situs, halaman game satu tingkat di bawahnya.
   const base = current ? '../' : '';
+
   const LOGO =
     '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--coin)"/>' +
     '<path d="M21.500 10.500H13a2.750 2.750 0 0 0 0 5.500h6a2.750 2.750 0 0 1 0 5.500h-8.500" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></svg>';
+
+  // Ikon yang hanya dipakai navigasi. Sisanya dari Supis.icon di core.js.
+  const EXTRA_ICONS = {
+    user: '<circle cx="12" cy="7.500" r="4.500"/><path d="M3 21c0-5 4-8 9-8s9 3 9 8z"/>',
+    history: '<path d="M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21zM8 7v2h8V7zm0 4.500v2h8v-2z" fill-rule="evenodd"/>',
+    back: '<path d="M15 4.500 7.500 12l7.500 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  };
+
+  function icon(name) {
+    if (!EXTRA_ICONS[name]) return Supis.icon(name);
+    return '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + EXTRA_ICONS[name] + '</svg>';
+  }
 
   function gameLink(game) {
     return el('a', { href: base + 'games/' + game.id + '.html', 'aria-current': game.id === current && 'page' }, game.title);
   }
 
   function listOf(items) {
-    return items.map((game) => el('li', {}, gameLink(game)));
+    return items.map((game) => el('li', { 'data-game': game.id }, gameLink(game)));
   }
 
   /* ---------- Bilah atas ---------- */
 
-  const logo = el('a', { class: 'logo', href: base + 'index.html', 'aria-label': 'SUPIS GAME, ke beranda', html: LOGO + '<span><b>SUPIS</b> GAME</span>' });
-  const list = el('ul', { class: 'nav-games', id: 'nav-games' }, listOf(games));
+  const logo = el('a', {
+    class: 'logo',
+    href: base + 'index.html',
+    'aria-label': 'SUPIS GAME, ke beranda',
+    'aria-current': page === 'home' && 'page',
+    html: (current ? '<span class="logo-back">' + icon('back') + '</span>' : '') + LOGO + '<span class="logo-text"><b>SUPIS</b> GAME</span>',
+  });
   const toggle = el('button', { class: 'nav-button nav-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-games', html: icon('menu') + '<span>Game</span>' });
-  const mute = el('button', { class: 'nav-button nav-mute', type: 'button', 'aria-label': 'Bisukan suara' });
+  const list = el('ul', { class: 'nav-games', id: 'nav-games' }, [
+    ...listOf(games),
+    el('li', { class: 'nav-extra' }, el('a', { href: base + 'akun.html#riwayat' }, 'Riwayat dan akun')),
+  ]);
 
-  const nav = el('nav', { class: 'nav-bar wrap', 'aria-label': 'Navigasi utama' }, [logo, toggle, list, mute]);
+  const accountName = el('span', { class: 'nav-account-name' });
+  const accountLink = el('a', { class: 'nav-button nav-account', 'aria-current': page === 'account' && 'page' });
+
+  const soundButton = el('button', { class: 'nav-button nav-sound-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'sound-panel' });
+  const soundPanel = el('div', { class: 'sound-panel', id: 'sound-panel', role: 'group', 'aria-label': 'Pengaturan suara', hidden: true });
+
+  const nav = el('nav', { class: 'nav-bar wrap', 'aria-label': 'Navigasi utama' }, [logo]);
+  // Di HP judul halaman game pindah ke bilah ini. h1 aslinya tetap ada untuk pembaca layar.
+  if (current) nav.append(el('span', { class: 'nav-title', 'aria-hidden': 'true' }, games.find((game) => game.id === current).title));
+  nav.append(toggle, list, accountLink, el('div', { class: 'nav-sound' }, [soundButton, soundPanel]));
   document.getElementById('site-nav').replaceChildren(nav);
 
-  /* ---------- Menu di layar sempit ---------- */
+  /* ---------- Akun ---------- */
 
-  function setOpen(open) {
-    toggle.setAttribute('aria-expanded', String(open));
-    list.classList.toggle('is-open', open);
+  function showAccount() {
+    const account = Supis.account || {};
+    const name = account.user ? account.user.name : account.enabled ? 'Masuk' : 'Riwayat';
+    accountName.textContent = name;
+    accountLink.innerHTML = icon(account.user || account.enabled ? 'user' : 'history');
+    accountLink.append(accountName);
+    accountLink.title = account.user ? 'Akun ' + name : '';
+    accountLink.setAttribute('href', base + 'akun.html' + (account.user || account.enabled ? '#akun' : '#riwayat'));
   }
 
-  toggle.addEventListener('click', () => {
-    const open = toggle.getAttribute('aria-expanded') !== 'true';
-    sound.play('click');
-    if (open) {
-      document.dispatchEvent(new CustomEvent('supis:pause'));
-      toggle.focus(); // layar jeda mengambil fokus, kembalikan ke menu
-    }
-    setOpen(open);
-  });
+  document.addEventListener('supis:account', showAccount);
+  showAccount();
+
+  /* ---------- Menu bawah (HP, hanya beranda dan akun) ---------- */
+
+  if (!current) {
+    const tabs = [
+      ['home', 'index.html', 'home', 'Beranda'],
+      ['riwayat', 'akun.html#riwayat', 'history', 'Riwayat'],
+      ['akun', 'akun.html#akun', 'user', 'Akun'],
+    ].map(([id, href, iconName, label]) => {
+      const link = el('a', { href, html: icon(iconName) + '<span>' + label + '</span>' });
+      link.dataset.tab = id;
+      return link;
+    });
+
+    const showTab = () => {
+      const active = page === 'home' ? 'home' : location.hash === '#riwayat' ? 'riwayat' : 'akun';
+      for (const link of tabs) {
+        if (link.dataset.tab === active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    window.addEventListener('hashchange', showTab);
+    showTab();
+    document.body.append(el('nav', { class: 'tab-bar', 'aria-label': 'Menu bawah' }, tabs));
+  }
+
+  /* ---------- Buka dan tutup: menu game dan panel suara ---------- */
+
+  const popovers = [
+    { button: toggle, show: (open) => list.classList.toggle('is-open', open) },
+    { button: soundButton, show: (open) => { soundPanel.hidden = !open; } },
+  ];
+
+  const isOpen = (item) => item.button.getAttribute('aria-expanded') === 'true';
+
+  function setOpen(item, open) {
+    item.button.setAttribute('aria-expanded', String(open));
+    item.show(open);
+  }
+
+  function closeAll() {
+    for (const item of popovers) if (isOpen(item)) setOpen(item, false);
+  }
+
+  for (const item of popovers) {
+    item.button.addEventListener('click', () => {
+      const open = !isOpen(item);
+      closeAll();
+      sound.play('click');
+      if (open) {
+        document.dispatchEvent(new CustomEvent('supis:pause'));
+        item.button.focus(); // layar jeda mengambil fokus, kembalikan ke tombol ini
+      }
+      setOpen(item, open);
+    });
+  }
+
   nav.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
-    // Escape di sini hanya menutup menu, jangan sampai ikut menjeda game.
+    const open = popovers.find(isOpen);
+    if (!open) return;
+    // Selama panel terbuka, tombol keyboard tidak boleh sampai ke game (Esc dan P melanjutkan permainan).
     event.stopPropagation();
-    setOpen(false);
-    toggle.focus();
+    if (event.key !== 'Escape') return;
+    closeAll();
+    open.button.focus();
   });
   document.addEventListener('pointerdown', (event) => {
-    if (!nav.contains(event.target)) setOpen(false);
+    if (!nav.contains(event.target)) closeAll();
   });
   nav.addEventListener('focusout', (event) => {
-    if (event.relatedTarget && !nav.contains(event.relatedTarget)) setOpen(false);
+    if (event.relatedTarget && !nav.contains(event.relatedTarget)) closeAll();
   });
 
-  /* ---------- Suara ---------- */
+  /* ---------- Panel suara ---------- */
 
-  function showMute() {
-    mute.setAttribute('aria-pressed', String(sound.muted));
-    mute.title = sound.muted ? 'Suara mati' : 'Suara nyala';
-    mute.innerHTML = icon(sound.muted ? 'sound-off' : 'sound-on');
+  const allSwitch = el('input', { type: 'checkbox', role: 'switch', id: 'sound-all' });
+  const musicButton = el('button', { class: 'btn', type: 'button' });
+  const sliders = [];
+
+  function slider(kind, label) {
+    const id = 'sound-' + kind;
+    const input = el('input', { type: 'range', id, min: 0, max: 100, step: 5 });
+    const output = el('span', { class: 'sound-value', 'aria-hidden': 'true' });
+    input.addEventListener('input', () => sound.setVolume(kind, input.value / 100));
+    if (kind === 'sfx') input.addEventListener('change', () => sound.play('coin'));
+    sliders.push({ kind, input, output });
+    return el('div', { class: 'sound-row' }, [el('label', { for: id }, label), output, input]);
   }
 
-  mute.addEventListener('click', () => {
-    sound.setMuted(!sound.muted);
+  soundPanel.append(
+    el('label', { class: 'sound-switch', for: 'sound-all' }, [el('span', {}, 'Suara'), allSwitch]),
+    slider('music', 'Musik'),
+    slider('sfx', 'Efek'),
+    current ? el('p', { class: 'sound-note' }, 'Musik diputar di beranda dan halaman akun.') : musicButton
+  );
+
+  function showSound() {
+    soundButton.innerHTML = icon(sound.muted ? 'sound-off' : 'sound-on');
+    soundButton.setAttribute('aria-label', sound.muted ? 'Pengaturan suara, sekarang mati' : 'Pengaturan suara');
+    soundButton.classList.toggle('is-muted', sound.muted);
+    allSwitch.checked = !sound.muted;
+    for (const { kind, input, output } of sliders) {
+      const percent = Math.round(sound.volume(kind) * 100);
+      if (Number(input.value) !== percent) input.value = percent;
+      input.style.setProperty('--fill', percent + '%');
+      input.setAttribute('aria-valuetext', percent + '%');
+      input.disabled = sound.muted;
+      output.textContent = percent + '%';
+    }
+  }
+
+  allSwitch.addEventListener('change', () => {
+    sound.setMuted(!allSwitch.checked);
     sound.play('click');
   });
-  document.addEventListener('supis:mute', showMute);
-  showMute();
+  document.addEventListener('supis:audio', showSound);
+  document.addEventListener('supis:mute', showSound);
+  showSound();
+
+  function showMusic() {
+    const playing = Boolean(Supis.music && Supis.music.playing);
+    musicButton.hidden = !Supis.music;
+    musicButton.innerHTML = icon(playing ? 'pause' : 'play') + '<span>' + (playing ? 'Hentikan musik' : 'Putar musik') + '</span>';
+  }
+
+  musicButton.addEventListener('click', () => {
+    if (Supis.music.playing) {
+      Supis.music.stop();
+      return;
+    }
+    if (sound.muted) sound.setMuted(false);
+    Supis.music.start();
+  });
+  document.addEventListener('supis:music', showMusic);
+  showMusic();
+
+  /* ---------- Pasang aplikasi: semua tombol [data-install] ---------- */
+
+  function showInstall() {
+    const ready = Boolean(Supis.pwa && Supis.pwa.canInstall);
+    for (const button of document.querySelectorAll('[data-install]')) button.hidden = !ready;
+  }
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-install]') && Supis.pwa) Supis.pwa.install();
+  });
+  document.addEventListener('supis:pwa', showInstall);
+  document.addEventListener('DOMContentLoaded', showInstall); // pwa.js dimuat setelah berkas ini
 
   /* ---------- Game lain, di bawah petunjuk halaman game ---------- */
 
   const more = document.getElementById('more-games');
   if (more) more.append(el('h2', {}, 'Game lain'), el('ul', {}, listOf(games.filter((game) => game.id !== current))));
+
+  /* ---------- Supis.ui: format riwayat ---------- */
+
+  const RESULTS = { win: 'Menang', lose: 'Kalah', draw: 'Seri', over: 'Game Over' };
+  const MODES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const dayFormat = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const clockFormat = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+  Supis.ui = {
+    icon,
+    number: (value) => Number(value || 0).toLocaleString('id-ID'),
+    title(id) {
+      const game = games.find((item) => item.id === id);
+      return game ? game.title : String(id);
+    },
+    result: (entry) => RESULTS[entry.result] || 'Selesai',
+    mode: (entry) => MODES[entry.mode] || '',
+
+    /** { label, value } untuk skor satu ronde, atau null bila ronde itu tidak punya skor. */
+    score(entry) {
+      const game = games.find((item) => item.id === entry.game);
+      if (!game || typeof entry.score !== 'number') return null;
+      const { format, label } = game.scores[0];
+      if (format === 'time') return { label: 'Waktu', value: Supis.formatTime(entry.score) };
+      if (label === 'Rekor') return { label: 'Skor', value: this.number(entry.score) };
+      return entry.score > 0 ? { label, value: this.number(entry.score) } : null;
+    },
+
+    /** Rekor satu kunci di config.js, atau '' bila belum ada. */
+    best(item) {
+      const value = Supis.scores.best(item.key);
+      return value === null ? '' : item.format === 'time' ? Supis.formatTime(value) : this.number(value);
+    },
+
+    /** Lama bermain: "45 detik", "3 menit 5 detik", "2 jam 10 menit". */
+    duration(seconds) {
+      const total = Math.max(0, Math.round(Number(seconds) || 0));
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      if (hours) return this.number(hours) + ' jam' + (minutes ? ' ' + minutes + ' menit' : '');
+      if (minutes) return minutes + ' menit' + (total % 60 ? ' ' + (total % 60) + ' detik' : '');
+      return total + ' detik';
+    },
+
+    /** "Hari ini", "Kemarin", atau tanggal lengkap. */
+    day(iso) {
+      const date = new Date(iso);
+      if (isNaN(date)) return 'Tanggal tidak diketahui';
+      const midnight = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate());
+      const days = Math.round((midnight(new Date()) - midnight(date)) / 86400000);
+      return days === 0 ? 'Hari ini' : days === 1 ? 'Kemarin' : dayFormat.format(date);
+    },
+    clock(iso) {
+      const date = new Date(iso);
+      return isNaN(date) ? '' : clockFormat.format(date);
+    },
+  };
 })();

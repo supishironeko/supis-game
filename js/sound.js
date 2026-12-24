@@ -51,26 +51,85 @@
     fall: [['triangle', 900, 180, 0.5, 0.22, 0.08]],
   };
 
-  const VOLUME = 1.5;
-  const ATTACK = 0.004; // naik cepat tapi tidak seketika, supaya tidak ada bunyi "klik" di awal nada
+  const DEFAULTS = { music: 0.5, sfx: 0.8 };
+  const SFX_LEVEL = 1.5; // kekuatan efek pada volume bawaan
+  const RAMP = 0.012; // perubahan volume dihaluskan beberapa milidetik supaya tidak ada bunyi "klik"
+  const ATTACK = 0.004; // naik cepat tapi tidak seketika, dengan alasan yang sama
   const RELEASE = 0.02;
 
   let audio = null;
-  let output = null;
   let noise = null;
-  let muted = Supis.store.get('muted', false) === true;
+  const buses = {};
+  const volumes = {};
+  let muted = false;
+
+  /* ---------- Pengaturan ---------- */
+
+  function readSettings() {
+    muted = Supis.store.get('muted', false) === true;
+    for (const kind in DEFAULTS) {
+      const saved = Supis.store.get('volume:' + kind, DEFAULTS[kind]);
+      volumes[kind] = typeof saved === 'number' && saved >= 0 && saved <= 1 ? saved : DEFAULTS[kind];
+    }
+  }
+  readSettings();
+
+  /** Telinga mendengar keras-pelan secara logaritmis, jadi volume dikuadratkan supaya penggeser terasa merata. */
+  function busGain(kind) {
+    if (muted) return 0;
+    const value = volumes[kind];
+    return kind === 'sfx' ? SFX_LEVEL * (value / DEFAULTS.sfx) ** 2 : value * value;
+  }
+
+  function applySettings() {
+    for (const kind in buses) buses[kind].gain.setTargetAtTime(busGain(kind), audio.currentTime, RAMP);
+    document.dispatchEvent(new CustomEvent('supis:audio', { detail: { muted, music: volumes.music, sfx: volumes.sfx } }));
+  }
+
+  function showMuted() {
+    applySettings();
+    document.dispatchEvent(new CustomEvent('supis:mute', { detail: { muted } }));
+  }
+
+  /** Ikuti perubahan dari tab lain, atau dari halaman lain saat pengguna menekan tombol Kembali. */
+  function followSettings() {
+    const before = [muted, volumes.music, volumes.sfx].join();
+    const wasMuted = muted;
+    readSettings();
+    if ([muted, volumes.music, volumes.sfx].join() === before) return;
+    if (muted === wasMuted) applySettings();
+    else showMuted();
+  }
+  addEventListener('storage', followSettings);
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) followSettings();
+  });
+
+  /* ---------- Jalur suara ---------- */
 
   function open() {
-    if (audio) return;
-    audio = new (window.AudioContext || window.webkitAudioContext)();
-    output = audio.createGain();
-    output.gain.value = VOLUME;
-    // Kompresor menahan suara yang bertumpuk supaya tidak pecah.
-    output.connect(audio.createDynamicsCompressor()).connect(audio.destination);
+    if (audio) return audio;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return null;
+    audio = new Context();
+    for (const kind in DEFAULTS) {
+      buses[kind] = audio.createGain();
+      buses[kind].gain.value = busGain(kind);
+    }
+    // Kompresor menahan efek yang bertumpuk supaya tidak pecah. Musik lewat jalurnya sendiri.
+    buses.sfx.connect(audio.createDynamicsCompressor()).connect(audio.destination);
+    buses.music.connect(audio.destination);
 
     noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return audio;
+  }
+
+  function wake() {
+    if (audio.state === 'running') return;
+    const waking = audio.resume();
+    if (waking) waking.catch(() => {}); // ditolak browser: dicoba lagi pada interaksi berikutnya
   }
 
   function glide(param, from, to, at, duration) {
@@ -85,7 +144,7 @@
     gain.gain.exponentialRampToValueAtTime(volume, at + ATTACK);
     gain.gain.exponentialRampToValueAtTime(volume * 0.12, at + duration);
     gain.gain.linearRampToValueAtTime(0, at + duration + RELEASE);
-    gain.connect(output);
+    gain.connect(buses.sfx);
 
     let source;
     if (wave === 'noise') {
@@ -113,20 +172,41 @@
     },
     setMuted(value) {
       muted = Boolean(value);
-      if (output) output.gain.value = muted ? 0 : VOLUME; // suara yang sedang berbunyi ikut berhenti
       Supis.store.set('muted', muted);
-      document.dispatchEvent(new CustomEvent('supis:mute', { detail: { muted } }));
+      showMuted(); // suara yang sedang berbunyi ikut berhenti
+    },
+    /** kind: 'music' atau 'sfx'. Nilai 0 sampai 1. */
+    volume(kind) {
+      return volumes[kind];
+    },
+    setVolume(kind, value) {
+      const number = Number(value);
+      if (!(kind in DEFAULTS) || !isFinite(number)) return;
+      volumes[kind] = Math.min(1, Math.max(0, number));
+      Supis.store.set('volume:' + kind, volumes[kind]);
+      applySettings();
+    },
+    /** AudioContext bersama, atau null bila browser tidak mendukung. Panggil setelah ada interaksi. */
+    context: open,
+    /** GainNode yang mengikuti volume dan bisu. */
+    bus(kind) {
+      return open() && buses[kind];
     },
     /** pitch: pengali tinggi nada, 1 = normal, 2 = satu oktaf lebih tinggi. */
     play(name, pitch) {
-      if (muted || !SOUNDS[name]) return;
+      if (muted || !volumes.sfx || !SOUNDS[name]) return;
       try {
-        open();
-        if (audio.state === 'suspended') audio.resume();
+        if (!open()) return;
+        wake();
         for (const note of SOUNDS[name]) playNote(note, pitch || 1);
       } catch (err) {
         /* Suara hanya pelengkap: game tetap jalan tanpa audio. */
       }
+    },
+    /** Getaran pendek (milidetik) untuk layar sentuh. Ikut diam saat suara dibisukan. */
+    buzz(duration) {
+      if (muted || !navigator.vibrate || !window.matchMedia('(pointer: coarse)').matches) return;
+      navigator.vibrate(duration);
     },
   };
 })();

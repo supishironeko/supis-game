@@ -4,9 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SUPIS GAME - lima game klasik di browser</title>
-  <meta name="description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, dan Sudoku langsung di browser. Tidak perlu akun.">
+  <meta name="description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, dan Sudoku langsung di browser, tanpa perlu akun.">
   <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="SUPIS GAME - lima game klasik di browser">
+  <meta property="og:description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, dan Sudoku langsung di browser, tanpa perlu akun.">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/homepage.css">
@@ -16,9 +25,12 @@
 
   <main>
     <div class="hero">
-      <div class="wrap">
-        <h1>Pilih mesinnya, langsung main</h1>
-        <p>Lima game klasik yang jalan di browser, dari HP sampai laptop. Tidak perlu akun, dan rekormu tersimpan di browser ini.</p>
+      <div class="wrap hero-row">
+        <div class="hero-text">
+          <h1>Pilih mesinnya, langsung main</h1>
+          <p>Lima game klasik di browser, dari HP sampai laptop. Tidak perlu akun untuk mulai.<span id="login-hint" hidden> <a href="akun.html#akun">Masuk</a> kalau mau riwayatmu ikut ke perangkat lain.</span></p>
+        </div>
+        <section id="last-played" class="ticket" aria-labelledby="ticket-title" hidden></section>
       </div>
     </div>
 
@@ -40,14 +52,16 @@
   </main>
 
   <footer class="site-footer wrap">
-    <p>Rekor hanya ada di browser ini. Kalau data browser dihapus atau kamu pindah perangkat, rekornya mulai dari nol lagi.</p>
-    <p>SUPIS GAME dibuat dengan HTML, CSS, dan JavaScript tanpa framework.</p>
+    <p>Tanpa akun, rekor dan riwayat hanya tersimpan di browser ini. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
   </footer>
 
   <script src="js/config.js"></script>
   <script src="js/core.js"></script>
   <script src="js/sound.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/navigation.js"></script>
+  <script src="js/pwa.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

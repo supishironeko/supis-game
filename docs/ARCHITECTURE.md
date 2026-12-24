@@ -1,5 +1,7 @@
 # Arsitektur dan kontrak integrasi
 
+Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk daftar pemilik file dan urutan skrip yang terbaru.
+
 Website statis multi-halaman tanpa build step. Skrip klasik (bukan ES module) dengan satu namespace global `window.Supis`, jadi bisa dibuka langsung dari file maupun dari GitHub Pages.
 
 ## Aturan umum
@@ -83,8 +85,9 @@ Tata letak: mulai lebar 1000px, HUD dan toolbar berada di samping canvas, kecual
 
 ## Menambah game baru
 
-1. Tambahkan entri di `js/config.js`.
+1. Tambahkan entri di `js/config.js`, dan satu baris di `GAMES` pada `backend/Code.gs` (lalu deploy ulang). Tanpa itu, server menolak riwayat game barunya.
 2. Tambahkan warna `[data-game="<id>"]` di `css/tokens.css`.
 3. Salin salah satu `games/*.html`, ganti `data-game`, teks, dan skripnya.
 4. Tulis `js/games/<id>.js` memakai `Supis.mount`.
 5. Tambahkan ilustrasi di `SCENES` dan `PANELS` pada `js/main.js` (bila tidak ada, kartu memakai latar polos).
+6. Tambahkan halaman dan skripnya ke `SHELL` di `sw.js`, lalu naikkan `VERSION`.

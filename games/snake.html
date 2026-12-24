@@ -6,7 +6,16 @@
   <title>Snake - SUPIS GAME</title>
   <meta name="description" content="Main Snake di browser dengan keyboard atau usapan jari. Rekor tersimpan di browser ini.">
   <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Snake - SUPIS GAME">
+  <meta property="og:description" content="Main Snake di browser dengan keyboard atau usapan jari. Rekor tersimpan di browser ini.">
+  <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/games.css">
@@ -30,17 +39,17 @@
         <p>Setiap kali makan, badan ular memanjang dan ruang geraknya makin sempit. Kumpulkan skor setinggi mungkin.</p>
         <h3>Kontrol</h3>
         <dl>
-          <div>
+          <div class="for-keyboard">
             <dt>Keyboard</dt>
             <dd><kbd>Panah</kbd> atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd>
           </div>
           <div>
             <dt>Sentuh</dt>
-            <dd>Usap di papan, atau pakai tombol arah di bawahnya</dd>
+            <dd>Usap di papan, atau pakai tombol arah</dd>
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd><kbd>P</kbd> atau <kbd>Esc</kbd></dd>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
           </div>
         </dl>
         <h3>Skor</h3>
@@ -53,13 +62,15 @@
   </main>
 
   <footer class="site-footer wrap">
-    <p>Tidak perlu akun. Rekor hanya disimpan di browser ini.</p>
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
   </footer>
 
   <script src="../js/config.js"></script>
   <script src="../js/core.js"></script>
   <script src="../js/sound.js"></script>
+  <script src="../js/account.js"></script>
   <script src="../js/navigation.js"></script>
+  <script src="../js/pwa.js"></script>
   <script src="../js/games/snake.js"></script>
 </body>
 </html>
