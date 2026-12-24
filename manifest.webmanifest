@@ -1,7 +1,7 @@
 {
   "name": "SUPIS GAME",
   "short_name": "SUPIS GAME",
-  "description": "Lima game klasik di satu tempat: Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, dan Sudoku.",
+  "description": "Delapan game di satu tempat: Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, Sudoku, Block Puzzle, Mini Racing, dan Endless Runner.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -18,10 +18,13 @@
     { "src": "assets/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
+    { "name": "Block Puzzle", "url": "games/block-puzzle.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mini Racing", "url": "games/mini-racing.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Endless Runner", "url": "games/endless-runner.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Sudoku", "url": "games/sudoku.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Snake", "url": "games/snake.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Tic Tac Toe", "url": "games/tictactoe.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Space Shooter", "url": "games/space-shooter.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Flappy Bird Clone", "url": "games/flappy-bird.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Flappy Bird Clone", "url": "games/flappy-bird.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Tic Tac Toe", "url": "games/tictactoe.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

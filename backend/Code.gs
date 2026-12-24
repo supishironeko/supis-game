@@ -32,7 +32,10 @@ var GAMES = {
   'tictactoe': { modes: LEVELS, order: 'high', min: 0, max: 10000, winOnly: true },
   'space-shooter': { modes: [], order: 'high', min: 0, max: 100000000 },
   'flappy-bird': { modes: [], order: 'high', min: 0, max: 100000 },
-  'sudoku': { modes: LEVELS, order: 'low', min: 1, max: 604800, winOnly: true, keyByMode: true }
+  'sudoku': { modes: LEVELS, order: 'low', min: 1, max: 604800, winOnly: true, keyByMode: true },
+  'block-puzzle': { modes: [], order: 'high', min: 0, max: 10000000 },
+  'mini-racing': { modes: ['car', 'bike'], order: 'high', min: 0, max: 10000000 },
+  'endless-runner': { modes: [], order: 'high', min: 0, max: 10000000 }
 };
 var RESULTS = ['win', 'lose', 'draw', 'over'];
 
@@ -90,9 +93,9 @@ function setup() {
   return { ok: true, sheets: Object.keys(HEADERS), pepperCreated: pepperCreated };
 }
 
-/** Untuk mengecek dari browser apakah deployment hidup. */
+/** Untuk mengecek dari browser apakah deployment hidup, dan versi mana yang jalan (lihat daftar gamenya). */
 function doGet() {
-  return jsonResponse_({ ok: true, service: 'supis-game' });
+  return jsonResponse_({ ok: true, service: 'supis-game', games: Object.keys(GAMES) });
 }
 
 var ACTIONS = {
@@ -275,7 +278,8 @@ function handleSaveHistory_(body) {
     else if (entry && typeof entry.id === 'string') rejected.push(entry.id);
   });
   saved = Object.keys(good);
-  if (!saved.length) return { ok: true, saved: [], rejected: rejected };
+  // games: supaya klien tahu apakah ronde ditolak karena isinya salah atau karena gamenya belum dikenal di sini.
+  if (!saved.length) return { ok: true, saved: [], rejected: rejected, games: Object.keys(GAMES) };
 
   return withLock_(function () {
     var history = getRequiredSheet_(ss, SHEET_HISTORY);
@@ -290,7 +294,7 @@ function handleSaveHistory_(body) {
       if (overLimit_('rows_' + session.userId, rows.length, MAX_NEW_ENTRIES, 21600)) return error_('Riwayat yang dikirim terlalu banyak. Sisanya dikirim nanti.', 'limit');
       writeRows_(history, rows);
     }
-    return { ok: true, saved: saved, rejected: rejected };
+    return { ok: true, saved: saved, rejected: rejected, games: Object.keys(GAMES) };
   });
 }
 
@@ -336,7 +340,8 @@ function handleHistory_(body) {
     ok: true,
     entries: entries.slice(0, HISTORY_LIMIT),
     summary: summarize_(entries),
-    bests: bestScores_(entries)
+    bests: bestScores_(entries),
+    games: Object.keys(GAMES)
   };
 }
 

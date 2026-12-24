@@ -1,25 +1,27 @@
-/* Homepage: karpet arcade di hero, tiket "terakhir main", dan lima kabinet yang berdiri di atas karpet. */
+/* Homepage: judul, tiket "terakhir main", dan delapan kabinet yang berdiri di aula berkarpet arcade. */
 
-/* ---------- Hero ---------- */
+/* ---------- Karpet ----------
+   Karpetnya satu bidang dari judul sampai kaki barisan terakhir. Teks hero duduk di bagian yang polos,
+   konfetinya mulai di atas kabinet pertama. */
+.page-home main { --tile: 420px; --gap: 18px 12px; overflow-x: clip; }
+
 .hero {
-  --band: 170px;     /* tinggi jalur konfeti di belakang kabinet */
-  --tile: 420px;
   --focus: var(--coin);
   position: relative;
-  padding-block: 22px calc(var(--band) + 2px);
+  padding-block: 22px 0;
   background: var(--carpet);
   color: var(--surface);
 }
 
-/* Konfeti dimulai tepat di tepi ubin, jadi tidak ada bentuk yang terpotong di dekat teks. */
-.hero::before, .hero::after {
+.hero::after, .arcade::before, .arcade::after {
   content: "";
   position: absolute;
-  background-image: url("../assets/images/carpet.svg");
-  background-size: var(--tile) auto;
+  background: var(--carpet) url("../assets/images/carpet.svg") left top / var(--tile) auto;
 }
 
-.hero::before { inset: auto 0 0; height: var(--band); }
+.hero::after { display: none; }
+.arcade::before { inset: 0 calc(50% - 50vw) var(--edge-of-carpet); }
+.arcade::after { display: none; }
 
 .hero-row { position: relative; display: grid; gap: 18px; }
 .hero h1 { max-width: 13em; font-size: clamp(1.6rem, 8vw, 3.5rem); }
@@ -69,18 +71,20 @@
   .ticket-when, .ticket-history, #login-hint { display: none; }
 }
 
-/* ---------- Barisan kabinet ---------- */
+/* ---------- Barisan kabinet ----------
+   HP dan jendela sempit: 2 x 4. Tablet, HP mendatar, laptop, dan monitor: 4 x 2. */
 .arcade {
+  --edge-of-carpet: 96px; /* kaki barisan terakhir berdiri di luar karpet */
   position: relative;
-  margin-top: -146px;
-  padding-bottom: 8px;
+  padding-block: 30px 8px;
 }
 
-/* HP: dua, dua, lalu Sudoku melebar sendiri. */
+.arcade > * { position: relative; z-index: 1; }
+
 .cabinets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 12px;
+  gap: var(--gap);
 }
 
 .cab {
@@ -109,6 +113,27 @@
   text-wrap: balance;
 }
 
+/* Stiker "Baru" ditempel miring di sudut layar, jadi nama gamenya tidak tertutup. */
+.cab-new {
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  line-height: 1;
+  transform: rotate(9deg);
+  pointer-events: none;
+}
+
+.cab[data-game="mini-racing"] .cab-new { right: auto; left: -11px; transform: rotate(-10deg); }
+.cab-new > * { grid-area: 1 / 1; }
+.cab-new svg { width: 100%; }
+
 .cab-screen {
   position: relative;
   height: 128px;
@@ -117,7 +142,7 @@
   background: var(--ink);
 }
 
-.cab-screen svg {
+.cab-screen > svg {
   width: 100%;
   height: 100%;
   border-radius: 6px;
@@ -160,36 +185,23 @@
 /* Tanpa transform saat ditekan: transform membuat ::after menyusut ke tombol dan kliknya batal. */
 .cab-play:active { transform: none; box-shadow: 0 1px 0 var(--ink); }
 
-@media (max-width: 699px) {
-  /* Dua kolom sempit: ringkasan game cukup di halaman gamenya. */
-  .cab:not(:last-child) .cab-tagline { display: none; }
-
-  .cab:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto 1fr auto;
-  }
-  .cab:last-child:nth-child(odd) .cab-marquee,
-  .cab:last-child:nth-child(odd) .cab-panel { grid-column: 1 / -1; }
-  .cab:last-child:nth-child(odd) .cab-marquee { min-height: 46px; }
-  .cab:last-child:nth-child(odd) .cab-screen { height: auto; margin-right: 0; }
-  .cab:last-child:nth-child(odd) .cab-screen svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
-  .cab:last-child:nth-child(odd) .cab-base { grid-column: 2; grid-row: 2; margin-left: 0; border-width: 0 var(--edge) 0 0; }
+/* Kabinet sempit: ringkasan game cukup di halaman gamenya, dan tiga rekor Sudoku ditulis ke bawah. */
+@media (max-width: 899px) {
+  .cab-tagline { display: none; }
+  .cab-records:has(:nth-child(3)) { flex-direction: column; gap: 0; }
+  .cab-records:has(:nth-child(3)) > div { display: flex; justify-content: space-between; align-items: baseline; }
+  .cab-records:has(:nth-child(3)) dd { font-size: 1rem; line-height: 1.3; }
 }
 
-/* Tablet: tiga di atas, dua yang lebih lebar di bawah. */
 @media (min-width: 700px) {
-  .hero { --band: 230px; --tile: 560px; padding-top: 32px; }
+  .page-home main { --tile: 560px; --gap: 26px 16px; }
+  .hero { padding-top: 32px; }
   .hero-row { gap: 20px 32px; align-items: center; }
   .ticket { --cut: 130px; grid-template-columns: 100px 200px var(--cut); }
   .ticket-body { padding: 16px; }
   .ticket-body h2 b { font-size: 1.15rem; }
-  .arcade { margin-top: -190px; }
-  .cabinets { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 16px; }
-  .cab { grid-column: span 2; }
-  .cab:nth-child(n + 4) { grid-column: span 3; }
-  .cab-screen { height: 164px; }
-  .cab-base { padding: 14px 14px 18px; }
+  .arcade { padding-top: 40px; }
+  .cabinets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (min-width: 700px) and (max-width: 1039px) {
@@ -198,53 +210,64 @@
 
 @media (min-width: 900px) {
   .hero-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cab-screen { height: 150px; }
+  .cab-base { padding: 14px 14px 18px; }
 }
 
 /* HP mendatar: hero ramping, kabinet langsung terlihat. */
 @media (min-width: 700px) and (max-width: 1039px) and (max-height: 520px) {
-  .hero { --band: 120px; padding-block: 14px 116px; }
-  .hero .hero-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .hero h1 { font-size: 1.5rem; }
-  .hero-text p { margin-top: 6px; font-size: 0.9rem; }
+  .page-home main { --gap: 18px 10px; }
+  .hero { padding-top: 12px; }
+  .hero .hero-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .hero h1 { font-size: 1.4rem; }
+  .hero-text p { display: none; }
   .ticket { min-width: 330px; }
+  .ticket-body { padding: 8px 12px; }
+  .ticket-actions { padding: 6px 10px; }
   .ticket-when, .ticket-history { display: none; }
-  .arcade { margin-top: -100px; }
-  .cabinets { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-  .cab, .cab:nth-child(n + 4) { grid-column: auto; }
+  .arcade { --edge-of-carpet: 70px; padding-top: 22px; }
   .cab-tagline { display: none; }
-  .cab-marquee { min-height: 48px; font-size: 0.85rem; }
-  .cab-screen { height: 104px; }
-  .cab-base { padding: 8px 8px 14px; }
-  .cab-records { gap: 4px; }
+  .cab-marquee { min-height: 42px; padding-block: 5px; font-size: 0.85rem; }
+  .cab-screen { height: 92px; }
+  .cab-panel { height: 28px; }
+  .cab-panel svg { height: 22px; }
+  .cab-base { gap: 6px; padding: 6px 8px 10px; }
   .cab-records dt { font-size: 0.75rem; }
-  .cab-records dd { font-size: 1rem; }
+  .cab-records dd, .cab-records .is-empty { font-size: 1rem; line-height: 1.3; }
 }
 
-/* Desktop: lima kabinet berjajar. Teks hero di kiri, konfeti di kanan. */
+/* Laptop dan monitor. Teks hero di kiri, konfeti sudah terlihat di kanannya. */
 @media (min-width: 1040px) {
-  .hero { --band: 17rem; --tile: 40rem; padding-block: 2rem calc(var(--band) + 1.75rem); }
-  .hero::before { right: 50%; background-position: right top; }
-  .hero::after { inset: 0 0 0 50%; }
-  .hero-row { z-index: 1; min-height: 9.5rem; }
-  .hero h1 { font-size: min(3.4rem, 4.6vw); }
+  .page-home main { --tile: 40rem; --gap: 2rem 1.25rem; }
+  .hero { padding-top: 2rem; }
+  .hero::after { display: block; inset: 0 0 0 50%; background-position: left bottom; }
+  .arcade::before { right: 50%; background-position: right top; }
+  .arcade::after { display: block; inset: 0 calc(50% - 50vw) var(--edge-of-carpet) 50%; }
+  .hero-row { z-index: 1; min-height: 8rem; }
+  .hero h1 { font-size: min(3.2rem, 4.4vw); }
   .hero-text p { font-size: 1.05rem; }
   .ticket { --cut: 8.5rem; grid-template-columns: 7rem 13rem var(--cut); max-width: none; }
   .ticket-body h2 b { font-size: 1.3rem; }
-  .arcade { margin-top: -17rem; }
-  .cabinets { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
-  .cab, .cab:nth-child(n + 4) { grid-column: auto; }
-  .cab-marquee { font-size: 1.1rem; }
-  .cab-screen { height: clamp(8rem, 22svh, 14rem); }
-  .cab-panel { height: 2rem; }
-  .cab-panel svg { height: 1.625rem; }
+  .arcade { --edge-of-carpet: 8rem; padding-top: 2.25rem; }
+  .cab { --side: 0.5rem; }
+  .cab-marquee { font-size: 1.25rem; }
+  .cab-screen { height: clamp(8rem, 21svh, 14rem); padding: 0.6rem; }
+  .cab-panel { height: 2.25rem; }
+  .cab-panel svg { height: 1.85rem; }
+  .cab-base { padding: 0.9rem 1rem 1.25rem; }
+  .cab-new { top: -0.4rem; right: -1.1rem; width: 4.75rem; font-size: 1rem; }
+  .cab[data-game="mini-racing"] .cab-new { left: -1.1rem; }
 }
 
-/* Laptop pendek: hero dipadatkan supaya tombol Play langsung terlihat. */
-@media (min-width: 1040px) and (max-height: 760px) {
-  .hero { padding-top: 1.25rem; padding-bottom: calc(var(--band) + 1rem); }
+/* Laptop pendek: hero dipadatkan supaya tombol Play langsung terlihat dan baris kedua mengintip. */
+@media (min-width: 1040px) and (max-height: 800px) {
+  .hero { padding-top: 1.1rem; }
   .hero-row { min-height: 0; }
-  .hero h1 { font-size: 2.4rem; }
-  .cab-marquee { min-height: 3rem; }
+  .hero h1 { max-width: none; font-size: 2rem; }
+  .hero-text p { margin-top: 6px; font-size: 1rem; }
+  .arcade { padding-top: 1.75rem; }
+  .cab-marquee { min-height: 3rem; font-size: 1.15rem; }
+  .cab-base { gap: 8px; }
 }
 
 /* ---------- Satu gerakan kecil per layar saat kabinet disorot ---------- */
@@ -255,3 +278,7 @@
 .cab[data-game="snake"]:is(:hover, :focus-within) .mv { transform: translateX(25px); }
 .cab[data-game="space-shooter"]:is(:hover, :focus-within) .mv { transform: translateY(-46px); }
 .cab[data-game="flappy-bird"]:is(:hover, :focus-within) .mv { transform: translateY(-13px) rotate(-3deg); }
+.cab[data-game="block-puzzle"] .mv { transform: translate(-10px, -34px); }
+.cab[data-game="block-puzzle"]:is(:hover, :focus-within) .mv { transform: none; }
+.cab[data-game="mini-racing"]:is(:hover, :focus-within) .mv { transform: translateX(16px); }
+.cab[data-game="endless-runner"]:is(:hover, :focus-within) .mv { transform: translateY(-16px); }

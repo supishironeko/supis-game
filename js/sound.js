@@ -51,6 +51,11 @@
     fall: [['triangle', 900, 180, 0.5, 0.22, 0.08]],
   };
 
+  /* Suara yang terus berbunyi, misalnya mesin: { layers: [[bentuk, frekuensi, volume], ...], cutoff }.
+     cutoff meredam bagian tajamnya dan ikut naik bersama pitch. */
+  const LOOPS = {};
+  const LOOP_FADE = 0.05;
+
   const DEFAULTS = { music: 0.5, sfx: 0.8 };
   const SFX_LEVEL = 1.5; // kekuatan efek pada volume bawaan
   const RAMP = 0.012; // perubahan volume dihaluskan beberapa milidetik supaya tidak ada bunyi "klik"
@@ -165,8 +170,88 @@
     source.stop(at + duration + RELEASE);
   }
 
+  /* ---------- Suara berulang ---------- */
+
+  const activeLoops = new Set();
+  const SILENT_LOOP = { set() {}, stop() {} };
+
+  function startLoop({ layers, cutoff }) {
+    const output = audio.createGain();
+    const filter = audio.createBiquadFilter();
+    output.gain.value = 0;
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff;
+    filter.connect(output).connect(buses.sfx);
+    const voices = layers.map(([wave, frequency, volume]) => {
+      const gain = audio.createGain();
+      gain.gain.value = volume;
+      let source;
+      if (wave === 'noise') {
+        source = audio.createBufferSource();
+        source.buffer = noise;
+        source.loop = true;
+      } else {
+        source = audio.createOscillator();
+        source.type = wave;
+        source.frequency.value = frequency;
+      }
+      source.connect(gain).connect(filter);
+      source.start();
+      return { source, param: wave === 'noise' ? null : source.frequency, frequency };
+    });
+
+    const loop = {
+      set({ pitch, volume }) {
+        if (!activeLoops.has(loop)) return;
+        const now = audio.currentTime;
+        if (volume !== undefined) output.gain.setTargetAtTime(volume, now, LOOP_FADE);
+        if (pitch === undefined) return;
+        filter.frequency.setTargetAtTime(cutoff * pitch, now, LOOP_FADE);
+        for (const voice of voices) if (voice.param) voice.param.setTargetAtTime(voice.frequency * pitch, now, LOOP_FADE);
+      },
+      stop() {
+        if (!activeLoops.delete(loop)) return;
+        const now = audio.currentTime;
+        output.gain.cancelScheduledValues(now);
+        output.gain.setTargetAtTime(0, now, LOOP_FADE / 2);
+        voices[0].source.onended = () => output.disconnect();
+        for (const voice of voices) voice.source.stop(now + LOOP_FADE * 4);
+      },
+    };
+    activeLoops.add(loop);
+    return loop;
+  }
+
+  function stopLoops() {
+    for (const loop of activeLoops) loop.stop();
+  }
+  // Pengaman: game seharusnya menghentikan suaranya sendiri, tapi tab tersembunyi tidak boleh tetap bersuara.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoops();
+  });
+  addEventListener('pagehide', stopLoops);
+
   Supis.sound = {
     names: Object.keys(SOUNDS),
+    /** Tambah suara khusus satu game: define({ lompat: [[...nada]] }). Bentuk nada sama seperti SOUNDS. */
+    define(sounds) {
+      Object.assign(SOUNDS, sounds);
+    },
+    /** Tambah suara berulang: defineLoops({ mesin: { layers: [[bentuk, frekuensi, volume], ...], cutoff } }). */
+    defineLoops(loops) {
+      Object.assign(LOOPS, loops);
+    },
+    /** Mulai suara berulang, awalnya senyap. Mengembalikan { set({ pitch, volume }), stop() }. Mengikuti volume efek dan bisu.
+        Pemanggil wajib stop() saat jeda dan akhir ronde. Setelah stop(), minta loop baru. */
+    loop(name) {
+      try {
+        if (!LOOPS[name] || !open()) return SILENT_LOOP;
+        wake();
+        return startLoop(LOOPS[name]);
+      } catch (err) {
+        return SILENT_LOOP;
+      }
+    },
     get muted() {
       return muted;
     },

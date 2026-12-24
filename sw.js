@@ -3,7 +3,7 @@
    Naikkan VERSION bila daftar SHELL berubah. Isi file lain diperbarui sendiri. */
 'use strict';
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 // Domain github.io dipakai bersama proyek lain, jadi hanya cache berawalan ini yang boleh disentuh.
 const PREFIX = 'supis-game-';
 const CACHE = PREFIX + VERSION;
@@ -18,6 +18,9 @@ const SHELL = [
   'games/space-shooter.html',
   'games/flappy-bird.html',
   'games/sudoku.html',
+  'games/block-puzzle.html',
+  'games/mini-racing.html',
+  'games/endless-runner.html',
   'css/tokens.css',
   'css/style.css',
   'css/homepage.css',
@@ -39,6 +42,10 @@ const SHELL = [
   'js/games/space-shooter.js',
   'js/games/flappy-bird.js',
   'js/games/sudoku.js',
+  'js/games/block-puzzle.js',
+  'js/games/mini-racing-garage.js',
+  'js/games/mini-racing.js',
+  'js/games/endless-runner.js',
   'assets/fonts/bungee.woff2',
   'assets/fonts/lexend.woff2',
   'assets/images/carpet.svg',

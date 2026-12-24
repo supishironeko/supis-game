@@ -1,4 +1,4 @@
-/* Navigasi bersama: bilah atas, menu bawah di HP, panel suara, dan tombol pasang aplikasi.
+/* Navigasi bersama: bilah atas dengan menu Game, menu bawah di HP, panel suara, dan tombol pasang aplikasi.
    Di akhir berkas ada Supis.ui: format riwayat yang dipakai main.js dan account-page.js. */
 (function () {
   'use strict';
@@ -18,6 +18,7 @@
   const EXTRA_ICONS = {
     user: '<circle cx="12" cy="7.500" r="4.500"/><path d="M3 21c0-5 4-8 9-8s9 3 9 8z"/>',
     history: '<path d="M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21zM8 7v2h8V7zm0 4.500v2h8v-2z" fill-rule="evenodd"/>',
+    caret: '<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     back: '<path d="M15 4.500 7.500 12l7.500 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
   };
 
@@ -26,8 +27,24 @@
     return '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + EXTRA_ICONS[name] + '</svg>';
   }
 
+  /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
+  const GAME_ICONS = {
+    snake: '<path d="M5 19h8.500a3.500 3.500 0 0 0 0-7h-3a3.500 3.500 0 0 1 0-7H15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="5" r="3.500"/>',
+    tictactoe: '<path d="m4 4 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/><circle cx="16.500" cy="16.500" r="4" fill="none" stroke="currentColor" stroke-width="3.200"/>',
+    'space-shooter': '<path d="m12 2 3 8 6 5v3h-6v3H9v-3H3v-3l6-5z"/>',
+    'flappy-bird': '<path d="M2 12c2-6 12-8 16-2l4 1.500-4 2C16 20 5 20 2 12zm3.500 0c1.500 4 6 4 8 0z" fill-rule="evenodd"/>',
+    sudoku: '<path d="M3 3h18v18H3zm2 2v4h4V5zm5.500 0v4h4V5zM16 5v4h3V5zM5 10.500v4h4v-4zm11 0v4h3v-4zM5 16v3h4v-3zm5.500 0v3h4v-3zm5.500 0v3h3v-3z" fill-rule="evenodd"/>',
+    'block-puzzle': '<path d="M3 4h5.500v5.500H3zM3 10.500h5.500V16H3zM9.500 10.500H15V16H9.500zM16 10.500h5.500V16H16z"/>',
+    'mini-racing': '<path d="M2 11.500 6.500 11 9 7h7l3.500 4 2.500 1v4h-2a3 3 0 0 0-6 0h-4a3 3 0 0 0-6 0H2zM10 8.500 8.500 11H13V8.500z" fill-rule="evenodd"/><circle cx="7" cy="16.500" r="2"/><circle cx="17" cy="16.500" r="2"/>',
+    'endless-runner': '<circle cx="14.500" cy="4" r="2.500"/><path d="M5.500 10 10 7.500l3.500 1.500 2 3h3.500M12 9.500 10 14l4 2.500V21M10 14l-1.500 4H4" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
+  };
+
   function gameLink(game) {
-    return el('a', { href: base + 'games/' + game.id + '.html', 'aria-current': game.id === current && 'page' }, game.title);
+    const mark = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (GAME_ICONS[game.id] || '') + '</svg>';
+    return el('a', { href: base + 'games/' + game.id + '.html', 'aria-current': game.id === current && 'page' }, [
+      el('span', { class: 'game-icon', html: mark }),
+      el('span', {}, game.title),
+    ]);
   }
 
   function listOf(items) {
@@ -43,7 +60,7 @@
     'aria-current': page === 'home' && 'page',
     html: (current ? '<span class="logo-back">' + icon('back') + '</span>' : '') + LOGO + '<span class="logo-text"><b>SUPIS</b> GAME</span>',
   });
-  const toggle = el('button', { class: 'nav-button nav-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-games', html: icon('menu') + '<span>Game</span>' });
+  const toggle = el('button', { class: 'nav-button nav-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-games', html: icon('menu') + '<span>Game</span>' + icon('caret') });
   const list = el('ul', { class: 'nav-games', id: 'nav-games' }, [
     ...listOf(games),
     el('li', { class: 'nav-extra' }, el('a', { href: base + 'akun.html#riwayat' }, 'Riwayat dan akun')),
@@ -58,7 +75,7 @@
   const nav = el('nav', { class: 'nav-bar wrap', 'aria-label': 'Navigasi utama' }, [logo]);
   // Di HP judul halaman game pindah ke bilah ini. h1 aslinya tetap ada untuk pembaca layar.
   if (current) nav.append(el('span', { class: 'nav-title', 'aria-hidden': 'true' }, games.find((game) => game.id === current).title));
-  nav.append(toggle, list, accountLink, el('div', { class: 'nav-sound' }, [soundButton, soundPanel]));
+  nav.append(el('div', { class: 'nav-menu' }, [toggle, list]), accountLink, el('div', { class: 'nav-sound' }, [soundButton, soundPanel]));
   document.getElementById('site-nav').replaceChildren(nav);
 
   /* ---------- Akun ---------- */
@@ -232,7 +249,7 @@
   /* ---------- Supis.ui: format riwayat ---------- */
 
   const RESULTS = { win: 'Menang', lose: 'Kalah', draw: 'Seri', over: 'Game Over' };
-  const MODES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const dayFormat = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const clockFormat = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 
@@ -244,7 +261,12 @@
       return game ? game.title : String(id);
     },
     result: (entry) => RESULTS[entry.result] || 'Selesai',
-    mode: (entry) => MODES[entry.mode] || '',
+    /** Nama mode atau tingkat. Mode khusus satu game ditulis di game.modes (js/config.js). */
+    mode(entry) {
+      const game = games.find((item) => item.id === entry.game);
+      const names = Object.assign({}, LEVELS, game && game.modes);
+      return Object.hasOwn(names, entry.mode) ? names[entry.mode] : '';
+    },
 
     /** { label, value } untuk skor satu ronde, atau null bila ronde itu tidak punya skor. */
     score(entry) {

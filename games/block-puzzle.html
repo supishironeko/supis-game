@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Block Puzzle - SUPIS GAME</title>
+  <meta name="description" content="Main Block Puzzle di browser: seret balok ke papan 8x8, penuhi baris atau kolom, dan kejar kombo. Ronde yang belum selesai bisa dilanjutkan.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Block Puzzle - SUPIS GAME">
+  <meta property="og:description" content="Main Block Puzzle di browser: seret balok ke papan 8x8, penuhi baris atau kolom, dan kejar kombo. Ronde yang belum selesai bisa dilanjutkan.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/games.css">
+</head>
+<body class="page-game" data-game="block-puzzle" data-stage="wide">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Block Puzzle</h1>
+      <p>Susun balok sampai baris atau kolomnya penuh.</p>
+      <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+
+    <section id="game" aria-label="Area permainan Block Puzzle"></section>
+
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Kamu dapat tiga balok sekaligus. Taruh semuanya di papan 8 x 8, lalu tiga balok berikutnya datang. Baris atau kolom yang penuh akan hilang dan memberi ruang lagi. Balok tidak bisa diputar.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> untuk memilih balok, <kbd>Panah</kbd> atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> untuk menggeser, <kbd>Enter</kbd> atau <kbd>Spasi</kbd> untuk menaruh</dd>
+          </div>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Seret balok ke papan. Bisa juga ketuk baloknya dulu, lalu ketuk tempatnya di papan</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <h3>Skor</h3>
+        <p>Tiap kotak yang ditaruh bernilai 1 poin. Satu garis yang hilang memberi 10 poin, dua garis sekaligus 30, tiga garis 60. Kalau langkah berikutnya juga menghilangkan garis, poin garisnya dikali kombo. Papan yang kosong sama sekali memberi bonus 100.</p>
+        <h3>Akhir permainan</h3>
+        <p>Kalau tidak ada lagi balok yang muat, Game Over. Ronde tersimpan otomatis di browser ini, jadi bisa kamu tinggal dan lanjutkan nanti.</p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/core.js"></script>
+  <script src="../js/sound.js"></script>
+  <script src="../js/account.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/pwa.js"></script>
+  <script src="../js/games/block-puzzle.js"></script>
+</body>
+</html>

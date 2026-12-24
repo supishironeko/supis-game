@@ -1,6 +1,6 @@
 # SUPIS GAME
 
-Website mini arcade berisi lima game yang langsung bisa dimainkan di browser. Login tidak wajib, hanya untuk menyimpan riwayat. Dibuat dengan HTML, CSS, dan JavaScript murni, tanpa framework dan tanpa build step.
+Website mini arcade berisi delapan game yang langsung bisa dimainkan di browser. Login tidak wajib, hanya untuk menyimpan riwayat. Dibuat dengan HTML, CSS, dan JavaScript murni, tanpa framework dan tanpa build step.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
@@ -11,6 +11,9 @@ Website mini arcade berisi lima game yang langsung bisa dimainkan di browser. Lo
 | Space Shooter | Gelombang musuh tanpa akhir, tiga nyawa, tiga jenis bonus |
 | Flappy Bird Clone | Satu poin per pipa. Celah makin sempit |
 | Sudoku | Easy, Medium, Hard. Setiap puzzle punya tepat satu solusi. Rekornya waktu tercepat |
+| Block Puzzle | Letakkan balok di papan 8x8. Baris dan kolom penuh hilang, beruntun memberi pengali kombo |
+| Mini Racing | Mobil atau motor, tiga jalur, nitro. Kejar checkpoint sebelum waktu habis |
+| Endless Runner | Lari di tiga jalur, lompat, meluncur, kumpulkan koin. Makin lama makin cepat |
 
 ## Fitur
 
@@ -18,10 +21,11 @@ Website mini arcade berisi lima game yang langsung bisa dimainkan di browser. Lo
 - Rekor dan riwayat bermain tersimpan di browser. Dengan login, keduanya ikut tersimpan di Google Sheet dan bisa dilihat dari perangkat lain.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
-- 31 efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
+- Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
 - Kontrol keyboard, mouse, dan layar sentuh, dari lebar 320px sampai layar 2560px.
 - Jeda otomatis saat pindah tab atau membuka menu.
 - Mengikuti pengaturan "kurangi gerakan" di perangkat.
+- Block Puzzle: seret balok, ketuk, atau pakai keyboard. Ronde yang belum selesai tersimpan otomatis.
 - Sudoku: puzzle yang belum selesai tersimpan otomatis, catatan, Undo, penanda angka bentrok, Cek jawaban, dan Menyerah.
 
 ## Menjalankan di komputer
@@ -91,8 +95,10 @@ supis-game/
 - Tanpa login, rekor dan riwayat hanya ada di satu browser dan hilang bila datanya dihapus.
 - Skor dikirim dari browser, jadi pemain yang paham teknis bisa memalsukannya.
 - Belum ada reset password otomatis. Cara manualnya ada di `backend/SETUP.md`.
-- Selain Sudoku, permainan yang sedang berjalan hilang bila halaman dimuat ulang.
-- Skor Snake, Space Shooter, dan Flappy Bird Clone dicatat saat Game Over. Restart di tengah permainan membuang skor itu.
+- Selain Sudoku dan Block Puzzle, permainan yang sedang berjalan hilang bila halaman dimuat ulang.
+- Selain Tic Tac Toe dan Sudoku, skor dicatat saat Game Over. Restart di tengah permainan membuang skor itu.
+- Mini Racing belum punya toko, upgrade, atau koin. Data kendaraannya sudah disiapkan untuk itu di `js/games/mini-racing-garage.js`.
+- Setelah menambah game, `backend/Code.gs` di Apps Script perlu di-deploy ulang. Sebelum itu, riwayat game barunya tertahan di perangkat dan baru terkirim sesudahnya.
 - Restart Sudoku mengosongkan papan, tapi waktunya tetap jalan.
 - Di HP yang sangat kecil (320x568), baris alat Sudoku perlu sedikit digulir.
 - Butuh browser keluaran 2023 atau lebih baru.

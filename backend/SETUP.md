@@ -47,7 +47,7 @@ Selama langkah ini belum dikerjakan, situs tetap jalan seperti biasa. Riwayat ha
    - **Execute as**: **Me**
    - **Who has access**: **Anyone** (bukan "Anyone with Google account")
 4. Klik **Deploy**, lalu salin **Web app URL** yang berakhiran `/exec`.
-5. Tes: buka URL itu di browser. Harus muncul `{"ok":true,"service":"supis-game"}`.
+5. Tes: buka URL itu di browser. Harus muncul `{"ok":true,"service":"supis-game", ...}` dengan daftar gamenya.
 
 ## 5. Pasang URL-nya di situs
 
@@ -65,6 +65,18 @@ Selama langkah ini belum dikerjakan, situs tetap jalan seperti biasa. Riwayat ha
 
 `SESSION_DAYS` adalah berapa hari pemain tetap login, 1 sampai 30.
 
+## Update versi 3 (Block Puzzle, Mini Racing, Endless Runner)
+
+Deployment yang sudah jalan belum kenal tiga game ini. Cukup perbarui kodenya, sekitar 2 menit. `setup` tidak perlu dijalankan lagi dan isi Sheet tidak berubah.
+
+1. Buka Sheet-nya, klik **Extensions > Apps Script**.
+2. Ganti seluruh isi `Code.gs` dengan isi file [`backend/Code.gs`](Code.gs) yang baru, lalu Ctrl+S.
+3. Klik **Deploy > Manage deployments**, lalu ikon pensil (**Edit**).
+4. Di **Version** pilih **New version**, lalu klik **Deploy**. URL-nya tetap sama, jadi `config.js` tidak perlu diubah.
+5. Tes: buka URL `/exec` di browser. Di daftar `games` harus ada `block-puzzle`, `mini-racing`, dan `endless-runner`. Kalau tidak ada, berarti yang jalan masih versi lama.
+
+Selama belum diperbarui, ronde dari tiga game itu disimpan dulu di browser masing-masing pemain dan tetap tampil di riwayatnya. Setelah server diperbarui, ronde itu terkirim sendiri saat pemain membuka situs lagi. Jadi tidak ada yang hilang, asalkan pemain tidak menghapus data browsernya.
+
 ## Kalau Code.gs berubah
 
 Menyimpan kode saja belum cukup. Situs masih memakai versi lama sampai kamu melakukan ini:
@@ -75,7 +87,7 @@ Menyimpan kode saja belum cukup. Situs masih memakai versi lama sampai kamu mela
 
 URL-nya tetap sama. Jangan pakai **New deployment**, karena URL-nya jadi baru dan `config.js` harus diganti lagi.
 
-Kalau suatu saat ada game baru di `js/config.js`, tambahkan juga di daftar `GAMES` bagian atas `Code.gs`. Ronde dari game yang tidak ada di daftar itu ditolak dan tidak disimpan.
+Kalau suatu saat ada game baru di `js/config.js`, tambahkan juga di daftar `GAMES` bagian atas `Code.gs`. Selama belum ada di daftar itu, rondenya hanya tersimpan di browser pemain.
 
 ## Pemakaian sehari-hari
 

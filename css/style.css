@@ -176,77 +176,112 @@ h1 {
 .nav-account[aria-current] { color: var(--coin); }
 .nav-account-name { overflow: hidden; max-width: 9em; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 
+@media (hover: hover) {
+  .nav-button:hover { background: var(--carpet); }
+}
+
+/* ---------- Menu Game ----------
+   Laptop dan tablet: panel berisi delapan ubin, susunannya sama dengan kabinet di beranda (4 x 2).
+   HP: lembar selebar layar di bawah bilah atas. */
+.nav-menu { margin-right: auto; }
+.nav-toggle .icon:last-child { width: 16px; height: 16px; transition: transform 0.15s var(--ease); }
+.nav-toggle[aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
+
+.nav-games {
+  display: none;
+  position: absolute;
+  background: var(--carpet-deep);
+}
+
+.nav-games.is-open { display: grid; }
+
 .nav-games a {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 12px;
   border-radius: var(--radius-s);
+  line-height: 1.25;
   text-decoration: none;
 }
 
 .nav-games a[aria-current] { background: var(--game); color: var(--game-on); font-weight: 600; }
 
-@media (hover: hover) {
-  .nav-button:hover, .nav-games a:not([aria-current]):hover { background: var(--carpet); }
+/* Ubin kecil berwarna game, dipakai di menu Game dan di "Game lain". */
+.game-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  background: var(--game);
+  color: var(--game-on);
 }
 
-/* Daftar game terlipat di balik tombol "Game". */
-@media (max-width: 999px) {
+.game-icon svg { width: 66%; height: 66%; }
+.nav-games a[aria-current] .game-icon { background: var(--game-on); color: var(--game); }
+
+@media (hover: hover) {
+  .nav-games a:not([aria-current]):hover { background: var(--carpet); }
+}
+
+@media (max-width: 599px) {
   .nav-games {
-    display: none;
-    position: absolute;
     top: 100%;
     left: 0;
     right: 0;
     max-height: calc(100dvh - var(--nav-h) - var(--safe-t));
     overflow-y: auto;
     padding: 8px calc(var(--gutter) - 4px) 14px;
-    background: var(--carpet-deep);
     border-bottom: var(--edge) solid var(--coin);
   }
-  .nav-games.is-open { display: grid; }
-  .nav-games a { min-height: 48px; }
-  .nav-games li:not(.nav-extra) a::before {
-    content: "";
-    width: 14px;
-    height: 14px;
-    margin-right: 12px;
-    border-radius: 4px;
-    background: var(--game);
-  }
-  .nav-games a[aria-current]::before { background: var(--game-on) !important; }
   .nav-extra { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--carpet); }
 }
 
-@media (min-width: 600px) and (max-width: 999px) {
+@media (min-width: 600px) {
   :root { --gutter: 24px; }
-  .nav-games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .logo { margin-right: 12px; }
+  .nav-menu { position: relative; }
+  .nav-extra { display: none; }
+
+  .nav-games {
+    top: calc(100% + 8px);
+    left: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    width: min(35rem, 100vw - 2 * var(--gutter));
+    padding: 10px;
+    border: var(--edge) solid var(--coin);
+    border-radius: var(--radius-m);
+  }
+  .nav-games a { flex-direction: column; gap: 8px; height: 100%; padding: 12px 6px 10px; font-size: 0.95rem; text-align: center; }
+  .nav-games .game-icon { width: 3rem; height: 3rem; }
 }
 
-@media (min-width: 600px) { .nav-extra { display: none; } }
+/* Di jendela sempit, sisi kiri panel sejajar dengan logo supaya tidak keluar dari layar. */
+@media (min-width: 600px) and (max-width: 799px) {
+  .nav-bar { position: relative; }
+  .nav-menu { position: static; }
+  .nav-games { left: var(--gutter); }
+}
 
 @media (min-width: 1000px) {
   :root { --nav-h: 4rem; --gutter: 2rem; }
-  .nav-toggle { display: none; }
-  .nav-games { display: flex; gap: 2px; }
-  .nav-games a { padding-inline: 10px; font-size: 0.95rem; white-space: nowrap; }
-  .nav-account { margin-left: 8px; font-size: 0.95rem; }
   .logo { font-size: 1.35rem; }
 }
 
 @media (min-width: 1000px) and (max-width: 1139px) {
   :root { --gutter: 1.5rem; }
-  .logo { font-size: 1.1rem; }
-  .nav-games a { padding-inline: 7px; font-size: 0.875rem; }
-  .nav-account-name { max-width: 6em; }
 }
 
 /* HP: bilah atas ramping. Di halaman game isinya jalan pulang dan judul gamenya. */
 @media (max-width: 599px) {
   :root { --nav-h: 48px; }
   .page-game { --gutter: 12px; }
-  .page-game .nav-account, .page-game .logo-text, .nav-toggle span { display: none; }
+  .page-game .nav-account, .page-game .logo-text, .nav-toggle :is(span, .icon:last-child) { display: none; }
+  .nav-menu { margin-right: 0; }
   .page-game .logo { gap: 2px; margin-right: 0; }
   .page-game .logo svg { width: 28px; height: 28px; }
   .page-game .logo-back { display: block; margin-left: -6px; }

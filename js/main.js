@@ -5,6 +5,9 @@
   const Supis = window.Supis;
   const { el, games, ui } = Supis;
 
+  // Kabinet yang ditempeli stiker "Baru". Hapus id-nya di sini kalau gamenya sudah tidak baru lagi.
+  const NEW_GAMES = ['block-puzzle', 'mini-racing', 'endless-runner'];
+
   /* ---------- Ilustrasi layar ----------
      Kanvas gambar 200x150. Latar digambar lebih lebar (x -120 sampai 320) supaya layar kabinet
      yang lebar tetap terisi. Elemen .mv bergerak sedikit saat kabinet disorot (css/homepage.css). */
@@ -106,12 +109,91 @@
     );
   }
 
+  function blockScene() {
+    // Papan 8x8 dan ubin tegel seperti di js/games/block-puzzle.js. Baris keenam kurang tiga kotak, dan balok biru sedang dibawa ke sana.
+    const SIZE = 17;
+    // Warna ubin meminjam warna game lain dari tokens.css lewat data-game.
+    const tile = (from) =>
+      '<g data-game="' + from + '"><rect x=".5" y=".5" width="16" height="16" rx="2.500" fill="var(--game)"/><path d="M8.500 3.500 10 7l3.500 1.500L10 10l-1.500 3.500L7 10 3.500 8.500 7 7z" fill="var(--game-deep)" opacity=".55"/>' +
+      '<path d="M2 11.500V4q0-2 2-2h8" fill="none" stroke="var(--surface)" stroke-width="1.500" stroke-linecap="round" opacity=".6"/><path d="M1 14.500h15v0q0 2-2.500 2h-10Q1 16.500 1 14.500z" fill="var(--game-deep)" opacity=".7"/></g>';
+    const glaze = { o: 'block-puzzle', b: 'space-shooter', t: 'endless-runner', p: 'sudoku', r: 'tictactoe', l: 'mini-racing' };
+    const rows = ['........', '.tt.....', '.t....pp', '......pp', 'r.......', 'rot...bb', 'roo..lll', 'poott.l.'];
+    const board = rows.map((row, y) => [...row].map((key, x) => at([[x * SIZE, y * SIZE]], glaze[key] ? tile(glaze[key]) : '<rect x="1" y="1" width="15" height="15" rx="2.500" fill="var(--game)" opacity=".3"/>')).join('')).join('');
+    const piece = [0, 1, 2].map((x) => [x * SIZE, 0]);
+    return (
+      '<defs><pattern id="sc-block" width="26" height="26" patternUnits="userSpaceOnUse"><path d="m13 6 7 7-7 7-7-7z" fill="var(--game-deep)" opacity=".22"/></pattern></defs>' +
+      '<rect ' + WIDE + ' fill="var(--game)"/><rect ' + WIDE + ' fill="url(#sc-block)"/>' +
+      '<rect x="26" y="2" width="148" height="148" rx="8" fill="var(--game-on)"/><rect x="28.500" y="3.500" width="143" height="143" rx="6" fill="var(--game-tint)"/>' +
+      '<g transform="translate(32 7)">' + board +
+      '<g transform="translate(51 85)">' + at(piece, '<rect x="1.500" y="1.500" width="14" height="14" rx="2.500" fill="none" stroke="var(--game-deep)" stroke-width="2"/>') + '</g>' +
+      '<g transform="translate(51 85)"><g class="mv"><g transform="translate(-3 5)" opacity=".3">' + at(piece, '<rect width="17" height="17" rx="2.500" fill="var(--game-on)"/>') + '</g>' + at(piece, tile(glaze.b)) + '</g></g></g>'
+    );
+  }
+
+  function racingScene() {
+    // Jalan pesisir tiga jalur dan mobil hijau, bentuknya sama dengan di js/games/mini-racing.js. Nitronya sedang menyala.
+    const wheel = '<circle r="11" fill="var(--ink)"/><circle r="5.500" fill="var(--line)"/><circle r="2" fill="var(--ink-soft)"/>';
+    const cone = '<path d="M-4-26h8l6 22h-20z" fill="var(--coral)"/><path d="M-6.200-18H6.200L8-11H-8z" fill="var(--surface)"/><path d="M-14-5h28v5h-28z" fill="var(--coral)"/>';
+    const palm = '<path d="M-4 0q3-40 12-78l5 1Q6-38 5 0z" fill="var(--game-deep)"/><path d="M10-78q-16-22-36-14 18 0 36 14zq20-22 36-6-18-6-36 6zq-26-6-36 16 16-14 36-16zq26-2 32 22-12-18-32-22zq-2-26 12-32-6 14-12 32z" fill="var(--game-deep)"/>';
+    return (
+      '<rect ' + WIDE + ' fill="var(--aqua)" /><rect ' + WIDE + ' fill="var(--surface)" opacity=".35"/><circle cx="146" cy="24" r="13" fill="var(--coin)"/>' +
+      '<g transform="translate(48 0)"><path d="M-170 70h50q70-6 106-40 6-8 14-8t14 8q36 34 106 40l60-22 140 22v10h-490z" fill="var(--ink-soft)" opacity=".5"/><path d="M-20 36q8-14 20-14t20 14l-9 6-6-6-6 7-6-7-5 5z" fill="var(--surface)" opacity=".7"/></g>' +
+      '<path d="M-120 62h440v20h-440z" fill="var(--carpet)" opacity=".55"/>' +
+      '<path d="M-120 82q30-22 70-12t70-6 72 8 74-14 68 10 86-4v26h-440z" fill="var(--game)"/><path d="M-40 82q30-10 60-8M60 84q40-14 80-12M170 84q30-12 60-10" fill="none" stroke="var(--game-deep)" stroke-width="1.500" opacity=".5"/>' +
+      at([[-70, 86], [176, 86], [282, 86]], '<g transform="scale(.5)">' + palm + '</g>') +
+      '<path d="M-120 86h440v140h-440z" fill="var(--ink-soft)"/><path d="M-120 88h440" stroke="var(--surface)" stroke-width="5"/><path d="M-120 88h440" stroke="var(--ink)" stroke-width="5" stroke-dasharray="14 14"/>' +
+      '<path d="M-120 106h440" stroke="var(--surface)" stroke-width="2.500" stroke-dasharray="18 14"/><path d="M-120 133h440" stroke="var(--surface)" stroke-width="3" stroke-dasharray="24 18"/>' +
+      '<g transform="translate(170 126) scale(.8)">' + cone + '</g><g transform="translate(-58 104) scale(.6)">' + cone + '</g><g transform="translate(262 104) scale(.6)">' + cone + '</g>' +
+      '<path d="M-10 98h26M-26 108h30M-8 120h18" stroke="var(--surface)" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>' +
+      '<ellipse cx="92" cy="127" rx="50" ry="4" fill="var(--ink)" opacity=".45"/>' +
+      '<g transform="translate(92 127) scale(.95)"><g class="mv"><path d="M-50-19-82-13l32 6z" fill="var(--coral)"/><path d="m-50-16-17 3 17 3z" fill="var(--coin)"/>' +
+      '<path d="M-57-43h20l-2 5h-17zM-50-38h5l4 7h-6z" fill="var(--ink)"/>' +
+      '<path d="M-50-12l-1-14q1-4 6-5l14-2 12-12q3-3 8-3H9q5 0 9 3l13 12 14 4q6 2 6 9l-1 8q0 3-4 3h-92q-4 0-4-3z" fill="var(--game)" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"/>' +
+      '<path d="M-50.500-18H50l-.5 6q0 3-4 3h-92q-4 0-4-3z" fill="var(--game-deep)" opacity=".5"/><path d="M-4-33H8L3-9H-9z" fill="var(--surface)"/>' +
+      '<path d="m-25-33 9-9.500q2-1.500 5-1.500h8v11zM1-33v-11h8q3 0 5 1.500L24.500-33z" fill="var(--carpet)"/><path d="m42-28.500 7 3 1.500 5.500L41-22z" fill="var(--coin)"/>' +
+      at([[-30, -9], [31, -9]], wheel) + '</g></g>'
+    );
+  }
+
+  function runnerScene() {
+    // Raka si kurir di pasar kampung sore hari, dilihat dari belakang seperti di js/games/endless-runner.js.
+    const stall = (dir, stripe) =>
+      '<g transform="scale(' + dir + ' 1)"><path d="M-14-4h40v38h-40z" fill="var(--coin-deep)"/><path d="M-14-4h40v38h-40z" fill="var(--surface)" opacity=".55"/><path d="M-14 20h40v14h-40z" fill="var(--ink)" opacity=".22"/><path d="M-6 6h12v11H-6z" fill="var(--coin)"/>' +
+      '<path d="M-18-16h42l8 17h-50z" fill="var(--surface)"/><path d="M-11-16h7l1 17h-8zM4-16h7l4 17H7zM18-16h6l8 17h-9z" fill="' + stripe + '"/></g>';
+    const coin = '<ellipse rx="5" ry="6" fill="var(--coin)" stroke="var(--coin-deep)" stroke-width="1.500"/>';
+    const flags = [[-92, 12], [-72, 17], [-52, 21], [-32, 25], [-12, 28], [8, 30], [28, 32], [48, 33], [68, 34], [88, 34.5], [108, 34.5], [128, 34], [148, 33], [168, 32], [188, 30], [208, 28], [228, 25], [248, 21], [268, 17], [288, 12]];
+    const tints = ['var(--coral)', 'var(--coin)', 'var(--aqua)', 'var(--surface)'];
+    return (
+      '<rect ' + WIDE + ' fill="var(--carpet)"/><path d="M-120 22h440v60h-440z" fill="var(--game-deep)"/><path d="M-120 42h440v40h-440z" fill="var(--coin)" opacity=".75"/><circle cx="100" cy="52" r="13" fill="var(--surface)" opacity=".85"/>' +
+      '<path d="M-120 62q60-16 110-6t70 0 80-2 80 2 100 4v20h-440z" fill="var(--game-deep)"/>' +
+      '<path d="M-120 60h440v180h-440z" fill="var(--coin-deep)"/><path d="M-120 60h440v180h-440z" fill="var(--surface)" opacity=".6"/>' +
+      '<path d="M91 58h18l118 172H-27z" fill="var(--surface)"/><path d="M92 58h16l102 172H-10z" fill="var(--game)"/><path d="M93 58h14l94 172H-1z" fill="var(--ink-soft)"/>' +
+      '<path d="M97.700 58 66 230M102.300 58 134 230" stroke="var(--surface)" stroke-width="2" stroke-dasharray="14 9"/>' +
+      '<g transform="translate(76 52) scale(.42)">' + stall(1, 'var(--coin)') + '</g><g transform="translate(124 52) scale(.42)">' + stall(-1, 'var(--coral)') + '</g>' +
+      '<g transform="translate(55 60) scale(.8)">' + stall(1, 'var(--coral)') + '</g><g transform="translate(145 60) scale(.8)">' + stall(-1, 'var(--game)') + '</g>' +
+      '<g transform="translate(12 74) scale(1.5)">' + stall(1, 'var(--game)') + '</g><g transform="translate(188 74) scale(1.5)">' + stall(-1, 'var(--coral)') + '</g>' +
+      '<path d="M-60 100v140M260 100v140M-120 8q110 27 220 27T320 8" fill="none" stroke="var(--ink)" stroke-width="1.500"/>' +
+      flags.map(([x, y], index) => '<path d="M' + (x - 5) + ' ' + y + 'h10l-5 9z" fill="' + tints[index % 4] + '"/>').join('') +
+      '<g transform="translate(88 76) scale(.5)">' + coin + '</g><g transform="translate(80 91) scale(.75)">' + coin + '</g><g transform="translate(68 113) scale(1.05)">' + coin + '</g>' +
+      '<g transform="translate(114 80) scale(.5)"><path d="M-14-22h28V0h-28z" fill="var(--coral)" stroke="var(--ink)" stroke-width="2"/><path d="M-17-34h34v7h-34z" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><path d="M-12-27v6M12-27v6" stroke="var(--ink)" stroke-width="2"/><circle cx="-9" cy="1" r="4" fill="var(--ink)"/><circle cx="9" cy="1" r="4" fill="var(--ink)"/></g>' +
+      '<ellipse cx="100" cy="143" rx="15" ry="3.500" fill="var(--ink)" opacity=".4"/>' +
+      '<g transform="translate(100 142) scale(.84)"><g class="mv"><path d="M-5-24-6-3M5-24l4 9-3 7" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M-10-1h7M3-6h7" stroke="var(--coral)" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="m-10-46-5 11 4 8M10-46l6 9-1 7" fill="none" stroke="var(--surface)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M-9-50H9v27H-9z" fill="var(--ink)"/><rect x="-12" y="-52" width="24" height="24" rx="4" fill="var(--game)" stroke="var(--ink)" stroke-width="2"/><path d="M0-51v22M-11-41h22" stroke="var(--surface)" stroke-width="4"/><path d="M3-37h6v5H3z" fill="var(--coral)"/>' +
+      '<path d="M0-71q4 1 19 15-19 8-38 0Q-4-70 0-71z" fill="var(--coin)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M-9-62q9 4 18 0" fill="none" stroke="var(--coral)" stroke-width="2.500"/></g></g>'
+    );
+  }
+
   const SCENES = {
     snake: snakeScene,
     tictactoe: ticTacToeScene,
     'space-shooter': shooterScene,
     'flappy-bird': flappyScene,
     sudoku: sudokuScene,
+    'block-puzzle': blockScene,
+    'mini-racing': racingScene,
+    'endless-runner': runnerScene,
   };
 
   /* ---------- Panel kontrol kabinet: tiap game punya susunan tombol sendiri ---------- */
@@ -130,9 +212,15 @@
     'space-shooter': STICK + buttons([[136, 'var(--coin)'], [166, 'var(--coral)']]),
     'flappy-bird': buttons([[100, 'var(--coral)']]),
     sudoku: buttons([[52, 'var(--surface)'], [84, 'var(--surface)'], [116, 'var(--surface)'], [148, 'var(--coin)']]),
+    'block-puzzle': '<ellipse cx="66" cy="17" rx="17" ry="6" fill="var(--ink)"/><path d="M52 15a14 12 0 0 1 28 0z" fill="var(--aqua)" stroke="var(--ink)" stroke-width="2.500"/>' + buttons([[134, 'var(--coin)']]),
+    'mini-racing': '<path d="M100 22V8" stroke="var(--ink)" stroke-width="8"/><path d="M76 5h48" stroke="var(--ink)" stroke-width="5"/><ellipse cx="100" cy="5" rx="25" ry="9" fill="none" stroke="var(--ink)" stroke-width="8"/><ellipse cx="100" cy="5" rx="25" ry="9" fill="none" stroke="var(--coin)" stroke-width="4"/>' + buttons([[40, 'var(--surface)'], [160, 'var(--coral)']]),
+    'endless-runner': buttons([[44, 'var(--coral)'], [156, 'var(--coin)']]) + '<g transform="translate(66 0)">' + STICK + '</g>',
   };
 
   /* ---------- Kabinet ---------- */
+
+  // Stiker guntingan tangan, ujung-ujungnya sengaja tidak rata.
+  const STICKER = '<svg viewBox="0 0 100 74" aria-hidden="true" focusable="false"><path d="m50 3 8 11 13-8 1 13 17-3-6 12 14 5-12 8 9 10-15 1 3 13-15-5-5 11-11-9-10 9-5-11-15 5 2-13-17-1 10-10L2 33l14-5-7-13 18 3 2-12 13 8z" fill="var(--coin)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/></svg>';
 
   function records(game) {
     return el(
@@ -151,7 +239,7 @@
     const scene = SCENES[game.id] ? SCENES[game.id]() : '<rect ' + WIDE + ' fill="var(--game-tint)"/>';
     return el('li', { class: 'cab', 'data-game': game.id }, [
       el('h2', { class: 'cab-marquee' }, game.title),
-      el('div', { class: 'cab-screen', html: svg(scene) }),
+      el('div', { class: 'cab-screen', html: svg(scene) + (NEW_GAMES.includes(game.id) ? '<span class="cab-new">' + STICKER + '<span>Baru</span></span>' : '') }),
       el('div', { class: 'cab-panel', html: svg(PANELS[game.id] || STICK, '0 0 200 26') }),
       el('div', { class: 'cab-base' }, [
         el('p', { class: 'cab-tagline' }, game.tagline),

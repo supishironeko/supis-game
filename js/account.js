@@ -4,7 +4,9 @@
    Simpanan (lewat Supis.store):
      session              : { token, expiresAt, user }
      account:log:<profil> : { entries, total, syncedAt }, profil = 'guest' atau id pengguna
-     account:queue:<id>   : ronde pengguna itu yang belum diterima server, terlama dulu */
+     account:queue:<id>   : ronde pengguna itu yang belum diterima server, terlama dulu
+     account:held:<id>    : { entries, triedAt }, ronde yang ditolak karena server belum mengenal gamenya
+                            (Code.gs belum di-deploy ulang). Tetap tampil di riwayat dan dicoba lagi sesekali. */
 (function () {
   'use strict';
 
@@ -17,6 +19,9 @@
   const BATCH = 50; // batas saveHistory per permintaan
   // Kira-kira 400 KB, jauh di bawah kuota LocalStorage. Bila penuh, yang terlama yang dilepas.
   const QUEUE_LIMIT = 2000;
+  const HELD_LIMIT = 1000;
+  const HELD_RETRY = 6 * 3600000;
+  const HELD_SAMPLE = 5; // ronde contoh per game saat mencoba lagi, sisanya menyusul bila diterima
 
   const READ_TIMEOUT = 15000;
   const SAVE_TIMEOUT = 30000;
@@ -55,7 +60,7 @@
   const sending = new Set(); // id yang sedang dalam perjalanan
   // Ronde dari tab ini yang belum diterima server. Bila tab lain kebetulan menimpa antrean
   // pada saat yang sama, ronde ini ditulis lagi pada penyimpanan berikutnya.
-  const own = new Map(); // id -> { userId, entry }
+  const own = new Map(); // id -> { userId, entry, held }
 
   /* ---------- Pemberitahuan ---------- */
 
@@ -159,9 +164,9 @@
     const queue = list(store.get('account:queue:' + userId, []));
     if (!own.size) return queue;
     const queued = ids(queue);
-    const done = ids(readLog(userId).entries); // sudah dikirim oleh tab lain
+    const done = ids(readLog(userId).entries.concat(readHeld(userId).entries)); // sudah diurus oleh tab lain
     for (const [id, item] of own) {
-      if (item.userId !== userId || queued.has(id)) continue;
+      if (item.userId !== userId || item.held || queued.has(id)) continue;
       if (done.has(id)) own.delete(id);
       else queue.push(item.entry);
     }
@@ -176,12 +181,84 @@
     writeQueue(userId, queue.concat(entries.filter((entry) => !known.has(entry.id))));
   }
 
-  /** Pindahkan yang sudah diterima server dari antrean ke riwayat, dan buang yang ditolak permanen. */
-  function settle(userId, saved, rejected) {
+  /* ---------- Ronde yang gamenya belum dikenal server ---------- */
+
+  function readHeld(userId) {
+    const held = store.get('account:held:' + userId, null) || {};
+    const entries = list(held.entries);
+    const lost = lostHeld(userId, entries);
+    return { entries: lost.length ? entries.concat(lost) : entries, triedAt: held.triedAt || (lost.length ? Date.now() : 0) };
+  }
+
+  /** Ronde tertahan dari tab ini yang hilang dari simpanan karena tertimpa tab lain. */
+  function lostHeld(userId, entries) {
+    const mine = [...own.values()].filter((item) => item.held && item.userId === userId);
+    if (!mine.length) return mine;
+    const found = ids(entries.concat(readLog(userId).entries, list(store.get('account:queue:' + userId, []))));
+    return mine.filter((item) => !found.has(item.entry.id)).map((item) => item.entry);
+  }
+
+  function restoreHeld() {
+    const session = own.size ? readSession() : null;
+    if (!session) return;
+    const { entries, triedAt } = readHeld(session.user.id);
+    const stored = store.get('account:held:' + session.user.id, null);
+    if (entries.length > (stored ? list(stored.entries).length : 0)) writeHeld(session.user.id, entries, triedAt);
+  }
+
+  function writeHeld(userId, entries, triedAt) {
+    let extra = entries.length - HELD_LIMIT; // lepas yang terlama, kecuali pemegang rekor
+    const kept = extra > 0 ? entries.filter((entry) => entry.score === Supis.scores.best(entry.game) || extra-- <= 0) : entries;
+    store.set('account:held:' + userId, kept.length ? { entries: kept.slice(-HELD_LIMIT), triedAt } : null);
+  }
+
+  // Selisih mutlak: jam perangkat yang pernah maju tidak boleh menahan percobaan selamanya.
+  function heldDue(userId) {
+    const { entries, triedAt } = readHeld(userId);
+    return entries.length > 0 && Math.abs(Date.now() - triedAt) > HELD_RETRY;
+  }
+
+  function markHeld(userId, triedAt) {
+    writeHeld(userId, readHeld(userId).entries, triedAt);
+  }
+
+  /** Beberapa ronde terbaru dari tiap game, cukup satu permintaan untuk tahu apakah server sudah diperbarui. */
+  function heldSample(userId) {
+    const count = {};
+    return readHeld(userId).entries.reverse().filter((entry) => {
+      count[entry.game] = (count[entry.game] || 0) + 1;
+      return count[entry.game] <= HELD_SAMPLE;
+    }).slice(0, BATCH);
+  }
+
+  /** Pilah antrean dan ronde tertahan setelah server menjawab.
+      saved: baru diterima, rejected: ditolak, stored: sudah ada di server dan di riwayat lokal.
+      games: daftar game yang dikenal server (server lama tidak mengirimnya). */
+  function settle(userId, { saved = new Set(), rejected = new Set(), stored = new Set(), games = [] }) {
     const queue = readQueue(userId);
-    addToLog(userId, queue.filter((entry) => saved.has(entry.id)));
-    for (const id of [...saved, ...rejected]) own.delete(id);
-    writeQueue(userId, queue.filter((entry) => !saved.has(entry.id) && !rejected.has(entry.id)));
+    const queued = ids(queue);
+    const held = readHeld(userId);
+    const waiting = held.entries.filter((entry) => !queued.has(entry.id));
+    const known = new Set(games);
+    const seen = readLog(userId).total.games;
+    for (const entry of queue) if (saved.has(entry.id) && !seen[entry.game]) known.add(entry.game);
+    for (const entry of waiting) if (saved.has(entry.id)) known.add(entry.game);
+    addToLog(userId, queue.concat(waiting).filter((entry) => saved.has(entry.id)));
+
+    const nextQueue = [];
+    const nextHeld = [];
+    for (const entry of waiting.concat(queue)) {
+      const { id, game } = entry;
+      if (saved.has(id) || stored.has(id)) continue;
+      if (!rejected.has(id)) (queued.has(id) || known.has(game) ? nextQueue : nextHeld).push(entry);
+      // Gamenya dikenal server tapi rondenya tetap ditolak, atau gamenya memang tidak ada: isinya rusak, dibuang.
+      else if (!games.includes(game) && Supis.games.some((item) => item.id === game)) nextHeld.push(entry);
+    }
+    const kept = ids(nextHeld);
+    for (const id of [...saved, ...rejected, ...stored]) if (!kept.has(id)) own.delete(id);
+    for (const [id, item] of own) if (item.userId === userId) item.held = kept.has(id);
+    writeQueue(userId, nextQueue);
+    if (held.entries.length || nextHeld.length) writeHeld(userId, nextHeld, held.entries.length ? held.triedAt : Date.now());
     announce();
   }
 
@@ -213,6 +290,9 @@
     }
   }
 
+  const gamesOf = (answer) => (Array.isArray(answer.games) ? answer.games : []);
+  const hasWork = (userId) => readQueue(userId).length > 0 || heldDue(userId);
+
   async function sendBatch(session, batch) {
     const { token, user } = session;
     batch.forEach((entry) => sending.add(entry.id));
@@ -224,20 +304,23 @@
     const saved = new Set([].concat(answer.saved || []));
     const rejected = new Set([].concat(answer.rejected || []));
     if (!batch.some((entry) => saved.has(entry.id) || rejected.has(entry.id))) return { ok: false, error: TEXT.odd };
-    settle(user.id, saved, rejected);
+    settle(user.id, { saved, rejected, games: gamesOf(answer) });
     return answer;
   }
 
-  /** Kirim antrean sampai habis, terlama dulu supaya urutan di Sheet ikut waktu. */
+  /** Kirim antrean sampai habis, terlama dulu supaya urutan di Sheet ikut waktu. Setelah itu baru ronde
+      yang tertahan, bila sudah waktunya dicoba. */
   async function drain() {
     for (;;) {
       const session = readSession();
       if (!session) return { ok: true };
       const batch = readQueue(session.user.id).slice(0, BATCH);
-      if (!batch.length) return { ok: true };
+      const retry = !batch.length && heldDue(session.user.id);
+      if (!batch.length && !retry) return { ok: true };
       setStatus('syncing');
-      const answer = await sendBatch(session, batch);
+      const answer = await sendBatch(session, retry ? heldSample(session.user.id) : batch);
       if (!answer.ok) return answer;
+      if (retry) markHeld(session.user.id, Date.now());
     }
   }
 
@@ -258,7 +341,7 @@
       failures = 0;
       setStatus('idle');
       // Ada ronde yang selesai saat riwayat sedang diambil.
-      if (session && readQueue(session.user.id).length) schedule(AFTER_FINISH);
+      if (session && hasWork(session.user.id)) schedule(AFTER_FINISH);
     } else {
       const wait = answer.code === 'limit' ? RETRY_LIMITED : Math.min(RETRY_MAX, RETRY_FIRST * 2 ** failures);
       failures += 1;
@@ -282,7 +365,7 @@
       return;
     }
     if (Date.now() - readLog(session.user.id).syncedAt > STALE_AFTER) refresh();
-    else if (readQueue(session.user.id).length) flush();
+    else if (hasWork(session.user.id)) flush();
     else setStatus('idle');
   }
 
@@ -313,6 +396,13 @@
     return job.promise;
   }
 
+  /** Tombol Perbarui: ronde yang tertahan ikut dicoba lagi sekarang juga. */
+  function refreshByUser() {
+    const session = readSession();
+    if (session && readHeld(session.user.id).entries.length) markHeld(session.user.id, 0);
+    return refresh();
+  }
+
   async function download(session) {
     const { token, user } = session;
     const sent = await flush();
@@ -337,7 +427,7 @@
     const newer = log.entries.filter((entry) => !before.has(entry.id) && !onServer.has(entry.id));
     const total = answer.summary && answer.summary.games ? answer.summary : addToTotal(emptyTotal(), server);
     writeLog(userId, { entries: merge(server, newer), total: addToTotal(total, newer), syncedAt: Date.now() });
-    settle(userId, new Set(), onServer); // yang sudah ada di server tidak perlu dikirim lagi
+    settle(userId, { stored: onServer, games: gamesOf(answer) });
     if (profile() === userId) submitBests(answer.bests || {});
     announce();
   }
@@ -405,7 +495,7 @@
   async function importGuest() {
     const session = readSession();
     if (!session) return { ok: false, error: TEXT.guest };
-    const known = ids(readLog(session.user.id).entries);
+    const known = ids(readLog(session.user.id).entries.concat(readHeld(session.user.id).entries));
     enqueue(session.user.id, guestEntries().filter((entry) => !known.has(entry.id)).reverse());
     for (const game of Supis.games) {
       for (const { key } of game.scores) {
@@ -463,7 +553,7 @@
     const session = readSession();
     if (session) {
       endSession();
-      store.set('account:log:' + session.user.id, null); // salinannya ada di server, yang belum terkirim tetap di antrean
+      store.set('account:log:' + session.user.id, null); // salinannya ada di server, yang belum terkirim tetap di antrean atau tertahan
       await call('logout', { token: session.token }, READ_TIMEOUT);
     }
     return { ok: true };
@@ -483,13 +573,19 @@
 
   /* ---------- API publik ---------- */
 
+  function unsent(userId) {
+    const queue = readQueue(userId);
+    const queued = ids(queue);
+    return queue.concat(readHeld(userId).entries.filter((entry) => !queued.has(entry.id)));
+  }
+
   Supis.account = {
     enabled,
     register,
     login,
     logout,
     changePassword,
-    refresh,
+    refresh: refreshByUser,
     importGuest,
     get user() {
       const session = readSession();
@@ -502,20 +598,25 @@
       const session = readSession();
       return session ? readQueue(session.user.id).length : 0;
     },
+    /** Ronde yang menunggu server diperbarui. Tidak termasuk pending, karena tidak ada yang perlu dilakukan pemain. */
+    get held() {
+      const session = readSession();
+      return session ? readHeld(session.user.id).entries.length : 0;
+    },
     get guestCount() {
       return readSession() ? guestEntries().length : 0;
     },
     history() {
       const name = profile();
       const { entries } = readLog(name);
-      return name === GUEST ? entries : merge(entries, readQueue(name));
+      return name === GUEST ? entries : merge(entries, unsent(name));
     },
     summary() {
       const name = profile();
       const log = readLog(name);
       if (name === GUEST) return log.total;
       const known = ids(log.entries);
-      return addToTotal(log.total, readQueue(name).filter((entry) => !known.has(entry.id)));
+      return addToTotal(log.total, unsent(name).filter((entry) => !known.has(entry.id)));
     },
   };
 
@@ -543,5 +644,6 @@
   // Tab lain masuk, keluar, atau menambah riwayat.
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key === 'supis:session' || event.key.startsWith('supis:account:')) announce();
+    if (event.key && event.key.startsWith('supis:account:held:')) restoreHeld();
   });
 })();

@@ -1,6 +1,6 @@
 # Arsitektur dan kontrak integrasi
 
-Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk daftar pemilik file dan urutan skrip yang terbaru.
+Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk urutan skrip yang terbaru. Block Puzzle, Mini Racing, dan Endless Runner ada di [V3.md](V3.md).
 
 Website statis multi-halaman tanpa build step. Skrip klasik (bukan ES module) dengan satu namespace global `window.Supis`, jadi bisa dibuka langsung dari file maupun dari GitHub Pages.
 

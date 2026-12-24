@@ -14,7 +14,8 @@
 
   /* scores[].key    : kunci LocalStorage untuk rekor
      scores[].order  : 'high' = makin besar makin baik, 'low' = makin kecil makin baik
-     scores[].format : 'number' atau 'time' (detik) */
+     scores[].format : 'number' atau 'time' (detik)
+     modes           : nama mode untuk riwayat, selain easy, medium, dan hard */
   Supis.games = [
     {
       id: 'snake',
@@ -49,6 +50,25 @@
         { key: 'sudoku-medium', label: 'Medium', order: 'low', format: 'time' },
         { key: 'sudoku-hard', label: 'Hard', order: 'low', format: 'time' },
       ],
+    },
+    {
+      id: 'block-puzzle',
+      title: 'Block Puzzle',
+      tagline: 'Susun balok, penuhi baris atau kolom, jangan sampai kehabisan ruang.',
+      scores: [{ key: 'block-puzzle', label: 'Rekor', order: 'high', format: 'number' }],
+    },
+    {
+      id: 'mini-racing',
+      title: 'Mini Racing',
+      tagline: 'Pilih mobil atau motor, simpan nitro untuk saat yang tepat.',
+      scores: [{ key: 'mini-racing', label: 'Rekor', order: 'high', format: 'number' }],
+      modes: { car: 'Mobil', bike: 'Motor' },
+    },
+    {
+      id: 'endless-runner',
+      title: 'Endless Runner',
+      tagline: 'Lari di tiga jalur, lompat, meluncur, dan kumpulkan koin.',
+      scores: [{ key: 'endless-runner', label: 'Rekor', order: 'high', format: 'number' }],
     },
   ];
 })();

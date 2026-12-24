@@ -187,11 +187,12 @@ function createMocks() {
   return { sheets, props, cache, lock, clock, problems, calls, globals };
 }
 
-/** Muat Code.gs yang asli di atas tiruan. Dipakai juga oleh server uji end-to-end. */
-function load() {
+/** Muat Code.gs yang asli di atas tiruan. Dipakai juga oleh server uji end-to-end.
+    source: isi Code.gs lain, misalnya versi lama. */
+function load(source) {
   const mocks = createMocks();
   const context = vm.createContext(mocks.globals);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'), context, { filename: 'Code.gs' });
+  vm.runInContext(source || fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'), context, { filename: 'Code.gs' });
   const raw = (contents) => JSON.parse(context.doPost({ postData: { contents } }).getContent());
   return Object.assign({ context, raw, post: (payload) => raw(JSON.stringify(payload)) }, mocks);
 }
@@ -220,12 +221,13 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
+  const GAMES = ['snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner'];
 
   const budi = { email: mail('budi'), password: secret() };
   const secrets = [budi.password];
 
   test('doGet menjawab', () => {
-    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game' });
+    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES });
   });
 
   test('sebelum setup(): pesan umum, tanpa detail', () => {
@@ -338,12 +340,12 @@ function run() {
   test('saveHistory: tersimpan sekali walau dikirim berulang', () => {
     const list = [entry({ score: 120 }), entry({ game: 'sudoku', mode: 'easy', result: 'win', score: 300, seconds: 300 }), entry({ game: 'tictactoe', mode: 'hard', result: 'draw', score: null })];
     const ids = list.map((item) => item.id);
-    for (let i = 0; i < 3; i++) assert.deepStrictEqual(save(budi.token, list), { ok: true, saved: ids, rejected: [] });
+    for (let i = 0; i < 3; i++) assert.deepStrictEqual(save(budi.token, list), { ok: true, saved: ids, rejected: [], games: GAMES });
     assert.strictEqual(rows('History').length, 3);
     const more = entry();
     assert.deepStrictEqual(save(budi.token, [list[0], more, more]).saved, [ids[0], more.id]);
     assert.strictEqual(rows('History').length, 4);
-    assert.deepStrictEqual(save(budi.token, []), { ok: true, saved: [], rejected: [] });
+    assert.deepStrictEqual(save(budi.token, []), { ok: true, saved: [], rejected: [], games: GAMES });
   });
 
   test('saveHistory: entri buruk ditolak satu per satu, yang baik tetap masuk', () => {
@@ -398,6 +400,36 @@ function run() {
     assert.strictEqual(answer.summary.plays, 11);
     assert.strictEqual(answer.summary.seconds, 10 + 700 + 650 + 5 + 3 + 9 + 2 + 4 * 12);
     assert.ok(!answer.entries.some((item) => 'user_id' in item || 'userId' in item));
+  });
+
+  test('game versi 3: diterima, mode diperiksa, rekor dan ringkasannya ikut', () => {
+    const email = mail('tono');
+    const { token } = register('Tono', email, secret());
+    const good = [
+      entry({ game: 'block-puzzle', score: 1240 }), entry({ game: 'block-puzzle', score: 980 }),
+      entry({ game: 'mini-racing', mode: 'car', score: 3000 }), entry({ game: 'mini-racing', mode: 'bike', score: 4100 }),
+      entry({ game: 'endless-runner', score: 2875, seconds: 131 }), entry({ game: 'endless-runner', score: 0 }),
+    ];
+    const bad = [
+      entry({ game: 'block-puzzle', mode: 'easy' }), entry({ game: 'mini-racing', mode: 'truck' }), entry({ game: 'endless-runner', mode: 'car' }),
+      entry({ game: 'endless-runner', score: 10000001 }), entry({ game: 'block-puzzle', score: -1 }),
+    ];
+    const answer = save(token, good.concat(bad));
+    assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
+    assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
+    assert.deepStrictEqual(answer.games, GAMES);
+    assert.deepStrictEqual(save(token, bad).games, GAMES, 'daftar game ikut walau semuanya ditolak');
+    const history = post({ action: 'history', token });
+    assert.deepStrictEqual(history.games, GAMES);
+    assert.deepStrictEqual(history.bests, { 'block-puzzle': 1240, 'mini-racing': 4100, 'endless-runner': 2875 });
+    assert.strictEqual(history.summary.games['mini-racing'].plays, 2);
+    assert.strictEqual(history.entries.find((item) => item.score === 4100).mode, 'bike');
+  });
+
+  test('daftar game sama dengan js/config.js', () => {
+    const window = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'config.js'), 'utf8'), { window });
+    assert.deepStrictEqual(Array.from(window.Supis.games, (game) => game.id), GAMES);
   });
 
   test('history: sel yang diubah tangan menjadi Date atau angka tetap terbaca', () => {

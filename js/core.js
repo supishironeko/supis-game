@@ -87,6 +87,9 @@
     right: '<path d="M8 4.500v15L19.500 12z"/>',
     up: '<path d="M4.500 16h15L12 4.500z"/>',
     down: '<path d="M4.500 8h15L12 19.500z"/>',
+    gas: '<path d="M12 3 4 11h5v9h6v-9h5z"/>',
+    brake: '<path d="M5 5h14v14H5z"/>',
+    nitro: '<path d="M13.500 2 5 13.500h5.500L9 22l9.500-12.500H13z"/>',
     fire: '<circle cx="12" cy="12" r="4"/><path d="M11 1.500h2v5h-2zM11 17.500h2v5h-2zM1.500 11h5v2h-5zM17.500 11h5v2h-5z"/>',
     'sound-on': '<path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a8.500 8.500 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     'sound-off': '<path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="m15.500 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -127,6 +130,7 @@
     const ctx = canvas.getContext('2d');
 
     function resize() {
+      const { w, h } = view;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.max(1, Math.round((canvas.clientWidth || w) * dpr));
       const height = Math.max(1, Math.round((width * h) / w));
@@ -137,22 +141,30 @@
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
     }
 
-    new ResizeObserver(resize).observe(canvas);
-    resize();
-
-    return {
+    const view = {
       canvas,
       ctx,
       w,
       h,
+      /** Ganti ukuran logis, misalnya saat HP diputar. Baca view.w dan view.h tiap menggambar. */
+      setSize(nextW, nextH) {
+        view.w = nextW;
+        view.h = nextH;
+        canvas.style.setProperty('--w', nextW);
+        canvas.style.setProperty('--h', nextH);
+        resize();
+      },
       toLogical(event) {
         const box = canvas.getBoundingClientRect();
         return {
-          x: ((event.clientX - box.left) * w) / box.width,
-          y: ((event.clientY - box.top) * h) / box.height,
+          x: ((event.clientX - box.left) * view.w) / box.width,
+          y: ((event.clientY - box.top) * view.h) / box.height,
         };
       },
     };
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    return view;
   };
 
   /** Panggil handler('up' | 'down' | 'left' | 'right') saat jari diusap di elemen.
@@ -515,7 +527,7 @@
           pending = 0;
         }
         // Bagian langkah yang belum dihitung (0..1), supaya gambar tetap mulus di layar 90 atau 120 Hz.
-        render(now / 1000, state === 'playing' ? pending / STEP : 1);
+        render(now / 1000, state === 'playing' ? Math.max(0, pending / STEP) : 1);
         requestAnimationFrame(frameTick);
       }
       requestAnimationFrame(frameTick);

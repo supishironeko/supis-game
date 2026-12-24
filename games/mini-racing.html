@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mini Racing - SUPIS GAME</title>
+  <meta name="description" content="Main Mini Racing di browser: pilih mobil atau motor, hindari angkot dan truk, dan kejar checkpoint sebelum waktu habis.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Mini Racing - SUPIS GAME">
+  <meta property="og:description" content="Main Mini Racing di browser: pilih mobil atau motor, hindari angkot dan truk, dan kejar checkpoint sebelum waktu habis.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/games.css">
+</head>
+<body class="page-game" data-game="mini-racing" data-stage="wide">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Mini Racing</h1>
+      <p>Kejar checkpoint di jalan yang ramai sebelum waktunya habis.</p>
+      <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+
+    <section id="game" aria-label="Area permainan Mini Racing"></section>
+
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Melaju sejauh mungkin di jalan tiga jalur. Waktunya terbatas, tapi ada checkpoint tiap 800 meter yang menambah waktu. Mobil lebih kencang dan tahan 3 benturan. Motor lebih lincah dan cepat berakselerasi, tapi hanya tahan 2 benturan.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>&rarr;</kbd> gas, <kbd>&larr;</kbd> rem, <kbd>&uarr;</kbd> <kbd>&darr;</kbd> pindah jalur, <kbd>Spasi</kbd> nitro. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> juga bisa</dd>
+          </div>
+          <div>
+            <dt>Sentuh</dt>
+            <dd>Tombol jalur di kiri, gas, rem, dan nitro di kanan. Mengusap jalannya ke atas atau ke bawah juga memindah jalur</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <h3>Skor</h3>
+        <p>Tiap meter bernilai 1 poin dan tiap checkpoint 100. Hampir menabrak kendaraan atau pembatas memberi 25 poin, sampai 100 kalau beruntun, dan mengisi nitro. Melompat dari tanjakan memberi 50, ditambah 50 untuk tiap rintangan yang dilewati. Tabung nitro dan kotak perbaikan juga muncul di jalan.</p>
+        <h3>Akhir permainan</h3>
+        <p>Balapan selesai kalau waktunya habis atau bodi kendaraan sudah tidak tahan. Menabrak kendaraan lain atau pembatas jalan mengurangi bodi. Kerucut, lubang, dan tumpahan oli hanya memperlambat.</p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/core.js"></script>
+  <script src="../js/sound.js"></script>
+  <script src="../js/account.js"></script>
+  <script src="../js/navigation.js"></script>
+  <script src="../js/pwa.js"></script>
+  <script src="../js/games/mini-racing-garage.js"></script>
+  <script src="../js/games/mini-racing.js"></script>
+</body>
+</html>

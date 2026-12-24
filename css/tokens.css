@@ -85,3 +85,24 @@
   --game-on: #ffffff;
   --game-tint: #fae6ef;
 }
+
+[data-game="block-puzzle"] {
+  --game: #f5952f;
+  --game-deep: #8f4a06;
+  --game-on: #2b1400;
+  --game-tint: #fef0de;
+}
+
+[data-game="mini-racing"] {
+  --game: #b7d334;
+  --game-deep: #55680a;
+  --game-on: #1b2203;
+  --game-tint: #f3f8dc;
+}
+
+[data-game="endless-runner"] {
+  --game: #1fb8a6;
+  --game-deep: #0b655c;
+  --game-on: #02211d;
+  --game-tint: #dff5f2;
+}
