@@ -1,8 +1,8 @@
 /**
- * Backend SUPIS GAME: login dan riwayat bermain (Google Apps Script, terikat ke Google Sheet).
+ * Backend SUPIS GAME: login, riwayat bermain, gold, dan skin (Google Apps Script, terikat ke Google Sheet).
  *
  * Cara memasang: lihat backend/SETUP.md
- * Kontrak API: lihat docs/V2.md
+ * Kontrak API: lihat docs/V2.md dan docs/V4.md
  * Jangan pernah menaruh password, email, ID spreadsheet, atau pepper di file ini.
  */
 
@@ -10,12 +10,14 @@ var SHEET_USERS = 'Users';
 var SHEET_SESSIONS = 'Sessions';
 var SHEET_LOG = 'Log';
 var SHEET_HISTORY = 'History';
+var SHEET_PURCHASES = 'Purchases'; // dibuat sendiri saat pembelian pertama
 
 var HEADERS = {
   Users: ['user_id', 'created_at', 'name', 'email', 'salt', 'pass_hash', 'last_login_at', 'login_count', 'status'],
   Sessions: ['token_hash', 'user_id', 'created_at', 'expires_at', 'revoked'],
   Log: ['time', 'email', 'event', 'ok', 'note'],
-  History: ['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at']
+  History: ['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at'],
+  Purchases: ['user_id', 'game', 'skin', 'price', 'bought_at']
 };
 
 /**
@@ -35,8 +37,38 @@ var GAMES = {
   'sudoku': { modes: LEVELS, order: 'low', min: 1, max: 604800, winOnly: true, keyByMode: true },
   'block-puzzle': { modes: [], order: 'high', min: 0, max: 10000000 },
   'mini-racing': { modes: ['car', 'bike'], order: 'high', min: 0, max: 10000000 },
-  'endless-runner': { modes: [], order: 'high', min: 0, max: 10000000 }
+  'endless-runner': { modes: [], order: 'high', min: 0, max: 10000000 },
+  'fruit-merge': { modes: [], order: 'high', min: 0, max: 10000000 },
+  'tower-stack': { modes: [], order: 'high', min: 0, max: 100000 }
 };
+
+/**
+ * Gold per ronde dan harga skin, salinan dari js/config.js. Ubah keduanya bersamaan (mock-test.js memeriksanya).
+ * Harga dan saldo selalu dihitung di sini, angka dari browser tidak dipakai.
+ */
+var GOLD = {
+  'snake': { per: 20, max: 60 },
+  'tictactoe': { win: { easy: 1, medium: 2, hard: 5 } },
+  'space-shooter': { per: 150, max: 60 },
+  'flappy-bird': { per: 1, max: 60 },
+  'sudoku': { win: { easy: 10, medium: 20, hard: 35 } },
+  'block-puzzle': { per: 30, max: 60 },
+  'mini-racing': { per: 250, max: 60 },
+  'endless-runner': { per: 90, max: 60 },
+  'fruit-merge': { per: 100, max: 60 },
+  'tower-stack': { per: 5, max: 60 }
+};
+var SKINS = {
+  'snake': { lava: 100, bintang: 150, naga: 250 },
+  'space-shooter': { komet: 100, kumbang: 150, garuda: 250 },
+  'flappy-bird': { api: 100, hantu: 150, cendrawasih: 250 },
+  'block-puzzle': { permen: 100, batik: 150, kristal: 250 },
+  'mini-racing': { api: 100, ombak: 150, juara: 250 },
+  'endless-runner': { astronot: 100, ninja: 150, gatotkaca: 250 },
+  'fruit-merge': { jeli: 100, planet: 150, mahkota: 250 },
+  'tower-stack': { kue: 100, es: 150, candi: 250 }
+};
+var FEATURES = ['history', 'gold', 'skins'];
 var RESULTS = ['win', 'lose', 'draw', 'over'];
 
 var PROP_PEPPER = 'AUTH_PEPPER';
@@ -54,6 +86,7 @@ var MAX_ENTRIES_PER_CALL = 50;
 var HISTORY_LIMIT = 300;
 var MAX_SAVE_CALLS = 120; // per pengguna per 10 menit
 var MAX_NEW_ENTRIES = 2000; // per pengguna per 6 jam
+var MAX_BUY_CALLS = 60; // per pengguna per 10 menit
 var MAX_SECONDS = 604800;
 
 var CLEANUP_EVERY = 21600; // detik
@@ -89,13 +122,13 @@ function setup() {
     props.setProperty(PROP_PEPPER, sha256Hex_([Utilities.getUuid(), Utilities.getUuid(), Date.now(), randomHex_(16)].join(':')));
     pepperCreated = true;
   }
-  console.log('Setup selesai. Tab Users, Sessions, Log, dan History sudah siap.');
+  console.log('Setup selesai. Semua tab sudah siap.');
   return { ok: true, sheets: Object.keys(HEADERS), pepperCreated: pepperCreated };
 }
 
-/** Untuk mengecek dari browser apakah deployment hidup, dan versi mana yang jalan (lihat daftar gamenya). */
+/** Untuk mengecek dari browser apakah deployment hidup, dan versi mana yang jalan (lihat games dan features). */
 function doGet() {
-  return jsonResponse_({ ok: true, service: 'supis-game', games: Object.keys(GAMES) });
+  return jsonResponse_({ ok: true, service: 'supis-game', games: Object.keys(GAMES), features: FEATURES });
 }
 
 var ACTIONS = {
@@ -105,7 +138,8 @@ var ACTIONS = {
   logout: handleLogout_,
   changepassword: handleChangePassword_,
   savehistory: handleSaveHistory_,
-  history: handleHistory_
+  history: handleHistory_,
+  buy: handleBuy_
 };
 
 /** Semua permintaan berupa POST JSON, dikirim sebagai text/plain supaya tidak kena CORS preflight. */
@@ -326,7 +360,7 @@ function cleanEntry_(entry, now) {
   return { id: entry.id, game: entry.game, mode: mode, result: entry.result, score: score, seconds: seconds, at: new Date(time).toISOString() };
 }
 
-/** Riwayat terbaru, ringkasan semua ronde, dan rekor satu pengguna. */
+/** Riwayat terbaru, ringkasan semua ronde, rekor, total gold, dan skin satu pengguna. */
 function handleHistory_(body) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var session = readSession_(ss, body.token);
@@ -341,6 +375,8 @@ function handleHistory_(body) {
     entries: entries.slice(0, HISTORY_LIMIT),
     summary: summarize_(entries),
     bests: bestScores_(entries),
+    gold: totalGold_(entries),
+    purchases: readPurchases_(ss.getSheetByName(SHEET_PURCHASES), session.userId),
     games: Object.keys(GAMES)
   };
 }
@@ -412,6 +448,66 @@ function bestScores_(entries) {
     if (best === undefined || (game.order === 'high' ? entry.score > best : entry.score < best)) bests[key] = entry.score;
   });
   return bests;
+}
+
+/* =========================================================
+   GOLD DAN SKIN
+   ========================================================= */
+
+/** Rumus yang sama dengan Supis.goldFor di js/core.js. */
+function goldFor_(entry) {
+  var rule = GOLD[entry.game];
+  if (!rule) return 0;
+  if (rule.win) return (entry.result === 'win' && rule.win[entry.mode]) || 0;
+  return Math.min(rule.max, Math.max(0, Math.floor((entry.score || 0) / rule.per)));
+}
+
+function totalGold_(entries) {
+  return entries.reduce(function (sum, entry) {
+    return sum + goldFor_(entry);
+  }, 0);
+}
+
+/** Beli satu skin. Aman diulang: skin yang sudah dimiliki tidak dibayar dua kali. */
+function handleBuy_(body) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var session = readSession_(ss, body.token);
+  if (!session) return error_(ERROR_SESSION, 'session');
+  var game = String(body.game || '');
+  var skin = String(body.skin || '');
+  var prices = Object.prototype.hasOwnProperty.call(SKINS, game) ? SKINS[game] : {};
+  if (!Object.prototype.hasOwnProperty.call(prices, skin)) return error_('Skin ini belum ada di server.', 'unknown');
+  if (overLimit_('buy_' + session.userId, 1, MAX_BUY_CALLS, 600)) return error_('Terlalu sering membeli. Coba lagi nanti.', 'limit');
+
+  // Riwayat hanya bisa bertambah, jadi goldnya boleh dihitung di luar lock. Yang dibelanjakan dibaca di dalam.
+  var earned = totalGold_(readEntries_(getRequiredSheet_(ss, SHEET_HISTORY), session.userId));
+
+  return withLock_(function () {
+    var sheet = ss.getSheetByName(SHEET_PURCHASES);
+    var owned = readPurchases_(sheet, session.userId);
+    var spent = 0;
+    for (var i = 0; i < owned.length; i++) {
+      if (owned[i].game === game && owned[i].skin === skin) return { ok: true, game: game, skin: skin, price: owned[i].price };
+      spent += owned[i].price;
+    }
+    if (earned - spent < prices[skin]) return error_('Gold kamu belum cukup.', 'gold');
+    sheet = sheet || ensureSheet_(ss, SHEET_PURCHASES, HEADERS.Purchases);
+    writeRows_(sheet, [[session.userId, game, skin, prices[skin], new Date().toISOString()]]);
+    return { ok: true, game: game, skin: skin, price: prices[skin] };
+  });
+}
+
+/** [{ game, skin, price }] milik satu pengguna. sheet boleh null: belum pernah ada yang membeli. */
+function readPurchases_(sheet, userId) {
+  var last = sheet ? sheet.getLastRow() : 0;
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, 4).getValues()
+    .filter(function (row) {
+      return String(row[0]) === userId;
+    })
+    .map(function (row) {
+      return { game: String(row[1]), skin: String(row[2]), price: Math.max(0, toNumber_(row[3]) || 0) };
+    });
 }
 
 /* =========================================================

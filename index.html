@@ -3,22 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SUPIS GAME - delapan game arcade di browser</title>
-  <meta name="description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, Sudoku, Block Puzzle, Mini Racing, dan Endless Runner langsung di browser, tanpa perlu akun.">
+  <title>SUPIS GAME - sepuluh game arcade di browser</title>
+  <meta name="description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, Sudoku, Block Puzzle, Mini Racing, Endless Runner, Fruit Merge, dan Tower Stack langsung di browser. Masuk dulu dengan username bebas, tanpa email.">
   <meta name="theme-color" content="#062c35">
   <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SUPIS GAME">
   <meta property="og:locale" content="id_ID">
-  <meta property="og:title" content="SUPIS GAME - delapan game arcade di browser">
-  <meta property="og:description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, Sudoku, Block Puzzle, Mini Racing, dan Endless Runner langsung di browser, tanpa perlu akun.">
+  <meta property="og:title" content="SUPIS GAME - sepuluh game arcade di browser">
+  <meta property="og:description" content="Main Snake, Tic Tac Toe, Space Shooter, Flappy Bird Clone, Sudoku, Block Puzzle, Mini Racing, Endless Runner, Fruit Merge, dan Tower Stack langsung di browser. Masuk dulu dengan username bebas, tanpa email.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/homepage.css">
+  <link rel="stylesheet" href="css/tokens.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/homepage.css?v=4">
+  <script src="js/config.js?v=4"></script>
+  <script src="js/gate.js?v=4"></script>
 </head>
 <body class="page-home">
   <header id="site-nav"><a class="logo wrap" href="index.html">SUPIS GAME</a></header>
@@ -28,7 +30,8 @@
       <div class="wrap hero-row">
         <div class="hero-text">
           <h1>Pilih mesinnya, langsung main</h1>
-          <p>Delapan game di browser, dari HP sampai laptop. Tidak perlu akun untuk mulai.<span id="login-hint" hidden> <a href="akun.html#akun">Masuk</a> kalau mau riwayatmu ikut ke perangkat lain.</span></p>
+          <p>Sepuluh game, dari HP sampai laptop. Tiap ronde memberi gold yang bisa kamu tukar dengan skin.</p>
+          <a class="btn hero-shop" href="toko.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16l1.500 6a3.200 3.200 0 0 1-2.500 3v9H5v-9a3.200 3.200 0 0 1-2.500-3zm3.500 10v5h5v-5z" fill-rule="evenodd"/></svg>Lihat toko skin</a>
         </div>
         <section id="last-played" class="ticket" aria-labelledby="ticket-title" hidden></section>
       </div>
@@ -48,6 +51,8 @@
             <li><a href="games/block-puzzle.html">Block Puzzle</a></li>
             <li><a href="games/mini-racing.html">Mini Racing</a></li>
             <li><a href="games/endless-runner.html">Endless Runner</a></li>
+            <li><a href="games/fruit-merge.html">Fruit Merge</a></li>
+            <li><a href="games/tower-stack.html">Tower Stack</a></li>
           </ul>
         </div>
       </noscript>
@@ -55,16 +60,18 @@
   </main>
 
   <footer class="site-footer wrap">
-    <p>Tanpa akun, rekor dan riwayat hanya tersimpan di browser ini. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
+    <p>Rekor, riwayat, dan gold tersimpan di akunmu, jadi bisa dilanjutkan di perangkat lain. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
   </footer>
 
-  <script src="js/config.js"></script>
-  <script src="js/core.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/music.js"></script>
-  <script src="js/account.js"></script>
-  <script src="js/navigation.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/core.js?v=4"></script>
+  <script src="js/sound.js?v=4"></script>
+  <script src="js/music.js?v=4"></script>
+  <script src="js/account.js?v=4"></script>
+  <script src="js/wallet.js?v=4"></script>
+  <script src="js/skins.js?v=4"></script>
+  <script src="js/navigation.js?v=4"></script>
+  <script src="js/pwa.js?v=4"></script>
+  <script src="js/scenes.js?v=4"></script>
+  <script src="js/main.js?v=4"></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 /* Akun dan riwayat bermain. Semua data disimpan dulu di browser, lalu dikirim ke Google Sheet
-   lewat backend/Code.gs bila pemain login. Kontraknya ada di docs/V2.md.
+   lewat backend/Code.gs bila pemain login. Kontraknya ada di docs/V2.md dan docs/V4.md.
 
    Simpanan (lewat Supis.store):
      session              : { token, expiresAt, user }
      account:log:<profil> : { entries, total, syncedAt }, profil = 'guest' atau id pengguna
      account:queue:<id>   : ronde pengguna itu yang belum diterima server, terlama dulu
      account:held:<id>    : { entries, triedAt }, ronde yang ditolak karena server belum mengenal gamenya
-                            (Code.gs belum di-deploy ulang). Tetap tampil di riwayat dan dicoba lagi sesekali. */
+                            (Code.gs belum di-deploy ulang). Tetap tampil di riwayat dan dicoba lagi sesekali.
+     account:gold:<profil> : { total, ids }, gold dari semua ronde yang diketahui, dan ronde mana saja yang sudah
+                            dihitung. Tidak ikut dihapus saat logout, karena server lama tidak mengirim totalnya. */
 (function () {
   'use strict';
 
@@ -22,6 +24,10 @@
   const HELD_LIMIT = 1000;
   const HELD_RETRY = 6 * 3600000;
   const HELD_SAMPLE = 5; // ronde contoh per game saat mencoba lagi, sisanya menyusul bila diterima
+  const COUNTED_LIMIT = 6000; // lebih banyak dari riwayat, antrean, dan ronde tertahan digabung
+
+  // Server mengenal akun lewat email. Username dikirim sebagai alamat di domain yang tidak mungkin ada.
+  const DOMAIN = '@pemain.invalid';
 
   const READ_TIMEOUT = 15000;
   const SAVE_TIMEOUT = 30000;
@@ -42,10 +48,10 @@
     disabled: 'Login belum diaktifkan di situs ini.',
     guest: 'Kamu belum masuk.',
     clock: 'Tanggal di perangkat ini sepertinya salah. Betulkan dulu, lalu masuk lagi.',
-    name: 'Nama harus 2 sampai 60 karakter.',
-    email: 'Format email tidak valid.',
+    username: 'Username harus 3 sampai 20 karakter, hanya huruf, angka, titik, dan garis bawah.',
+    taken: 'Username sudah dipakai. Pilih yang lain.',
     password: 'Password harus 8 sampai 128 karakter dan berisi minimal 1 huruf dan 1 angka.',
-    login: 'Isi email dan password dulu.',
+    login: 'Isi username dan password dulu.',
     samePassword: 'Password baru harus berbeda dari yang lama.',
     oldPassword: 'Isi password lama dulu.',
   };
@@ -56,6 +62,7 @@
   let timer = 0;
   let failures = 0;
   let announced = false;
+  let courier = null; // titipan dari wallet.js, lihat attach()
 
   const sending = new Set(); // id yang sedang dalam perjalanan
   // Ronde dari tab ini yang belum diterima server. Bila tab lain kebetulan menimpa antrean
@@ -112,6 +119,11 @@
     return session ? session.user.id : GUEST;
   }
 
+  function publicUser({ id, name, email, username }) {
+    const address = String(email || username || '');
+    return { id, name, username: address.endsWith(DOMAIN) ? address.slice(0, -DOMAIN.length) : address };
+  }
+
   /* ---------- Riwayat lokal ---------- */
 
   const list = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item.id === 'string' && typeof item.at === 'string') : []);
@@ -156,6 +168,47 @@
     log.entries = merge(log.entries, fresh);
     log.total = addToTotal(log.total, fresh);
     writeLog(name, log);
+  }
+
+  /* ---------- Gold yang didapat ---------- */
+
+  // Riwayat lokal hanya memuat 300 ronde, jadi totalnya dicatat sendiri. Potongan id cukup untuk mengenali ronde.
+  const shortId = (id) => id.slice(-12);
+
+  function readGold(name) {
+    const { total, ids: counted } = store.get('account:gold:' + name, null) || {};
+    return { total: total || 0, ids: Array.isArray(counted) ? counted : [] };
+  }
+
+  /** Tambahkan ronde yang belum pernah dihitung. Mengembalikan total yang baru. */
+  function countGold(name, entries, start) {
+    const gold = start || readGold(name);
+    const counted = new Set(gold.ids);
+    let changed = Boolean(start);
+    for (const entry of entries) {
+      const id = shortId(entry.id);
+      if (counted.has(id)) continue;
+      counted.add(id);
+      gold.total += Supis.goldFor(entry);
+      changed = true;
+    }
+    if (changed) store.set('account:gold:' + name, { total: gold.total, ids: [...counted].slice(-COUNTED_LIMIT) });
+    return gold.total;
+  }
+
+  /** Total dari server mencakup semua ronde yang ada di sana, jadi tinggal ditambah ronde yang belum sampai. */
+  function acceptGold(userId, total, onServer, newer) {
+    const missing = newer.concat(unsent(userId));
+    const skip = new Set(missing.map((entry) => shortId(entry.id)));
+    const counted = readGold(userId).ids.concat(onServer.map((entry) => shortId(entry.id))).filter((id) => !skip.has(id));
+    countGold(userId, missing, { total, ids: counted });
+  }
+
+  /** Total profil aktif, termasuk ronde yang masih menunggu dikirim. */
+  function goldEarned() {
+    const name = profile();
+    const { entries } = readLog(name);
+    return countGold(name, name === GUEST ? entries : entries.concat(unsent(name)));
   }
 
   /* ---------- Antrean kirim ---------- */
@@ -291,7 +344,8 @@
   }
 
   const gamesOf = (answer) => (Array.isArray(answer.games) ? answer.games : []);
-  const hasWork = (userId) => readQueue(userId).length > 0 || heldDue(userId);
+  const parcelFor = (userId) => (courier ? courier.next(userId) : null);
+  const hasWork = (userId) => readQueue(userId).length > 0 || heldDue(userId) || parcelFor(userId) !== null;
 
   async function sendBatch(session, batch) {
     const { token, user } = session;
@@ -308,17 +362,34 @@
     return answer;
   }
 
+  /** Satu permintaan milik wallet.js. Mengembalikan jawaban gagal bila harus diulang nanti. */
+  async function sendParcel({ token, user }, parcel) {
+    const answer = await call(parcel.action, Object.assign({ token }, parcel.data), SAVE_TIMEOUT);
+    if (answer.code === 'session') {
+      rejectToken(token);
+      return answer;
+    }
+    const { done, stale } = courier.settle(user.id, parcel, answer);
+    if (stale) {
+      const log = readLog(user.id);
+      log.syncedAt = 0;
+      writeLog(user.id, log);
+    }
+    return done ? { ok: true } : answer;
+  }
+
   /** Kirim antrean sampai habis, terlama dulu supaya urutan di Sheet ikut waktu. Setelah itu baru ronde
-      yang tertahan, bila sudah waktunya dicoba. */
+      yang tertahan, bila sudah waktunya dicoba, lalu pembelian, karena server menghitung gold dari rondenya. */
   async function drain() {
     for (;;) {
       const session = readSession();
       if (!session) return { ok: true };
       const batch = readQueue(session.user.id).slice(0, BATCH);
       const retry = !batch.length && heldDue(session.user.id);
-      if (!batch.length && !retry) return { ok: true };
+      const parcel = batch.length || retry ? null : parcelFor(session.user.id);
+      if (!batch.length && !retry && !parcel) return { ok: true };
       setStatus('syncing');
-      const answer = await sendBatch(session, retry ? heldSample(session.user.id) : batch);
+      const answer = parcel ? await sendParcel(session, parcel) : await sendBatch(session, retry ? heldSample(session.user.id) : batch);
       if (!answer.ok) return answer;
       if (retry) markHeld(session.user.id, Date.now());
     }
@@ -340,8 +411,8 @@
     if (answer.ok || !session) {
       failures = 0;
       setStatus('idle');
-      // Ada ronde yang selesai saat riwayat sedang diambil.
-      if (session && hasWork(session.user.id)) schedule(AFTER_FINISH);
+      // Ada ronde yang selesai saat riwayat sedang diambil, atau riwayatnya perlu diambil ulang.
+      if (session && (hasWork(session.user.id) || !readLog(session.user.id).syncedAt)) schedule(AFTER_FINISH);
     } else {
       const wait = answer.code === 'limit' ? RETRY_LIMITED : Math.min(RETRY_MAX, RETRY_FIRST * 2 ** failures);
       failures += 1;
@@ -410,16 +481,17 @@
 
     setStatus('syncing');
     const before = ids(readLog(user.id).entries);
+    const askedAt = Date.now();
     const answer = await call('history', { token }, READ_TIMEOUT);
     if (answer.code === 'session') rejectToken(token);
-    if (answer.ok) acceptHistory(user.id, answer, before);
+    if (answer.ok) acceptHistory(user.id, answer, before, askedAt);
     // Kegagalan menyimpan tadi sudah punya jadwal ulang sendiri, jangan dianggap beres.
     if (answer.ok && !sent.ok) setStatus('idle');
     else conclude(answer);
     return answer;
   }
 
-  function acceptHistory(userId, answer, before) {
+  function acceptHistory(userId, answer, before, askedAt) {
     const server = list(answer.entries);
     const onServer = ids(server);
     const log = readLog(userId);
@@ -428,6 +500,9 @@
     const total = answer.summary && answer.summary.games ? answer.summary : addToTotal(emptyTotal(), server);
     writeLog(userId, { entries: merge(server, newer), total: addToTotal(total, newer), syncedAt: Date.now() });
     settle(userId, { stored: onServer, games: gamesOf(answer) });
+    if (typeof answer.gold === 'number' && answer.gold >= 0) acceptGold(userId, answer.gold, server, newer);
+    else countGold(userId, server); // server lama: jumlahkan dari ronde yang pernah terlihat
+    if (courier) courier.history(userId, answer, askedAt);
     if (profile() === userId) submitBests(answer.bests || {});
     announce();
   }
@@ -454,6 +529,7 @@
       } else {
         addToLog(GUEST, [entry]);
       }
+      countGold(session ? session.user.id : GUEST, [entry]);
       announce();
     } catch (err) {
       /* riwayat tidak boleh mengganggu permainan */
@@ -505,7 +581,10 @@
         store.set('best:' + key, null);
       }
     }
+    goldEarned(); // hitung ronde pindahannya sebelum antreannya berjalan
     store.set('account:log:' + GUEST, null);
+    store.set('account:gold:' + GUEST, null);
+    if (courier) courier.adopt(session.user.id);
     announce();
     await flush(); // bila gagal, datanya sudah aman di antrean akun
     return { ok: true };
@@ -530,23 +609,35 @@
     return { ok: true };
   }
 
-  function register(data) {
-    const name = clean(data && data.name);
-    const email = clean(data && data.email);
-    const password = data && data.password;
-    if (!enabled) return refuse(TEXT.disabled);
-    if (name.length < 2 || name.length > 60) return refuse(TEXT.name);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return refuse(TEXT.email);
-    if (!strongPassword(password)) return refuse(TEXT.password);
-    return enter('register', { name, email, password });
+  const validUsername = (value) => /^[a-z0-9._]{3,20}$/.test(value);
+
+  /** Server berbicara tentang email. Pemain yang memakai username membaca pesan yang sama dengan kata username. */
+  function forUsername(answer) {
+    if (answer.ok) return answer;
+    if (/email sudah terdaftar/i.test(answer.error)) return { ok: false, error: TEXT.taken };
+    if (/format email/i.test(answer.error)) return { ok: false, error: TEXT.username };
+    return { ok: false, error: answer.error.replace(/\bEmail\b/g, 'Username').replace(/\bemail\b/g, 'username') };
   }
 
-  function login(data) {
-    const email = clean(data && data.email);
+  async function register(data) {
+    const username = clean(data && data.username).toLowerCase();
     const password = data && data.password;
     if (!enabled) return refuse(TEXT.disabled);
-    if (!email || !password) return refuse(TEXT.login);
-    return enter('login', { email, password });
+    if (!validUsername(username)) return refuse(TEXT.username);
+    if (!strongPassword(password)) return refuse(TEXT.password);
+    return forUsername(await enter('register', { name: username, email: username + DOMAIN, password }));
+  }
+
+  /** Akun lama masuk dengan email aslinya, dan pesan dari server dibiarkan apa adanya. */
+  async function login(data) {
+    const username = clean(data && data.username).toLowerCase();
+    const password = data && data.password;
+    if (!enabled) return refuse(TEXT.disabled);
+    if (!username || !password) return refuse(TEXT.login);
+    if (username.includes('@') && !username.endsWith(DOMAIN)) return enter('login', { email: username, password });
+    const name = username.replace(DOMAIN, '');
+    if (!validUsername(name)) return refuse(TEXT.username);
+    return forUsername(await enter('login', { email: name + DOMAIN, password }));
   }
 
   async function logout() {
@@ -589,7 +680,7 @@
     importGuest,
     get user() {
       const session = readSession();
-      return session ? Object.assign({}, session.user) : null;
+      return session ? publicUser(session.user) : null;
     },
     get status() {
       return status;
@@ -602,6 +693,26 @@
     get held() {
       const session = readSession();
       return session ? readHeld(session.user.id).entries.length : 0;
+    },
+    /** Gold dari semua ronde profil aktif. Dipakai wallet.js. */
+    get gold() {
+      return goldEarned();
+    },
+    /** Id pemilik simpanan yang aktif: id pengguna atau 'guest'. */
+    get profile() {
+      return profile();
+    },
+    /** Khusus wallet.js, supaya pembelian memakai antrean, jadwal ulang, dan status yang sama dengan ronde:
+        next(userId) permintaan berikutnya { action, data } atau null,
+        settle(userId, permintaan, jawaban) { done, stale }: tidak perlu diulang, riwayat perlu diambil ulang,
+        history(userId, jawaban, askedAt) jawaban riwayat baru, adopt(userId) data tamu dipindahkan. */
+    attach(handlers) {
+      courier = handlers;
+    },
+    /** Kirim yang menunggu sekarang juga. */
+    push() {
+      failures = 0;
+      schedule(0);
     },
     get guestCount() {
       return readSession() ? guestEntries().length : 0;

@@ -15,31 +15,58 @@
   /* scores[].key    : kunci LocalStorage untuk rekor
      scores[].order  : 'high' = makin besar makin baik, 'low' = makin kecil makin baik
      scores[].format : 'number' atau 'time' (detik)
-     modes           : nama mode untuk riwayat, selain easy, medium, dan hard */
+     modes           : nama mode untuk riwayat, selain easy, medium, dan hard
+     gold            : { per, max } = 1 gold tiap `per` poin, paling banyak `max` per ronde,
+                       atau { win: { [mode]: gold } } untuk ronde yang menang
+     skins           : yang pertama gratis. Semua skin berbayar punya efek, dan efeknya hanya hiasan
+     gold dan skins disalin di backend/Code.gs. Ubah keduanya bersamaan, dan jangan menurunkan gold
+     karena saldo pemain dihitung ulang dari riwayatnya. */
   Supis.games = [
     {
       id: 'snake',
       title: 'Snake',
       tagline: 'Makan, memanjang, jangan tabrak diri sendiri.',
       scores: [{ key: 'snake', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 20, max: 60 },
+      skins: [
+        { id: 'kebun', name: 'Ular Kebun', price: 0, effect: '' },
+        { id: 'lava', name: 'Ular Lava', price: 100, effect: 'Bara berjatuhan dari ekornya' },
+        { id: 'bintang', name: 'Ular Bintang', price: 150, effect: 'Jejak bintang dan badan yang berkelip' },
+        { id: 'naga', name: 'Naga Emas', price: 250, effect: 'Bertanduk, bersisik emas, dan menyembur api saat makan' },
+      ],
     },
     {
       id: 'tictactoe',
       title: 'Tic Tac Toe',
       tagline: 'Tiga sejajar lawan komputer atau teman di sebelahmu.',
       scores: [{ key: 'tictactoe', label: 'Menang beruntun', order: 'high', format: 'number' }],
+      gold: { win: { easy: 1, medium: 2, hard: 5 } },
     },
     {
       id: 'space-shooter',
       title: 'Space Shooter',
       tagline: 'Tahan gelombang musuh dengan tiga nyawa.',
       scores: [{ key: 'space-shooter', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 60 },
+      skins: [
+        { id: 'perintis', name: 'Perintis', price: 0, effect: '' },
+        { id: 'komet', name: 'Komet', price: 100, effect: 'Ekor komet panjang dan peluru es' },
+        { id: 'kumbang', name: 'Kumbang Baja', price: 150, effect: 'Sayap mengepak dan peluru petir' },
+        { id: 'garuda', name: 'Garuda', price: 250, effect: 'Sayap emas berapi dan ledakan kembang api' },
+      ],
     },
     {
       id: 'flappy-bird',
       title: 'Flappy Bird Clone',
       tagline: 'Satu tombol, banyak pipa, refleks yang menentukan.',
       scores: [{ key: 'flappy-bird', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 1, max: 60 },
+      skins: [
+        { id: 'layang', name: 'Burung Layang', price: 0, effect: '' },
+        { id: 'api', name: 'Burung Api', price: 100, effect: 'Bulu api tertinggal tiap kepakan' },
+        { id: 'hantu', name: 'Burung Hantu Malam', price: 150, effect: 'Debu bulan dan mata yang menyala' },
+        { id: 'cendrawasih', name: 'Cendrawasih', price: 250, effect: 'Ekor panjang yang berkibar dan menebar bunga' },
+      ],
     },
     {
       id: 'sudoku',
@@ -50,12 +77,20 @@
         { key: 'sudoku-medium', label: 'Medium', order: 'low', format: 'time' },
         { key: 'sudoku-hard', label: 'Hard', order: 'low', format: 'time' },
       ],
+      gold: { win: { easy: 10, medium: 20, hard: 35 } },
     },
     {
       id: 'block-puzzle',
       title: 'Block Puzzle',
       tagline: 'Susun balok, penuhi baris atau kolom, jangan sampai kehabisan ruang.',
       scores: [{ key: 'block-puzzle', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 30, max: 60 },
+      skins: [
+        { id: 'tegel', name: 'Ubin Tegel', price: 0, effect: '' },
+        { id: 'permen', name: 'Permen', price: 100, effect: 'Meletup jadi butiran gula saat hilang' },
+        { id: 'batik', name: 'Batik Emas', price: 150, effect: 'Garis emas menyapu saat baris hilang' },
+        { id: 'kristal', name: 'Kristal', price: 250, effect: 'Berkilau, lalu pecah berkeping-keping' },
+      ],
     },
     {
       id: 'mini-racing',
@@ -63,12 +98,52 @@
       tagline: 'Pilih mobil atau motor, simpan nitro untuk saat yang tepat.',
       scores: [{ key: 'mini-racing', label: 'Rekor', order: 'high', format: 'number' }],
       modes: { car: 'Mobil', bike: 'Motor' },
+      gold: { per: 250, max: 60 },
+      skins: [
+        { id: 'harian', name: 'Harian', price: 0, effect: '' },
+        { id: 'api', name: 'Lidah Api', price: 100, effect: 'Jejak api di aspal saat melaju kencang' },
+        { id: 'ombak', name: 'Ombak', price: 150, effect: 'Cipratan air dan nitro berbusa' },
+        { id: 'juara', name: 'Juara Malam', price: 250, effect: 'Lampu berjalan dan nitro pelangi' },
+      ],
     },
     {
       id: 'endless-runner',
       title: 'Endless Runner',
       tagline: 'Lari di tiga jalur, lompat, meluncur, dan kumpulkan koin.',
       scores: [{ key: 'endless-runner', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 90, max: 60 },
+      skins: [
+        { id: 'kurir', name: 'Raka si Kurir', price: 0, effect: '' },
+        { id: 'astronot', name: 'Raka Astronot', price: 100, effect: 'Roket kecil di punggung dan jejak bintang' },
+        { id: 'ninja', name: 'Raka Ninja', price: 150, effect: 'Bayangan ganda dan kepulan asap' },
+        { id: 'gatotkaca', name: 'Raka Gatotkaca', price: 250, effect: 'Jubah berkibar dan petir saat melompat' },
+      ],
+    },
+    {
+      id: 'fruit-merge',
+      title: 'Fruit Merge',
+      tagline: 'Jatuhkan buah, gabungkan yang sama, sampai jadi durian raksasa.',
+      scores: [{ key: 'fruit-merge', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 100, max: 60 },
+      skins: [
+        { id: 'pasar', name: 'Buah Pasar', price: 0, effect: '' },
+        { id: 'jeli', name: 'Jeli', price: 100, effect: 'Kenyal dan memercik saat bergabung' },
+        { id: 'planet', name: 'Tata Surya', price: 150, effect: 'Cincin planet berputar dan ledakan bintang' },
+        { id: 'mahkota', name: 'Buah Kerajaan', price: 250, effect: 'Berlapis emas dengan hujan permata' },
+      ],
+    },
+    {
+      id: 'tower-stack',
+      title: 'Tower Stack',
+      tagline: 'Satu ketukan per lantai. Makin pas, makin tinggi menaranya.',
+      scores: [{ key: 'tower-stack', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 5, max: 60 },
+      skins: [
+        { id: 'rumah', name: 'Rumah Susun', price: 0, effect: '' },
+        { id: 'kue', name: 'Kue Lapis', price: 100, effect: 'Krim meleleh dan taburan gula' },
+        { id: 'es', name: 'Istana Es', price: 150, effect: 'Butiran salju dan retakan kristal' },
+        { id: 'candi', name: 'Candi Emas', price: 250, effect: 'Ukiran menyala dan lampion terbang' },
+      ],
     },
   ];
 })();

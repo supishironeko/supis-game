@@ -133,6 +133,23 @@
 .overlay-actions .btn { flex: 1 1 110px; }
 .overlay-actions .btn-primary { flex-basis: 100%; min-height: 48px; margin-bottom: 4px; font-size: 1.05rem; }
 
+/* Hadiah gold: pita gelap selebar kartu, koinnya melompat sekali. */
+.overlay-gold { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; margin-top: 12px; padding: 7px 14px; background: var(--carpet-deep); color: var(--surface); font-size: 0.95rem; line-height: 1.3; }
+.gold-amount { display: inline-flex; align-items: center; gap: 7px; color: var(--coin); font-family: var(--font-display); font-size: 1.2rem; }
+.gold-amount b { font-weight: 400; }
+.gold-amount .icon { width: 26px; height: 26px; animation: coin-hop 0.7s var(--ease) 0.25s both; }
+@keyframes coin-hop {
+  0% { transform: translateY(6px) scaleX(0.2); }
+  45% { transform: translateY(-7px) scaleX(1); }
+  70% { transform: translateY(0) scaleX(0.4); }
+  100% { transform: none; }
+}
+
+/* Skin yang dipakai, seluruh barisnya tautan ke etalase game ini di toko. */
+.overlay-skin { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 6px 14px 0; font-size: 0.95rem; line-height: 1.25; text-align: left; text-decoration: none; }
+.overlay-skin b { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.overlay-skin + .overlay-actions { padding-top: 6px; }
+
 /* ---------- Pilihan (radio sebagai tombol segmen) ---------- */
 .option { min-width: 0; margin: 12px 14px 0; padding: 0; border: 0; }
 .option legend { width: 100%; padding: 0 0 4px; font-size: 0.85rem; font-weight: 600; }
@@ -271,12 +288,34 @@ kbd {
   .page-game[data-game="sudoku"] .hud { flex: 1 1 0; }
 }
 
+@media (max-width: 359px) and (max-height: 600px) {
+  .page-game[data-game="sudoku"] .play-layout { padding-top: 2px; }
+  .page-game[data-game="sudoku"] .game-bar { margin-bottom: 2px; }
+  .page-game[data-game="sudoku"] .stage { padding-block: 4px; }
+}
+
 @media (max-width: 359px) {
   .hud { column-gap: 6px; }
   .hud-item:has([data-hud="best"]) { display: none; } /* rekor juga ada di beranda */
   .hud-value { font-size: 1.05rem; }
   .page-game[data-game="sudoku"] .hud-item:has([data-hud="filled"]) { display: none; }
-  .page-game .nav-title { font-size: 0.9rem; }
+  .page-game .nav-title { margin-left: 0; font-size: 0.8rem; }
+  .page-game .logo svg:not(.icon) { display: none; } /* panah kembalinya tetap ada */
+}
+
+/* HP pendek: kartu Game Over dipadatkan supaya tetap muat di layar bersama gold, skin, dan pilihannya. */
+@media (max-width: 599px) and (max-height: 700px) and (orientation: portrait) {
+  .overlay { padding: 6px; }
+  .overlay-title { padding: 9px 12px; font-size: 1.2rem; }
+  .overlay-badge { padding-block: 3px; }
+  .overlay-text { margin-top: 8px; font-size: 0.9rem; line-height: 1.35; }
+  .overlay-gold { margin-top: 8px; padding-block: 5px; }
+  .option { margin-top: 8px; }
+  .overlay-skin { margin-top: 2px; }
+  .overlay-actions { gap: 8px; padding: 10px 12px 14px; }
+  .overlay-actions .btn { flex: 1 1 76px; padding-inline: 6px; font-size: 0.95rem; }
+  .overlay-actions .btn-primary { flex: 2 1 118px; min-height: 44px; margin-bottom: 0; }
+  .overlay-actions .btn:not(.btn-primary) .icon { display: none; }
 }
 
 /* HP tegak dengan tombol sentuh: tombolnya mengisi sisa layar supaya tepat di jempol. */
@@ -409,6 +448,8 @@ kbd {
   .page-game .logo { flex-direction: column; gap: 0; margin: 0 0 auto; }
   .page-game .logo svg { width: 32px; height: 32px; }
 
+  .page-game .nav-gold { flex-direction: column; gap: 2px; width: 52px; height: 50px; padding: 0; font-size: 0.78rem; line-height: 1.2; }
+
   .page-game .nav-menu { position: static; margin: 0; }
   .page-game .nav-games { top: 0; right: auto; left: 100%; grid-template-columns: 1fr 1fr; gap: 0 4px; width: min(420px, 100vw - 72px); max-height: 100dvh; overflow-y: auto; padding: 8px; border: 0; border-left: var(--edge) solid var(--coin); border-radius: 0; }
   .page-game .nav-games a { flex-direction: row; gap: 12px; height: auto; padding: 4px 10px; font-size: 1rem; text-align: left; }
@@ -442,7 +483,10 @@ kbd {
   .overlay[data-kind="paused"] .overlay-text { display: none; }
   .overlay-actions { gap: 8px; padding: 10px 12px 12px; }
   .overlay-actions .btn { flex-basis: 84px; padding-inline: 6px; font-size: 0.9rem; }
-  .overlay-actions .btn-primary { min-height: 44px; }
+  .overlay-actions .btn-primary { flex: 2 1 130px; min-height: 44px; margin-bottom: 0; }
+  .overlay-badge { padding-block: 3px; }
+  .overlay-gold { margin-top: 8px; padding-block: 5px; }
+  .overlay-skin { margin: 2px 12px 0; }
 }
 
 /* ---------- Laptop dan desktop ---------- */
@@ -586,12 +630,16 @@ kbd {
 }
 
 @media (max-height: 340px) and (orientation: landscape) {
+  .overlay-actions { flex-wrap: nowrap; }
+  .overlay-actions .btn:not(.btn-primary) .icon { display: none; }
+  .overlay-skin { display: none; } /* tautan ke toko masih ada di bilah samping */
+  .option legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #game:has([data-layout="race"]) .hud-item:has([data-hud="best"]) { display: none; }
 }
 
 /* ---------- Game tanpa tombol sentuh: canvas sebesar mungkin ---------- */
 @media (max-width: 599px) {
-  body:is([data-game="block-puzzle"], [data-game="endless-runner"]) .play-layout { --gutter: 8px; }
+  body:is([data-game="block-puzzle"], [data-game="endless-runner"], [data-game="fruit-merge"], [data-game="tower-stack"]) .play-layout { --gutter: 8px; }
 }
 
 /* Block Puzzle di HP mendatar: skor di kiri, sisanya untuk canvas. */

@@ -1,0 +1,163 @@
+/* Toko skin, bentuknya seperti loket hadiah di arcade: etalase per game dengan papan nama berwarna,
+   dan contoh skin yang bergerak di dalam kotak kacanya. */
+
+html { scroll-behavior: smooth; }
+.page-shop main { overflow-x: clip; } /* koin yang berhamburan tidak menambah gulir ke samping */
+
+/* ---------- Judul dan saldo ---------- */
+.shop-head { --focus: var(--coin); background: var(--carpet); color: var(--surface); }
+.shop-head-row { display: grid; gap: 12px; padding-block: 18px 20px; }
+.shop-head h1 { font-size: clamp(1.7rem, 8vw, 2.8rem); }
+.shop-head p { max-width: 48ch; }
+.shop-head h1 + p { margin-top: 6px; line-height: 1.45; }
+
+.till { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.till-amount { display: flex; align-items: center; gap: 8px; color: var(--coin); font-family: var(--font-display); font-size: 1.7rem; line-height: 1.2; }
+.till-amount span { font-size: 0.6em; align-self: end; line-height: 1.9; }
+.till a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 4px; }
+
+/* ---------- Daftar etalase: baris ikon di HP dan tablet, daftar nama di laptop ---------- */
+.shop-rail {
+  --focus: var(--coin);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 6px var(--gutter);
+  background: var(--carpet-deep);
+  color: var(--surface);
+}
+
+.rail-balance { display: flex; align-items: center; gap: 6px; color: var(--coin); font-family: var(--font-display); font-size: 1.15rem; line-height: 1; }
+.rail-name, .rail-count { display: none; }
+.shop-rail ul { position: relative; display: flex; gap: 2px; min-width: 0; margin-inline: -6px; overflow-x: auto; scrollbar-width: none; }
+.shop-rail ul::-webkit-scrollbar { display: none; }
+.shop-rail a { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: var(--radius-s); text-decoration: none; }
+.shop-rail a:focus-visible { outline-offset: -3px; }
+.shop-rail a[aria-current] .game-icon { box-shadow: 0 0 0 3px var(--carpet-deep), 0 0 0 6px var(--coin); }
+
+.shop { padding-block: 0 12px; }
+.shop-floor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 18px; }
+.counters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+.counter, .gold-guide { scroll-margin-top: calc(var(--shop-top, 0px) + 72px); }
+
+/* ---------- Etalase ---------- */
+.counter { border: var(--edge) solid var(--ink); border-bottom-width: 9px; border-radius: var(--radius-m) var(--radius-m) 4px 4px; overflow: hidden; background: var(--surface); }
+.counter-sign { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; border-bottom: var(--edge) solid var(--ink); border-radius: 11px 11px 0 0; background: var(--game); color: var(--game-on); }
+.counter-sign h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; line-height: 1.1; }
+
+/* Sekatnya dari celah antar kolom: warna garis terlihat di antara isi yang berlatar putih. */
+.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: var(--line); }
+.skin { display: flex; flex-direction: column; min-width: 0; padding: 10px; background: var(--surface); }
+
+.skin-window { position: relative; padding: 4px; border-radius: var(--radius-s); background: var(--ink); }
+.skin-window canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 5px; background: var(--game-tint); }
+.skin[data-state="used"] .skin-window { background: var(--game); box-shadow: 0 0 0 2px var(--ink); }
+
+/* Label harga karton, digantung di sudut etalase. */
+.price-tag {
+  position: absolute;
+  right: -4px;
+  bottom: -13px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 5px 18px;
+  background: var(--coin);
+  color: var(--ink);
+  clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+  font-family: var(--font-display);
+  line-height: 1.1;
+}
+.price-tag b { font-weight: 400; }
+.price-tag .icon { width: 18px; height: 18px; }
+
+.skin h3 { margin-top: 19px; font-size: 1rem; line-height: 1.25; }
+.skin h3:focus { outline: none; }
+.skin-effect { margin-top: 3px; font-size: 0.9rem; line-height: 1.35; }
+.skin[data-state="poor"] .skin-effect { color: var(--ink-soft); }
+.skin-action { scroll-margin-block: 130px calc(var(--tab-h) + 14px); display: grid; gap: 8px; margin-top: auto; padding-top: 12px; }
+.skin-action .btn { width: 100%; padding-inline: 8px; }
+.skin-action .btn-primary { margin-bottom: 4px; }
+.skin-ask { font-size: 0.9rem; font-weight: 600; line-height: 1.35; }
+
+.skin-used { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 2px solid var(--game-deep); border-radius: var(--radius-s); background: var(--game-tint); color: var(--game-deep); font-weight: 700; }
+.skin-short { display: flex; align-items: center; min-height: 26px; color: var(--ink-soft); font-size: 0.9rem; font-weight: 600; }
+.saving { height: 10px; margin-bottom: 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--ground); }
+.saving i { display: block; height: 100%; background: var(--coin); }
+.skin-error { margin-top: 8px; color: var(--bad); font-size: 0.9rem; font-weight: 500; line-height: 1.35; }
+.skin-error:empty { display: none; }
+
+/* Koin berhamburan setelah membeli. */
+.burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.burst i { grid-area: 1 / 1; border-radius: 50%; background: radial-gradient(circle, var(--surface) 60%, transparent 62%); color: var(--coin); animation: burst 0.85s var(--ease) both; }
+.burst .icon { width: 24px; height: 24px; stroke: var(--ink); stroke-width: 1.200; }
+.skin:has(.burst) { position: relative; z-index: 2; }
+.counter:has(.burst) { overflow: visible; }
+@keyframes burst {
+  0% { opacity: 0; transform: scale(0.3); }
+  20% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 30px)) rotate(200deg); }
+}
+
+.refund { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 16px; border: 2px solid var(--ink); border-radius: var(--radius-s); background: var(--coin); }
+.refund p { flex: 1 1 18rem; line-height: 1.45; }
+
+/* ---------- Cara dapat gold ---------- */
+.gold-guide h2 { font-size: 1.25rem; line-height: 1.3; }
+.gold-guide > p { max-width: 60ch; margin-top: 4px; }
+.gold-guide dl { display: grid; gap: 0 2.5rem; margin-top: 10px; }
+.gold-guide dl > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0 12px; border-top: 2px solid var(--line); }
+.gold-guide dt { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.gold-guide dt a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
+.gold-guide dd { font-size: 0.95rem; line-height: 1.45; }
+
+/* HP tegak: bilah atas menempel dan sudah memuat saldo. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .page-shop { --shop-top: calc(var(--nav-h) + var(--safe-t)); }
+  .shop-rail { top: var(--shop-top); }
+  .rail-balance { display: none; }
+  .shop-rail ul { flex: 1; justify-content: space-between; }
+}
+
+@media (min-width: 700px) {
+  .shop-head-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px; padding-block: 24px; }
+  .till { display: grid; justify-items: end; }
+  .till-amount { font-size: 2.4rem; }
+  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .counter-sign { padding-left: 18px; }
+  .counter-sign h2 { font-size: 1.4rem; }
+  .gold-guide dl { grid-template-columns: 1fr 1fr; }
+}
+
+/* Laptop: bilah atas menempel, jadi saldo di sana selalu terlihat. */
+@media (min-width: 1000px) {
+  #site-nav { position: sticky; top: 0; }
+  .shop { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: 0 2rem; align-items: start; padding-top: 1.5rem; }
+  .shop-floor { padding-top: 0; }
+  .counters { gap: 2rem; }
+  .counter, .gold-guide { scroll-margin-top: calc(var(--nav-h) + 1rem); }
+  .skin { padding: 14px; }
+  .skin h3 { font-size: 1.1rem; }
+
+  .shop-rail { top: calc(var(--nav-h) + 1rem); display: block; margin: 0; padding: 12px 8px; border-radius: var(--radius-m); }
+  .rail-balance { display: none; }
+  .shop-rail ul { display: grid; margin: 0; overflow: visible; }
+  .shop-rail a { display: flex; gap: 12px; height: auto; min-height: 46px; padding: 4px 10px; font-weight: 500; line-height: 1.25; }
+  .rail-name, .rail-count { display: block; }
+  .rail-count { margin-left: auto; color: var(--aqua); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .shop-rail a[aria-current] { background: var(--carpet); font-weight: 700; }
+  .shop-rail a[aria-current] .game-icon { box-shadow: 0 0 0 2px var(--coin); }
+}
+
+@media (min-width: 1000px) and (hover: hover) {
+  .shop-rail a:hover { background: var(--carpet); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

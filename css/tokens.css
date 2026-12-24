@@ -106,3 +106,17 @@
   --game-on: #02211d;
   --game-tint: #dff5f2;
 }
+
+[data-game="fruit-merge"] {
+  --game: #e85d9e;
+  --game-deep: #9c1f58;
+  --game-on: #2e0318;
+  --game-tint: #fde6f0;
+}
+
+[data-game="tower-stack"] {
+  --game: #a98bf0;
+  --game-deep: #5636a8;
+  --game-on: #160640;
+  --game-tint: #efe9fd;
+}

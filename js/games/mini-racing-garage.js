@@ -1,12 +1,15 @@
-/* Garasi Mini Racing: data kendaraan, tabel upgrade, dan profil garasi per akun.
-   Dimuat sebelum mini-racing.js. File ini tidak menyentuh layar.
+/* Garasi Mini Racing: data kendaraan, tabel upgrade, dan level upgrade per akun.
+   Dimuat sebelum mini-racing.js. File ini tidak menyentuh layar. Skin kendaraan ada di js/skins/mini-racing.js.
 
-   Sambungan untuk toko nanti:
-   - Kendaraan baru: tambah satu entri di VEHICLES (stats + price), satu gambar di ART pada mini-racing.js,
-     lalu namanya di `modes` pada config.js. Yang price-nya 0 selalu dimiliki.
+   Gold dan kepemilikan bukan urusan file ini. Semuanya di Supis.wallet, supaya saldonya satu untuk seluruh situs.
+   Bila nanti ada toko kendaraan:
+   - Kendaraan baru: tambah satu entri di VEHICLES (stats + price), gambarnya di tiap skin pada js/skins/mini-racing.js,
+     lalu namanya di `modes` pada config.js. Pilihan di layar Start disaring dengan
+     `price === 0 || Supis.wallet.owns('mini-racing', id)`, dan tombol belinya memanggil `Supis.wallet.buy('mini-racing', id)`.
+     Dompet hanya mengenal barang yang harganya terdaftar di config.js dan backend/Code.gs, jadi daftarkan dulu di sana.
    - Upgrade baru: tambah satu entri di UPGRADES. `effects` mengalikan stat per level, jadi statsFor tidak perlu diubah.
-   - Toko: `const p = garage.load()`, ubah p.coins / p.owned / p.levels, lalu `garage.save(p)`.
-     load() tidak pernah menulis, dan selama toko belum ada tidak ada yang memanggil save(), jadi belum ada data tersimpan. */
+     Setelah pembayaran di dompet berhasil: `const p = garage.load()`, naikkan p.levels, lalu `garage.save(p)`.
+     load() tidak pernah menulis, dan selama toko belum ada tidak ada yang memanggil save(). */
 (function () {
   'use strict';
 
@@ -67,12 +70,8 @@
   /** Bentuk profil selalu lengkap dan masuk akal, apa pun isi simpanannya. */
   function cleanProfile(raw) {
     const data = raw && typeof raw === 'object' && raw.version === VERSION ? raw : {};
-    const owned = Array.isArray(data.owned) ? data.owned : [];
-    const profile = { version: VERSION, coins: whole(data.coins, 1e9), owned: [], levels: {} };
-    for (const id in VEHICLES) {
-      if (VEHICLES[id].price === 0 || owned.includes(id)) profile.owned.push(id);
-      profile.levels[id] = cleanLevels(data.levels && data.levels[id]);
-    }
+    const profile = { version: VERSION, levels: {} };
+    for (const id in VEHICLES) profile.levels[id] = cleanLevels(data.levels && data.levels[id]);
     return profile;
   }
 
@@ -80,7 +79,7 @@
     VEHICLES,
     UPGRADES,
     statsFor,
-    /** { version, coins, owned: [id], levels: { [idKendaraan]: { [idUpgrade]: level } } } milik akun aktif. */
+    /** { version, levels: { [idKendaraan]: { [idUpgrade]: level } } } milik akun aktif. */
     load: () => cleanProfile(Supis.store.get(profileKey(), null)),
     save: (profile) => Supis.store.set(profileKey(), cleanProfile(profile)),
   };

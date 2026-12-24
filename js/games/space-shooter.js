@@ -1,4 +1,5 @@
-/* Space Shooter: tahan gelombang musuh dengan tiga nyawa. Semua gambar dibuat dengan kode di canvas. */
+/* Space Shooter: tahan gelombang musuh dengan tiga nyawa. Semua gambar dibuat dengan kode di canvas.
+   Pesawat, tembakan, dan ledakannya digambar oleh skin di js/skins/space-shooter.js. */
 (function () {
   'use strict';
 
@@ -108,11 +109,6 @@
   }
 
   const SHAPE = {
-    shipWings: poly([0, -6, 22, 12, 22, 19, 8, 15, -8, 15, -22, 19, -22, 12]),
-    shipHull: poly([0, -24, 8, -4, 9, 16, -9, 16, -8, -4]),
-    shipShade: poly([0, -24, 8, -4, 9, 16, 0, 16]),
-    shipGlass: poly([0, -11, 4, -1, 0, 5, -4, -1]),
-    flame: poly([-5, 17, 5, 17, 0, 31]),
     shield: poly([0, -32, 28, -16, 28, 16, 0, 32, -28, 16, -28, -16]),
     drifter: poly([-20, -8, -10, -16, 10, -16, 20, -8, 12, 6, 0, 18, -12, 6]),
     drifterVisor: poly([-11, -8, 11, -8, 6, 0, -6, 0]),
@@ -121,7 +117,7 @@
     gunner: poly([-12, -26, 12, -26, 28, -12, 28, 10, 16, 24, -16, 24, -28, 10, -28, -12]),
     gunnerPlate: poly([-9, -19, 9, -19, 20, -9, 20, 6, 12, 16, -12, 16, -20, 6, -20, -9]),
     gunnerBarrel: poly([-6, 14, 6, 14, 5, 32, -5, 32]),
-    shot: poly([0, -10, 3.5, -4, 3, 8, -3, 8, -3.5, -4]),
+    spread: poly([0, -10, 3.5, -4, 3, 8, -3, 8, -3.5, -4]),
     bolt: poly([0, -8, 6, 0, 0, 8, -6, 0]),
     capsule: poly([-10, -16, 10, -16, 16, -10, 16, 10, 10, 16, -10, 16, -16, 10, -16, -10]),
     iconShield: poly([0, -9, 8, -6, 7, 3, 0, 9, -7, 3, -8, -6]),
@@ -158,6 +154,7 @@
   const bolts = makePool(40, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
   const enemies = makePool(40, () => ({ type: '', def: null, x: 0, y: 0, lastX: 0, lastY: 0, baseX: 0, sway: 0, phase: 0, speed: 0, hp: 0, flash: 0, reload: 0 }));
   const powers = makePool(4, () => ({ kind: '', x: 0, y: 0 }));
+  const blasts = makePool(10, () => ({ x: 0, y: 0, age: 0, seed: 0, big: false })); // ledakan milik skin
   const chips = makePool(reducedMotion ? 24 : 130, () => ({ x: 0, y: 0, vx: 0, vy: 0, size: 1, spin: 0, angle: 0, life: 0, span: 1, color: '' }));
   const notes = makePool(6, () => ({ x: 0, y: 0, text: '', life: 0 }));
 
@@ -176,6 +173,10 @@
   let queue, waveTime, banner, clean, dropIn;
   let shake, shakeX, shakeY, lastBoom, planetY;
 
+  // Skin hanya mengubah gambar. trail menyimpan posisi pesawat beberapa langkah terakhir untuk jejaknya.
+  let skin = Supis.skins.data(ID);
+  const trail = { size: skin.trace.size, x: new Float32Array(skin.trace.size), y: new Float32Array(skin.trace.size), atX: new Float32Array(skin.trace.size), atY: new Float32Array(skin.trace.size), head: 0 };
+
   const between = (min, max) => min + Math.random() * (max - min);
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const near = (a, b, distance) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) < distance * distance;
@@ -190,22 +191,33 @@
     ],
     pausable: true,
     onStart() {
+      wearSkin();
       reset();
       startWave(1);
     },
-    onReady: reset,
+    onReady() {
+      wearSkin();
+      reset();
+    },
     onPause: endDrag,
   });
   const view = Supis.canvas(shell.stage, W, H, 'Arena Space Shooter');
   const { canvas, ctx } = view;
 
+  function wearSkin() {
+    skin = Supis.skins.data(ID);
+  }
+  document.addEventListener('supis:skin', wearSkin);
+
   function reset() {
-    for (const pool of [shots, bolts, enemies, powers, chips, notes]) clearPool(pool);
+    for (const pool of [shots, bolts, enemies, powers, chips, notes, blasts]) clearPool(pool);
     ship.x = W / 2;
     ship.y = SHIP.startY;
     ship.lastX = ship.x;
     ship.lastY = ship.y;
     ship.tilt = 0;
+    trail.atX.fill(ship.x);
+    trail.atY.fill(ship.y);
     score = 0;
     lives = MAX_LIVES;
     wave = 1;
@@ -415,14 +427,14 @@
     shake = 0.35;
     sound.buzz(lives > 0 ? 40 : 120);
     if (lives > 0) {
-      burst(ship.x, ship.y, COLOR.hull, 10);
+      burst(ship.x, ship.y, skin.sparks[0], 10);
       sound.play('hurt');
       return;
     }
     dying = DEATH_TIME;
     endDrag();
-    burst(ship.x, ship.y, COLOR.hull, 22);
-    burst(ship.x, ship.y, COLOR.coin, 16);
+    burst(ship.x, ship.y, skin.sparks[0], 22);
+    burst(ship.x, ship.y, skin.sparks[1], 16);
     sound.play('bigExplode');
   }
 
@@ -493,9 +505,11 @@
       shake = Math.max(shake, 0.16);
     }
     if (!scored) return;
+    addBlast(enemy.x, enemy.y, big);
     addScore(enemy.def.points);
     if (clock - lastBoom > 0.12) {
       sound.play('explode', big ? 0.7 : between(0.9, 1.15));
+      if (skin.boom) sound.play(skin.boom, between(0.92, 1.1));
       lastBoom = clock;
     }
     dropIn -= enemy.def.drop;
@@ -598,6 +612,22 @@
     }
   }
 
+  function addBlast(x, y, big) {
+    const blast = skin.blast && take(blasts);
+    if (!blast) return;
+    blast.x = x;
+    blast.y = y;
+    blast.age = 0;
+    blast.seed = Math.floor(Math.random() * 1000);
+    blast.big = big;
+  }
+
+  function followShip() {
+    trail.head = (trail.head + 1) % trail.size;
+    trail.atX[trail.head] = ship.x;
+    trail.atY[trail.head] = ship.y;
+  }
+
   function addNote(x, y, text) {
     const note = take(notes);
     if (!note) return;
@@ -615,6 +645,11 @@
       chip.x += chip.vx * dt;
       chip.y += chip.vy * dt;
       chip.angle += chip.spin * dt;
+    }
+    for (const blast of blasts) {
+      if (!blast.on) continue;
+      blast.age += dt;
+      if (!skin.blast || blast.age >= skin.blastTime) blast.on = false;
     }
     for (const note of notes) {
       if (!note.on) continue;
@@ -662,6 +697,7 @@
       moveShip(dt);
       fireGuns(dt);
     }
+    followShip();
     updateWave(dt);
     updateEnemies(dt);
     updateShots(dt);
@@ -701,6 +737,27 @@
     }
   }
 
+  /** Titik nol sudah di pesawat. Jejaknya tertinggal di tempat lama pesawat dan hanyut ke bawah. */
+  function drawTrail(time) {
+    if (!skin.trail) return;
+    for (let i = 0; i < trail.size; i++) {
+      const at = (trail.head - i + trail.size) % trail.size;
+      trail.x[i] = trail.atX[at] - ship.x;
+      trail.y[i] = Math.max(0, trail.atY[at] - ship.y + (skin.trace.flow * i) / 60);
+    }
+    skin.trail(ctx, trail, time);
+  }
+
+  function drawBlasts(lag) {
+    for (const blast of blasts) {
+      if (!blast.on || !skin.blast) continue;
+      ctx.save();
+      ctx.translate(blast.x, blast.y);
+      skin.blast(ctx, clamp((blast.age - lag) / skin.blastTime, 0, 1), blast.seed, blast.big);
+      ctx.restore();
+    }
+  }
+
   function drawShip(time, behind) {
     if (dying || (shell.state === 'over' && lives <= 0)) return;
     // Kebal: berkedip, atau cukup transparan bila gerakan dikurangi.
@@ -708,20 +765,10 @@
     ctx.save();
     ctx.translate(blended(ship.x, ship.lastX, behind), blended(ship.y, ship.lastY, behind));
     if (faded) ctx.globalAlpha = 0.35;
+    drawTrail(time);
     ctx.save();
     ctx.transform(1 - Math.abs(ship.tilt) * 0.18, ship.tilt * 0.12, 0, 1, 0, 0);
-    if (!reducedMotion) {
-      ctx.save();
-      ctx.translate(0, 17);
-      ctx.scale(1, 0.75 + 0.25 * Math.sin(time * 34));
-      ctx.translate(0, -17);
-      fill(SHAPE.flame, COLOR.coin);
-      ctx.restore();
-    }
-    fill(SHAPE.shipWings, COLOR.wing);
-    fill(SHAPE.shipHull, COLOR.hull);
-    fill(SHAPE.shipShade, COLOR.hullShade);
-    fill(SHAPE.shipGlass, COLOR.dark);
+    skin.ship(ctx, time);
     ctx.restore();
     if (shielded) {
       ctx.strokeStyle = COLOR.glass;
@@ -771,21 +818,32 @@
         ctx.translate(i * 6, Math.abs(i) * 2);
         ctx.rotate(i * 0.35);
         ctx.scale(0.85, 0.85);
-        fill(SHAPE.shot, COLOR.dark);
+        fill(SHAPE.spread, COLOR.dark);
         ctx.restore();
       }
     }
     ctx.restore();
   }
 
-  function drawPool(pool, path, color, turned, lag) {
-    ctx.fillStyle = color;
-    for (const item of pool) {
-      if (!item.on) continue;
+  function drawShots(time, lag) {
+    for (let i = 0; i < shots.length; i++) {
+      const shot = shots[i];
+      if (!shot.on) continue;
       ctx.save();
-      ctx.translate(item.x - item.vx * lag, item.y - item.vy * lag);
-      if (turned) ctx.rotate(Math.atan2(item.vx, -item.vy));
-      ctx.fill(path);
+      ctx.translate(shot.x - shot.vx * lag, shot.y - shot.vy * lag);
+      ctx.rotate(Math.atan2(shot.vx, -shot.vy));
+      skin.shot(ctx, time, i);
+      ctx.restore();
+    }
+  }
+
+  function drawBolts(lag) {
+    ctx.fillStyle = COLOR.coralSoft;
+    for (const bolt of bolts) {
+      if (!bolt.on) continue;
+      ctx.save();
+      ctx.translate(bolt.x - bolt.vx * lag, bolt.y - bolt.vy * lag);
+      ctx.fill(SHAPE.bolt);
       ctx.restore();
     }
   }
@@ -875,12 +933,13 @@
     ctx.translate(shakeX, shakeY);
     if (shell.state === 'ready') drawIdleFormation();
     for (const power of powers) if (power.on) drawPower(power, lag);
-    drawPool(shots, SHAPE.shot, COLOR.coin, true, lag);
+    drawBlasts(lag); // di bawah musuh dan pelurunya, supaya keduanya tetap terbaca
+    drawShots(clock, lag);
     for (const enemy of enemies) {
       if (enemy.on) drawEnemy(enemy.type, blended(enemy.x, enemy.lastX, behind), blended(enemy.y, enemy.lastY, behind), enemy.hp, enemy.flash);
     }
     drawShip(shell.state === 'ready' ? time : clock, behind);
-    drawPool(bolts, SHAPE.bolt, COLOR.coralSoft, false, lag);
+    drawBolts(lag);
     drawChips(lag);
     ctx.restore();
     drawTexts(lag);

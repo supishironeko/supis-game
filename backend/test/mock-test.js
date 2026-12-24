@@ -221,13 +221,24 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
-  const GAMES = ['snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner'];
+  const GAMES = ['snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const buy = (token, game, skin) => post({ action: 'buy', token, game, skin });
+  const purse = (token) => {
+    const { gold, purchases } = post({ action: 'history', token });
+    return { gold, purchases };
+  };
+  // Ronde Snake yang nilainya tepat sekian gold (maksimal 60 per ronde).
+  const earn = (token, gold) => {
+    const list = [];
+    for (let left = gold; left > 0; left -= 60) list.push(entry({ score: Math.min(60, left) * 20 }));
+    assert.strictEqual(save(token, list).saved.length, list.length);
+  };
 
   const budi = { email: mail('budi'), password: secret() };
   const secrets = [budi.password];
 
   test('doGet menjawab', () => {
-    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES });
+    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins'] });
   });
 
   test('sebelum setup(): pesan umum, tanpa detail', () => {
@@ -237,13 +248,14 @@ function run() {
     problems.length = 0; // error-nya memang tercatat di log eksekusi
   });
 
-  test('setup() membuat empat tab dan pepper, aman diulang', () => {
+  test('setup() membuat semua tab dan pepper, aman diulang', () => {
     assert.strictEqual(app.context.setup().pepperCreated, true);
     const pepper = app.props.get('AUTH_PEPPER');
     assert.ok(pepper.length >= 64);
     assert.strictEqual(app.context.setup().pepperCreated, false);
     assert.strictEqual(app.props.get('AUTH_PEPPER'), pepper);
-    assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History']);
+    assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History', 'Purchases']);
+    sheets.delete('Purchases'); // seperti Sheet yang disiapkan sebelum versi 4: tab ini harus dibuat sendiri saat dibutuhkan
     assert.deepStrictEqual(sheets.get('History').rows, [['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at']]);
     sheets.forEach((sheet) => {
       assert.strictEqual(sheet.frozen, 1);
@@ -426,10 +438,108 @@ function run() {
     assert.strictEqual(history.entries.find((item) => item.score === 4100).mode, 'bike');
   });
 
-  test('daftar game sama dengan js/config.js', () => {
-    const window = {};
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'config.js'), 'utf8'), { window });
-    assert.deepStrictEqual(Array.from(window.Supis.games, (game) => game.id), GAMES);
+  test('game versi 4: Fruit Merge dan Tower Stack diterima', () => {
+    const { token } = register('dina', 'dina@pemain.invalid', secret());
+    const good = [entry({ game: 'fruit-merge', score: 2450 }), entry({ game: 'tower-stack', score: 31 }), entry({ game: 'tower-stack', score: 0 })];
+    const bad = [entry({ game: 'fruit-merge', mode: 'easy' }), entry({ game: 'tower-stack', score: 100001 })];
+    const answer = save(token, good.concat(bad));
+    assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
+    assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
+    const history = post({ action: 'history', token });
+    assert.deepStrictEqual(history.bests, { 'fruit-merge': 2450, 'tower-stack': 31 });
+    assert.strictEqual(history.gold, 24 + 6);
+    assert.deepStrictEqual(history.purchases, []);
+  });
+
+  test('daftar game, tarif gold, dan harga skin sama dengan js/config.js', () => {
+    const window = { matchMedia: () => ({ matches: false }) };
+    const site = vm.createContext({ window });
+    for (const file of ['config.js', 'core.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'js', file), 'utf8'), site);
+    const { games, goldFor } = window.Supis;
+    const plain = (value) => JSON.parse(JSON.stringify(value));
+    assert.deepStrictEqual(plain(games.map((game) => game.id)), GAMES);
+    assert.deepStrictEqual(plain(app.context.GOLD), plain(Object.fromEntries(games.filter((game) => game.gold).map((game) => [game.id, game.gold]))));
+    const prices = games.filter((game) => game.skins).map((game) => [game.id, Object.fromEntries(game.skins.filter((skin) => skin.price > 0).map((skin) => [skin.id, skin.price]))]);
+    assert.deepStrictEqual(plain(app.context.SKINS), plain(Object.fromEntries(prices)));
+    // Rumusnya juga harus sama, untuk setiap game, hasil, mode, dan skor.
+    for (const game of GAMES) {
+      for (const result of ['win', 'lose', 'draw', 'over']) {
+        for (const mode of ['', 'easy', 'medium', 'hard', 'car']) {
+          for (const score of [null, 0, 1, 4, 5, 19, 20, 29, 30, 89, 90, 99, 100, 149, 150, 249, 250, 1199, 1200, 5000, 9999999]) {
+            const item = { game, result, mode, score };
+            assert.strictEqual(app.context.goldFor_(item), goldFor(item), JSON.stringify(item));
+          }
+        }
+      }
+    }
+  });
+
+  const rani = { password: secret() };
+  test('buy: tab dibuat sendiri, harga dari server, sekali bayar walau diulang', () => {
+    rani.token = register('rani', 'rani@pemain.invalid', rani.password).token;
+    assert.strictEqual(sheets.has('Purchases'), false);
+    assert.strictEqual(buy(rani.token, 'snake', 'lava').code, 'gold');
+    assert.strictEqual(sheets.has('Purchases'), false, 'penolakan tidak membuat tab');
+    earn(rani.token, 260);
+    assert.deepStrictEqual(purse(rani.token), { gold: 260, purchases: [] });
+    for (let i = 0; i < 3; i++) {
+      const answer = post({ action: 'buy', token: rani.token, game: 'snake', skin: 'lava', price: 0 });
+      assert.deepStrictEqual(answer, { ok: true, game: 'snake', skin: 'lava', price: 100 });
+    }
+    assert.strictEqual(rows('Purchases').length, 1);
+    assert.deepStrictEqual(sheets.get('Purchases').rows[0], ['user_id', 'game', 'skin', 'price', 'bought_at']);
+    assert.strictEqual(sheets.get('Purchases').frozen, 1);
+    assert.deepStrictEqual(purse(rani.token), { gold: 260, purchases: [{ game: 'snake', skin: 'lava', price: 100 }] });
+  });
+
+  test('buy: saldo dihitung dari riwayat dikurangi belanja', () => {
+    assert.strictEqual(buy(rani.token, 'flappy-bird', 'cendrawasih').code, 'gold'); // sisa 160
+    assert.strictEqual(buy(rani.token, 'flappy-bird', 'hantu').ok, true); // sisa 10
+    assert.strictEqual(buy(rani.token, 'snake', 'bintang').code, 'gold');
+    earn(rani.token, 139);
+    assert.strictEqual(buy(rani.token, 'snake', 'bintang').code, 'gold'); // sisa 149
+    earn(rani.token, 1);
+    assert.strictEqual(buy(rani.token, 'snake', 'bintang').ok, true); // pas 150
+    assert.strictEqual(purse(rani.token).purchases.length, 3);
+  });
+
+  test('buy: skin gratis, tidak dikenal, dan token salah ditolak', () => {
+    for (const [game, skin] of [['snake', 'kebun'], ['snake', 'emas'], ['catur', 'lava'], ['tictactoe', 'x'], ['constructor', 'name'], ['snake', '__proto__'], ['__proto__', 'toString'], [null, null], [{}, []]]) {
+      assert.strictEqual(buy(rani.token, game, skin).code, 'unknown');
+    }
+    for (const token of [undefined, 'x'.repeat(80)]) assert.strictEqual(buy(token, 'snake', 'naga').code, 'session');
+    assert.strictEqual(rows('Purchases').length, 3);
+  });
+
+  test('buy: pembelian terpisah per pengguna, server sibuk tidak menulis apa pun', () => {
+    const { token } = register('joko', 'joko@pemain.invalid', secret());
+    earn(token, 100);
+    lock.busy = true;
+    assert.strictEqual(buy(token, 'snake', 'lava').code, 'busy');
+    lock.busy = false;
+    assert.strictEqual(buy(token, 'snake', 'lava').ok, true);
+    assert.deepStrictEqual(purse(token).purchases, [{ game: 'snake', skin: 'lava', price: 100 }]);
+    assert.strictEqual(purse(rani.token).purchases.length, 3);
+  });
+
+  test('buy: dibatasi per pengguna, dan harga lama tetap berlaku untuk yang sudah membeli', () => {
+    const row = sheets.get('Purchases').rows.find((item) => item[2] === 'hantu');
+    row[3] = '120'; // misalnya harganya dulu lebih murah, atau selnya diedit tangan
+    assert.strictEqual(purse(rani.token).purchases.find((item) => item.skin === 'hantu').price, 120);
+    row[3] = 150;
+    let answer;
+    for (let i = 0; i < 60; i++) answer = buy(rani.token, 'snake', 'lava');
+    assert.strictEqual(answer.code, 'limit');
+    clock.offset += 11 * 60000;
+    assert.strictEqual(buy(rani.token, 'snake', 'lava').ok, true);
+  });
+
+  test('gold menghitung semua ronde, bukan hanya 300 yang dikirim', () => {
+    const { token } = register('lina', 'lina@pemain.invalid', secret());
+    for (let i = 0; i < 8; i++) save(token, Array.from({ length: 50 }, () => entry({ score: 25 })));
+    const answer = post({ action: 'history', token });
+    assert.strictEqual(answer.entries.length, 300);
+    assert.strictEqual(answer.gold, 400);
   });
 
   test('history: sel yang diubah tangan menjadi Date atau angka tetap terbaca', () => {
@@ -459,6 +569,22 @@ function run() {
     app.calls.cellsRead = 0;
     post({ action: 'history', token: siti.token });
     assert.ok(app.calls.cellsRead < rows('History').length * 9 + 2000, 'hanya blok milik pengguna yang dibaca');
+  });
+
+  test('puluhan ribu baris: hanya kolom pemilik dan blok pemain ini yang dibaca', () => {
+    const { token, user } = register('gita', 'gita@pemain.invalid', secret());
+    const history = sheets.get('History');
+    const filler = Array.from({ length: 40000 }, (_, i) => ['isi-' + i, 'u-lain', 'snake', '', 'over', 120, 10, '2026-01-01T00:00:00.000Z', '']);
+    const start = history.rows.length;
+    history.rows.push(...filler);
+    history.maxRows += filler.length + 1000;
+    earn(token, 300);
+    app.calls.cellsRead = 0;
+    assert.strictEqual(post({ action: 'history', token }).gold, 300);
+    assert.strictEqual(buy(token, 'snake', 'naga').ok, true);
+    assert.ok(app.calls.cellsRead < 2 * (history.getLastRow() + 5000), 'sel terbaca: ' + app.calls.cellsRead);
+    assert.strictEqual(rows('Purchases').filter((row) => row[0] === user.id).length, 1);
+    history.rows.splice(start, filler.length);
   });
 
   test('batas simpan per pengguna', () => {
@@ -515,6 +641,7 @@ function run() {
     assert.deepStrictEqual(post({ action: 'logout', token }), { ok: true });
     assert.strictEqual(post({ action: 'session', token }).code, 'session');
     assert.strictEqual(save(token, [entry()]).code, 'session');
+    assert.strictEqual(buy(token, 'snake', 'lava').code, 'session');
     assert.deepStrictEqual(post({ action: 'logout', token: 'entah' }), { ok: true });
   });
 

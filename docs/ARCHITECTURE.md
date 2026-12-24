@@ -1,6 +1,6 @@
 # Arsitektur dan kontrak integrasi
 
-Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk urutan skrip yang terbaru. Block Puzzle, Mini Racing, dan Endless Runner ada di [V3.md](V3.md).
+Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk urutan skrip yang terbaru. Block Puzzle, Mini Racing, dan Endless Runner ada di [V3.md](V3.md). Wajib login, gold, skin, Fruit Merge, dan Tower Stack ada di [V4.md](V4.md).
 
 Website statis multi-halaman tanpa build step. Skrip klasik (bukan ES module) dengan satu namespace global `window.Supis`, jadi bisa dibuka langsung dari file maupun dari GitHub Pages.
 
@@ -89,5 +89,5 @@ Tata letak: mulai lebar 1000px, HUD dan toolbar berada di samping canvas, kecual
 2. Tambahkan warna `[data-game="<id>"]` di `css/tokens.css`.
 3. Salin salah satu `games/*.html`, ganti `data-game`, teks, dan skripnya.
 4. Tulis `js/games/<id>.js` memakai `Supis.mount`.
-5. Tambahkan ilustrasi di `SCENES` dan `PANELS` pada `js/main.js` (bila tidak ada, kartu memakai latar polos).
+5. Tambahkan ilustrasi di `SCENES` dan `PANELS` pada `js/scenes.js` (bila tidak ada, kartu memakai latar polos).
 6. Tambahkan halaman dan skripnya ke `SHELL` di `sw.js`, lalu naikkan `VERSION`.

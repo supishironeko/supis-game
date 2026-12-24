@@ -75,6 +75,17 @@
     },
   };
 
+  /* ---------- Gold ---------- */
+
+  /** Gold untuk satu ronde, dihitung dari entri riwayatnya. Rumus yang sama ada di backend/Code.gs. */
+  Supis.goldFor = function (entry) {
+    const game = Supis.games.find((item) => item.id === entry.game);
+    const rule = game && game.gold;
+    if (!rule) return 0;
+    if (rule.win) return (entry.result === 'win' && rule.win[entry.mode]) || 0;
+    return Math.min(rule.max, Math.max(0, Math.floor((entry.score || 0) / rule.per)));
+  };
+
   /* ---------- Ikon SVG ---------- */
 
   const ICONS = {
@@ -90,6 +101,10 @@
     gas: '<path d="M12 3 4 11h5v9h6v-9h5z"/>',
     brake: '<path d="M5 5h14v14H5z"/>',
     nitro: '<path d="M13.500 2 5 13.500h5.500L9 22l9.500-12.500H13z"/>',
+    gold: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.500 1.900 4.300 4.600.500-3.500 3.100 1 4.600-4-2.400-4 2.400 1-4.600-3.500-3.100 4.600-.500z" fill-rule="evenodd"/>',
+    shop: '<path d="M4 3h16l1.500 6a3.200 3.200 0 0 1-2.500 3v9H5v-9a3.200 3.200 0 0 1-2.500-3zm3.500 10v5h5v-5z" fill-rule="evenodd"/>',
+    lock: '<path d="M7 10V7.500a5 5 0 0 1 10 0V10h2v11H5V10zm2.500 0h5V7.500a2.500 2.500 0 0 0-5 0z" fill-rule="evenodd"/>',
+    check: '<path d="m4 12.500 5.500 5.500L20 6.500" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>',
     fire: '<circle cx="12" cy="12" r="4"/><path d="M11 1.500h2v5h-2zM11 17.500h2v5h-2zM1.500 11h5v2h-5zM17.500 11h5v2h-5z"/>',
     'sound-on': '<path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a8.500 8.500 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     'sound-off': '<path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="m15.500 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -276,12 +291,26 @@
       return field;
     }
 
-    function showOverlay({ kind, title, message, badge, primary, onPrimary, withOptions, withRestart }) {
+    /** Baris gold di kartu Game Over: hadiah ronde ini dan saldo sekarang. */
+    function goldLine(gold) {
+      const balance = Supis.wallet ? ' Saldo ' + Supis.formatNumber(Supis.wallet.balance) + '.' : '';
+      return el('p', { class: 'overlay-gold' }, [el('span', { class: 'gold-amount', html: icon('gold') + '<b>+' + Supis.formatNumber(gold) + ' gold</b>' }), balance]);
+    }
+
+    /** Skin yang sedang dipakai, dengan tautan ke toko. */
+    function skinLink() {
+      const skin = Supis.skins.list(config.id).find((item) => item.id === Supis.skins.current(config.id));
+      return el('a', { class: 'overlay-skin', href: '../toko.html#' + config.id }, [el('span', {}, 'Skin: ' + skin.name), el('b', {}, 'Ganti')]);
+    }
+
+    function showOverlay({ kind, title, message, badge, gold, primary, onPrimary, withOptions, withRestart }) {
       const card = el('div', { class: 'overlay-card' });
       if (badge) card.append(el('p', { class: 'overlay-badge' }, badge));
       card.append(el('h2', { class: 'overlay-title' }, title));
       if (message) card.append(el('p', { class: 'overlay-text' }, message));
+      if (gold) card.append(goldLine(gold));
       if (withOptions) card.append(...optionDefs.map(optionField));
+      if (withOptions && Supis.skins && Supis.skins.list(config.id).length) card.append(skinLink());
 
       const main = el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'primary', html: icon('play') + '<span>' + primary + '</span>' });
       main.addEventListener('click', () => {
@@ -389,6 +418,7 @@
     function finish(end) {
       if (state !== 'playing') return false;
       setState('over');
+      let gold = 0;
       if (end.track !== false) {
         const detail = {
           id: Supis.uid(),
@@ -399,6 +429,7 @@
           seconds: typeof end.seconds === 'number' ? end.seconds : Math.round(playedMs / 1000),
           at: new Date().toISOString(),
         };
+        gold = Supis.goldFor(detail);
         document.dispatchEvent(new CustomEvent('supis:finish', { detail })); // dicatat oleh account.js
       }
       const isRecord = typeof end.score === 'number' && Supis.scores.submit(end.scoreKey || config.id, end.score);
@@ -408,6 +439,7 @@
         title: end.title,
         message: end.message,
         badge: isRecord ? 'Rekor baru!' : '',
+        gold,
         primary: 'Main lagi',
         onPrimary: () => begin('again'),
         withOptions: true,

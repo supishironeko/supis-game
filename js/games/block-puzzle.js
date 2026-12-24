@@ -1,5 +1,6 @@
-/* Block Puzzle: susun balok bermotif ubin tegel di papan 8x8, baris dan kolom yang penuh hilang.
-   Bagian atas berisi logika murni, bagian bawah keadaan ronde, simpanan, input, dan gambar. */
+/* Block Puzzle: susun balok di papan 8x8, baris dan kolom yang penuh hilang.
+   Bagian atas berisi logika murni, bagian bawah keadaan ronde, simpanan, input, dan gambar.
+   Gambar ubin, papan, dan efeknya ada di js/skins/block-puzzle.js. */
 (function () {
   'use strict';
 
@@ -26,9 +27,9 @@
   const DEAL_BUDGET_MS = 8;
   const NODE_LIMIT = 3000; // batas langkah pencarian untuk satu undian
 
-  /* ---------- Logika murni: papan = array 64 angka, 0 kosong, lainnya nomor warna ubin ---------- */
+  /* ---------- Logika murni: papan = array 64 angka, 0 kosong, lainnya nomor warna ubin (1 sampai 8) ---------- */
 
-  // glaze: nomor warna di GLAZES. weight: peluang muncul satu keluarga, dibagi rata ke semua arahnya.
+  // glaze: nomor warna ubin, gambarnya ada di skin. weight: peluang muncul satu keluarga, dibagi rata ke semua arahnya.
   const FAMILIES = [
     { glaze: 1, weight: 3, art: ['X'] },
     { glaze: 1, weight: 6, art: ['XX'] },
@@ -246,176 +247,9 @@
     'block:full': [['triangle', 294, 277, 0.2, 0.3, 0], ['triangle', 220, 196, 0.36, 0.3, 0.2]],
   });
 
-  /* ---------- Warna, diturunkan dari tokens.css ---------- */
-
-  const css = getComputedStyle(document.body);
-  const token = (name) => css.getPropertyValue(name).trim();
-
-  /** Campur dua warna #rrggbb. t = 0 memberi a, t = 1 memberi b. */
-  function mix(a, b, t) {
-    let out = '#';
-    for (let i = 1; i < 7; i += 2) {
-      const from = parseInt(a.slice(i, i + 2), 16);
-      const to = parseInt(b.slice(i, i + 2), 16);
-      out += Math.round(from + (to - from) * t).toString(16).padStart(2, '0');
-    }
-    return out;
-  }
-
-  const GAME = token('--game');
-  const DARK = token('--game-on');
-  const CREAM = token('--game-tint');
-  const COLOR = {
-    wall: GAME,
-    wallMark: mix(GAME, DARK, 0.07),
-    dark: DARK,
-    deep: token('--game-deep'),
-    panel: CREAM,
-    well: mix(CREAM, GAME, 0.2),
-    wellEdge: mix(CREAM, token('--game-deep'), 0.32),
-    slot: mix(CREAM, GAME, 0.1),
-    bad: token('--bad'),
-    paper: '#fffaf2',
-  };
-
-  // Tiap warna punya motif tegel sendiri, jadi tetap terbedakan tanpa melihat warnanya.
-  const GREY = 9;
-  const GLAZES = [
-    null,
-    { base: '#3f66a8', art: 'rings' }, // nila
-    { base: '#cf4530', art: 'diamond' }, // bata
-    { base: '#f2bb32', art: 'flower' }, // kunyit
-    { base: '#2ba398', art: 'halves' }, // toska
-    { base: '#96407a', art: 'cross' }, // manggis
-    { base: '#f0802a', art: 'star' }, // jeruk
-    { base: '#64993f', art: 'leaf' }, // daun
-    { base: '#80503a', art: 'dots' }, // kopi
-    { base: '#a99d92', art: 'none' }, // ubin mati, dipakai saat Game Over
-  ].map((glaze) => glaze && {
-    ...glaze,
-    edge: mix(glaze.base, DARK, 0.42),
-    tone: mix(glaze.base, DARK, 0.17),
-    shine: mix(glaze.base, '#ffffff', 0.42),
-  });
-
+  const GREY = 9; // nomor ubin mati, dipakai saat Game Over
   const DISPLAY = '"Bungee", "Arial Black", sans-serif';
   const BODY = '"Lexend", system-ui, sans-serif';
-
-  /* ---------- Gambar satu ubin, disiapkan sekali per ukuran ---------- */
-
-  const UNIT = 64; // satu ubin digambar di kotak 64 x 64
-
-  function roundedBox(g, x, y, w, h, r) {
-    g.beginPath();
-    g.moveTo(x + r, y);
-    g.arcTo(x + w, y, x + w, y + h, r);
-    g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r);
-    g.arcTo(x, y, x + w, y, r);
-    g.closePath();
-  }
-
-  function polygon(g, points) {
-    g.beginPath();
-    for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
-    g.closePath();
-    g.fill();
-  }
-
-  function dot(g, x, y, r) {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  }
-
-  // Motif nada senada, titik tengahnya (0, 0) dan tepinya sekitar 28.
-  const ARTS = {
-    none() {},
-    rings(g) {
-      g.lineWidth = 6;
-      for (const [x, y] of [[-30, -30], [30, -30], [30, 30], [-30, 30]]) {
-        g.beginPath();
-        g.arc(x, y, 20, 0, Math.PI * 2);
-        g.stroke();
-      }
-    },
-    diamond(g, tone, base) {
-      polygon(g, [0, -24, 24, 0, 0, 24, -24, 0]);
-      g.fillStyle = base;
-      polygon(g, [0, -12, 12, 0, 0, 12, -12, 0]);
-    },
-    flower(g) {
-      for (let i = 0; i < 4; i++) {
-        g.rotate(Math.PI / 2);
-        g.beginPath();
-        g.moveTo(2, 2);
-        g.quadraticCurveTo(24, 2, 23, 23);
-        g.quadraticCurveTo(2, 24, 2, 2);
-        g.fill();
-      }
-    },
-    halves(g) {
-      polygon(g, [-32, 32, 32, 32, 32, -32]);
-    },
-    cross(g) {
-      g.fillRect(-5, -32, 10, 64);
-      g.fillRect(-32, -5, 64, 10);
-    },
-    star(g) {
-      polygon(g, [0, -26, 6, -6, 26, 0, 6, 6, 0, 26, -6, 6, -26, 0, -6, -6]);
-    },
-    leaf(g) {
-      g.beginPath();
-      g.moveTo(-22, 22);
-      g.quadraticCurveTo(-24, -20, 22, -22);
-      g.quadraticCurveTo(24, 20, -22, 22);
-      g.fill();
-    },
-    dots(g) {
-      for (const [x, y] of [[-15, -15], [15, -15], [15, 15], [-15, 15], [0, 0]]) dot(g, x, y, 5.5);
-    },
-  };
-
-  /** Ubin keramik: badan gelap di bawah, permukaan berwarna, garis kilap tegas di tepi atas. */
-  function paintTile(g, { base, edge, tone, shine, art }) {
-    g.fillStyle = edge;
-    roundedBox(g, 1, 1, 62, 62, 8);
-    g.fill();
-    g.save();
-    roundedBox(g, 1, 1, 62, 56, 8);
-    g.clip();
-    g.fillStyle = base;
-    g.fillRect(0, 0, UNIT, UNIT);
-    g.save();
-    g.translate(32, 30);
-    g.fillStyle = tone;
-    g.strokeStyle = tone;
-    ARTS[art](g, tone, base);
-    g.restore();
-    g.fillStyle = shine;
-    g.fillRect(0, 0, UNIT, 5);
-    g.fillRect(0, 0, 4, UNIT);
-    g.restore();
-  }
-
-  function offscreen(width, height) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, width);
-    canvas.height = Math.max(1, height);
-    return canvas;
-  }
-
-  /** Satu set ubin untuk ukuran layar yang pas, supaya tepinya tetap tajam. */
-  function makeTiles(pixels) {
-    return GLAZES.map((glaze) => {
-      if (!glaze) return null;
-      const canvas = offscreen(pixels, pixels);
-      const g = canvas.getContext('2d');
-      g.scale(pixels / UNIT, pixels / UNIT);
-      paintTile(g, glaze);
-      return canvas;
-    });
-  }
 
   /* ---------- Keadaan ronde ---------- */
 
@@ -441,10 +275,13 @@
   const glide = { slot: -1, x: 0, y: 0, time: 0 };
 
   // Animasi per petak
-  const landing = new Float32Array(CELLS); // detik tersisa sejak ubin ditaruh
+  const landAge = new Float32Array(CELLS).fill(9); // detik sejak ubin ditaruh
   const popGlaze = new Uint8Array(CELLS);
   const popTime = new Float32Array(CELLS); // negatif berarti masih menunggu giliran
-  const chips = Array.from({ length: 80 }, () => ({ life: 0, x: 0, y: 0, vx: 0, vy: 0, spin: 0, angle: 0, glaze: 0 }));
+  const burstGlaze = new Uint8Array(CELLS); // pecahan ubin yang hilang, tetap jalan walau petaknya sudah terisi lagi
+  const burstAge = new Float32Array(CELLS);
+  const burstSeed = new Float32Array(CELLS);
+  const sweeps = Array.from({ length: SIZE * 2 }, () => ({ line: null, time: 0 })); // efek di sepanjang garis yang hilang
   const floats = Array.from({ length: 4 }, () => ({ time: FLOAT_TIME, x: 0, y: 0, text: '', note: '', big: false }));
 
   /* ---------- Shell dan canvas ---------- */
@@ -494,7 +331,7 @@
     dropPointer();
     glide.slot = -1;
     for (const item of floats) item.time = FLOAT_TIME;
-    for (const chip of chips) chip.life = 0;
+    stopEffects();
     view.setSize(layout.w, layout.h);
   });
 
@@ -586,6 +423,7 @@
 
   function onReady() {
     saving = false;
+    useSkin();
     offeredKey = profileKey();
     setOffer(readSave());
     shell.options.resume = offer ? 'continue' : 'new';
@@ -638,6 +476,7 @@
   function onStart({ reason, options }) {
     const saved = reason === 'start' && options.resume === 'continue' ? readSave() : null;
     setOffer(null);
+    useSkin();
     if (saved) {
       loadRound(saved);
     } else {
@@ -667,10 +506,15 @@
     stuckFor = -1;
     dropPointer();
     glide.slot = -1;
-    landing.fill(0);
+    landAge.fill(9);
     popGlaze.fill(0);
-    for (const chip of chips) chip.life = 0;
+    stopEffects();
     for (const item of floats) item.time = FLOAT_TIME;
+  }
+
+  function stopEffects() {
+    burstGlaze.fill(0);
+    for (const sweep of sweeps) sweep.line = null;
   }
 
   function loadRound(data) {
@@ -752,21 +596,26 @@
 
   /* ---------- Efek setelah menaruh balok ---------- */
 
-  function animateMove(shape, spot, { filled, cleared }) {
+  function animateMove(shape, spot, { filled, cleared, lines }) {
     const midRow = spot.row + (shape.rows - 1) / 2;
     const midCol = spot.col + (shape.cols - 1) / 2;
     for (const part of shape.parts) {
       const i = (spot.row + part.row) * SIZE + spot.col + part.col;
       popGlaze[i] = 0;
-      landing[i] = reducedMotion ? 0 : LAND_TIME;
+      landAge[i] = reducedMotion ? 9 : 0;
     }
     for (const i of cleared) {
       const row = Math.floor(i / SIZE);
       const distance = Math.abs(row - midRow) + Math.abs((i % SIZE) - midCol);
       popGlaze[i] = filled[i];
       popTime[i] = reducedMotion ? 0 : -distance * POP_WAVE;
-      landing[i] = 0;
+      landAge[i] = 9;
     }
+    if (reducedMotion) return;
+    lines.forEach((line, i) => {
+      sweeps[i].line = line;
+      sweeps[i].time = 0;
+    });
   }
 
   function announce(shape, spot, gained, lines, isClean) {
@@ -798,23 +647,6 @@
     sound.buzz(20 + lines * 10);
   }
 
-  /** Pecahan kecil keramik saat satu ubin hilang. */
-  function throwChips(i) {
-    let left = 2;
-    for (const chip of chips) {
-      if (chip.life > 0) continue;
-      chip.life = 0.5;
-      chip.glaze = popGlaze[i];
-      chip.x = layout.board.x + ((i % SIZE) + 0.5) * layout.cell;
-      chip.y = layout.board.y + (Math.floor(i / SIZE) + 0.5) * layout.cell;
-      chip.vx = (Math.random() - 0.5) * 260;
-      chip.vy = -60 - Math.random() * 160;
-      chip.angle = Math.random() * 6;
-      chip.spin = (Math.random() - 0.5) * 14;
-      if (--left === 0) return;
-    }
-  }
-
   /* ---------- Satu langkah waktu ---------- */
 
   function update(dt) {
@@ -827,7 +659,7 @@
     for (const piece of tray) if (piece && piece.wait > 0) piece.wait -= dt;
     for (const item of floats) if (item.time < FLOAT_TIME) item.time += dt;
     updateCells(dt);
-    updateChips(dt);
+    for (const sweep of sweeps) sweep.time += dt;
     if (stuckFor < 0) return;
     stuckFor += dt;
     if (stuckFor >= STUCK_TIME) endRound();
@@ -835,24 +667,20 @@
 
   function updateCells(dt) {
     for (let i = 0; i < CELLS; i++) {
-      if (landing[i] > 0) landing[i] -= dt;
+      landAge[i] += dt;
+      if (burstGlaze[i]) burstAge[i] += dt;
       if (!popGlaze[i]) continue;
       const before = popTime[i];
       popTime[i] += dt;
-      if (before <= 0 && popTime[i] > 0 && !reducedMotion) throwChips(i);
+      if (before <= 0 && popTime[i] > 0 && !reducedMotion) startBurst(i);
       if (popTime[i] >= POP_TIME) popGlaze[i] = 0;
     }
   }
 
-  function updateChips(dt) {
-    for (const chip of chips) {
-      if (chip.life <= 0) continue;
-      chip.life -= dt;
-      chip.vy += 900 * dt;
-      chip.x += chip.vx * dt;
-      chip.y += chip.vy * dt;
-      chip.angle += chip.spin * dt;
-    }
+  function startBurst(i) {
+    burstGlaze[i] = popGlaze[i];
+    burstAge[i] = 0;
+    burstSeed[i] = 1 + Math.random() * 50;
   }
 
   /* ---------- Bayangan (pratinjau) ---------- */
@@ -1159,25 +987,36 @@
 
   /* ---------- Gambar ---------- */
 
-  const cache = { width: 0, layout: null, backdrop: null, tiles: null, trayTiles: null };
+  let skin = Supis.skins.data(ID);
+  const cache = { width: 0, layout: null, skin: null, backdrop: document.createElement('canvas'), tiles: null, trayTiles: null };
   let scale = 1; // piksel canvas per satuan logis
   let fontBig = '';
   let fontSmall = '';
   let fontNote = '';
   let fontBanner = '';
 
-  /** Siapkan ulang gambar yang ukurannya mengikuti layar. */
+  function useSkin() {
+    skin = Supis.skins.data(ID);
+  }
+
+  document.addEventListener('supis:skin', (event) => {
+    if (event.detail.game === ID) useSkin();
+  });
+
+  /** Siapkan ulang gambar yang ukurannya mengikuti layar atau skinnya berganti. */
   function refreshArt() {
-    if (cache.width === canvas.width && cache.layout === layout) return;
+    if (cache.width === canvas.width && cache.layout === layout && cache.skin === skin) return;
     cache.width = canvas.width;
     cache.layout = layout;
+    cache.skin = skin;
     scale = canvas.width / view.w;
-    cache.tiles = makeTiles(Math.round(layout.cell * scale));
-    cache.trayTiles = makeTiles(Math.round(layout.trayCell * scale));
-    cache.backdrop = offscreen(canvas.width, canvas.height);
+    cache.tiles = skin.tiles(layout.cell * scale);
+    cache.trayTiles = skin.tiles(layout.trayCell * scale);
+    cache.backdrop.width = canvas.width;
+    cache.backdrop.height = canvas.height;
     const g = cache.backdrop.getContext('2d');
     g.scale(scale, canvas.height / view.h);
-    paintBackdrop(g);
+    skin.backdrop(g, view.w, view.h, layout);
 
     // Huruf dibesarkan di layar kecil supaya tetap terbaca.
     const cssScale = (canvas.clientWidth || view.w) / view.w;
@@ -1188,49 +1027,14 @@
     fontBanner = size(24, 17) + DISPLAY;
   }
 
-  function paintBackdrop(g) {
-    g.fillStyle = COLOR.wall;
-    g.fillRect(0, 0, view.w, view.h);
-    paintWall(g);
-
-    const { board: at, cell, slots } = layout;
-    const span = SIZE * cell + PANEL_PAD * 2;
-    paintPanel(g, at.x - PANEL_PAD, at.y - PANEL_PAD, span, span, 14, COLOR.panel);
-    for (let row = 0; row < SIZE; row++) {
-      for (let col = 0; col < SIZE; col++) {
-        const x = at.x + col * cell + 1.5;
-        const y = at.y + row * cell + 1.5;
-        g.fillStyle = COLOR.wellEdge;
-        roundedBox(g, x, y, cell - 3, cell - 3, 7);
-        g.fill();
-        g.fillStyle = COLOR.well;
-        roundedBox(g, x, y + 2.5, cell - 3, cell - 5.5, 6.5);
-        g.fill();
-      }
-    }
-    for (const slot of slots) paintPanel(g, slot.x, slot.y, slot.w, slot.h, 12, COLOR.slot);
-  }
-
-  /** Dinding di belakang papan: anyaman belah ketupat tipis, senada dengan warna game. */
-  function paintWall(g) {
-    const step = 40;
-    g.fillStyle = COLOR.wallMark;
-    for (let row = 0; row * step <= view.h; row++) {
-      for (let col = 0; col * step <= view.w; col++) {
-        const x = col * step;
-        const y = row * step;
-        polygon(g, [x, y - 9, x + 9, y, x, y + 9, x - 9, y]);
-      }
-    }
-  }
-
-  function paintPanel(g, x, y, w, h, r, color) {
-    g.fillStyle = COLOR.dark;
-    roundedBox(g, x - 3, y - 3, w + 6, h + 9, r + 3);
-    g.fill();
-    g.fillStyle = color;
-    roundedBox(g, x, y, w, h, r);
-    g.fill();
+  function roundedBox(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
   }
 
   const easeOut = (t) => 1 - (1 - t) ** 3;
@@ -1249,11 +1053,14 @@
   function drawPieceShadow(shape, x, y, size, drop) {
     const left = x - (shape.cols * size) / 2;
     const top = y - (shape.rows * size) / 2 + drop;
-    ctx.fillStyle = COLOR.dark;
+    ctx.fillStyle = skin.color.dark;
     ctx.globalAlpha = 0.24;
     for (const part of shape.parts) ctx.fillRect(left + part.col * size + 1, top + part.row * size + 2, size - 2, size);
     ctx.globalAlpha = 1;
   }
+
+  const cellX = (i) => layout.board.x + ((i % SIZE) + 0.5) * layout.cell;
+  const cellY = (i) => layout.board.y + (Math.floor(i / SIZE) + 0.5) * layout.cell;
 
   function drawTiles() {
     const { board: at, cell } = layout;
@@ -1261,42 +1068,75 @@
       if (!board[i]) continue;
       const row = Math.floor(i / SIZE);
       const isGrey = stuckFor > (SIZE - row) * STUCK_ROW;
-      // Baru ditaruh: turun sedikit lalu pas di tempatnya.
-      const grow = landing[i] > 0 ? (landing[i] / LAND_TIME) * 6 : 0;
       const tile = cache.tiles[isGrey ? GREY : board[i]];
+      if (skin.landShape && landAge[i] < skin.landTime) {
+        const sway = skin.landShape(landAge[i] / skin.landTime);
+        const wide = cell * (1 + sway);
+        const tall = cell * (1 - sway);
+        ctx.drawImage(tile, cellX(i) - wide / 2, cellY(i) - tall / 2, wide, tall);
+        continue;
+      }
+      // Baru ditaruh: turun sedikit lalu pas di tempatnya.
+      const grow = landAge[i] < LAND_TIME ? (1 - landAge[i] / LAND_TIME) * 6 : 0;
       ctx.drawImage(tile, crisp(at.x + (i % SIZE) * cell) - grow / 2, crisp(at.y + row * cell) - grow / 2, cell + grow, cell + grow);
     }
   }
 
+  /** Efek skin di atas ubin yang terpasang: kilat saat mendarat dan kilau sesekali. */
+  function drawTileEffects(time) {
+    if (reducedMotion || stuckFor >= 0 || (!skin.land && !skin.idle)) return;
+    for (let i = 0; i < CELLS; i++) {
+      if (!board[i]) continue;
+      const isLanding = skin.land && landAge[i] < skin.landTime;
+      if (!isLanding && !skin.idle) continue;
+      ctx.save();
+      ctx.translate(cellX(i), cellY(i));
+      if (isLanding) skin.land(ctx, layout.cell, landAge[i], i + 1);
+      else skin.idle(ctx, layout.cell, i, time);
+      ctx.restore();
+    }
+  }
+
   function drawPops() {
-    const { board: at, cell } = layout;
+    const { cell } = layout;
     for (let i = 0; i < CELLS; i++) {
       if (!popGlaze[i]) continue;
       const t = clamp(popTime[i] / POP_TIME, 0, 1);
-      const x = at.x + ((i % SIZE) + 0.5) * cell;
-      const y = at.y + (Math.floor(i / SIZE) + 0.5) * cell;
-      const size = reducedMotion ? cell : cell * (t < 0.25 ? 1 + t * 0.5 : 1.125 * (1 - easeIn((t - 0.25) / 0.75)));
-      if (reducedMotion) ctx.globalAlpha = 1 - t;
-      ctx.drawImage(cache.tiles[popGlaze[i]], x - size / 2, y - size / 2, size, size);
+      const tile = cache.tiles[popGlaze[i]];
+      if (!reducedMotion) {
+        skin.pop(ctx, tile, cellX(i), cellY(i), cell, popGlaze[i], t);
+        continue;
+      }
+      ctx.globalAlpha = 1 - t;
+      ctx.drawImage(tile, cellX(i) - cell / 2, cellY(i) - cell / 2, cell, cell);
       ctx.globalAlpha = 1;
     }
   }
 
-  const easeIn = (t) => t * t;
-
-  function drawChips() {
-    for (const chip of chips) {
-      if (chip.life <= 0) continue;
-      const size = 9 * Math.min(1, chip.life * 4);
+  function drawSweeps() {
+    if (!skin.sweep) return;
+    const { board: at, cell } = layout;
+    for (const { line, time } of sweeps) {
+      if (!line || time >= skin.sweepTime) continue;
+      const middle = (line.at + 0.5) * cell;
       ctx.save();
-      ctx.translate(chip.x, chip.y);
-      ctx.rotate(chip.angle);
-      ctx.fillStyle = GLAZES[chip.glaze].base;
-      ctx.beginPath();
-      ctx.moveTo(-size, size * 0.7);
-      ctx.lineTo(size, size * 0.5);
-      ctx.lineTo(0, -size);
-      ctx.fill();
+      ctx.translate(at.x + (line.isRow ? 0 : middle), at.y + (line.isRow ? middle : 0));
+      if (!line.isRow) ctx.rotate(Math.PI / 2);
+      skin.sweep(ctx, SIZE * cell, cell, time);
+      ctx.restore();
+    }
+  }
+
+  function drawBursts() {
+    for (let i = 0; i < CELLS; i++) {
+      if (!burstGlaze[i]) continue;
+      if (burstAge[i] >= skin.burstTime) {
+        burstGlaze[i] = 0;
+        continue;
+      }
+      ctx.save();
+      ctx.translate(cellX(i), cellY(i));
+      skin.burst(ctx, layout.cell, burstGlaze[i], burstAge[i], burstSeed[i]);
       ctx.restore();
     }
   }
@@ -1312,8 +1152,8 @@
       drawPiece(shape, left + (shape.cols * cell) / 2, top + (shape.rows * cell) / 2, cell, cache.tiles, shape.glaze);
       ctx.globalAlpha = 1;
     }
-    if (!valid) strokeGhost(left, top, COLOR.paper, 8);
-    strokeGhost(left, top, valid ? COLOR.dark : COLOR.bad, valid ? 3 : 4);
+    if (!valid) strokeGhost(left, top, skin.color.paper, 8);
+    strokeGhost(left, top, valid ? skin.color.ghost : skin.color.bad, valid ? 3 : 4);
   }
 
   /** Bingkai tiap petak bayangan, ditambah tanda silang bila tempatnya tidak muat. */
@@ -1324,7 +1164,7 @@
     for (const part of ghost.shape.parts) {
       const x = left + part.col * cell;
       const y = top + part.row * cell;
-      roundedBox(ctx, x + 4, y + 4, cell - 8, cell - 8, 6);
+      roundedBox(x + 4, y + 4, cell - 8, cell - 8, 6);
       ctx.stroke();
       if (ghost.valid) continue;
       ctx.beginPath();
@@ -1345,15 +1185,15 @@
       const y = at.y + (line.isRow ? line.at * cell : 0);
       const w = line.isRow ? SIZE * cell : cell;
       const h = line.isRow ? cell : SIZE * cell;
-      roundedBox(ctx, x, y, w, h, 9);
-      ctx.fillStyle = COLOR.paper;
+      roundedBox(x, y, w, h, 9);
+      ctx.fillStyle = skin.color.paper;
       ctx.globalAlpha = 0.42;
       ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = COLOR.dark;
+      ctx.strokeStyle = skin.color.dark;
       ctx.lineWidth = 7;
       ctx.stroke();
-      ctx.strokeStyle = COLOR.paper;
+      ctx.strokeStyle = skin.color.paper;
       ctx.lineWidth = 3;
       ctx.stroke();
     }
@@ -1375,10 +1215,10 @@
   }
 
   function drawSelected(box) {
-    ctx.fillStyle = COLOR.paper;
-    ctx.strokeStyle = COLOR.deep;
+    ctx.fillStyle = skin.color.pick || skin.color.paper;
+    ctx.strokeStyle = skin.color.deep;
     ctx.lineWidth = 5;
-    roundedBox(ctx, box.x + 2.5, box.y + 2.5, box.w - 5, box.h - 5, 10);
+    roundedBox(box.x + 2.5, box.y + 2.5, box.w - 5, box.h - 5, 10);
     ctx.fill();
     ctx.stroke();
   }
@@ -1386,7 +1226,7 @@
   const SLOT_NAMES = ['1', '2', '3'];
 
   function drawSlotNumber(slot, box) {
-    ctx.fillStyle = COLOR.deep;
+    ctx.fillStyle = skin.color.number;
     ctx.font = fontNote;
     ctx.textAlign = 'left';
     ctx.fillText(SLOT_NAMES[slot], box.x + 11, box.y + 24);
@@ -1410,10 +1250,10 @@
   }
 
   function drawOutlined(text, x, y, width) {
-    ctx.strokeStyle = COLOR.dark;
+    ctx.strokeStyle = skin.color.dark;
     ctx.lineWidth = width;
     ctx.strokeText(text, x, y);
-    ctx.fillStyle = COLOR.paper;
+    ctx.fillStyle = skin.color.paper;
     ctx.fillText(text, x, y);
   }
 
@@ -1442,9 +1282,9 @@
     const y = at.y + span / 2;
     const half = 36;
     ctx.globalAlpha = Math.min(1, stuckFor / 0.18);
-    ctx.fillStyle = COLOR.dark;
+    ctx.fillStyle = skin.color.dark;
     ctx.fillRect(at.x - PANEL_PAD, y - half, span + PANEL_PAD * 2, half * 2);
-    ctx.fillStyle = COLOR.paper;
+    ctx.fillStyle = skin.color.paper;
     ctx.font = fontBanner;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1453,15 +1293,17 @@
     ctx.globalAlpha = 1;
   }
 
-  function render() {
+  function render(time) {
     refreshArt();
     ctx.drawImage(cache.backdrop, 0, 0, view.w, view.h);
     drawTiles();
+    drawTileEffects(time);
     drawLineHints();
     drawGhost();
     drawPops();
+    drawSweeps();
     drawTray();
-    drawChips();
+    drawBursts();
     drawFloats();
     drawMoving();
     drawBanner();

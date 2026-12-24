@@ -1,0 +1,44 @@
+/* Form halaman masuk dan halaman akun, elemennya dibuat js/forms.js. */
+
+.form { display: grid; gap: 12px; padding: 18px 16px; }
+.field label { display: block; margin-bottom: 4px; font-weight: 600; }
+.field-input { position: relative; }
+
+.field-input input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink-soft);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-size: max(16px, 1rem); /* di bawah 16px iOS memperbesar halaman saat kolom disentuh */
+}
+
+.field-input input:focus-visible { outline-offset: 1px; }
+.field-input input[aria-invalid="true"] { border-color: var(--bad); }
+.field-input input:read-only { background: var(--ground); }
+.field-input:has(.field-action) input { padding-right: 76px; }
+
+.field-action {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 68px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.field-action:focus-visible { outline-offset: -4px; }
+.field-note { min-height: 1.4em; margin-top: 3px; color: var(--ink-soft); font-size: 0.875rem; line-height: 1.4; }
+.field-note.is-bad, .form-message.is-bad { color: var(--bad); font-weight: 500; }
+.form .btn-primary { min-height: 48px; margin-bottom: 4px; }
+.btn[aria-disabled="true"] { opacity: 0.75; cursor: progress; }
+.form-message { font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.form-message:empty { display: none; }

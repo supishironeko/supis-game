@@ -1,5 +1,5 @@
 /* Endless Runner: kurir kampung mengantar paket lewat pasar sore. Tiga jalur, lompat, meluncur, koin.
-   Semua gambar dibuat dengan kode di canvas.
+   Semua gambar dibuat dengan kode di canvas. Gambar kurirnya ada di js/skins/endless-runner.js.
 
    Ukuran dunia: x (kiri-kanan) dan h (tinggi) dalam piksel canvas di posisi kurir, z (ke depan) dalam meter.
    Benda sejauh z digambar dengan skala s = DEPTH / (DEPTH + z). */
@@ -164,15 +164,6 @@
     water: '#a5e6e2',
     waterEdge: '#3f7a86',
     glass: '#ffe49a',
-    skin: '#b9784f',
-    hair: '#2a1d1a',
-    shirt: '#fff7e6',
-    shirtShade: '#e3d2b0',
-    pants: '#24434f',
-    pantsShade: '#1b343e',
-    shoe: CORAL,
-    straw: '#ecc677',
-    strawShade: '#c99a45',
     window: '#ffd98a',
     door: '#6d4327',
     leaf: '#2f8a55',
@@ -236,6 +227,18 @@
   let camZ = 0;
   let byTouch = window.matchMedia('(pointer: coarse)').matches;
 
+  // Bahan gambar untuk skin, dipakai ulang tiap frame. Keterangannya ada di js/skins/endless-runner.js.
+  const TRAIL_STEPS = 60;
+  const past = { x: new Float32Array(TRAIL_STEPS), h: new Float32Array(TRAIL_STEPS) };
+  const pose = {
+    mode: 'run', phase: 0, lean: 0, squash: 0, h: 0, time: 0, tick: 0, helm: false,
+    backX: new Float32Array(TRAIL_STEPS), backH: new Float32Array(TRAIL_STEPS), jumpAge: 9, landAge: 9, laneAge: 9,
+    fall: { t: 0, side: 1, slip: false, clock: 0 },
+  };
+  let skin;
+
+  const wearSkin = () => (skin = Supis.skins.data(ID));
+
   const between = (min, max) => min + Math.random() * (max - min);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -262,6 +265,7 @@
   const { canvas, ctx } = view;
 
   function reset() {
+    wearSkin();
     // Restart ditekan saat animasi jatuh: rondenya sudah selesai, jadi rekornya tetap dihitung.
     if (ending) Supis.scores.submit(ID, total());
     for (const pool of [obstaclePool, pickupPool, chips]) for (const item of pool) item.on = false;
@@ -272,6 +276,7 @@
     Object.assign(course, { z: 0, row: '...', lane: 1, step: 0, breather: false, powerAt: between(17, 20), power: Math.random() < 0.5 ? 'magnet' : 'helm' });
     Object.assign(hintSpots, { lane: 0, jump: 0, slide: 0 });
     Object.assign(crash, { left: 0, obstacle: null, side: 1, slip: false });
+    restRunner();
     clock = 0;
     dist = 0;
     speed = SPEED_START;
@@ -487,6 +492,7 @@
     runner.lane = lane;
     runner.move = 0;
     runner.queued = 0;
+    pose.laneAge = 0;
     sound.play('run:lane', lane > runner.fromLane ? 1.12 : 0.92);
   }
 
@@ -514,8 +520,10 @@
     runner.diving = false;
     runner.vh = JUMP_SPEED;
     runner.squash = -0.5;
+    pose.jumpAge = 0;
     puff(4);
-    sound.play('run:jump');
+    sound.play('run:jump', skin.jumpPitch || 1);
+    if (skin.jumpSound) sound.play(skin.jumpSound);
   }
 
   function slide() {
@@ -568,6 +576,7 @@
     runner.h = 0;
     runner.vh = 0;
     runner.squash = 1;
+    pose.landAge = 0;
     if (runner.diving) {
       slide();
     } else {
@@ -695,6 +704,7 @@
     updateEffects(dt);
     if (ending) {
       updateFall(dt);
+      trackRunner(dt);
       return;
     }
     speed = speedAt(clock);
@@ -703,6 +713,7 @@
     magnet = Math.max(0, magnet - dt);
     streakTime = Math.max(0, streakTime - dt);
     moveRunner(dt);
+    trackRunner(dt);
     updatePickups(dt);
     checkObstacles();
     dropPassed(obstacles);
@@ -1553,153 +1564,68 @@
 
   /* ---------- Kurir ---------- */
 
+  /** Isi pose untuk skin. */
+  function placeRunner(h, time, behind) {
+    const idle = shell.state === 'ready';
+    const sliding = runner.slide > 0 || (runner.diving && h < 40);
+    pose.mode = crash.obstacle ? 'fall' : sliding ? 'slide' : h > 0 ? 'air' : 'run';
+    pose.phase = idle ? time * 9 : runner.stride + (1 - behind) * 0.1;
+    pose.lean = runner.lean;
+    pose.squash = runner.squash;
+    pose.h = h;
+    pose.time = time;
+    pose.helm = helm;
+    if (idle) pose.tick = time * 60;
+    pose.fall.t = clamp((END_TIME - crash.left) / 0.45, 0, 1);
+    pose.fall.side = crash.side;
+    pose.fall.slip = crash.slip;
+    pose.fall.clock = clock;
+    for (let i = 0; i < TRAIL_STEPS; i++) {
+      pose.backX[i] = (past.x[i] - past.x[0]) * (1 - CAMERA_FOLLOW);
+      pose.backH[i] = past.h[i] - past.h[0];
+    }
+  }
+
+  /** Catat gerakan untuk efek skin, yang terbaru di indeks 0. */
+  function trackRunner(dt) {
+    pose.tick += 1;
+    pose.jumpAge += dt;
+    pose.landAge += dt;
+    pose.laneAge += dt;
+    past.x.copyWithin(1, 0);
+    past.h.copyWithin(1, 0);
+    past.x[0] = runner.x;
+    past.h[0] = runner.h;
+  }
+
+  function restRunner() {
+    pose.tick = 0;
+    pose.jumpAge = pose.landAge = pose.laneAge = 9;
+    past.x.fill(0);
+    past.h.fill(0);
+  }
+
   function drawRunner(time, behind) {
     const x = screenX(runner.x + (runner.lastX - runner.x) * behind, 1);
     const h = runner.h + (runner.lastH - runner.h) * behind;
-    const idle = shell.state === 'ready';
-    const fallen = crash.obstacle !== null;
     const size = 1 - Math.min(0.45, h / 260);
-    oval(x, groundY(0), (isLow() ? 40 : 30) * size, 9 * size, C.shade);
-    if (safe > 0 && (reducedMotion || Math.floor(clock * 10) % 2 === 0)) ctx.globalAlpha = 0.45;
+    placeRunner(h, time, behind);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.translate(x, groundY(h));
-    if (fallen) {
-      drawFall();
-    } else {
-      const squash = reducedMotion ? 0 : runner.squash;
-      ctx.scale(1 + squash * 0.12, 1 - squash * 0.15);
-      ctx.rotate(runner.lean * 0.16);
-      if (runner.slide > 0 || (runner.diving && h < 40)) drawSliding();
-      else if (h > 0) drawBody(0, 'air');
-      else drawBody(idle ? time * 9 : runner.stride + (1 - behind) * 0.1, 'run');
+    if (skin.under) {
+      ctx.save();
+      ctx.translate(x, groundY(0));
+      skin.under(ctx, pose);
+      ctx.restore();
     }
+    oval(x, groundY(0), (isLow() ? 40 : 30) * size, 9 * size, C.shade);
+    if (safe > 0 && (reducedMotion || Math.floor(clock * 10) % 2 === 0)) ctx.globalAlpha = 0.45;
+    ctx.translate(x, groundY(h));
+    skin.draw(ctx, pose);
     ctx.restore();
     ctx.globalAlpha = 1;
-    if (magnet > 0 && !fallen) drawMagnetRing(x, groundY(h) - 62, time);
-  }
-
-  function drawLeg(side, lift, out) {
-    const knee = -30 - lift * 0.45;
-    const foot = -6 - lift;
-    joint(side * 10, -56, side * (12 + out), knee, side * (11 + out * 0.6), foot, 16, side < 0 ? C.pants : C.pantsShade);
-    // Kaki yang terangkat memperlihatkan sol sepatunya
-    round(side * (11 + out * 0.6) - 9, foot - 3, 18, lift > 8 ? 17 : 10, 5, C.shoe);
-    if (lift > 8) round(side * (11 + out * 0.6) - 5, foot + 1, 10, 9, 3, CREAM);
-  }
-
-  function drawArm(side, swing, spread) {
-    joint(side * 19, -97, side * (31 + spread), -82 - swing * 0.4, side * (28 + spread * 1.6), -64 - swing, 10, side < 0 ? C.shirt : C.shirtShade);
-    disc(side * (28 + spread * 1.6), -64 - swing, 6, C.skin);
-  }
-
-  function drawBody(phase, pose) {
-    const swing = Math.sin(phase);
-    const air = pose === 'air';
-    const bob = air || reducedMotion ? 0 : -Math.abs(Math.cos(phase)) * 5;
-    drawLeg(-1, air ? 24 : Math.max(0, swing) * 30, air ? 5 : 0);
-    drawLeg(1, air ? 9 : Math.max(0, -swing) * 30, air ? 7 : 0);
-    ctx.translate(0, bob);
-    drawArm(-1, air ? 34 : -swing * 18, air ? 9 : 0);
-    drawArm(1, air ? 24 : swing * 18, air ? 9 : 0);
-    if (!air) ctx.rotate(swing * 0.035);
-    round(-21, -108, 42, 56, 11, C.shirt);
-    rect(-20, -60, 40, 7, C.pantsShade);
-    drawPack(air ? -4 : Math.abs(swing) * 2);
-    drawHead(-118 + (air ? -3 : 0));
-  }
-
-  /** Kotak paket di punggung, dengan pita dan label. */
-  function drawPack(lift) {
-    round(-26, -112 - lift, 52, 50, 6, TEAL_DEEP);
-    round(-26, -114 - lift, 52, 43, 6, TEAL);
-    rect(-5, -114 - lift, 10, 43, CREAM);
-    rect(-26, -98 - lift, 52, 8, CREAM);
-    round(8, -86 - lift, 14, 10, 2, CORAL);
-  }
-
-  function drawHead(y) {
-    rect(-6, y - 2, 12, 14, C.skin);
-    disc(0, y - 11, 14, C.hair);
-    disc(-14, y - 9, 4, C.skin);
-    disc(14, y - 9, 4, C.skin);
-    if (helm) drawHelm(0, y - 12, 0.82);
-    else drawHat(0, y - 11);
-  }
-
-  /** Caping kurir. */
-  function drawHat(x, y) {
-    oval(x, y, 35, 9, C.strawShade);
-    ctx.fillStyle = C.straw;
-    ctx.beginPath();
-    ctx.moveTo(x - 35, y - 1);
-    ctx.quadraticCurveTo(x - 9, y - 12, x, y - 27);
-    ctx.quadraticCurveTo(x + 9, y - 12, x + 35, y - 1);
-    ctx.quadraticCurveTo(x, y + 8, x - 35, y - 1);
-    ctx.fill();
-    line(x - 17, y - 9, x + 17, y - 9, 3.5, CORAL);
-  }
-
-  function drawSliding() {
-    // Badan rebah ke belakang, satu kaki lurus ke samping depan, satu tangan menyentuh tanah
-    joint(8, -20, 28, -18, 45, -9, 14, C.pantsShade);
-    round(38, -18, 18, 14, 5, C.shoe);
-    joint(-8, -18, -21, -26, -24, -9, 14, C.pants);
-    round(-33, -13, 18, 11, 5, C.shoe);
-    joint(-17, -40, -34, -28, -39, -6, 10, C.shirt);
-    disc(-39, -6, 6, C.skin);
-    joint(17, -42, 32, -50, 38, -62, 10, C.shirtShade);
-    disc(38, -62, 6, C.skin);
-    ctx.save();
-    ctx.translate(0, 58);
-    ctx.scale(1, 0.94);
-    ctx.rotate(-0.06);
-    round(-21, -100, 42, 40, 11, C.shirt);
-    drawPack(-6);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(-3, 0);
-    ctx.scale(0.94, 0.86);
-    drawHead(-58);
-    ctx.restore();
-  }
-
-  /** Jatuh terduduk (menabrak) atau terjengkang (terpeleset), capingnya melayang. */
-  function drawFall() {
-    const t = clamp((END_TIME - crash.left) / 0.45, 0, 1);
-    const { side } = crash;
-    const hop = reducedMotion ? 0 : Math.sin(Math.PI * t) * 30;
-    const back = t * (2 - t);
-    ctx.translate(side * 14 * back, 26 * back);
-    // Kaki terjulur ke depan, lalu badan duduk di belakangnya
-    const seat = 34 * back;
-    joint(-9, -56 + seat, -26 * back - 9, -38 + seat * 0.6, -36 * back - 9, -8 - hop * 0.8, 14, C.pants);
-    joint(9, -56 + seat, 26 * back + 9, -38 + seat * 0.6, 34 * back + 9, -8 - hop, 14, C.pantsShade);
-    round(-36 * back - 20, -14 - hop * 0.8, 20, 14, 5, C.shoe);
-    round(34 * back, -14 - hop, 20, 14, 5, C.shoe);
-    ctx.save();
-    ctx.translate(0, seat - hop);
-    ctx.rotate(side * 0.16 * back + (reducedMotion ? 0 : Math.sin(t * Math.PI) * 0.3 * side));
-    joint(-19, -97, -36, -84, -40, -62 + 12 * back, 10, C.shirt);
-    joint(19, -97, 36, -84, 40, -62 + 12 * back, 10, C.shirtShade);
-    round(-21, -108, 42, 56, 11, C.shirt);
-    drawPack(0);
-    rect(-6, -120, 12, 14, C.skin);
-    disc(0, -129, 14, C.hair);
-    ctx.restore();
-    // Caping mendarat di samping
-    ctx.save();
-    ctx.translate(side * 74 * back, -130 + 122 * back * back - hop * 1.6);
-    ctx.rotate(side * (reducedMotion ? 0.2 : back * 6.5));
-    drawHat(0, 0);
-    ctx.restore();
-    if (crash.slip || t < 0.35 || reducedMotion) return;
-    // Bintang pusing berputar di atas kepala
-    for (let i = 0; i < 3; i++) {
-      const angle = clock * 5 + (i * Math.PI * 2) / 3;
-      disc(Math.cos(angle) * 30, -116 + Math.sin(angle) * 9, 5, COIN);
-    }
+    if (magnet > 0 && !crash.obstacle) drawMagnetRing(x, groundY(h) - 62, time);
   }
 
   function drawMagnetRing(x, y, time) {
@@ -1897,6 +1823,7 @@
     shell.root.style.userSelect = shell.root.style.webkitUserSelect = locked ? 'none' : '';
   }
 
+  document.addEventListener('supis:skin', wearSkin);
   // Rekor dari server bisa datang di tengah permainan.
   document.addEventListener('supis:account', () => shell.setHud('best', Supis.scores.text(ID)));
 

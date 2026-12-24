@@ -1,5 +1,6 @@
 /* Flappy Bird Clone: burung layang-layang terbang di antara tiang kertas bergaris.
-   Di antarmuka tiangnya disebut "pipa". Semua gambar dibuat dengan kode di canvas. */
+   Di antarmuka tiangnya disebut "pipa". Semua gambar dibuat dengan kode di canvas.
+   Gambar burungnya ada di js/skins/flappy-bird.js. */
 (function () {
   'use strict';
 
@@ -68,7 +69,6 @@
     paper: '#fff6e6',
     coral: CORAL,
     coin: token('--coin'),
-    wing: mix(INK, SKY, 0.38),
   };
   const DISPLAY = '"Bungee", "Arial Black", sans-serif';
   const BODY = '"Lexend", system-ui, sans-serif';
@@ -134,49 +134,6 @@
     p.closePath();
   });
 
-  // Burung menghadap kanan, titik tengah di (0, 0).
-  const BIRD = {
-    body: shape((p) => {
-      p.moveTo(20, -2);
-      p.bezierCurveTo(16, -17, -4, -17, -15, -3);
-      p.lineTo(-20, 1);
-      p.bezierCurveTo(-8, 17, 14, 15, 20, -2);
-      p.closePath();
-    }),
-    belly: shape((p) => {
-      p.moveTo(19, 1);
-      p.bezierCurveTo(8, 5, -8, 5, -19, 1);
-      p.bezierCurveTo(-8, 16, 13, 14, 19, 1);
-      p.closePath();
-    }),
-    throat: shape((p) => {
-      p.moveTo(20, -3);
-      p.bezierCurveTo(14, -1, 10, 1, 8, 5);
-      p.bezierCurveTo(13, 9, 19, 5, 20, -3);
-      p.closePath();
-    }),
-    tail: shape((p) => {
-      p.moveTo(-12, -4);
-      p.lineTo(-35, -11);
-      p.lineTo(-23, 0);
-      p.lineTo(-35, 8);
-      p.lineTo(-12, 5);
-      p.closePath();
-    }),
-    beak: shape((p) => {
-      p.moveTo(17, -7);
-      p.lineTo(29, -1);
-      p.lineTo(18, 2);
-      p.closePath();
-    }),
-    wing: shape((p) => {
-      p.moveTo(8, 0);
-      p.bezierCurveTo(4, -10, -10, -22, -24, -24);
-      p.bezierCurveTo(-20, -12, -14, -2, -5, 3);
-      p.closePath();
-    }),
-  };
-
   /* ---------- Keadaan permainan ---------- */
 
   // phase: 'wait' (melayang menunggu kepakan pertama), 'fly', 'fall' (sudah menabrak)
@@ -193,6 +150,20 @@
     { x: 470, y: 232, size: 0, speed: 0.1 },
   ];
   const CLOUD_LOOP = W + 160;
+
+  /* Bahan gambar untuk skin, dipakai ulang tiap frame. Keterangannya ada di js/skins/flappy-bird.js.
+     blown: jarak tempuh burung terhadap udara. Saat menunggu angin tetap berembus, jadi jejaknya tidak menumpuk. */
+  const TRAIL_STEPS = 120;
+  const WIND = 2; // piksel per langkah
+  const past = { x: new Float32Array(TRAIL_STEPS), y: new Float32Array(TRAIL_STEPS) };
+  const pose = {
+    tilt: 0, beat: 0, time: 0, tick: 0, backX: new Float32Array(TRAIL_STEPS), backY: new Float32Array(TRAIL_STEPS),
+    flaps: Array.from({ length: 6 }, () => ({ id: 0, age: 99, x: 0, y: 0, fromX: 0, fromY: 0 })),
+  };
+  let blown, flapCount;
+  let skin;
+
+  const wearSkin = () => (skin = Supis.skins.data(ID));
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -219,6 +190,7 @@
   }
 
   function reset() {
+    wearSkin();
     phase = 'wait';
     hint = hintText('terbang');
     birdY = START_Y;
@@ -232,6 +204,14 @@
     landed = 0;
     lastStep = 0;
     lastRise = 0;
+    blown = 0;
+    flapCount = 0;
+    pose.tick = 0;
+    for (const flap of pose.flaps) flap.age = 99;
+    for (let i = 0; i < TRAIL_STEPS; i++) {
+      past.x[i] = -i * WIND;
+      past.y[i] = birdY;
+    }
     let center = START_Y;
     pipes.forEach((pipe, index) => {
       placePipe(pipe, FIRST_PIPE_X + index * PIPE_SPACING, center, index);
@@ -298,7 +278,17 @@
     phase = 'fly';
     birdV = FLAP_SPEED;
     wingTime = 0;
-    sound.play('flap');
+    markFlap();
+    sound.play('flap', skin.flapPitch || 1);
+    if (skin.flapSound) sound.play(skin.flapSound);
+  }
+
+  function markFlap() {
+    const flap = pose.flaps[flapCount % pose.flaps.length];
+    flap.id = flapCount++;
+    flap.age = 0;
+    flap.fromX = blown;
+    flap.fromY = birdY;
   }
 
   function moveBird(dt) {
@@ -331,6 +321,18 @@
     const fromY = birdY;
     move(dt);
     lastRise = birdY - fromY;
+    trackFlight(dt);
+  }
+
+  /** Catat lintasan untuk efek skin, yang terbaru di indeks 0. */
+  function trackFlight(dt) {
+    pose.tick += 1;
+    if (phase !== 'fall') blown += lastStep || WIND;
+    past.x.copyWithin(1, 0);
+    past.y.copyWithin(1, 0);
+    past.x[0] = blown;
+    past.y[0] = birdY;
+    for (const flap of pose.flaps) flap.age += dt;
   }
 
   function move(dt) {
@@ -507,28 +509,28 @@
     }
   }
 
-  function drawBird(y) {
+  function placeBird(time) {
     // Sayap turun cepat saat mengepak lalu kembali naik.
-    const beat = wingTime < 0.24 ? Math.sin((wingTime / 0.24) * Math.PI) : 0;
+    pose.beat = wingTime < 0.24 ? Math.sin((wingTime / 0.24) * Math.PI) : 0;
+    pose.tilt = tilt;
+    pose.time = time;
+    if (shell.state === 'ready') pose.tick = time * 60;
+    for (let i = 0; i < TRAIL_STEPS; i++) {
+      pose.backX[i] = past.x[i] - past.x[0];
+      pose.backY[i] = past.y[i] - past.y[0];
+    }
+    for (const flap of pose.flaps) {
+      flap.x = flap.fromX - blown;
+      flap.y = flap.fromY - birdY;
+    }
+  }
+
+  function drawBird(y, time) {
+    placeBird(time);
     ctx.save();
     ctx.translate(BIRD_X, y);
-    ctx.rotate(tilt);
-    fill(BIRD.tail, COLOR.ink);
-    fill(BIRD.beak, COLOR.coin);
-    fill(BIRD.body, COLOR.ink);
-    fill(BIRD.belly, COLOR.paper);
-    fill(BIRD.throat, COLOR.coral);
-    ctx.fillStyle = COLOR.paper;
-    ctx.beginPath();
-    ctx.arc(11, -5, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = COLOR.ink;
-    ctx.beginPath();
-    ctx.arc(12, -5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.translate(1, -1);
-    ctx.scale(1, 1 - beat * 1.8);
-    fill(BIRD.wing, COLOR.wing);
+    if (skin.trail) skin.trail(ctx, pose);
+    skin.draw(ctx, pose);
     ctx.restore();
   }
 
@@ -583,7 +585,7 @@
     drawSky(seen);
     drawPipes(lastStep * behind);
     drawGround(seen);
-    drawBird(idle && !reducedMotion ? birdY + Math.sin(time * 4) * 6 : birdY - lastRise * behind);
+    drawBird(idle && !reducedMotion ? birdY + Math.sin(time * 4) * 6 : birdY - lastRise * behind, time);
     if (flash > 0) {
       ctx.save();
       ctx.globalAlpha = (flash / FLASH_TIME) * (reducedMotion ? 0.2 : 0.65);
@@ -607,6 +609,8 @@
     if (shell.state === 'playing' && event.button === 0) flap();
   });
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+  document.addEventListener('supis:skin', wearSkin);
 
   shell.loop(update, render);
   shell.ready();

@@ -16,9 +16,11 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css">
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../css/games.css">
+  <link rel="stylesheet" href="../css/tokens.css?v=4">
+  <link rel="stylesheet" href="../css/style.css?v=4">
+  <link rel="stylesheet" href="../css/games.css?v=4">
+  <script src="../js/config.js?v=4"></script>
+  <script src="../js/gate.js?v=4"></script>
 </head>
 <body class="page-game" data-game="block-puzzle" data-stage="wide">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -54,6 +56,7 @@
         </dl>
         <h3>Skor</h3>
         <p>Tiap kotak yang ditaruh bernilai 1 poin. Satu garis yang hilang memberi 10 poin, dua garis sekaligus 30, tiga garis 60. Kalau langkah berikutnya juga menghilangkan garis, poin garisnya dikali kombo. Papan yang kosong sama sekali memberi bonus 100.</p>
+        <p data-gold-rule></p>
         <h3>Akhir permainan</h3>
         <p>Kalau tidak ada lagi balok yang muat, Game Over. Ronde tersimpan otomatis di browser ini, jadi bisa kamu tinggal dan lanjutkan nanti.</p>
       </section>
@@ -65,12 +68,14 @@
     <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
   </footer>
 
-  <script src="../js/config.js"></script>
-  <script src="../js/core.js"></script>
-  <script src="../js/sound.js"></script>
-  <script src="../js/account.js"></script>
-  <script src="../js/navigation.js"></script>
-  <script src="../js/pwa.js"></script>
-  <script src="../js/games/block-puzzle.js"></script>
+  <script src="../js/core.js?v=4"></script>
+  <script src="../js/sound.js?v=4"></script>
+  <script src="../js/account.js?v=4"></script>
+  <script src="../js/wallet.js?v=4"></script>
+  <script src="../js/skins.js?v=4"></script>
+  <script src="../js/navigation.js?v=4"></script>
+  <script src="../js/pwa.js?v=4"></script>
+  <script src="../js/skins/block-puzzle.js?v=4"></script>
+  <script src="../js/games/block-puzzle.js?v=4"></script>
 </body>
 </html>

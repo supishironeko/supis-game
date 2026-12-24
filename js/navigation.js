@@ -1,13 +1,15 @@
-/* Navigasi bersama: bilah atas dengan menu Game, menu bawah di HP, panel suara, dan tombol pasang aplikasi.
-   Di akhir berkas ada Supis.ui: format riwayat yang dipakai main.js dan account-page.js. */
+/* Navigasi bersama: bilah atas dengan menu Game dan saldo gold, menu bawah di HP, panel suara, dan tombol pasang
+   aplikasi. Di halaman masuk isinya hanya logo dan suara.
+   Di akhir berkas ada Supis.ui: format riwayat dan aturan gold yang dipakai skrip halaman lain. */
 (function () {
   'use strict';
 
   const Supis = window.Supis;
   const { el, sound, games } = Supis;
   const current = document.body.dataset.game || '';
-  const page = current ? 'game' : document.body.classList.contains('page-account') ? 'account' : 'home';
-  // Homepage dan akun.html ada di akar situs, halaman game satu tingkat di bawahnya.
+  const page = current ? 'game' : document.body.className.replace('page-', ''); // 'home', 'account', 'shop', atau 'login'
+  const isLogin = page === 'login';
+  // Halaman game berada satu tingkat di bawah akar situs, halaman lain tepat di akarnya.
   const base = current ? '../' : '';
 
   const LOGO =
@@ -37,12 +39,18 @@
     'block-puzzle': '<path d="M3 4h5.500v5.500H3zM3 10.500h5.500V16H3zM9.500 10.500H15V16H9.500zM16 10.500h5.500V16H16z"/>',
     'mini-racing': '<path d="M2 11.500 6.500 11 9 7h7l3.500 4 2.500 1v4h-2a3 3 0 0 0-6 0h-4a3 3 0 0 0-6 0H2zM10 8.500 8.500 11H13V8.500z" fill-rule="evenodd"/><circle cx="7" cy="16.500" r="2"/><circle cx="17" cy="16.500" r="2"/>',
     'endless-runner': '<circle cx="14.500" cy="4" r="2.500"/><path d="M5.500 10 10 7.500l3.500 1.500 2 3h3.500M12 9.500 10 14l4 2.500V21M10 14l-1.500 4H4" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
+    'fruit-merge': '<path d="M12.500 7.500c.500-3 2.500-5 6-5.500-.300 3.500-2.500 5.500-6 5.500z"/><circle cx="7.500" cy="15" r="5.500"/><path d="M14.200 9.600a5.500 5.500 0 1 1 .100 10.700 7.500 7.500 0 0 0-.100-10.700z"/>',
+    'tower-stack': '<path d="M8 2h11v4.500H8zM5 8h12v4.500H5zM6 14h12v4.500H6zM3 20h18v2.500H3z"/>',
   };
 
+  /** Ubin kecil berisi ikon satu game. */
+  function gameIcon(id) {
+    return el('span', { class: 'game-icon', html: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (GAME_ICONS[id] || '') + '</svg>' });
+  }
+
   function gameLink(game) {
-    const mark = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (GAME_ICONS[game.id] || '') + '</svg>';
     return el('a', { href: base + 'games/' + game.id + '.html', 'aria-current': game.id === current && 'page' }, [
-      el('span', { class: 'game-icon', html: mark }),
+      gameIcon(game.id),
       el('span', {}, game.title),
     ]);
   }
@@ -53,18 +61,23 @@
 
   /* ---------- Bilah atas ---------- */
 
-  const logo = el('a', {
+  const logo = el(isLogin ? 'span' : 'a', {
     class: 'logo',
-    href: base + 'index.html',
-    'aria-label': 'SUPIS GAME, ke beranda',
+    href: !isLogin && base + 'index.html',
+    'aria-label': !isLogin && 'SUPIS GAME, ke beranda',
     'aria-current': page === 'home' && 'page',
     html: (current ? '<span class="logo-back">' + icon('back') + '</span>' : '') + LOGO + '<span class="logo-text"><b>SUPIS</b> GAME</span>',
   });
   const toggle = el('button', { class: 'nav-button nav-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-games', html: icon('menu') + '<span>Game</span>' + icon('caret') });
   const list = el('ul', { class: 'nav-games', id: 'nav-games' }, [
     ...listOf(games),
+    el('li', { class: 'nav-extra' }, el('a', { href: base + 'toko.html' }, 'Toko skin')),
     el('li', { class: 'nav-extra' }, el('a', { href: base + 'akun.html#riwayat' }, 'Riwayat dan akun')),
   ]);
+
+  const goldAmount = el('b', {});
+  const goldLink = el('a', { class: 'nav-button nav-gold', href: base + 'toko.html', 'aria-current': page === 'shop' && 'page', html: icon('gold') });
+  goldLink.append(goldAmount);
 
   const accountName = el('span', { class: 'nav-account-name' });
   const accountLink = el('a', { class: 'nav-button nav-account', 'aria-current': page === 'account' && 'page' });
@@ -75,29 +88,50 @@
   const nav = el('nav', { class: 'nav-bar wrap', 'aria-label': 'Navigasi utama' }, [logo]);
   // Di HP judul halaman game pindah ke bilah ini. h1 aslinya tetap ada untuk pembaca layar.
   if (current) nav.append(el('span', { class: 'nav-title', 'aria-hidden': 'true' }, games.find((game) => game.id === current).title));
-  nav.append(el('div', { class: 'nav-menu' }, [toggle, list]), accountLink, el('div', { class: 'nav-sound' }, [soundButton, soundPanel]));
+  if (!isLogin) nav.append(el('div', { class: 'nav-menu' }, [toggle, list]), goldLink, accountLink);
+  nav.append(el('div', { class: 'nav-sound' }, [soundButton, soundPanel]));
   document.getElementById('site-nav').replaceChildren(nav);
 
-  /* ---------- Akun ---------- */
+  /* ---------- Akun dan gold ---------- */
 
   function showAccount() {
     const account = Supis.account || {};
-    const name = account.user ? account.user.name : account.enabled ? 'Masuk' : 'Riwayat';
+    const name = account.user ? account.user.name : 'Riwayat';
     accountName.textContent = name;
-    accountLink.innerHTML = icon(account.user || account.enabled ? 'user' : 'history');
+    accountLink.innerHTML = icon(account.user ? 'user' : 'history');
     accountLink.append(accountName);
     accountLink.title = account.user ? 'Akun ' + name : '';
-    accountLink.setAttribute('href', base + 'akun.html' + (account.user || account.enabled ? '#akun' : '#riwayat'));
+    accountLink.setAttribute('href', base + 'akun.html' + (account.user ? '#akun' : '#riwayat'));
   }
 
-  document.addEventListener('supis:account', showAccount);
+  function showGold() {
+    const { balance } = Supis.wallet;
+    goldAmount.textContent = Supis.formatNumber(balance);
+    goldLink.setAttribute('aria-label', Supis.formatNumber(balance) + ' gold, buka toko skin');
+    goldLink.hidden = !Supis.gate.signedIn();
+  }
+
+  document.addEventListener('supis:wallet', showGold);
+  document.addEventListener('supis:account', () => {
+    showAccount();
+    showGold();
+  });
   showAccount();
+  showGold();
 
-  /* ---------- Menu bawah (HP, hanya beranda dan akun) ---------- */
+  /* Sesinya berakhir saat halaman terbuka: keluar, ditolak server, atau keluar lewat tab lain.
+     Halaman game dibiarkan supaya ronde tidak terpotong, gerbangnya menunggu di halaman berikutnya. */
+  if (page !== 'game' && !isLogin) {
+    document.addEventListener('supis:account', () => Supis.gate.check());
+    window.addEventListener('storage', () => Supis.gate.check());
+  }
 
-  if (!current) {
+  /* ---------- Menu bawah (HP, di luar halaman game dan halaman masuk) ---------- */
+
+  if (!current && !isLogin) {
     const tabs = [
       ['home', 'index.html', 'home', 'Beranda'],
+      ['shop', 'toko.html', 'shop', 'Toko'],
       ['riwayat', 'akun.html#riwayat', 'history', 'Riwayat'],
       ['akun', 'akun.html#akun', 'user', 'Akun'],
     ].map(([id, href, iconName, label]) => {
@@ -107,7 +141,7 @@
     });
 
     const showTab = () => {
-      const active = page === 'home' ? 'home' : location.hash === '#riwayat' ? 'riwayat' : 'akun';
+      const active = page !== 'account' ? page : location.hash === '#riwayat' ? 'riwayat' : 'akun';
       for (const link of tabs) {
         if (link.dataset.tab === active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
@@ -185,7 +219,7 @@
     el('label', { class: 'sound-switch', for: 'sound-all' }, [el('span', {}, 'Suara'), allSwitch]),
     slider('music', 'Musik'),
     slider('sfx', 'Efek'),
-    current ? el('p', { class: 'sound-note' }, 'Musik diputar di beranda dan halaman akun.') : musicButton
+    current ? el('p', { class: 'sound-note' }, 'Musik diputar di luar halaman game.') : musicButton
   );
 
   function showSound() {
@@ -255,6 +289,15 @@
 
   Supis.ui = {
     icon,
+    gameIcon,
+
+    /** Aturan gold satu game dalam satu kalimat, dihitung dari game.gold. */
+    goldRule({ gold }) {
+      if (gold.win) return 'Menang di ' + Object.entries(gold.win).map(([mode, amount]) => LEVELS[mode] + ' memberi ' + amount + ' gold').join(', ').replace(/, ([^,]*)$/, ', dan $1') + '.';
+      const rate = gold.per >= 1 ? '1 gold tiap ' + this.number(gold.per) + ' poin' : this.number(1 / gold.per) + ' gold tiap poin';
+      return rate + ', paling banyak ' + gold.max + ' gold per ronde.';
+    },
+
     number: (value) => Number(value || 0).toLocaleString('id-ID'),
     title(id) {
       const game = games.find((item) => item.id === id);
@@ -307,4 +350,9 @@
       return isNaN(date) ? '' : clockFormat.format(date);
     },
   };
+
+  /* ---------- Aturan gold di halaman game: <p data-gold-rule> ---------- */
+
+  const goldNote = document.querySelector('[data-gold-rule]');
+  if (goldNote) goldNote.textContent = 'Gold: ' + Supis.ui.goldRule(games.find((game) => game.id === current)).replace(/^M/, 'm');
 })();

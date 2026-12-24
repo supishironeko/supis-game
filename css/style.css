@@ -173,7 +173,10 @@ h1 {
 .nav-button[aria-expanded="true"] { background: var(--carpet); }
 .nav-button .icon { width: 22px; height: 22px; }
 .nav-sound-toggle.is-muted { color: var(--coin); }
-.nav-account[aria-current] { color: var(--coin); }
+.nav-gold { gap: 6px; }
+.nav-gold .icon { color: var(--coin); }
+.nav-gold b { font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.nav-account, .nav-gold)[aria-current] { color: var(--coin); }
 .nav-account-name { overflow: hidden; max-width: 9em; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 
 @media (hover: hover) {
@@ -181,7 +184,7 @@ h1 {
 }
 
 /* ---------- Menu Game ----------
-   Laptop dan tablet: panel berisi delapan ubin, susunannya sama dengan kabinet di beranda (4 x 2).
+   Laptop dan tablet: panel berisi sepuluh ubin, susunannya sama dengan kabinet di beranda (5 x 2).
    HP: lembar selebar layar di bawah bilah atas. */
 .nav-menu { margin-right: auto; }
 .nav-toggle .icon:last-child { width: 16px; height: 16px; transition: transform 0.15s var(--ease); }
@@ -249,9 +252,9 @@ h1 {
   .nav-games {
     top: calc(100% + 8px);
     left: 0;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
-    width: min(35rem, 100vw - 2 * var(--gutter));
+    width: min(41rem, 100vw - 2 * var(--gutter));
     padding: 10px;
     border: var(--edge) solid var(--coin);
     border-radius: var(--radius-m);
@@ -286,6 +289,7 @@ h1 {
   .page-game .logo svg { width: 28px; height: 28px; }
   .page-game .logo-back { display: block; margin-left: -6px; }
   .page-game .logo-back svg { width: 22px; height: 22px; }
+  .page-game .nav-gold { padding-inline: 4px; font-size: 0.95rem; }
   .page-game .nav-title {
     display: block;
     flex: 1;
@@ -293,13 +297,18 @@ h1 {
     margin-left: 6px;
     overflow: hidden;
     font-family: var(--font-display);
-    font-size: 1.05rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.95rem;
+    line-height: 1.1;
+    text-wrap: balance;
   }
 }
 
-/* ---------- Menu bawah: HP tegak, beranda dan akun ---------- */
+@media (max-width: 359px) {
+  .logo { gap: 7px; font-size: 1.05rem; }
+  .logo svg { width: 1.75rem; height: 1.75rem; }
+}
+
+/* ---------- Menu bawah: HP tegak, di luar halaman game ---------- */
 .tab-bar { display: none; }
 
 @media (max-width: 699px) and (orientation: portrait) {

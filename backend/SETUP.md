@@ -2,10 +2,10 @@
 
 Login dan riwayat bermain SUPIS GAME disimpan di Google Sheet milikmu sendiri. Gratis, tidak perlu server. Kerjakan sekali saja, kira-kira 10 menit.
 
-Selama langkah ini belum dikerjakan, situs tetap jalan seperti biasa. Riwayat hanya tersimpan di browser masing-masing pemain.
+Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), situs tetap bisa dipakai tanpa login. Riwayat, gold, dan skin hanya tersimpan di browser masing-masing pemain. Begitu `API_URL` diisi, pemain wajib login sebelum bermain.
 
 > **Penting, baca dulu**
-> - Sheet ini berisi nama dan email orang. **Jangan pernah di-share**, apalagi "Anyone with the link".
+> - Sheet ini berisi data akun orang, dan akun lama memakai nama serta email asli. **Jangan pernah di-share**, apalagi "Anyone with the link".
 > - Yang boleh masuk ke GitHub cuma URL Web App yang berakhiran `/exec`. ID spreadsheet, email, dan isi `AUTH_PEPPER` jangan.
 > - Pakai Sheet baru. Jangan digabung dengan Sheet login proyek lain.
 
@@ -28,7 +28,7 @@ Selama langkah ini belum dikerjakan, situs tetap jalan seperti biasa. Riwayat ha
 1. Buka `Code.gs`. Di bagian atas, pilih fungsi **setup**, lalu klik **Run**.
 2. Google minta izin. Klik **Review permissions**, pilih akunmu. Kalau muncul "Google hasn't verified this app", klik **Advanced > Go to SUPIS GAME (unsafe) > Allow**. Ini wajar, karena scriptnya buatanmu sendiri.
 3. Tunggu tulisan **Execution completed**.
-4. Lihat Sheet-nya. Sekarang ada empat tab baru:
+4. Lihat Sheet-nya. Sekarang ada lima tab baru:
 
 | Tab | Isi |
 | --- | --- |
@@ -36,6 +36,7 @@ Selama langkah ini belum dikerjakan, situs tetap jalan seperti biasa. Riwayat ha
 | `Sessions` | Siapa yang sedang login, juga dalam bentuk acak |
 | `Log` | Catatan daftar, login, gagal login, logout, ganti password |
 | `History` | Satu baris untuk tiap ronde yang selesai |
+| `Purchases` | Satu baris untuk tiap skin yang dibeli |
 
 `Sheet1` yang kosong boleh dihapus. Jangan mengubah nama tab, judul kolom, atau urutan kolom.
 
@@ -65,17 +66,19 @@ Selama langkah ini belum dikerjakan, situs tetap jalan seperti biasa. Riwayat ha
 
 `SESSION_DAYS` adalah berapa hari pemain tetap login, 1 sampai 30.
 
-## Update versi 3 (Block Puzzle, Mini Racing, Endless Runner)
+## Update versi 3 dan 4 (cukup sekali deploy)
 
-Deployment yang sudah jalan belum kenal tiga game ini. Cukup perbarui kodenya, sekitar 2 menit. `setup` tidak perlu dijalankan lagi dan isi Sheet tidak berubah.
+Kalau `Code.gs` di Apps Script masih versi lama, satu kali update ini sudah mencakup semuanya: lima game baru (Block Puzzle, Mini Racing, Endless Runner, Fruit Merge, Tower Stack), gold, dan pembelian skin. Sekitar 2 menit. `setup` tidak perlu dijalankan lagi dan isi Sheet tidak berubah.
 
 1. Buka Sheet-nya, klik **Extensions > Apps Script**.
 2. Ganti seluruh isi `Code.gs` dengan isi file [`backend/Code.gs`](Code.gs) yang baru, lalu Ctrl+S.
 3. Klik **Deploy > Manage deployments**, lalu ikon pensil (**Edit**).
 4. Di **Version** pilih **New version**, lalu klik **Deploy**. URL-nya tetap sama, jadi `config.js` tidak perlu diubah.
-5. Tes: buka URL `/exec` di browser. Di daftar `games` harus ada `block-puzzle`, `mini-racing`, dan `endless-runner`. Kalau tidak ada, berarti yang jalan masih versi lama.
+5. Tes: buka URL `/exec` di browser. Di `games` harus ada `fruit-merge` dan `tower-stack`, dan di `features` harus ada `gold` dan `skins`. Kalau tidak ada, berarti yang jalan masih versi lama.
 
-Selama belum diperbarui, ronde dari tiga game itu disimpan dulu di browser masing-masing pemain dan tetap tampil di riwayatnya. Setelah server diperbarui, ronde itu terkirim sendiri saat pemain membuka situs lagi. Jadi tidak ada yang hilang, asalkan pemain tidak menghapus data browsernya.
+Tab `Purchases` muncul sendiri di Sheet saat ada yang membeli skin untuk pertama kali.
+
+Sebelum diperbarui, situs tetap bisa dipakai: daftar, masuk, bermain, gold, dan beli skin semuanya jalan. Ronde game baru dan skin yang dibeli disimpan dulu di browser pemain, lalu terkirim sendiri setelah server diperbarui dan pemain membuka situs lagi. Tidak ada yang hilang, asalkan pemain tidak menghapus data browsernya. Bedanya, skin yang dibeli belum ikut pindah ke perangkat lain.
 
 ## Kalau Code.gs berubah
 
@@ -89,9 +92,13 @@ URL-nya tetap sama. Jangan pakai **New deployment**, karena URL-nya jadi baru da
 
 Kalau suatu saat ada game baru di `js/config.js`, tambahkan juga di daftar `GAMES` bagian atas `Code.gs`. Selama belum ada di daftar itu, rondenya hanya tersimpan di browser pemain.
 
+Sama halnya dengan tarif gold dan harga skin. Daftar `GOLD` dan `SKINS` di `Code.gs` harus sama persis dengan `js/config.js`, karena server menghitung ulang gold dan harga sendiri. Tes di bagian paling bawah halaman ini langsung gagal kalau ada yang berbeda.
+
 ## Pemakaian sehari-hari
 
-**Melihat riwayat satu orang.** Tab `History` memakai `user_id`, bukan email. Cara gampangnya, buat tab baru, tulis emailnya di `A1`, lalu tempel ini di `A2`:
+**Akun dengan username.** Sejak versi 4 pemain mendaftar pakai username saja, tanpa nama dan email. Di tab `Users`, kolom `name` berisi username itu, dan kolom `email` berisi `username@pemain.invalid`. Alamat itu bukan email sungguhan, cuma supaya bentuk tabelnya tetap sama. Akun lama yang memakai email masih bisa masuk seperti biasa dengan emailnya.
+
+**Melihat riwayat satu orang.** Tab `History` memakai `user_id`, bukan email. Cara gampangnya, buat tab baru, tulis emailnya di `A1` (untuk akun username: `username@pemain.invalid`, misalnya `budi@pemain.invalid`), lalu tempel ini di `A2`:
 
 ```
 =FILTER(History!A2:I; History!B2:B=XLOOKUP(A1; Users!D2:D; Users!A2:A))
@@ -103,7 +110,17 @@ Jam di kolom `played_at` memakai UTC (WIB dikurangi 7 jam). Skor Sudoku adalah w
 
 **Menonaktifkan akun.** Di tab `Users`, ubah kolom `status` dari `active` jadi `disabled`. Orang itu langsung tidak bisa login, dan yang sedang login akan dikeluarkan. Ubah balik ke `active` untuk membukanya lagi.
 
-**Ada yang lupa password.** Belum ada reset otomatis. Caranya: daftar akun sementara di situs dengan password baru, lalu salin isi kolom `salt` dan `pass_hash` dari baris akun sementara itu ke baris akun yang lupa. Hapus baris akun sementaranya, dan minta orangnya segera ganti password.
+**Ada yang lupa password.** Akun username tidak punya email, jadi tidak ada reset otomatis. Kamu yang meresetnya:
+
+1. Pastikan dulu yang minta memang pemilik akunnya. Siapa pun bisa mengaku punya sebuah username.
+2. Buka situs di jendela samaran (incognito), lalu daftar akun sementara, misalnya `reset123`, dengan password baru yang akan kamu berikan.
+3. Di tab `Users`, cari baris `reset123@pemain.invalid`. Salin isi kolom `salt` dan `pass_hash`-nya ke baris akun yang lupa, yaitu `username@pemain.invalid`. Dua kolom itu harus disalin bersama. Kolom lain jangan diubah.
+4. Hapus baris akun sementaranya.
+5. Berikan password barunya, dan minta orangnya langsung menggantinya di halaman Akun.
+
+Riwayat, gold, dan skinnya tetap utuh. Untuk akun lama yang memakai email caranya sama, cari saja barisnya lewat email.
+
+**Memberi atau mencabut skin.** Tab `Purchases` berisi `user_id`, `game`, `skin`, `price`, dan `bought_at`. Untuk memberi skin gratis, tambah satu baris dengan `price` 0. Tulisan `game` dan `skin` harus sama dengan yang ada di `SKINS` di `Code.gs`, misalnya `snake` dan `naga`. Untuk mencabut, hapus barisnya, dan goldnya otomatis kembali. Pemain melihat perubahannya setelah riwayatnya dimuat ulang.
 
 **Terkunci.** Salah password 5 kali membuat akun terkunci 15 menit, lalu terbuka sendiri.
 
@@ -111,12 +128,12 @@ Jam di kolom `played_at` memakai UTC (WIB dikurangi 7 jam). Skor Sudoku adalah w
 
 ## Data orang adalah tanggung jawabmu
 
-Kamu menyimpan nama, email, dan kebiasaan bermain orang lain. Jadi:
+Kamu menyimpan username dan kebiasaan bermain orang lain, plus nama dan email dari akun lama. Jadi:
 
 - Jangan share Sheet atau proyek Apps Script-nya, dan nyalakan verifikasi 2 langkah di akun Google kamu.
 - Jangan pakai emailnya untuk hal lain, dan jangan sebar tangkapan layar isi Sheet.
-- Kalau ada yang minta datanya dihapus, hapus baris dia di `Users`, `Sessions`, `Log`, dan `History` (cari dengan `user_id` dan emailnya).
-- Beri tahu pemain di situs bahwa nama, email, dan riwayatnya disimpan di Google Sheet pengelola.
+- Kalau ada yang minta datanya dihapus, hapus baris dia di `Users`, `Sessions`, `Log`, `History`, dan `Purchases` (cari dengan `user_id` dan isi kolom `email`-nya).
+- Beri tahu pemain di situs bahwa username dan riwayatnya disimpan di Google Sheet pengelola.
 - Kalau `AUTH_PEPPER` di **Project Settings > Script Properties** terhapus atau diganti, semua password lama tidak berlaku lagi. Jangan disentuh.
 
 Login ini cukup aman untuk situs game kecil. Jangan pakai untuk data penting.
@@ -124,10 +141,10 @@ Login ini cukup aman untuk situs game kecil. Jangan pakai untuk data penting.
 ## Batasnya
 
 - Setiap permintaan butuh sekitar 1 sampai 3 detik, itu bawaan Apps Script. Situs mengirim riwayat di belakang layar, jadi permainan tidak ikut menunggu.
-- Nyaman sampai kira-kira 50.000 baris di `History`. Lewat dari itu makin lambat, karena id tiap ronde dicek supaya tidak tersimpan dua kali. Salin baris yang lama ke Sheet lain, lalu hapus dari `History`. Akibatnya, ronde dan rekor dari baris itu ikut hilang dari hitungan di server.
+- Nyaman sampai kira-kira 50.000 baris di `History`. Lewat dari itu makin lambat, karena id tiap ronde dicek supaya tidak tersimpan dua kali. Salin baris yang lama ke Sheet lain, lalu hapus dari `History`. Akibatnya, ronde, rekor, dan **gold** dari baris itu ikut hilang dari hitungan di server. Skin yang sudah dibeli tidak hilang, tapi saldo gold pemainnya bisa turun jadi 0.
 - Google membatasi sekitar 30 permintaan berjalan bersamaan. Kalau penuh, situs mencoba lagi sendiri.
 - Pendaftaran dibatasi 30 akun per jam untuk seluruh situs. Satu akun bisa mengirim maksimal 2.000 ronde baru per 6 jam.
-- Skor dikirim dari browser pemain, jadi yang paham teknis tetap bisa memalsukan skor. Server hanya menolak angka yang tidak masuk akal.
+- Skor dikirim dari browser pemain, jadi yang paham teknis tetap bisa memalsukan skor, dan otomatis goldnya juga. Server hanya menolak angka yang tidak masuk akal.
 - Tab `Log` hanya menyimpan sekitar 5.000 catatan terakhir. Sesi yang sudah mati dibersihkan otomatis.
 
 ## Menguji kode (opsional)

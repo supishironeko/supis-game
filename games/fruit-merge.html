@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fruit Merge - SUPIS GAME</title>
+  <meta name="description" content="Main Fruit Merge di browser: jatuhkan buah tropis ke peti, gabungkan dua yang sama, dan kejar durian raksasa sebelum tumpukannya melewati garis.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Fruit Merge - SUPIS GAME">
+  <meta property="og:description" content="Main Fruit Merge di browser: jatuhkan buah tropis ke peti, gabungkan dua yang sama, dan kejar durian raksasa sebelum tumpukannya melewati garis.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=4">
+  <link rel="stylesheet" href="../css/style.css?v=4">
+  <link rel="stylesheet" href="../css/games.css?v=4">
+  <script src="../js/config.js?v=4"></script>
+  <script src="../js/gate.js?v=4"></script>
+</head>
+<body class="page-game" data-game="fruit-merge">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Fruit Merge</h1>
+      <p>Jatuhkan buah ke peti dan gabungkan yang sama sampai jadi durian.</p>
+      <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+
+    <section id="game" aria-label="Area permainan Fruit Merge"></section>
+
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Dua buah yang sama akan bergabung jadi satu buah yang lebih besar. Ada sebelas buah, urutannya terlihat di bawah peti, dan yang terbesar adalah durian.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>&larr;</kbd> <kbd>&rarr;</kbd> atau <kbd>A</kbd> <kbd>D</kbd> untuk membidik, <kbd>Spasi</kbd>, <kbd>Enter</kbd>, atau <kbd>&darr;</kbd> untuk menjatuhkan</dd>
+          </div>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Geser untuk membidik, lalu lepas. Dengan mouse, arahkan lalu klik</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <h3>Skor</h3>
+        <p>Gabungan pertama memberi 2 poin, dan makin besar buahnya makin tinggi poinnya, sampai 72 untuk sebuah durian. Dua durian yang bergabung menghilang dan memberi 500. Gabungan beruntun dalam 1,2 detik mengalikan poin sampai 5 kali.</p>
+        <p data-gold-rule></p>
+        <h3>Akhir permainan</h3>
+        <p>Buah yang berada di atas garis putus-putus selama 2 detik berarti Game Over. Ronde yang belum selesai tersimpan di browser ini, jadi bisa kamu lanjutkan nanti.</p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+
+  <script src="../js/core.js?v=4"></script>
+  <script src="../js/sound.js?v=4"></script>
+  <script src="../js/account.js?v=4"></script>
+  <script src="../js/wallet.js?v=4"></script>
+  <script src="../js/skins.js?v=4"></script>
+  <script src="../js/navigation.js?v=4"></script>
+  <script src="../js/pwa.js?v=4"></script>
+  <script src="../js/skins/fruit-merge.js?v=4"></script>
+  <script src="../js/games/fruit-merge.js?v=4"></script>
+</body>
+</html>

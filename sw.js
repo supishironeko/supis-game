@@ -3,16 +3,20 @@
    Naikkan VERSION bila daftar SHELL berubah. Isi file lain diperbarui sendiri. */
 'use strict';
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 // Domain github.io dipakai bersama proyek lain, jadi hanya cache berawalan ini yang boleh disentuh.
 const PREFIX = 'supis-game-';
 const CACHE = PREFIX + VERSION;
 const TIMEOUT_MS = 3000;
 const SLOW_MS = 20000; // setelah satu kali macet, langsung pakai cache selama ini
+const PATIENT_MS = 12000; // selama versi baru sedang diambil, isi cache bisa usang, jadi jaringan ditunggu lebih lama
+const SETTLE_MS = 5000; // halaman yang sedang dibuka diberi waktu selesai dimuat sebelum semua file diperbarui
 
 const SHELL = [
   'index.html',
+  'masuk.html',
   'akun.html',
+  'toko.html',
   'games/snake.html',
   'games/tictactoe.html',
   'games/space-shooter.html',
@@ -21,22 +25,42 @@ const SHELL = [
   'games/block-puzzle.html',
   'games/mini-racing.html',
   'games/endless-runner.html',
+  'games/fruit-merge.html',
+  'games/tower-stack.html',
   'css/tokens.css',
   'css/style.css',
   'css/homepage.css',
   'css/games.css',
   'css/account.css',
+  'css/login.css',
+  'css/shop.css',
+  'css/forms.css',
   'css/games/tictactoe.css',
   'css/games/sudoku.css',
   'js/config.js',
+  'js/gate.js',
   'js/core.js',
   'js/sound.js',
   'js/music.js',
   'js/account.js',
+  'js/wallet.js',
+  'js/skins.js',
   'js/navigation.js',
   'js/pwa.js',
+  'js/scenes.js',
+  'js/forms.js',
   'js/main.js',
+  'js/login-page.js',
   'js/account-page.js',
+  'js/shop-page.js',
+  'js/skins/snake.js',
+  'js/skins/space-shooter.js',
+  'js/skins/flappy-bird.js',
+  'js/skins/block-puzzle.js',
+  'js/skins/mini-racing.js',
+  'js/skins/endless-runner.js',
+  'js/skins/fruit-merge.js',
+  'js/skins/tower-stack.js',
   'js/games/snake.js',
   'js/games/tictactoe.js',
   'js/games/space-shooter.js',
@@ -46,6 +70,8 @@ const SHELL = [
   'js/games/mini-racing-garage.js',
   'js/games/mini-racing.js',
   'js/games/endless-runner.js',
+  'js/games/fruit-merge.js',
+  'js/games/tower-stack.js',
   'assets/fonts/bungee.woff2',
   'assets/fonts/lexend.woff2',
   'assets/images/carpet.svg',
@@ -60,6 +86,9 @@ const SHELL = [
 const SCOPE = self.registration.scope;
 let slowUntil = 0;
 let refreshing = null;
+let isRenewing = false; // ada versi baru, dan isi cache belum selesai diperbarui
+// Halaman yang isinya diambil dari cache. Skripnya juga dari cache, supaya HTML lama tidak bertemu skrip baru.
+const cachedPages = new Set();
 
 /* ---------- Cache ---------- */
 
@@ -69,13 +98,21 @@ function keyOf(url) {
   return origin + pathname + (pathname.endsWith('/') ? 'index.html' : '');
 }
 
+/** Header yang sama, tapi browser harus selalu bertanya ke service worker. Tanpa ini Chrome memakai lagi skrip lama
+    dari memorinya selama 10 menit (max-age GitHub Pages), walau halamannya sudah versi baru. */
+function freshHeaders(response) {
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return headers;
+}
+
 /** Baca isi respons sampai habis lalu simpan salinannya. Gagal bila koneksi putus di tengah jalan.
     Salinan dibuat dari nol supaya respons hasil redirect tetap boleh dipakai untuk membuka halaman. */
 async function store(url, response) {
   const body = await response.clone().arrayBuffer();
   try {
     const cache = await caches.open(CACHE);
-    await cache.put(keyOf(url), new Response(body, { status: 200, headers: response.headers }));
+    await cache.put(keyOf(url), new Response(body, { status: 200, headers: freshHeaders(response) }));
   } catch (err) {
     /* penyimpanan penuh atau diblokir, respons aslinya tetap dipakai */
   }
@@ -135,29 +172,44 @@ function isNewer(response, cached) {
   return ['etag', 'last-modified'].some((name) => response.headers.get(name) !== cached.headers.get(name));
 }
 
+/** Perbarui semua file, setelah halaman yang sedang dibuka selesai dimuat supaya tidak berebut koneksi. */
+async function renew() {
+  if (isRenewing) return;
+  isRenewing = true;
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await refreshShell();
+  isRenewing = false;
+}
+
 async function fromNetwork(event, cachedPromise) {
   const { request } = event;
   // no-cache: tanya server dulu, karena GitHub Pages menyuruh browser menyimpan file selama 10 menit.
   const response = await fetch(request, { cache: 'no-cache' });
   if (response.status >= 500 && (await cachedPromise)) throw new Error('Server bermasalah');
-  if (isStorable(response) && !response.redirected) {
+  const isWhole = isStorable(response) && !response.redirected;
+  if (isWhole) {
     const cached = await cachedPromise;
     await store(request.url, response);
     // Halamannya berubah berarti ada versi baru: perbarui semua file supaya versi offline tidak campur aduk.
-    if (request.mode === 'navigate' && cached && isNewer(response, cached)) event.waitUntil(refreshShell());
+    if (request.mode === 'navigate' && cached && isNewer(response, cached)) event.waitUntil(renew());
   }
   slowUntil = 0;
-  return response;
+  return isWhole ? new Response(response.body, { status: 200, headers: freshHeaders(response) }) : response;
+}
+
+function timeoutFor(request) {
+  if (isRenewing && request.mode !== 'navigate') return PATIENT_MS;
+  return Date.now() < slowUntil ? 0 : TIMEOUT_MS;
 }
 
 /** Isi cache setelah jaringan tidak menjawab selama batas waktunya. */
-async function afterTimeout(network, cachedPromise) {
+async function afterTimeout(request, network, cachedPromise) {
   let answered = false;
   const done = () => {
     answered = true;
   };
   network.then(done, done);
-  const timeout = Date.now() < slowUntil ? 0 : TIMEOUT_MS;
+  const timeout = timeoutFor(request);
   await new Promise((resolve) => setTimeout(resolve, timeout));
   const cached = await cachedPromise;
   if (answered || !cached) return network; // tidak ada cadangan: tunggu saja jaringannya
@@ -165,14 +217,19 @@ async function afterTimeout(network, cachedPromise) {
   return cached;
 }
 
-async function answer(request, network, cachedPromise) {
+async function answer(event, network, cachedPromise) {
+  const { request } = event;
+  const isPage = request.mode === 'navigate';
   try {
-    return await Promise.race([network, afterTimeout(network, cachedPromise)]);
+    const response = await Promise.race([network, afterTimeout(request, network, cachedPromise)]);
+    if (isPage && response === (await cachedPromise)) cachedPages.add(event.resultingClientId);
+    return response;
   } catch (err) {
     const cached = await cachedPromise;
+    if (isPage) cachedPages.add(event.resultingClientId);
     if (cached) return cached;
     // Halaman yang belum pernah tersimpan: antar pemain ke beranda.
-    if (request.mode === 'navigate' && keyOf(request.url) !== keyOf(SCOPE)) return Response.redirect(SCOPE);
+    if (isPage && keyOf(request.url) !== keyOf(SCOPE)) return Response.redirect(SCOPE);
     return Response.error();
   }
 }
@@ -183,7 +240,11 @@ self.addEventListener('fetch', (event) => {
   // permintaan sebagian (Range) dibiarkan langsung ke jaringan.
   if (request.method !== 'GET' || !request.url.startsWith(SCOPE) || request.headers.has('range')) return;
   const cachedPromise = fromCache(request.url);
+  if (request.mode !== 'navigate' && cachedPages.has(event.clientId)) {
+    event.respondWith(cachedPromise.then((cached) => cached || fetch(request)));
+    return;
+  }
   const network = fromNetwork(event, cachedPromise);
   event.waitUntil(network.catch(() => {}));
-  event.respondWith(answer(request, network, cachedPromise));
+  event.respondWith(answer(event, network, cachedPromise));
 });

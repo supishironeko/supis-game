@@ -4,6 +4,21 @@
   'use strict';
 
   const Supis = (window.Supis = window.Supis || {});
+
+  /* Halaman versi lama yang tersimpan di perangkat tidak memuat gate.js. Bila ia terlanjur mendapat skrip baru,
+     muat ulang supaya HTML dan skripnya sama-sama baru. Paling banyak sekali tiap setengah menit. */
+  const RELOAD_KEY = 'supis:reloaded';
+  function reloadOldPage() {
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY)) < 30000) return;
+      sessionStorage.setItem(RELOAD_KEY, Date.now());
+      location.reload();
+    } catch (err) {
+      /* sessionStorage diblokir: biarkan, pemain masih bisa memuat ulang sendiri */
+    }
+  }
+  if (!Supis.gate) reloadOldPage();
+
   const standalone = window.matchMedia('(display-mode: standalone)');
 
   let prompt = null; // event beforeinstallprompt yang ditahan sampai pemain menekan tombol pasang

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Toko skin - SUPIS GAME</title>
+  <meta name="description" content="Tukar gold dari tiap ronde dengan skin baru untuk delapan game di SUPIS GAME, lengkap dengan efeknya.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Toko skin - SUPIS GAME">
+  <meta property="og:description" content="Tukar gold dari tiap ronde dengan skin baru untuk delapan game di SUPIS GAME, lengkap dengan efeknya.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/tokens.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/shop.css?v=4">
+  <script src="js/config.js?v=4"></script>
+  <script src="js/gate.js?v=4"></script>
+</head>
+<body class="page-shop">
+  <header id="site-nav"><a class="logo wrap" href="index.html">SUPIS GAME</a></header>
+
+  <main>
+    <div class="shop-head">
+      <div class="wrap shop-head-row">
+        <div>
+          <h1>Toko skin</h1>
+          <p>Ganti penampilan jagoanmu, lengkap dengan efeknya. Cuma hiasan, jadi permainannya tetap adil.</p>
+        </div>
+        <div class="till">
+          <p class="till-amount"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.500 1.900 4.300 4.600.500-3.500 3.100 1 4.600-4-2.400-4 2.400 1-4.600-3.500-3.100 4.600-.500z" fill-rule="evenodd"/></svg><b data-balance>0</b> <span>gold</span></p>
+          <a href="#cara-dapat-gold">Cara dapat gold</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop wrap">
+      <nav class="shop-rail" aria-label="Pilih etalase game">
+        <p class="rail-balance"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.500 1.900 4.300 4.600.500-3.500 3.100 1 4.600-4-2.400-4 2.400 1-4.600-3.500-3.100 4.600-.500z" fill-rule="evenodd"/></svg><b data-balance>0</b><span class="visually-hidden"> gold</span></p>
+        <ul id="shop-games"></ul>
+      </nav>
+
+      <div class="shop-floor">
+        <noscript><p class="notice">Toko ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+        <div id="refund" class="refund" role="status" hidden></div>
+        <div id="counters" class="counters"></div>
+
+        <section id="cara-dapat-gold" class="gold-guide" aria-labelledby="gold-guide-title">
+          <h2 id="gold-guide-title">Cara dapat gold</h2>
+          <p>Main sampai rondenya selesai, gold langsung masuk. Makin tinggi skornya, makin banyak gold-nya.</p>
+          <dl id="gold-rules"></dl>
+        </section>
+      </div>
+    </div>
+    <p id="shop-news" class="visually-hidden" role="status"></p>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Skin yang sudah dibeli tersimpan di akunmu. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
+  </footer>
+
+  <script src="js/core.js?v=4"></script>
+  <script src="js/sound.js?v=4"></script>
+  <script src="js/music.js?v=4"></script>
+  <script src="js/account.js?v=4"></script>
+  <script src="js/wallet.js?v=4"></script>
+  <script src="js/skins.js?v=4"></script>
+  <script src="js/navigation.js?v=4"></script>
+  <script src="js/pwa.js?v=4"></script>
+  <script src="js/skins/snake.js?v=4"></script>
+  <script src="js/skins/space-shooter.js?v=4"></script>
+  <script src="js/skins/flappy-bird.js?v=4"></script>
+  <script src="js/skins/block-puzzle.js?v=4"></script>
+  <script src="js/skins/mini-racing.js?v=4"></script>
+  <script src="js/skins/endless-runner.js?v=4"></script>
+  <script src="js/skins/fruit-merge.js?v=4"></script>
+  <script src="js/skins/tower-stack.js?v=4"></script>
+  <script src="js/shop-page.js?v=4"></script>
+</body>
+</html>

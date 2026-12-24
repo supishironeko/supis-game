@@ -1,5 +1,5 @@
 /* Mini Racing: balapan tiga jalur di jalan pesisir melawan waktu. Semua gambar dibuat dengan kode di canvas.
-   Data kendaraan dan upgrade ada di mini-racing-garage.js.
+   Data kendaraan dan upgrade ada di mini-racing-garage.js. Mobil dan motor pemain digambar oleh skin di js/skins/mini-racing.js.
 
    Satuan: jarak dalam meter (m), kecepatan m/detik, jalur 0 (atas, jauh) sampai 2 (bawah, dekat). */
 (function () {
@@ -133,14 +133,12 @@
   }
 
   const LIME = token('--game');
-  const LIME_DEEP = token('--game-deep');
   const INK = token('--ink');
   const CORAL = token('--coral');
   const COIN = token('--coin');
   const AQUA = token('--aqua');
   const COLOR = {
     lime: LIME,
-    limeDeep: mix(LIME, LIME_DEEP, 0.55),
     ink: INK,
     dark: '#10201f',
     tyre: '#1a2226',
@@ -227,46 +225,6 @@
      Titik nol kendaraan dan benda: tengah bawah, tepat di aspal. */
 
   const svg = (d) => new Path2D(d);
-
-  const CAR = {
-    body: svg('M-50 -12 L-51 -26 Q-50 -30 -45 -31 L-31 -33 L-19 -45 Q-16 -48 -11 -48 L9 -48 Q14 -48 18 -45 L31 -33 L45 -29 Q51 -27 51 -20 L50 -12 Q50 -9 46 -9 L-46 -9 Q-50 -9 -50 -12Z'),
-    shade: svg('M-50.5 -19 L51 -19 L50 -12 Q50 -9 46 -9 L-46 -9 Q-50 -9 -50 -12Z'),
-    stripe: svg('M-4 -33 L8 -33 L3 -9 L-9 -9Z'),
-    windows: svg('M-25 -33 L-16 -42.500 Q-14 -44 -11 -44 L-3 -44 L-3 -33Z M1 -33 L1 -44 L9 -44 Q12 -44 14 -42.500 L24.500 -33Z'),
-    shine: svg('M-19 -33 L-9 -44 L-5 -44 L-15 -33Z M7 -33 L12 -43.500 L15 -41.500 L11 -33Z'),
-    spoiler: svg('M-57 -43 L-37 -43 L-39 -38 L-56 -38Z M-50 -38 L-45 -38 L-41 -31 L-47 -31Z'),
-    headlight: svg('M42 -28.500 L49 -25.500 L50.500 -20 L41 -22Z'),
-    tail: svg('M-51 -28 L-45 -28 L-45 -21 L-50.700 -21Z'),
-    flame: svg('M-50 -19 L-92 -13 L-50 -8Z'),
-    flameCore: svg('M-50 -16 L-70 -13 L-50 -10.500Z'),
-    wheels: [-30, 31],
-    wheelR: 11,
-    lamp: 50,
-    half: 50,
-  };
-  const BIKE = {
-    frame: svg('M-27 -14 L-6 -25 L10 -23 L12 -14 L-8 -12 L-26 -10Z'),
-    engine: svg('M-10 -12 L10 -12 L14 -26 L-10 -27Z'),
-    fairing: svg('M-6 -23 L10 -17 L25 -27 L26 -37 L16 -42 L5 -35 L-10 -34Z'),
-    fairingShade: svg('M-6 -23 L10 -17 L25 -27 L25.500 -31 L8 -25 L-7.500 -28Z'),
-    tail: svg('M-7 -34 L-32 -44 L-35 -39 L-14 -28Z'),
-    tailLight: svg('M-32 -44 L-35 -39 L-30.500 -37 L-28 -42.500Z'),
-    glass: svg('M15 -42 L24 -39 L17 -52Z'),
-    lamp: 27,
-    headlight: svg('M22 -37 L27 -35 L26 -28 L20 -31Z'),
-    exhaust: svg('M-6 -15 L-34 -20 L-35 -15 L-7 -11Z'),
-    leg: svg('M-19 -38 L-3 -36 L4 -25 L-1 -15 L7 -14 L7 -11 L-7 -12 L-3 -24 L-19 -31Z'),
-    torso: svg('M-22 -36 L-12 -53 Q-6 -60 3 -56 L6 -49 L-5 -36Z'),
-    arm: svg('M-2 -55 L4 -54 L9 -44 L18 -42 L18 -38 L6 -39Z'),
-    helmet: svg('M-1 -62 A9.500 9.500 0 1 1 17 -59 L15 -54 L4 -53Z'),
-    visor: svg('M9 -66 L17 -63 L17 -57.500 L8 -59Z'),
-    flame: svg('M-34 -22 L-74 -17 L-34 -13Z'),
-    flameCore: svg('M-34 -19.500 L-53 -17 L-34 -15Z'),
-    wheels: [-27, 28],
-    wheelR: 13,
-    half: 36,
-  };
-  const ART = { car: CAR, bike: BIKE };
 
   const OTHER = {
     angkot: {
@@ -414,7 +372,14 @@
   let timeLeft, running, waited, gates, nextGate, ending, endClock, cause;
   let bonus, combo, comboTime, nearCount;
   let nextRow, openLane, sinceNos, sinceKit;
+  let skin = Supis.skins.data(ID); // hanya mengubah gambar
   let clock, wheel, tilt, hop, camShift, lastCamShift, shake, shakeX, shakeY, shakeZoom, lastTick, dustTime, scoreTime;
+
+  // Tempat yang baru saja dilewati, untuk jejak skin. path: jarak dan jalur per langkah, trace: titik gambarnya.
+  const TRACE = skin.traceSize;
+  const path = { head: 0, dist: new Float64Array(TRACE), lane: new Float64Array(TRACE) };
+  const trace = { size: TRACE, x: new Float32Array(TRACE), y: new Float32Array(TRACE) };
+  const pose = { time: 0, power: 0, boosting: false, braking: false };
 
   const vehicles = garage.VEHICLES;
   const shell = Supis.mount({
@@ -429,7 +394,7 @@
       id: 'vehicle',
       label: 'Kendaraan',
       value: 'car',
-      choices: garage.load().owned.map((id) => ({ value: id, label: vehicles[id].name })),
+      choices: Object.keys(vehicles).filter((id) => vehicles[id].price === 0).map((id) => ({ value: id, label: vehicles[id].name })),
     }],
     onStart({ options }) {
       reset(options.vehicle);
@@ -441,6 +406,11 @@
   const view = Supis.canvas(shell.stage, layout.w, layout.h, 'Jalan tiga jalur Mini Racing');
   const { canvas, ctx } = view;
 
+  function wearSkin() {
+    skin = Supis.skins.data(ID);
+  }
+  document.addEventListener('supis:skin', wearSkin);
+
   function applyLayout() {
     layout = portrait.matches ? PORTRAIT : LANDSCAPE;
     view.setSize(layout.w, layout.h);
@@ -449,11 +419,14 @@
   applyLayout();
 
   function reset(id) {
+    wearSkin();
     vehicleId = id;
     stats = garage.statsFor(id, garage.load().levels[id]);
     topSpeed = stats.topSpeed / KMH;
     nitroTop = topSpeed + stats.nitroSpeed / KMH;
     for (const pool of [things, others, bits, notes]) clearPool(pool);
+    path.dist.fill(0);
+    path.lane.fill(1);
     dist = 0;
     speed = 0;
     lane = 1;
@@ -779,8 +752,8 @@
     comboTime = 0;
     shake = 0.4;
     slip = 0;
-    scatter(COLOR.white, 5, 0);
-    scatter(COLOR.lime, 7, 0);
+    scatter(skin.sparks[0], 5, 0);
+    scatter(skin.sparks[1], 7, 0);
     smoke(3);
     sound.play('race:crash');
     sound.buzz(body > 0 ? 60 : 160);
@@ -930,7 +903,7 @@
   }
 
   function tyreDust(color, size) {
-    const rear = layout.anchor + ART[vehicleId].wheels[0] * layout.art;
+    const rear = layout.anchor + skin[vehicleId].wheels[0][0] * layout.art;
     puff(color, rear, groundY(laneY) - 3, -speed * between(2.5, 5), between(-38, -8), size, between(0.25, 0.5));
   }
 
@@ -986,6 +959,7 @@
     else if (!boosting && nitro > NITRO_MIN) {
       boosting = true;
       sound.play('race:nitro');
+      if (skin.boom) sound.play(skin.boom);
       sound.buzz(20);
     }
     if (boosting) nitro = Math.max(0, nitro - NITRO_BURN * dt);
@@ -1055,6 +1029,9 @@
     const grip = stats.handling * (slip > 0 ? SLIP_STEER : 1) * (airSpan > 0 ? 0.55 : 1) * Math.min(1, 0.25 + speed / 12);
     laneY += clamp((lane - laneY) * STEER_EASE, -grip, grip) * dt;
     dist += speed * dt;
+    path.head = (path.head + 1) % TRACE;
+    path.dist[path.head] = dist;
+    path.lane[path.head] = laneY;
     wheel = (wheel + speed * dt * 0.75) % (Math.PI * 2);
 
     updateAir(dt);
@@ -1551,76 +1528,50 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawFlame(art) {
-    ctx.save();
-    ctx.translate(-art.half + 2, -14);
-    ctx.scale(reducedMotion ? 1 : 0.8 + 0.35 * Math.abs(Math.sin(clock * 41)), 1);
-    ctx.translate(art.half - 2, 14);
-    fill(art.flame, COLOR.aqua);
-    fill(art.flameCore, COLOR.white);
-    ctx.restore();
-  }
-
-  function drawCar(braked) {
-    fill(CAR.spoiler, COLOR.ink);
-    fill(CAR.body, COLOR.lime);
-    fill(CAR.shade, COLOR.limeDeep);
-    fill(CAR.stripe, COLOR.white);
-    fill(CAR.windows, COLOR.ink);
-    ctx.save();
-    ctx.clip(CAR.windows);
-    circle(5, -36, 5.5, COLOR.coral); // helm pengemudi
-    ctx.restore();
-    ctx.globalAlpha = 0.35;
-    fill(CAR.shine, COLOR.aqua);
-    ctx.globalAlpha = 1;
-    fill(CAR.headlight, COLOR.coin);
-    fill(CAR.tail, braked ? COLOR.coral : COLOR.coralDeep);
-    circle(CAR.wheels[0], -11, 13.5, COLOR.dark);
-    circle(CAR.wheels[1], -11, 13.5, COLOR.dark);
-  }
-
-  function drawBike(braked) {
-    fill(BIKE.frame, COLOR.dark);
-    fill(BIKE.engine, COLOR.steel);
-    fill(BIKE.exhaust, COLOR.rim);
-    ctx.strokeStyle = COLOR.steel;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(28, -13);
-    ctx.lineTo(18, -38);
-    ctx.stroke();
-    fill(BIKE.tail, COLOR.lime);
-    fill(BIKE.tailLight, braked ? COLOR.coral : COLOR.coralDeep);
-    fill(BIKE.glass, COLOR.aqua);
-    fill(BIKE.fairing, COLOR.lime);
-    fill(BIKE.fairingShade, COLOR.limeDeep);
-    fill(BIKE.headlight, COLOR.coin);
-    fill(BIKE.leg, COLOR.ink);
-    fill(BIKE.torso, COLOR.white);
-    fill(BIKE.arm, COLOR.coral);
-    fill(BIKE.helmet, COLOR.coral);
-    fill(BIKE.visor, COLOR.ink);
-  }
-
   const airHeight = () => {
     if (!airSpan) return 0;
     const t = clamp(air / airSpan, 0, 1);
     return 4 * t * (1 - t) * (34 + airSpan * 46);
   };
 
+  const IDLE_TRACE = 0.8; // meter per langkah di belakang layar Start
+
+  /** Siapkan jejak dan sikap kendaraan untuk skin. Satuan jejak: piksel gambar kendaraan, titik nol di posisi sekarang. */
+  function readPose(y, size, idle) {
+    for (let i = 0; i < TRACE; i++) {
+      const at = (path.head - i + TRACE) % TRACE;
+      const gone = idle ? i * IDLE_TRACE : cam - path.dist[at];
+      trace.x[i] = (-Math.max(0, gone) * layout.ppm * scaleAt(y)) / size;
+      trace.y[i] = idle ? 0 : (groundY(path.lane[at]) - groundY(y)) / size;
+    }
+    pose.time = idle ? cam / IDLE_SPEED : clock;
+    pose.power = airSpan > 0 ? 0 : idle ? 0.8 : clamp(speed / topSpeed, 0, 1.25);
+    pose.boosting = boosting;
+    pose.braking = braking;
+  }
+
   /** Digambar sebelum rintangan, supaya saat melompat bayangannya jatuh di aspal. */
-  function drawPlayerShadow(y, zoom) {
+  function drawPlayerGround(y, zoom, idle) {
     const size = scaleAt(y) * layout.art * zoom;
+    readPose(y, size, idle);
     ctx.save();
     ctx.translate(originX, groundY(y));
     ctx.scale(size, size);
-    drawShadow(ART[vehicleId].half * (1 - airHeight() / 260));
+    skin.ground(ctx, skin[vehicleId], trace, pose);
+    drawShadow(skin[vehicleId].half * (1 - airHeight() / 260));
     ctx.restore();
   }
 
+  /** Pantulan dan miringnya badan saat pindah jalur. Roda mobil tidak ikut, roda motor ikut. */
+  function leanBody() {
+    const bounce = reducedMotion ? 0 : Math.sin(hop * Math.PI) * 5;
+    const turn = clamp(lane - laneY, -1, 1);
+    ctx.translate(0, -bounce);
+    ctx.transform(1, turn * 0.05, vehicleId === 'bike' ? -turn * 0.16 : -turn * 0.05, 1 - (hop > 0.4 ? 0.05 : 0), 0, 0);
+  }
+
   function drawPlayer(y, angle, zoom) {
-    const art = ART[vehicleId];
+    const art = skin[vehicleId];
     const size = scaleAt(y) * layout.art * zoom;
     const height = airHeight();
     ctx.save();
@@ -1639,27 +1590,13 @@
 
     // Kebal: berkedip, atau cukup transparan bila gerakan dikurangi.
     if (safe > 0 && ending !== 'wreck' && (reducedMotion || Math.floor(clock * 10) % 2 === 0)) ctx.globalAlpha = 0.4;
-    const bounce = reducedMotion ? 0 : Math.sin(hop * Math.PI) * 5;
     ctx.translate(0, -height);
     let lean = -tilt;
     if (airSpan > 0) lean = 0.2 * (air / airSpan) * 2 - 0.2;
     if (slip > 0 && !reducedMotion) lean += Math.sin(clock * 22) * 0.07;
     if (ending === 'wreck') lean += Math.min(1, endClock * 3) * (vehicleId === 'bike' ? 0.5 : 0.09);
-    // Jalur sedang berganti: badan sedikit miring searah gerakan.
-    const turn = clamp(lane - laneY, -1, 1);
     ctx.rotate(lean);
-    ctx.save();
-    ctx.translate(0, -bounce);
-    ctx.transform(1, turn * 0.05, vehicleId === 'bike' ? -turn * 0.16 : -turn * 0.05, 1 - (hop > 0.4 ? 0.05 : 0), 0, 0);
-    if (boosting) drawFlame(art);
-    if (vehicleId === 'bike') {
-      for (const x of art.wheels) drawWheel(x, art.wheelR, angle);
-      drawBike(braking);
-    } else {
-      drawCar(braking);
-    }
-    ctx.restore();
-    if (vehicleId === 'car') for (const x of art.wheels) drawWheel(x, art.wheelR, angle);
+    skin.draw(ctx, art, vehicleId, angle, trace, pose, leanBody);
     ctx.restore();
   }
 
@@ -1934,7 +1871,7 @@
     }
     const zoom = idle ? IDLE_ZOOM : 1;
     const row = Math.round(y);
-    drawPlayerShadow(y, zoom);
+    drawPlayerGround(y, zoom, idle);
     for (let i = 0; i < 3; i++) {
       for (const thing of things) if (thing.on && thing.lane === i && inView(thing.x, 90)) drawThing(thing);
       drawTraffic(i, lag, behind);

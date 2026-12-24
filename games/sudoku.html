@@ -4,22 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sudoku - SUPIS GAME</title>
-  <meta name="description" content="Main Sudoku di browser dengan tiga tingkat: Easy, Medium, dan Hard. Waktu terbaik tersimpan di browser ini.">
+  <meta name="description" content="Main Sudoku di browser dengan tiga tingkat: Easy, Medium, dan Hard. Waktu terbaik tersimpan di akunmu.">
   <meta name="theme-color" content="#062c35">
   <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SUPIS GAME">
   <meta property="og:locale" content="id_ID">
   <meta property="og:title" content="Sudoku - SUPIS GAME">
-  <meta property="og:description" content="Main Sudoku di browser dengan tiga tingkat: Easy, Medium, dan Hard. Waktu terbaik tersimpan di browser ini.">
+  <meta property="og:description" content="Main Sudoku di browser dengan tiga tingkat: Easy, Medium, dan Hard. Waktu terbaik tersimpan di akunmu.">
   <link rel="manifest" href="../manifest.webmanifest">
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css">
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../css/games.css">
-  <link rel="stylesheet" href="../css/games/sudoku.css">
+  <link rel="stylesheet" href="../css/tokens.css?v=4">
+  <link rel="stylesheet" href="../css/style.css?v=4">
+  <link rel="stylesheet" href="../css/games.css?v=4">
+  <link rel="stylesheet" href="../css/games/sudoku.css?v=4">
+  <script src="../js/config.js?v=4"></script>
+  <script src="../js/gate.js?v=4"></script>
 </head>
 <body class="page-game" data-game="sudoku">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -56,8 +58,11 @@
         <h3>Bantuan</h3>
         <p>Angka yang bentrok langsung ditandai. Mode catatan menyimpan calon angka di dalam kotak, Undo membatalkan langkah terakhir, dan Cek jawaban menunjukkan angka yang masih salah.</p>
         <p>Puzzle yang belum selesai tersimpan otomatis di browser ini, jadi bisa kamu lanjutkan lain waktu.</p>
+        <h3>Skor</h3>
+        <p>Rekornya adalah waktu tercepat di tiap tingkat.</p>
+        <p data-gold-rule></p>
         <h3>Akhir permainan</h3>
-        <p>Kamu menang kalau semua kotak terisi benar. Menyerah dihitung kalah. Rekornya adalah waktu tercepat di tiap tingkat. Restart mengosongkan papan, tapi waktunya tetap jalan.</p>
+        <p>Kamu menang kalau semua kotak terisi benar. Menyerah dihitung kalah. Restart mengosongkan papan, tapi waktunya tetap jalan.</p>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
@@ -67,12 +72,13 @@
     <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
   </footer>
 
-  <script src="../js/config.js"></script>
-  <script src="../js/core.js"></script>
-  <script src="../js/sound.js"></script>
-  <script src="../js/account.js"></script>
-  <script src="../js/navigation.js"></script>
-  <script src="../js/pwa.js"></script>
-  <script src="../js/games/sudoku.js"></script>
+  <script src="../js/core.js?v=4"></script>
+  <script src="../js/sound.js?v=4"></script>
+  <script src="../js/account.js?v=4"></script>
+  <script src="../js/wallet.js?v=4"></script>
+  <script src="../js/skins.js?v=4"></script>
+  <script src="../js/navigation.js?v=4"></script>
+  <script src="../js/pwa.js?v=4"></script>
+  <script src="../js/games/sudoku.js?v=4"></script>
 </body>
 </html>
