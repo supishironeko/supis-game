@@ -32,6 +32,7 @@
     const waiting = account.pending ? ui.number(account.pending) + ' ronde belum terkirim' : '';
     if (account.status === 'syncing') return 'Sedang menyamakan riwayat...';
     if (account.status === 'offline') return 'Server belum bisa dihubungi. ' + (waiting ? waiting + ', nanti dicoba lagi otomatis.' : 'Riwayat di sini mungkin belum yang terbaru.');
+    if (account.held) return ui.number(account.held) + ' ronde game baru masih di perangkat ini. Ronde akan dikirim otomatis setelah server diperbarui.';
     return waiting ? waiting + '.' : 'Riwayat sudah tersimpan di akunmu.';
   }
 
@@ -109,6 +110,7 @@
     live.balance.textContent = ui.number(wallet.balance);
     live.goldNote.textContent = 'Didapat ' + ui.number(wallet.earned) + ', dibelanjakan ' + ui.number(wallet.spent) + '.';
     if (!account.user) return;
+    if (wallet.pending) live.goldNote.textContent += ' ' + wallet.pending + ' pembelian skin masih tersimpan di perangkat ini dan menunggu sinkronisasi.';
     live.syncLine.textContent = syncText();
     live.offer.hidden = !account.guestCount;
     if (account.guestCount) live.offerText.textContent = 'Ada ' + ui.number(account.guestCount) + ' ronde yang dimainkan di browser ini tanpa akun. Mau dipindahkan ke akunmu, termasuk gold-nya?';
@@ -149,6 +151,10 @@
       const stats = total.games[game.id] || { plays: 0, wins: 0 };
       const plays = el('td', {}, ui.number(stats.plays));
       if (stats.wins) plays.append(el('span', { class: 'wins' }, ui.number(stats.wins) + ' menang'));
+      if (game.levels) {
+        const { cleared, stars } = account.progress(game.id);
+        plays.append(el('span', { class: 'wins' }, cleared + '/' + game.levels + ' tuntas · ' + stars + ' ★'));
+      }
       return el('tr', {}, [gameCell(game), plays, recordCell(game)]);
     });
     summaryBox.replaceChildren(

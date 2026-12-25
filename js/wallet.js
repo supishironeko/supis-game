@@ -66,7 +66,7 @@
   function announce(detail) {
     const { profile, gold } = account;
     const { items, refund } = read(profile);
-    const now = [profile, gold, spentOn(items), Object.keys(items), refund && refund.at].join();
+    const now = [profile, gold, spentOn(items), Object.keys(items), unsent(items), refund && refund.at].join();
     if (now === shown && !detail) return;
     shown = now;
     document.dispatchEvent(new CustomEvent('supis:wallet', { detail: detail || {} }));
@@ -169,8 +169,12 @@
   /* ---------- API publik ---------- */
 
   const spent = () => spentOn(read(account.profile).items);
+  const unsent = items => Object.values(items).filter(item => !item.sent).length;
 
   Supis.wallet = {
+    get pending() {
+      return unsent(read(account.profile).items);
+    },
     get earned() {
       return account.gold;
     },

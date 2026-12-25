@@ -31,6 +31,9 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'orbit-rona': '<circle cx="5" cy="8" r="3.5"/><circle cx="13" cy="5" r="3.5"/><circle cx="20" cy="10" r="3.5"/><path d="m12 10 7 12-7-3-7 3z"/>',
+    'raja-palung': '<path d="m1 5 6 4q8-9 16 3-8 12-16 3l-6 4 1-7zM16 9a1.6 1.6 0 1 0 .1 0" fill-rule="evenodd"/>',
+    'embun-langit': '<path d="M11 1C9 6 3 11 3 15a8 8 0 1 0 16 0C19 11 13 6 11 1zM6 13h2q0 4 4 4v2q-6 0-6-6z" fill-rule="evenodd"/><path d="m20 1 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
     snake: '<path d="M5 19h8.500a3.500 3.500 0 0 0 0-7h-3a3.500 3.500 0 0 1 0-7H15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="5" r="3.500"/>',
     tictactoe: '<path d="m4 4 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/><circle cx="16.500" cy="16.500" r="4" fill="none" stroke="currentColor" stroke-width="3.200"/>',
     'space-shooter': '<path d="m12 2 3 8 6 5v3h-6v3H9v-3H3v-3l6-5z"/>',
@@ -119,8 +122,7 @@
   showAccount();
   showGold();
 
-  /* Sesinya berakhir saat halaman terbuka: keluar, ditolak server, atau keluar lewat tab lain.
-     Halaman game dibiarkan supaya ronde tidak terpotong, gerbangnya menunggu di halaman berikutnya. */
+  /* Halaman game mengecek pemilik ronde di core.js. Halaman lain langsung kembali ke gerbang. */
   if (page !== 'game' && !isLogin) {
     document.addEventListener('supis:account', () => Supis.gate.check());
     window.addEventListener('storage', () => Supis.gate.check());
@@ -307,6 +309,8 @@
     /** Nama mode atau tingkat. Mode khusus satu game ditulis di game.modes (js/config.js). */
     mode(entry) {
       const game = games.find((item) => item.id === entry.game);
+      const stage = game && game.levels && /^lv([1-9]\d?)-s([0-3])$/.exec(entry.mode);
+      if (stage) return 'Level ' + stage[1] + (stage[2] === '0' ? '' : ' · ' + stage[2] + ' bintang');
       const names = Object.assign({}, LEVELS, game && game.modes);
       return Object.hasOwn(names, entry.mode) ? names[entry.mode] : '';
     },

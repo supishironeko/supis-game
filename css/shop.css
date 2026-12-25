@@ -146,7 +146,7 @@ html { scroll-behavior: smooth; }
 
   .shop-rail { top: calc(var(--nav-h) + 1rem); display: block; margin: 0; padding: 12px 8px; border-radius: var(--radius-m); }
   .rail-balance { display: none; }
-  .shop-rail ul { display: grid; margin: 0; overflow: visible; }
+  .shop-rail ul { display: grid; margin: 0; max-height: calc(100dvh - var(--nav-h) - 3rem - 24px); overflow-y: auto; }
   .shop-rail a { display: flex; gap: 12px; height: auto; min-height: 46px; padding: 4px 10px; font-weight: 500; line-height: 1.25; }
   .rail-name, .rail-count { display: block; }
   .rail-count { margin-left: auto; color: var(--aqua); font-size: 0.9rem; font-variant-numeric: tabular-nums; }

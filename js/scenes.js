@@ -239,7 +239,90 @@
     );
   }
 
+  // Layar kabinet baru. Semua bentuk digambar langsung di SVG, tanpa gambar eksternal.
+  const glint = '<path d="M-5 0Q0-1 0-6Q1 0 5 0Q0 1 0 6Q-1 0-5 0" fill="#fff9c7"/>';
+
+  function orbitScene() {
+    const paints = ['#ff557c', '#3de8dd', '#ffd053', '#bb8aff'];
+    const ball = (n) =>
+      '<circle r="10" fill="' + paints[n] + '" stroke="#160d46" stroke-width="1.8"/>' +
+      '<path d="M-8 3Q0 9 8-1Q7 9 0 9Q-7 9-8 3" fill="#190857" opacity=".35"/>' +
+      '<ellipse cx="-3" cy="-4" rx="4" ry="2.4" fill="white" opacity=".8"/>';
+    const balls = [2, 2, 0, 1, 1, 3, 0, 0, 2, 1, 3, 3, 1, 2, 2, 0].map((color, i) => {
+      const angle = 2.86 + i * .225;
+      return at([[100 + 88 * Math.cos(angle), 79 + 58 * Math.sin(angle)]], ball(color));
+    }).join('');
+    return `
+      <rect ${WIDE} fill="#170f41"/>
+      <path d="M-120 142Q38-11 149 41T320-38V-75H-120" fill="#30216d"/>
+      <path d="M-120 181Q40 60 200 95T320 36V225H-120" fill="#24165d"/>
+      <g fill="#a57afb" opacity=".7"><circle cx="-54" cy="43" r="27"/><ellipse cx="-54" cy="43" rx="43" ry="9" transform="rotate(-20 -54 43)" fill="none" stroke="#d0bcff" stroke-width="4"/><circle cx="272" cy="123" r="44"/></g>
+      ${at([[-93,110],[-6,24],[24,125],[58,57],[128,130],[206,51],[238,111],[285,22],[27,4]],glint)}
+      <ellipse cx="100" cy="79" rx="88" ry="58" fill="none" stroke="#5d458d" stroke-width="8"/>
+      <ellipse cx="100" cy="79" rx="88" ry="58" fill="none" stroke="#b7a3ff" stroke-width="1.5" stroke-dasharray="4 4"/>
+      ${balls}
+      <g transform="translate(94 94) rotate(32)" stroke="#100e32" stroke-linejoin="round" stroke-width="2">
+        <path d="M0 32-33 3-40-18 0-5 40-18 33 3Z" fill="#2fbfdd"/>
+        <path d="M-39-16-18-1 0 22 18-1 39-16 0-3" fill="#90fff9"/>
+        <path d="M-8-15-7-26 0-32 7-26 8-15M-7 14 0 35 7 14" fill="#ffdb76"/>
+        <circle r="20" fill="#404cab"/><circle r="14" fill="#ffdb76"/>${ball(1)}
+      </g>
+      <g transform="translate(120 55)"><g class="mv">${ball(0)}</g></g>`;
+  }
+
+  function seaScene() {
+    const fry = '<path d="M-10 0Q-4-9 5-3L11-6 10 0 11 6 5 3Q-4 9-10 0" fill="#ffdf59" stroke="#073653" stroke-width="1.5"/><circle cx="-5" cy="-1" r="1.6" fill="#073653"/>';
+    const reef = '<path d="M0 10Q9-17 1-50M4-10Q-17-11-18-32M5-23Q24-24 23-41" stroke="#fa696e" stroke-width="9" stroke-linecap="round" fill="none"/>';
+    return `
+      <rect ${WIDE} fill="#056b94"/>
+      <path d="M-120 16Q-30 28 55 11T226 19L320 2V-75H-120" fill="#29cbd4"/>
+      <path d="M20-1H101L-10 151H-59ZM134 4H165L70 146H0ZM245 0H310L209 122H125Z" fill="#74fcf7" opacity=".18"/>
+      <path d="M-120 68Q-65 55-5 98T132 114Q235 69 320 83V230H-120" fill="#07517c"/>
+      ${at([[-60,132],[30,155],[196,150],[288,140]],reef)}
+      <path d="M-120 109Q-55 101 26 138T172 137Q262 100 320 134V230H-120" fill="#072c54"/>
+      <g fill="none" stroke="#a2ffff" stroke-width="2" opacity=".7">${at([[15,48],[140,26],[79,119],[250,68],[-29,81]],'<circle r="5"/><circle cx="6" cy="-11" r="2"/>')}</g>
+      ${at([[149,72],[183,54],[178,94],[235,37],[-77,78]], fry)}
+      <g class="mv">
+        <g transform="translate(86 78) rotate(-8)" stroke="#0b2242" stroke-width="3" stroke-linejoin="round">
+          <path d="M-26 0Q-66-37-61-7Q-69 39-26 0M-25-9Q-20-44 8-33L14-17" fill="#ff6740"/>
+          <path d="M-37-6C-6-39 40-38 42-1C42 37-9 41-37 6Z" fill="#ff9632"/>
+          <path d="M-23-13Q-14 0-23 14L-14 20Q-4 2-15-19M0-25Q11-10 4 13L14 10Q20-8 10-26" fill="#fff5c2" stroke="none"/>
+          <path d="M-22 14Q13 39 36 10Q18 7-22 14" fill="#ffdfa2" stroke="none"/>
+          <path d="M-2 2Q-37-6-20 14Q-11 19-2 2" fill="#ff6438"/>
+          <circle cx="24" cy="-6" r="11" fill="white"/><circle cx="27" cy="-5" r="6" fill="#0b2242"/><circle cx="25" cy="-8" r="2.6" fill="white" stroke="none"/>
+          <path d="M24 10Q29 16 36 9" stroke-linecap="round" fill="none"/>
+        </g>
+      </g>`;
+  }
+
+  function dewScene() {
+    const star = '<path d="M0-11 4-4 12-3 6 3 7 11 0 7-7 11-6 3-12-3-4-4Z" fill="#ffce4c" stroke="#884d28" stroke-width="1.6"/>';
+    const leaf = '<path d="M0 0Q-33-34-45-17Q-33 8 0 0M0 0Q25-34 40-27Q32 2 0 0" fill="#45cf8e" stroke="#10515e" stroke-width="2.5"/>';
+    const petals = Array.from({ length: 8 }, (_, i) => '<ellipse cy="-17" rx="10" ry="14" transform="rotate(' + i * 45 + ')" fill="#ff7a92" stroke="#682957" stroke-width="2"/>').join('');
+    return `
+      <rect ${WIDE} fill="#96e6ee"/>
+      <circle cx="51" cy="30" r="45" fill="#fff1ac"/>
+      <path d="M-120 90Q-20 59 32 78Q83 32 160 72Q246 18 320 68V225H-120" fill="#e9ffec"/>
+      <path d="M-120 19Q-29 107 10 94Q46 137 140 117Q202 91 224 63Q273 32 320 74V225H-120" fill="#63cbb2"/>
+      <path d="M-120 87Q-43 86 2 116T141 137Q240 99 320 113V225H-120" fill="#216476"/>
+      ${at([[-40,129],[25,145],[177,148],[269,111]], leaf)}
+      <path d="M22-22 82 49 124-16" stroke="#563338" stroke-width="5" fill="none"/>
+      <path d="M22-22 82 49 124-16" stroke="#f9ce75" stroke-width="2.8" stroke-dasharray="5 2" fill="none"/>
+      ${at([[31,91],[145,49]], star)}
+      <g transform="translate(107 132)">${petals}<circle r="14" fill="#ffdf60" stroke="#682957" stroke-width="2.5"/><path d="M-7-3v3 M7-3v3 M-3 4Q0 7 3 4" stroke="#472746" stroke-linecap="round" stroke-width="3" fill="none"/></g>
+      <g class="mv"><g transform="translate(82 49)">
+        <path d="M0-26C6-14 22-10 22 2A22 21 0 0 1-22 2C-22-10-6-14 0-26" fill="#48ccff" stroke="#213256" stroke-width="3"/>
+        <path d="M-16 4Q0 17 18 4Q0 33-16 4" fill="#a8f5ff"/>
+        <path d="M-8-2v4M8-2v4M-3 4Q0 8 3 4" fill="none" stroke="#213256" stroke-linecap="round" stroke-width="3.5"/>
+        <ellipse cx="-10" cy="-9" rx="5" ry="3" transform="rotate(-30 -10 -9)" fill="#fff"/>
+      </g></g>
+      ${at([[51,58],[109,85],[175,80],[-22,54],[233,46]], glint)}`;
+  }
+
   const SCENES = {
+    'orbit-rona': orbitScene,
+    'raja-palung': seaScene,
+    'embun-langit': dewScene,
     snake: snakeScene,
     tictactoe: ticTacToeScene,
     'space-shooter': shooterScene,
@@ -263,6 +346,9 @@
   }
 
   const PANELS = {
+    'orbit-rona': STICK + buttons([[124, '#3de8dd'], [150, '#ff557c'], [176, 'var(--coin)']]),
+    'raja-palung': STICK + buttons([[142, 'var(--surface)'], [172, 'var(--coral)']]),
+    'embun-langit': buttons([[66, '#48ccff'], [100, 'var(--surface)'], [134, '#ff7a92']]),
     snake: STICK + buttons([[162, 'var(--coral)']]),
     tictactoe: buttons([[84, 'var(--surface)'], [116, 'var(--aqua)']]),
     'space-shooter': STICK + buttons([[136, 'var(--coin)'], [166, 'var(--coral)']]),

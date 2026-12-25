@@ -150,6 +150,88 @@
 .overlay-skin b { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .overlay-skin + .overlay-actions { padding-top: 6px; }
 
+/* Pemilih level dan bintang */
+.level-mission { margin: 10px 14px 0; font-size: 0.91rem; line-height: 1.4; }
+.level-mission strong { display: block; margin-top: 8px; font-size: 1.04rem; }
+.level-mission p { margin-top: 3px; }
+.level-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  padding: 4px 10px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--carpet-deep);
+  color: var(--surface);
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.level-select b { color: var(--aqua); text-decoration: underline; text-underline-offset: 3px; }
+.level-stars { color: #79949a; font: 1.18rem/1.1 system-ui, sans-serif; white-space: nowrap; }
+.level-stars .lit { color: var(--coin); }
+.level-map {
+  width: min(94vw, 28rem);
+  max-height: 91dvh;
+  padding: 0;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+}
+.level-map[open] { display: flex; flex-direction: column; }
+.level-map::backdrop { background: #021b29d9; }
+.map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--game);
+  color: var(--game-on);
+}
+.map-head h2 { font: 1.25rem/1.2 var(--font-display); }
+.map-status { padding: 10px 14px 0; font-size: .92rem; line-height: 1.4; }
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+}
+.level-tile {
+  display: grid;
+  place-items: center;
+  padding: 7px 0;
+  min-height: 58px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--carpet);
+  color: var(--surface);
+  font: 1.25rem/1.2 var(--font-display);
+  cursor: pointer;
+}
+.level-tile .level-stars { font-size: clamp(.85rem, 3.7vw, 1.15rem); }
+.level-tile[aria-current] { background: var(--game-deep); box-shadow: 0 0 0 3px var(--coin); }
+.level-tile:disabled { border-color: var(--line); background: var(--ground); color: var(--ink-soft); cursor: default; }
+.level-tile .icon { width: 16px; height: 16px; }
+.level-tile:enabled:hover { background: var(--game-deep); }
+.stage-frame:has(.level-mission) { position: relative; }
+.overlay:has(.level-mission) { position: absolute; inset: 0; overflow-y: auto; align-items: safe center; }
+@media (max-height: 540px), (max-width: 359px) {
+  .level-mission { margin: 6px 8px 0; font-size: .84rem; }
+  .level-mission strong { margin-top: 4px; font-size: .91rem; }
+  .level-select { padding: 3px 7px; font-size: .8rem; }
+  .level-select .level-stars { font-size: 1rem; }
+  .overlay:has(.level-mission) .overlay-actions { flex-wrap: wrap; padding: 8px 8px 12px; }
+  .overlay:has(.level-mission) .overlay-actions .btn { padding-inline: 5px; }
+}
+
 /* ---------- Pilihan (radio sebagai tombol segmen) ---------- */
 .option { min-width: 0; margin: 12px 14px 0; padding: 0; border: 0; }
 .option legend { width: 100%; padding: 0 0 4px; font-size: 0.85rem; font-weight: 600; }
@@ -639,7 +721,7 @@ kbd {
 
 /* ---------- Game tanpa tombol sentuh: canvas sebesar mungkin ---------- */
 @media (max-width: 599px) {
-  body:is([data-game="block-puzzle"], [data-game="endless-runner"], [data-game="fruit-merge"], [data-game="tower-stack"]) .play-layout { --gutter: 8px; }
+  body:is([data-game="block-puzzle"], [data-game="endless-runner"], [data-game="fruit-merge"], [data-game="tower-stack"], [data-game="orbit-rona"], [data-game="embun-langit"], [data-game="raja-palung"]) .play-layout { --gutter: 8px; }
 }
 
 /* Block Puzzle di HP mendatar: skor di kiri, sisanya untuk canvas. */

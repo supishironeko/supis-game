@@ -66,19 +66,20 @@ Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), 
 
 `SESSION_DAYS` adalah berapa hari pemain tetap login, 1 sampai 30.
 
-## Update versi 3 dan 4 (cukup sekali deploy)
+## Pembaruan hingga versi 5
 
-Kalau `Code.gs` di Apps Script masih versi lama, satu kali update ini sudah mencakup semuanya: lima game baru (Block Puzzle, Mini Racing, Endless Runner, Fruit Merge, Tower Stack), gold, dan pembelian skin. Sekitar 2 menit. `setup` tidak perlu dijalankan lagi dan isi Sheet tidak berubah.
+Satu pembaruan `Code.gs` mencakup seluruh 13 game, pembelian skin, gold, progres level dan bintang. Tab History tetap memakai susunan kolom yang sama dan data lama tetap bisa dibaca. Fungsi `setup` tidak perlu dijalankan lagi.
 
 1. Buka Sheet-nya, klik **Extensions > Apps Script**.
 2. Ganti seluruh isi `Code.gs` dengan isi file [`backend/Code.gs`](Code.gs) yang baru, lalu Ctrl+S.
 3. Klik **Deploy > Manage deployments**, lalu ikon pensil (**Edit**).
 4. Di **Version** pilih **New version**, lalu klik **Deploy**. URL-nya tetap sama, jadi `config.js` tidak perlu diubah.
-5. Tes: buka URL `/exec` di browser. Di `games` harus ada `fruit-merge` dan `tower-stack`, dan di `features` harus ada `gold` dan `skins`. Kalau tidak ada, berarti yang jalan masih versi lama.
+5. Buka URL `/exec` di browser. Pastikan `games` memuat `orbit-rona`, `raja-palung`, dan `embun-langit`. Daftar `features` harus memuat `gold`, `skins`, dan `levels`.
+6. Di perangkat tempat bermain, buka **Akun** lalu klik **Perbarui** agar riwayat yang menunggu langsung dicoba lagi. Cek jumlah level dan bintang di riwayat.
 
 Tab `Purchases` muncul sendiri di Sheet saat ada yang membeli skin untuk pertama kali.
 
-Sebelum diperbarui, situs tetap bisa dipakai: daftar, masuk, bermain, gold, dan beli skin semuanya jalan. Ronde game baru dan skin yang dibeli disimpan dulu di browser pemain, lalu terkirim sendiri setelah server diperbarui dan pemain membuka situs lagi. Tidak ada yang hilang, asalkan pemain tidak menghapus data browsernya. Bedanya, skin yang dibeli belum ikut pindah ke perangkat lain.
+Sebelum server diperbarui, pemain tetap bisa masuk, bermain, mendapat gold, dan membeli skin. Progres dan pembelian yang belum tersinkron hanya tersedia di browser tersebut. Jangan hapus data situs sebelum sinkronisasi selesai. Browser menampung hingga 1.000 ronde yang ditolak karena server masih lama.
 
 ## Kalau Code.gs berubah
 

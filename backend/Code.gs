@@ -30,6 +30,9 @@ var HEADERS = {
  */
 var LEVELS = ['easy', 'medium', 'hard'];
 var GAMES = {
+  'orbit-rona': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'raja-palung': { modes: [], order: 'high', min: 0, max: 10000000 },
+  'embun-langit': { levels: 24, order: 'high', min: 0, max: 900 },
   'snake': { modes: [], order: 'high', min: 0, max: 10000 },
   'tictactoe': { modes: LEVELS, order: 'high', min: 0, max: 10000, winOnly: true },
   'space-shooter': { modes: [], order: 'high', min: 0, max: 100000000 },
@@ -47,6 +50,9 @@ var GAMES = {
  * Harga dan saldo selalu dihitung di sini, angka dari browser tidak dipakai.
  */
 var GOLD = {
+  'orbit-rona': { per: 180, max: 30 },
+  'raja-palung': { per: 120, max: 60 },
+  'embun-langit': { per: 100, max: 9 },
   'snake': { per: 20, max: 60 },
   'tictactoe': { win: { easy: 1, medium: 2, hard: 5 } },
   'space-shooter': { per: 150, max: 60 },
@@ -59,6 +65,9 @@ var GOLD = {
   'tower-stack': { per: 5, max: 60 }
 };
 var SKINS = {
+  'orbit-rona': { surya: 100, aurora: 150, kosmos: 250 },
+  'raja-palung': { bara: 100, ubur: 150, naga: 250 },
+  'embun-langit': { senja: 100, bulan: 150, pelangi: 250 },
   'snake': { lava: 100, bintang: 150, naga: 250 },
   'space-shooter': { komet: 100, kumbang: 150, garuda: 250 },
   'flappy-bird': { api: 100, hantu: 150, cendrawasih: 250 },
@@ -68,7 +77,7 @@ var SKINS = {
   'fruit-merge': { jeli: 100, planet: 150, mahkota: 250 },
   'tower-stack': { kue: 100, es: 150, candi: 250 }
 };
-var FEATURES = ['history', 'gold', 'skins'];
+var FEATURES = ['history', 'gold', 'skins', 'levels'];
 var RESULTS = ['win', 'lose', 'draw', 'over'];
 
 var PROP_PEPPER = 'AUTH_PEPPER';
@@ -333,13 +342,25 @@ function handleSaveHistory_(body) {
 }
 
 /** Entri yang sudah diperiksa, atau null bila tidak akan pernah bisa diterima. */
+// Level dan bintang berbagi kolom mode, jadi tidak perlu mengubah tabel History lama.
+function campaignMode_(game, mode, result) {
+  var parts = typeof mode === 'string' && /^lv([1-9]\d?)-s([0-3])$/.exec(mode);
+  if (!parts || Number(parts[1]) > game.levels) return null;
+  var stars = Number(parts[2]);
+  return result === (stars ? 'win' : 'lose') ? { level: Number(parts[1]), stars: stars } : null;
+}
+
 function cleanEntry_(entry, now) {
   if (!entry || typeof entry !== 'object') return null;
   if (typeof entry.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/.test(entry.id)) return null;
   if (typeof entry.game !== 'string' || !Object.prototype.hasOwnProperty.call(GAMES, entry.game)) return null;
   var game = GAMES[entry.game];
   var mode = entry.mode === undefined || entry.mode === null ? '' : entry.mode;
-  if (mode !== '' && game.modes.indexOf(mode) === -1) return null;
+  if (game.levels) {
+    var stage = campaignMode_(game, mode, entry.result);
+    if (!stage || typeof entry.score !== 'number') return null;
+    if (entry.game === 'embun-langit' && entry.score !== stage.stars * 300) return null;
+  } else if (mode !== '' && game.modes.indexOf(mode) === -1) return null;
   if (RESULTS.indexOf(entry.result) === -1) return null;
 
   var score = entry.score === undefined ? null : entry.score;
@@ -433,6 +454,14 @@ function summarize_(entries) {
     summary.seconds += entry.seconds;
     game.plays += 1;
     if (entry.result === 'win') game.wins += 1;
+    var rules = GAMES[entry.game];
+    if (rules.levels && entry.result === 'win') {
+      var stage = campaignMode_(rules, entry.mode, entry.result);
+      if (stage) {
+        if (!game.stars) game.stars = {};
+        game.stars[stage.level] = Math.max(game.stars[stage.level] || 0, stage.stars);
+      }
+    }
     if (entry.at > game.lastAt) game.lastAt = entry.at;
   });
   return summary;

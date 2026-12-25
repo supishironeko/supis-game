@@ -64,7 +64,7 @@ div.arrive { display: grid; justify-items: start; gap: 12px; }
 .lineup { position: relative; align-self: end; padding-block: 10px 18px; }
 .lineup ul { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 8px; }
 
-.mini-cab { display: grid; grid-template-rows: 1fr auto auto; color: var(--game-on); }
+.mini-cab { display: grid; min-width: 0; grid-template: 1fr auto auto / minmax(0, 1fr); color: var(--game-on); }
 .mini-name { display: grid; place-items: center; min-height: 14px; border: 2px solid var(--ink); border-radius: 7px 7px 0 0; background: var(--game); font-family: var(--font-display); line-height: 1.1; text-align: center; }
 .mini-screen { height: 46px; margin-inline: 2px; padding: 4px; background: var(--ink); }
 .mini-screen svg { width: 100%; height: 100%; border-radius: 3px; }
@@ -95,7 +95,7 @@ div.arrive { display: grid; justify-items: start; gap: 12px; }
   .mini-name { min-height: 2.5em; padding: 3px; font-size: 0.75rem; }
   .mini-screen { height: 78px; }
   .mini-panel { height: 26px; }
-  .mini-panel svg { display: block; height: 16px; margin-inline: auto; overflow: visible; }
+  .mini-panel svg { display: block; max-width: 100%; height: 16px; margin-inline: auto; overflow: visible; }
 }
 
 @media (min-width: 1000px) {
@@ -107,6 +107,28 @@ div.arrive { display: grid; justify-items: start; gap: 12px; }
   .lineup ul { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.4rem 0.9rem; }
   .mini-name { font-size: 0.85rem; }
   .mini-screen { height: clamp(5rem, 14svh, 9rem); padding: 5px; }
+}
+
+@media (min-width: 1000px), (max-width: 599px) {
+  .lineup ul { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+  .mini-cab { grid-column: span 3; }
+  .mini-cab:nth-child(-n+3) { grid-column: span 5; }
+}
+@media (min-width: 600px) and (max-width: 999px) and (min-height: 521px) {
+  .entrance-row { grid-template-columns: minmax(0, 1fr) minmax(0, min(25rem, 52vw)); gap: 16px; }
+  .lineup ul { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 7px; }
+  .mini-cab { grid-column: span 2; }
+  .mini-cab:first-child { grid-column: 1 / -1; }
+  .mini-name { overflow-wrap: anywhere; font-size: clamp(.58rem, 1.38vw, .78rem); }
+  .mini-screen { height: clamp(48px, 7svh, 76px); }
+  .mini-panel { height: 16px; }
+  .mini-panel svg { height: 9px; }
+  .booth { align-content: center; }
+}
+@media (min-width: 1000px) {
+  .mini-screen { height: clamp(4rem, 10svh, 8rem); }
+  .lineup ul { gap: .8rem clamp(6px, .85vw, .9rem); }
+  .mini-name { font-size: clamp(.7rem, 1.05vw, .85rem); }
 }
 
 /* HP mendatar: username dan password berdampingan. */

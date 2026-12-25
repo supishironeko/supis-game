@@ -6,7 +6,7 @@
   const { el, games, ui, scenes } = Supis;
 
   // Kabinet yang ditempeli stiker "Baru". Hapus id-nya di sini kalau gamenya sudah tidak baru lagi.
-  const NEW_GAMES = ['fruit-merge', 'tower-stack'];
+  const NEW_GAMES = ['orbit-rona', 'raja-palung', 'embun-langit'];
 
   /* ---------- Kabinet ---------- */
 
@@ -14,7 +14,7 @@
   const STICKER = '<svg viewBox="0 0 100 74" aria-hidden="true" focusable="false"><path d="m50 3 8 11 13-8 1 13 17-3-6 12 14 5-12 8 9 10-15 1 3 13-15-5-5 11-11-9-10 9-5-11-15 5 2-13-17-1 10-10L2 33l14-5-7-13 18 3 2-12 13 8z" fill="var(--coin)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/></svg>';
 
   function records(game) {
-    return el(
+    const stats = el(
       'dl',
       { class: 'cab-records' },
       game.scores.map((item) => {
@@ -24,6 +24,11 @@
         return el('div', {}, [el('dt', {}, item.label), el('dd', { class: empty && 'is-empty' }, value)]);
       })
     );
+    if (game.levels) {
+      const { cleared } = Supis.account.progress(game.id);
+      stats.append(el('div', {}, [el('dt', {}, 'Tuntas'), el('dd', {}, cleared + '/' + game.levels)]));
+    }
+    return stats;
   }
 
   function cabinet(game) {

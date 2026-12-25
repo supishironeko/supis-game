@@ -3,7 +3,7 @@
    Naikkan VERSION bila daftar SHELL berubah. Isi file lain diperbarui sendiri. */
 'use strict';
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 // Domain github.io dipakai bersama proyek lain, jadi hanya cache berawalan ini yang boleh disentuh.
 const PREFIX = 'supis-game-';
 const CACHE = PREFIX + VERSION;
@@ -17,6 +17,9 @@ const SHELL = [
   'masuk.html',
   'akun.html',
   'toko.html',
+  'games/orbit-rona.html',
+  'games/raja-palung.html',
+  'games/embun-langit.html',
   'games/snake.html',
   'games/tictactoe.html',
   'games/space-shooter.html',
@@ -40,6 +43,7 @@ const SHELL = [
   'js/config.js',
   'js/gate.js',
   'js/core.js',
+  'js/campaign.js',
   'js/sound.js',
   'js/music.js',
   'js/account.js',
@@ -53,6 +57,9 @@ const SHELL = [
   'js/login-page.js',
   'js/account-page.js',
   'js/shop-page.js',
+  'js/skins/orbit-rona.js',
+  'js/skins/raja-palung.js',
+  'js/skins/embun-langit.js',
   'js/skins/snake.js',
   'js/skins/space-shooter.js',
   'js/skins/flappy-bird.js',
@@ -61,6 +68,9 @@ const SHELL = [
   'js/skins/endless-runner.js',
   'js/skins/fruit-merge.js',
   'js/skins/tower-stack.js',
+  'js/games/orbit-rona.js',
+  'js/games/raja-palung.js',
+  'js/games/embun-langit.js',
   'js/games/snake.js',
   'js/games/tictactoe.js',
   'js/games/space-shooter.js',

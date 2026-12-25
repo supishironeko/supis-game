@@ -184,7 +184,7 @@ h1 {
 }
 
 /* ---------- Menu Game ----------
-   Laptop dan tablet: panel berisi sepuluh ubin, susunannya sama dengan kabinet di beranda (5 x 2).
+   Laptop dan tablet: panel berisi ubin sesuai urutan kabinet di beranda.
    HP: lembar selebar layar di bawah bilah atas. */
 .nav-menu { margin-right: auto; }
 .nav-toggle .icon:last-child { width: 16px; height: 16px; transition: transform 0.15s var(--ease); }
@@ -255,6 +255,8 @@ h1 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
     width: min(41rem, 100vw - 2 * var(--gutter));
+    max-height: calc(100dvh - var(--nav-h) - var(--safe-t) - 12px);
+    overflow-y: auto;
     padding: 10px;
     border: var(--edge) solid var(--coin);
     border-radius: var(--radius-m);

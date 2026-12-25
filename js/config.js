@@ -23,6 +23,47 @@
      karena saldo pemain dihitung ulang dari riwayatnya. */
   Supis.games = [
     {
+      id: 'orbit-rona',
+      title: 'Orbit Rona',
+      tagline: 'Bidik bola sewarna dan putus rantainya di 50 lintasan.',
+      levels: 50,
+      scores: [{ key: 'orbit-rona', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 180, max: 30 },
+      skins: [
+        { id: 'prisma', name: 'Prisma', price: 0, effect: '' },
+        { id: 'surya', name: 'Sayap Surya', price: 100, effect: 'Sayap emas dan bara matahari' },
+        { id: 'aurora', name: 'Aurora', price: 150, effect: 'Pita cahaya dan serpihan es' },
+        { id: 'kosmos', name: 'Mata Kosmos', price: 250, effect: 'Cincin orbit dan gugus bintang' },
+      ],
+    },
+    {
+      id: 'raja-palung',
+      title: 'Raja Palung',
+      tagline: 'Buru ikan kecil, hindari pemangsa, lalu tumbuh jadi monster laut.',
+      scores: [{ key: 'raja-palung', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 60 },
+      skins: [
+        { id: 'karang', name: 'Sirip Karang', price: 0, effect: '' },
+        { id: 'bara', name: 'Hiu Bara', price: 100, effect: 'Ekor berpijar dan jejak percikan api' },
+        { id: 'ubur', name: 'Pari Aurora', price: 150, effect: 'Sirip tembus cahaya dan pita neon bergelombang' },
+        { id: 'naga', name: 'Naga Samudra', price: 250, effect: 'Tanduk emas, kumis panjang, dan sisik berkilau' },
+      ],
+    },
+    {
+      id: 'embun-langit',
+      title: 'Embun Langit',
+      tagline: 'Putuskan tali dan ayunkan embun ke bunga di 24 taman.',
+      levels: 24,
+      scores: [{ key: 'embun-langit', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 100, max: 9 },
+      skins: [
+        { id: 'pagi', name: 'Pagi', price: 0, effect: '' },
+        { id: 'senja', name: 'Madu Senja', price: 100, effect: 'Jejak kelopak dan kilau madu' },
+        { id: 'bulan', name: 'Rembulan', price: 150, effect: 'Bulan sabit dan debu bintang' },
+        { id: 'pelangi', name: 'Pelangi', price: 250, effect: 'Pita tujuh warna dan percikan prisma' },
+      ],
+    },
+    {
       id: 'snake',
       title: 'Snake',
       tagline: 'Makan, memanjang, jangan tabrak diri sendiri.',

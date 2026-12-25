@@ -221,7 +221,7 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
-  const GAMES = ['snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const GAMES = ['orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
   const buy = (token, game, skin) => post({ action: 'buy', token, game, skin });
   const purse = (token) => {
     const { gold, purchases } = post({ action: 'history', token });
@@ -238,7 +238,7 @@ function run() {
   const secrets = [budi.password];
 
   test('doGet menjawab', () => {
-    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins'] });
+    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels'] });
   });
 
   test('sebelum setup(): pesan umum, tanpa detail', () => {
@@ -451,6 +451,24 @@ function run() {
     assert.deepStrictEqual(history.purchases, []);
   });
 
+  test('versi 5: batas level, hasil, gold, dan bintang terbaik dari semua ronde', () => {
+    const { token } = register('nuri', 'nuri@pemain.invalid', secret());
+    const orbit = (mode, result = 'win') => entry({ game: 'orbit-rona', mode, result, score: 1800 });
+    const dew = (mode, score = 900) => entry({ game: 'embun-langit', mode, score, result: 'win' });
+    const good = [orbit('lv50-s3'), orbit('lv50-s1'), orbit('lv2-s0', 'lose'), dew('lv24-s3'), entry({ game: 'raja-palung', score: 1200 })];
+    const bad = [orbit(''), orbit('lv51-s2'), orbit('lv0-s3'), orbit('lv1-s0'), orbit('lv1-s4'), orbit('lv2-s1', 'lose'), dew('lv25-s3'), dew('lv1-s2')];
+    const answer = save(token, good.concat(bad));
+    assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
+    assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
+    assert.strictEqual(purse(token).gold, 49);
+    for (let i = 0; i < 6; i++) save(token, Array.from({ length: 50 }, () => entry({ at: new Date(MNow() - 1000).toISOString() })));
+    const history = post({ action: 'history', token });
+    assert.ok(!history.entries.some((item) => item.game === 'orbit-rona'));
+    assert.deepStrictEqual(history.summary.games['orbit-rona'].stars, { 50: 3 });
+    assert.deepStrictEqual(history.summary.games['embun-langit'].stars, { 24: 3 });
+    assert.strictEqual(history.bests['raja-palung'], 1200);
+  });
+
   test('daftar game, tarif gold, dan harga skin sama dengan js/config.js', () => {
     const window = { matchMedia: () => ({ matches: false }) };
     const site = vm.createContext({ window });
@@ -458,6 +476,7 @@ function run() {
     const { games, goldFor } = window.Supis;
     const plain = (value) => JSON.parse(JSON.stringify(value));
     assert.deepStrictEqual(plain(games.map((game) => game.id)), GAMES);
+    for (const game of games) assert.strictEqual(game.levels, app.context.GAMES[game.id].levels);
     assert.deepStrictEqual(plain(app.context.GOLD), plain(Object.fromEntries(games.filter((game) => game.gold).map((game) => [game.id, game.gold]))));
     const prices = games.filter((game) => game.skins).map((game) => [game.id, Object.fromEntries(game.skins.filter((skin) => skin.price > 0).map((skin) => [skin.id, skin.price]))]);
     assert.deepStrictEqual(plain(app.context.SKINS), plain(Object.fromEntries(prices)));

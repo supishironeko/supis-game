@@ -1,11 +1,14 @@
 # SUPIS GAME
 
-Website mini arcade berisi sepuluh game yang bisa dimainkan di browser. Masuk dulu dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Dibuat dengan HTML, CSS, dan JavaScript murni, tanpa framework dan tanpa build step.
+SUPIS GAME berisi 13 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
 | Game | Cara menang atau mencetak skor |
 | --- | --- |
+| [Orbit Rona](games/orbit-rona.html) | Tembakkan bola sewarna untuk memutus rantai di 50 lintasan. Kejar kombo sambil menghadapi es, kabut, arus dan batas peluru |
+| [Raja Palung](games/raja-palung.html) | Tumbuh dari ikan kecil menjadi monster melewati lima zona. Gunakan Aum untuk menyedot mangsa dan menetralkan bahaya |
+| [Embun Langit](games/embun-langit.html) | Potong tali untuk membangunkan bunga di 24 taman. Bawa dua biji bintang melewati angin, jamur pantul, duri dan portal |
 | Snake | Apel 10 poin, koin bonus 30 poin. Ular makin cepat |
 | Tic Tac Toe | Lawan komputer (Easy, Medium, Hard) atau teman. Rekornya kemenangan beruntun |
 | Space Shooter | Gelombang musuh tanpa akhir, tiga nyawa, tiga jenis bonus |
@@ -20,9 +23,10 @@ Website mini arcade berisi sepuluh game yang bisa dimainkan di browser. Masuk du
 ## Fitur
 
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.
-- Wajib login dengan username bebas. Riwayat, rekor, gold, dan skin tersimpan di akun (Google Sheet) dan ikut ke perangkat lain.
+- Wajib login dengan username bebas. Setelah [pembaruan Apps Script](backend/SETUP.md), riwayat, rekor, gold, skin yang dibeli, dan bintang terbaik bisa diakses dari perangkat lain.
+- Orbit Rona dan Embun Langit menyimpan bintang terbaik per level. Selesaikan satu level untuk membuka level berikutnya. Gunakan **Pilih level** untuk kembali dan mengejar tiga bintang.
 - Semua game memberi gold sesuai skornya. Tarifnya tertulis di toko.
-- Toko skin: delapan game punya empat skin, satu gratis dan sisanya 100, 150, dan 250 gold. Setiap skin berbayar punya efek sendiri, tanpa mengubah permainannya.
+- Toko menyediakan 44 skin untuk 11 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
 - Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
@@ -85,6 +89,7 @@ supis-game/
 │   ├── config.js         daftar game, tarif gold, dan harga skin
 │   ├── gate.js           mengarahkan ke halaman masuk
 │   ├── core.js           rekor dan shell bersama
+│   ├── campaign.js       pemilih level, bintang dan misi
 │   ├── sound.js, music.js   efek suara dan musik latar
 │   ├── account.js        login, riwayat, sinkronisasi
 │   ├── wallet.js, skins.js   gold dan skin
@@ -95,9 +100,30 @@ supis-game/
 │   ├── games/            satu skrip per game
 │   └── skins/            gambar dan efek skin per game
 ├── backend/              Google Apps Script untuk login, dan panduannya
+├── tests/                simulasi permainan dan uji integrasi
 ├── assets/               font, ikon, gambar
 └── docs/ARCHITECTURE.md  kontrak antar-modul dan cara menambah game
 ```
+
+## Pengujian
+
+Jalankan perintah berikut dari akar repositori dengan Node.js.
+
+```sh
+node backend/test/mock-test.js
+node tests/orbit-rona.js
+node tests/raja-palung.js
+node tests/embun-langit.js
+```
+
+Untuk menguji login, progres lintas perangkat, pembelian, dan mode offline di Chrome, pasang `playwright-core` khusus pengujian. Skrip membuat server lokal sementara dengan tiruan Google Sheet di memori.
+
+```sh
+npm install --no-save --no-package-lock playwright-core
+node tests/arcade.js
+```
+
+Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md).
 
 ## Keterbatasan
 
@@ -107,7 +133,7 @@ supis-game/
 - Pilihan skin yang sedang dipakai diingat per perangkat. Skin yang sudah dibeli ikut ke semua perangkat.
 - Belum ada reset password otomatis. Cara manualnya ada di `backend/SETUP.md`.
 - Selain Sudoku, Block Puzzle, dan Fruit Merge, permainan yang sedang berjalan hilang bila halaman dimuat ulang.
-- Selain Tic Tac Toe dan Sudoku, skor dicatat saat Game Over. Restart di tengah permainan membuang skor itu.
+- Orbit Rona dan Embun Langit mencatat hasil setiap level yang selesai. Raja Palung mencatat hasil setelah nyawa habis. Restart di tengah permainan melepas skor ronde berjalan.
 - Mini Racing belum punya upgrade mesin dan nitro. Data kendaraannya sudah disiapkan untuk itu di `js/games/mini-racing-garage.js`.
 - Setelah menambah game, `backend/Code.gs` di Apps Script perlu di-deploy ulang. Sebelum itu, riwayat game barunya tertahan di perangkat dan baru terkirim sesudahnya.
 - Restart Sudoku mengosongkan papan, tapi waktunya tetap jalan.

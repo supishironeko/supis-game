@@ -94,6 +94,7 @@
     restart: '<path d="M12 5V1.5L6.5 6 12 10.500V7a5.500 5.500 0 1 1-5.500 5.500h-2A7.500 7.500 0 1 0 12 5z"/>',
     home: '<path d="M12 3 2.500 11H5v9h5v-6h4v6h5v-9h2.500z"/>',
     menu: '<path d="M4 6h16v2.500H4zM4 10.800h16v2.500H4zM4 15.500h16V18H4z"/>',
+    levels: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
     left: '<path d="M16 4.500v15L4.500 12z"/>',
     right: '<path d="M8 4.500v15L19.500 12z"/>',
     up: '<path d="M4.500 16h15L12 4.500z"/>',
@@ -211,7 +212,7 @@
 
   const STEP = 1 / 60;
   const END_GUARD_MS = 450;
-  const GAME_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  const GAME_KEYS = ['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
   /** Pasang game ke elemen #game. Lihat docs/ARCHITECTURE.md untuk semua opsi. */
   Supis.mount = function (config) {
@@ -231,6 +232,21 @@
     let guardTimer = 0;
     let focusPrimary = null;
     let confirmTimer = 0;
+    const campaign = config.campaign ? Supis.campaign(game, config.campaign, toReady, () => state) : null;
+    const owner = Supis.account && Supis.account.profile;
+
+    // Tab yang terbuka sebelum akun berganti tidak boleh memberi progres ke akun baru.
+    function samePlayer() {
+      if (!Supis.account || owner === Supis.account.profile) return true;
+      if (!Supis.gate.check()) location.reload();
+      return false;
+    }
+    window.addEventListener('storage', event => {
+      if (event.key === null || event.key === 'supis:session') samePlayer();
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) samePlayer();
+    });
 
     for (const def of optionDefs) {
       const saved = Supis.store.get('option:' + config.id + ':' + def.id, def.value);
@@ -263,7 +279,11 @@
       sound.play('click');
       toReady();
     })) : null;
-    const toolbar = el('div', { class: 'toolbar' }, [pauseButton, restartButton, menuButton].filter(Boolean));
+    const levelButton = campaign && toolButton('levels', 'Level', () => {
+      pause();
+      campaign.open();
+    });
+    const toolbar = el('div', { class: 'toolbar' }, [pauseButton, restartButton, menuButton, levelButton].filter(Boolean));
 
     const stage = el('div', { class: 'stage', tabindex: '-1' });
     const overlay = el('div', { class: 'overlay' });
@@ -303,10 +323,11 @@
       return el('a', { class: 'overlay-skin', href: '../toko.html#' + config.id }, [el('span', {}, 'Skin: ' + skin.name), el('b', {}, 'Ganti')]);
     }
 
-    function showOverlay({ kind, title, message, badge, gold, primary, onPrimary, withOptions, withRestart }) {
+    function showOverlay({ kind, title, message, badge, gold, primary, onPrimary, withOptions, withRestart, stars }) {
       const card = el('div', { class: 'overlay-card' });
       if (badge) card.append(el('p', { class: 'overlay-badge' }, badge));
       card.append(el('h2', { class: 'overlay-title' }, title));
+      if (campaign) card.append(campaign.panel(kind, stars));
       if (message) card.append(el('p', { class: 'overlay-text' }, message));
       if (gold) card.append(goldLine(gold));
       if (withOptions) card.append(...optionDefs.map(optionField));
@@ -319,8 +340,10 @@
       });
       const actions = el('div', { class: 'overlay-actions' }, main);
       if (withRestart) {
-        const again = el('button', { class: 'btn', type: 'button', 'data-action': 'overlay-restart', html: icon('restart') + '<span>Restart</span>' });
-        again.addEventListener('click', () => begin('restart'));
+        const again = el('button', { class: 'btn', type: 'button', 'data-action': 'overlay-restart', html: icon('restart') + '<span>' + (campaign ? 'Ulang' : 'Restart') + '</span>' });
+        again.addEventListener('click', () => {
+          if (performance.now() >= guardUntil) begin('restart');
+        });
         actions.append(again);
       }
       if (kind !== 'ready') {
@@ -364,13 +387,14 @@
     }
 
     function begin(reason) {
+      if (!samePlayer()) return;
       clearTimeout(guardTimer);
       overlay.hidden = true;
       setState('playing');
       playedMs = 0;
       sound.play('start');
       stage.focus({ preventScroll: true });
-      config.onStart({ reason, options: Object.assign({}, options) });
+      config.onStart({ reason, options: Object.assign({}, options), level: campaign ? campaign.level : 1 });
     }
 
     function toReady() {
@@ -380,7 +404,7 @@
       showOverlay({
         kind: 'ready',
         title: intro.title || game.title,
-        message: intro.text || game.tagline,
+        message: campaign && campaign.level > 1 ? '' : intro.text || game.tagline,
         primary: 'Start',
         onPrimary: () => begin('start'),
         withOptions: true,
@@ -395,7 +419,7 @@
       showOverlay({
         kind: 'paused',
         title: 'Jeda',
-        message: 'Permainan berhenti sementara.',
+        message: campaign ? '' : 'Permainan berhenti sementara.',
         primary: 'Lanjut',
         onPrimary: resume,
         withRestart: true,
@@ -418,12 +442,15 @@
     function finish(end) {
       if (state !== 'playing') return false;
       setState('over');
+      if (!samePlayer()) return false;
+      const won = campaign && end.result === 'win';
+      const stars = won ? Math.min(3, Math.max(1, Math.floor(end.stars) || 1)) : 0;
       let gold = 0;
       if (end.track !== false) {
         const detail = {
           id: Supis.uid(),
           game: config.id,
-          mode: end.mode || (optionDefs.length ? options[optionDefs[0].id] : ''),
+          mode: campaign ? 'lv' + campaign.level + '-s' + stars : end.mode || (optionDefs.length ? options[optionDefs[0].id] : ''),
           result: end.result,
           score: typeof end.score === 'number' ? end.score : null,
           seconds: typeof end.seconds === 'number' ? end.seconds : Math.round(playedMs / 1000),
@@ -440,8 +467,10 @@
         message: end.message,
         badge: isRecord ? 'Rekor baru!' : '',
         gold,
-        primary: 'Main lagi',
-        onPrimary: () => begin('again'),
+        stars,
+        primary: won ? (campaign.last ? 'Pilih level' : 'Lanjut ke level ' + (campaign.level + 1)) : 'Main lagi',
+        onPrimary: won ? (campaign.last ? campaign.open : campaign.next) : () => begin('again'),
+        withRestart: won,
         withOptions: true,
       });
       return isRecord;
@@ -490,7 +519,10 @@
       }
       // Biarkan Enter dan Spasi mengaktifkan tombol atau tautan yang sedang fokus.
       const onControl = event.target.closest && event.target.closest('button, a, input, select, textarea');
-      if (onControl && (event.code === 'Enter' || event.code === 'Space')) return;
+      if (onControl && (event.code === 'Enter' || event.code === 'Space')) {
+        if (event.repeat && overlay.contains(onControl)) event.preventDefault();
+        return;
+      }
       if (state === 'over' && GAME_KEYS.includes(event.code)) {
         event.preventDefault(); // jangan menggulir halaman
         if (performance.now() < guardUntil) holdGuard();
@@ -566,6 +598,7 @@
     }
 
     const shell = {
+      get level() { return campaign ? campaign.level : 1; },
       root,
       stage,
       controls,

@@ -51,6 +51,27 @@
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
+[data-game="orbit-rona"] {
+  --game: #8150d3;
+  --game-deep: #5532a2;
+  --game-on: #ffffff;
+  --game-tint: #efeaff;
+}
+
+[data-game="raja-palung"] {
+  --game: #39dfd0;
+  --game-deep: #00615f;
+  --game-on: #002f3a;
+  --game-tint: #dafbf5;
+}
+
+[data-game="embun-langit"] {
+  --game: #ffb44a;
+  --game-deep: #894105;
+  --game-on: #311900;
+  --game-tint: #fff0cf;
+}
+
 [data-game="snake"] {
   --game: #4cc06a;
   --game-deep: #1c6b36;

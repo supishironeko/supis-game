@@ -138,6 +138,40 @@
 
   const writeLog = (name, log) => store.set('account:log:' + name, log);
 
+  // Simpan bintang terpisah dari 300 ronde terbaru. Sinkronisasi atau mengulang level
+  // dengan hasil lebih rendah tidak boleh mengunci kembali level yang sudah terbuka.
+  const starKey = (profileId, game) => 'stars@' + profileId + ':' + game;
+  function mergeStars(profileId, game, incoming) {
+    const key = starKey(profileId, game.id);
+    const best = store.get(key, {}) || {};
+    let changed = false;
+    for (let level = 1; level <= game.levels; level++) {
+      const stars = incoming[level];
+      if (Number.isInteger(stars) && stars <= 3 && stars > (best[level] || 0)) {
+        best[level] = stars;
+        changed = true;
+      }
+    }
+    if (changed) store.set(key, best);
+  }
+
+  function progress(id) {
+    const game = Supis.games.find((item) => item.id === id);
+    const best = store.get(starKey(profile(), id), {}) || {};
+    let cleared = 0;
+    let highest = 0;
+    let stars = 0;
+    for (let level = 1; level <= game.levels; level++) {
+      const count = best[level];
+      if (Number.isInteger(count) && count >= 1 && count <= 3) {
+        cleared++;
+        highest = level;
+        stars += count;
+      }
+    }
+    return { best, stars, cleared, unlocked: Math.min(highest + 1, game.levels) };
+  }
+
   /** Gabungkan tanpa id ganda, terbaru dulu. Untuk id yang sama, daftar pertama yang dipakai. */
   function merge(first, second) {
     const taken = ids(first);
@@ -498,6 +532,10 @@
     // Baru diterima server saat permintaan ini berjalan, jadi belum tentu ikut di jawabannya.
     const newer = log.entries.filter((entry) => !before.has(entry.id) && !onServer.has(entry.id));
     const total = answer.summary && answer.summary.games ? answer.summary : addToTotal(emptyTotal(), server);
+    for (const game of Supis.games) {
+      const stats = total.games[game.id];
+      if (game.levels && stats && stats.stars) mergeStars(userId, game, stats.stars);
+    }
     writeLog(userId, { entries: merge(server, newer), total: addToTotal(total, newer), syncedAt: Date.now() });
     settle(userId, { stored: onServer, games: gamesOf(answer) });
     if (typeof answer.gold === 'number' && answer.gold >= 0) acceptGold(userId, answer.gold, server, newer);
@@ -522,6 +560,9 @@
       const { id, game, mode, result, score, seconds, at } = event.detail;
       const entry = { id, game, mode, result, score, seconds, at };
       const session = readSession();
+      const campaign = Supis.games.find((item) => item.id === game && item.levels);
+      const stage = campaign && result === 'win' && /^lv([1-9]\d?)-s([1-3])$/.exec(mode);
+      if (stage) mergeStars(session ? session.user.id : GUEST, campaign, { [stage[1]]: Number(stage[2]) });
       if (session) {
         own.set(id, { userId: session.user.id, entry });
         enqueue(session.user.id, [entry]);
@@ -671,6 +712,7 @@
   }
 
   Supis.account = {
+    progress,
     enabled,
     register,
     login,
@@ -754,7 +796,7 @@
   }
   // Tab lain masuk, keluar, atau menambah riwayat.
   window.addEventListener('storage', (event) => {
-    if (event.key === null || event.key === 'supis:session' || event.key.startsWith('supis:account:')) announce();
+    if (event.key === null || event.key === 'supis:session' || event.key.startsWith('supis:account:') || event.key.startsWith('supis:stars@')) announce();
     if (event.key && event.key.startsWith('supis:account:held:')) restoreHeld();
   });
 })();
