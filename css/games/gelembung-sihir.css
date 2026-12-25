@@ -1,0 +1,257 @@
+/* Gelembung Sihir — tema Rumah Kaca Alkimia Senja (teal-bulan & kuningan-emas).
+   Kontras tinggi untuk HUD, overlay, panduan, dan responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="gelembung-sihir"] {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(77, 232, 214, 0.16), transparent 44%),
+    radial-gradient(circle at 84% 16%, rgba(243, 198, 105, 0.16), transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(36, 98, 128, 0.28), transparent 52%),
+    linear-gradient(180deg, #0c1b28 0%, #132c3f 50%, #0d1f2d 100%);
+  color: #edf9f8;
+  overflow-x: clip;
+}
+
+body[data-game="gelembung-sihir"] .play-head h1 {
+  color: #fff6dc;
+  text-shadow: 0 0 18px rgba(243, 198, 105, 0.36), 0 2px 0 rgba(10, 24, 36, 0.9);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="gelembung-sihir"] .play-head p:not(.notice) {
+  color: #b9dce3;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="gelembung-sihir"] .hud-label {
+  color: #9ec8d1;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="gelembung-sihir"] .hud-value {
+  color: #6df2e2;
+  text-shadow: 0 0 10px rgba(77, 232, 214, 0.32);
+}
+
+body[data-game="gelembung-sihir"] .hud-item:nth-child(2) .hud-value {
+  color: #ffd978;
+  text-shadow: 0 0 10px rgba(243, 198, 105, 0.35);
+}
+
+body[data-game="gelembung-sihir"] .hud-item:nth-child(3) .hud-value {
+  color: #9ce7ff;
+  text-shadow: 0 0 10px rgba(104, 216, 255, 0.34);
+}
+
+body[data-game="gelembung-sihir"] .btn-tool {
+  border-color: rgba(243, 198, 105, 0.55);
+  background: rgba(16, 36, 52, 0.9);
+  color: #f4fbfa;
+}
+
+body[data-game="gelembung-sihir"] .btn-tool:hover:not(:disabled) {
+  border-color: #6df2e2;
+  background: rgba(24, 56, 78, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="gelembung-sihir"] .btn-tool:disabled {
+  border-color: rgba(158, 200, 209, 0.22);
+  background: rgba(14, 30, 44, 0.45);
+  color: rgba(185, 220, 227, 0.45);
+}
+
+/* ---------- Bingkai Arena Rumah Kaca Alkimia ---------- */
+body[data-game="gelembung-sihir"] .stage-frame {
+  border-color: #d9ac59;
+  background: #102333;
+  box-shadow:
+    0 0 0 1px rgba(77, 232, 214, 0.38),
+    0 0 24px rgba(77, 232, 214, 0.18),
+    0 0 42px rgba(243, 198, 105, 0.14),
+    0 18px 36px rgba(4, 12, 20, 0.72);
+}
+
+body[data-game="gelembung-sihir"] .stage-canvas {
+  background: #102333;
+  touch-action: none;
+}
+
+/* ---------- Overlay Rumah Kaca Alkimia ---------- */
+body[data-game="gelembung-sihir"] .overlay {
+  background: rgba(7, 17, 26, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="gelembung-sihir"] .overlay-card {
+  border-color: #e4ba67;
+  background: #122839;
+  color: #edf9f8;
+  box-shadow:
+    0 0 0 1px rgba(77, 232, 214, 0.32),
+    0 14px 36px rgba(4, 12, 20, 0.8);
+}
+
+body[data-game="gelembung-sihir"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(120deg, #1b6b6a 0%, #2b948c 54%, #c9973e 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(10, 24, 36, 0.55);
+}
+
+body[data-game="gelembung-sihir"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(120deg, #128a63 0%, #34d399 100%);
+  color: #052318;
+}
+
+body[data-game="gelembung-sihir"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(120deg, #9f2244 0%, #e64c6b 100%);
+  color: #ffffff;
+}
+
+body[data-game="gelembung-sihir"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(120deg, #1d4e6b 0%, #2f7596 100%);
+  color: #ffffff;
+}
+
+body[data-game="gelembung-sihir"] .overlay-badge {
+  border-bottom-color: #6df2e2;
+  background: #f3c669;
+  color: #102333;
+}
+
+body[data-game="gelembung-sihir"] .overlay-text {
+  color: #cde8ec;
+}
+
+body[data-game="gelembung-sihir"] .level-mission strong {
+  color: #fff6dc;
+}
+
+body[data-game="gelembung-sihir"] .level-mission p {
+  color: #bddce1;
+}
+
+body[data-game="gelembung-sihir"] .level-select {
+  background: #18364c;
+  border: 1px solid rgba(228, 186, 103, 0.42);
+  color: #edf9f8;
+}
+
+body[data-game="gelembung-sihir"] .level-select b {
+  color: #6df2e2;
+}
+
+body[data-game="gelembung-sihir"] .option legend {
+  color: #b9dce3;
+}
+
+body[data-game="gelembung-sihir"] .option-choice span {
+  border-color: rgba(158, 200, 209, 0.36);
+  background: rgba(18, 43, 62, 0.88);
+  color: #dcf2f5;
+}
+
+body[data-game="gelembung-sihir"] .option-choice:hover span {
+  border-color: #f3c669;
+}
+
+body[data-game="gelembung-sihir"] .option-choice input:checked + span {
+  border-color: #6df2e2;
+  background: rgba(243, 198, 105, 0.22);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #6df2e2, 0 0 12px rgba(109, 242, 226, 0.2);
+}
+
+body[data-game="gelembung-sihir"] .overlay-skin {
+  color: #cde8ec;
+}
+
+body[data-game="gelembung-sihir"] .overlay-skin b {
+  color: #ffd978;
+}
+
+body[data-game="gelembung-sihir"] .overlay-actions .btn {
+  border-color: rgba(228, 186, 103, 0.55);
+  background: #18364c;
+  color: #ffffff;
+}
+
+body[data-game="gelembung-sihir"] .overlay-actions .btn:hover {
+  border-color: #6df2e2;
+  background: #214a66;
+}
+
+body[data-game="gelembung-sihir"] .overlay-actions .btn-primary {
+  border-color: #ffe39e;
+  background: linear-gradient(135deg, #1d8a81 0%, #2eb09e 52%, #d49b3b 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(10, 24, 36, 0.72);
+}
+
+body[data-game="gelembung-sihir"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="gelembung-sihir"] .how-to,
+body[data-game="gelembung-sihir"] .more-games {
+  background: rgba(15, 35, 51, 0.82);
+  border: 1px solid rgba(228, 186, 103, 0.26);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="gelembung-sihir"] .play-info h2 {
+  color: #ffd978;
+}
+
+body[data-game="gelembung-sihir"] .how-to h3 {
+  color: #6df2e2;
+}
+
+body[data-game="gelembung-sihir"] .how-to p,
+body[data-game="gelembung-sihir"] .how-to dd {
+  color: #d7ecef;
+}
+
+body[data-game="gelembung-sihir"] .how-to dt {
+  color: #ffe299;
+  font-weight: 600;
+}
+
+body[data-game="gelembung-sihir"] kbd {
+  border-color: #6df2e2;
+  background: #17344a;
+  color: #ffffff;
+}
+
+body[data-game="gelembung-sihir"] .more-games a {
+  color: #e4f5f6;
+}
+
+body[data-game="gelembung-sihir"] .more-games a:hover {
+  background: rgba(77, 232, 214, 0.14);
+  color: #ffd978;
+}
+
+body[data-game="gelembung-sihir"] .site-footer {
+  color: #9ec8d1;
+  border-top-color: rgba(228, 186, 103, 0.22);
+}
+
+body[data-game="gelembung-sihir"] .site-footer a {
+  color: #6df2e2;
+}
+
+@media (max-width: 599px) {
+  body[data-game="gelembung-sihir"] .how-to,
+  body[data-game="gelembung-sihir"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="gelembung-sihir"] .gold-amount .icon {
+    animation: none;
+  }
+}

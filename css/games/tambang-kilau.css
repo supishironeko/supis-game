@@ -1,0 +1,257 @@
+/* Tambang Kilau — tema Gua Tambang Steampunk Tembaga & Lentera Emas.
+   Kontras tinggi, responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="tambang-kilau"] {
+  background:
+    radial-gradient(circle at 18% 8%, rgba(255, 190, 68, 0.22), transparent 40%),
+    radial-gradient(circle at 84% 14%, rgba(217, 119, 44, 0.2), transparent 44%),
+    radial-gradient(circle at 50% 94%, rgba(145, 76, 30, 0.22), transparent 52%),
+    linear-gradient(180deg, #140d07 0%, #21150c 48%, #150e08 100%);
+  color: #f8efe2;
+  overflow-x: clip;
+}
+
+body[data-game="tambang-kilau"] .play-head h1 {
+  color: #ffe39b;
+  text-shadow: 0 0 18px rgba(255, 184, 56, 0.45), 0 2px 0 rgba(20, 12, 6, 0.92);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="tambang-kilau"] .play-head p:not(.notice) {
+  color: #dec9ad;
+}
+
+/* ---------- HUD & Toolbar Tembaga Kontras Tinggi ---------- */
+body[data-game="tambang-kilau"] .hud-label {
+  color: #cfb494;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="tambang-kilau"] .hud-value {
+  color: #84e6ff;
+  text-shadow: 0 0 10px rgba(102, 217, 255, 0.32);
+}
+
+body[data-game="tambang-kilau"] .hud-item:nth-child(2) .hud-value {
+  color: #ffd55a;
+  text-shadow: 0 0 12px rgba(255, 196, 54, 0.42);
+}
+
+body[data-game="tambang-kilau"] .hud-item:nth-child(3) .hud-value {
+  color: #ff9c5e;
+  text-shadow: 0 0 10px rgba(255, 132, 64, 0.36);
+}
+
+body[data-game="tambang-kilau"] .btn-tool {
+  border-color: rgba(236, 174, 88, 0.56);
+  background: rgba(42, 25, 14, 0.9);
+  color: #fdf3e4;
+}
+
+body[data-game="tambang-kilau"] .btn-tool:hover:not(:disabled) {
+  border-color: #ffd464;
+  background: rgba(68, 40, 21, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="tambang-kilau"] .btn-tool:disabled {
+  border-color: rgba(194, 152, 108, 0.24);
+  background: rgba(28, 17, 10, 0.52);
+  color: rgba(214, 189, 158, 0.46);
+}
+
+/* ---------- Bingkai Arena Tambang Berlapis Tembaga ---------- */
+body[data-game="tambang-kilau"] .stage-frame {
+  border-color: #d98e3b;
+  background: #1a120b;
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 102, 0.42),
+    0 0 26px rgba(245, 165, 52, 0.24),
+    0 18px 38px rgba(8, 4, 2, 0.78);
+}
+
+body[data-game="tambang-kilau"] .stage-canvas {
+  background: #1a120b;
+  touch-action: none;
+}
+
+/* ---------- Overlay Steampunk Lentera Hangat ---------- */
+body[data-game="tambang-kilau"] .overlay {
+  background: rgba(14, 8, 4, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="tambang-kilau"] .overlay-card {
+  border-color: #e39b43;
+  background: #23160d;
+  color: #fdf3e4;
+  box-shadow:
+    0 0 0 1px rgba(255, 216, 112, 0.35),
+    0 16px 38px rgba(6, 3, 1, 0.82);
+}
+
+body[data-game="tambang-kilau"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(120deg, #9a4b15 0%, #d9822b 52%, #f4be4f 100%);
+  color: #1f1004;
+  text-shadow: 0 1px 0 rgba(255, 240, 195, 0.45);
+}
+
+body[data-game="tambang-kilau"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(120deg, #167a4f 0%, #2ec97f 100%);
+  color: #062115;
+}
+
+body[data-game="tambang-kilau"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(120deg, #8c2323 0%, #db4839 100%);
+  color: #ffffff;
+}
+
+body[data-game="tambang-kilau"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(120deg, #5e3819 0%, #995f2c 100%);
+  color: #fff6e6;
+}
+
+body[data-game="tambang-kilau"] .overlay-badge {
+  border-bottom-color: #f4be4f;
+  background: #ffd359;
+  color: #261205;
+}
+
+body[data-game="tambang-kilau"] .overlay-text {
+  color: #ecd9bf;
+}
+
+body[data-game="tambang-kilau"] .level-mission strong {
+  color: #ffe399;
+}
+
+body[data-game="tambang-kilau"] .level-mission p {
+  color: #dfc8aa;
+}
+
+body[data-game="tambang-kilau"] .level-select {
+  background: #332013;
+  border: 1px solid rgba(244, 190, 79, 0.42);
+  color: #fdf3e4;
+}
+
+body[data-game="tambang-kilau"] .level-select b {
+  color: #ffd561;
+}
+
+body[data-game="tambang-kilau"] .option legend {
+  color: #dfc8aa;
+}
+
+body[data-game="tambang-kilau"] .option-choice span {
+  border-color: rgba(214, 162, 102, 0.4);
+  background: rgba(46, 28, 16, 0.88);
+  color: #f4e4cd;
+}
+
+body[data-game="tambang-kilau"] .option-choice:hover span {
+  border-color: #f4be4f;
+}
+
+body[data-game="tambang-kilau"] .option-choice input:checked + span {
+  border-color: #ffd55a;
+  background: rgba(224, 138, 42, 0.3);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #ffd55a, 0 0 12px rgba(255, 204, 72, 0.24);
+}
+
+body[data-game="tambang-kilau"] .overlay-skin {
+  color: #ecd9bf;
+}
+
+body[data-game="tambang-kilau"] .overlay-skin b {
+  color: #ffd561;
+}
+
+body[data-game="tambang-kilau"] .overlay-actions .btn {
+  border-color: rgba(236, 174, 88, 0.56);
+  background: #362214;
+  color: #fff6e8;
+}
+
+body[data-game="tambang-kilau"] .overlay-actions .btn:hover {
+  border-color: #ffd55a;
+  background: #4c2f1b;
+}
+
+body[data-game="tambang-kilau"] .overlay-actions .btn-primary {
+  border-color: #ffe285;
+  background: linear-gradient(135deg, #b85c18 0%, #e6922e 55%, #f7cb57 100%);
+  color: #1f1004;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 244, 204, 0.4);
+}
+
+body[data-game="tambang-kilau"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="tambang-kilau"] .how-to,
+body[data-game="tambang-kilau"] .more-games {
+  background: rgba(31, 20, 12, 0.84);
+  border: 1px solid rgba(227, 155, 67, 0.28);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="tambang-kilau"] .play-info h2 {
+  color: #ffd561;
+}
+
+body[data-game="tambang-kilau"] .how-to h3 {
+  color: #f3a452;
+}
+
+body[data-game="tambang-kilau"] .how-to p,
+body[data-game="tambang-kilau"] .how-to dd {
+  color: #efe1cd;
+}
+
+body[data-game="tambang-kilau"] .how-to dt {
+  color: #ffe08a;
+  font-weight: 600;
+}
+
+body[data-game="tambang-kilau"] kbd {
+  border-color: #e39b43;
+  background: #362214;
+  color: #fff6e8;
+}
+
+body[data-game="tambang-kilau"] .more-games a {
+  color: #f4e6d2;
+}
+
+body[data-game="tambang-kilau"] .more-games a:hover {
+  background: rgba(244, 190, 79, 0.14);
+  color: #ffd561;
+}
+
+body[data-game="tambang-kilau"] .site-footer {
+  color: #c8ae8d;
+  border-top-color: rgba(227, 155, 67, 0.22);
+}
+
+body[data-game="tambang-kilau"] .site-footer a {
+  color: #ffd561;
+}
+
+@media (max-width: 599px) {
+  body[data-game="tambang-kilau"] .how-to,
+  body[data-game="tambang-kilau"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="tambang-kilau"] .gold-amount .icon {
+    animation: none;
+  }
+}

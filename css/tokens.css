@@ -51,6 +51,76 @@
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
+[data-game="tambang-kilau"] {
+  --game: #f0a828;
+  --game-deep: #8d5504;
+  --game-on: #261400;
+  --game-tint: #fdf2d6;
+}
+
+[data-game="pusaran-permata"] {
+  --game: #9d5cff;
+  --game-deep: #5823b5;
+  --game-on: #ffffff;
+  --game-tint: #f1e8ff;
+}
+
+[data-game="gelembung-sihir"] {
+  --game: #38d6c4;
+  --game-deep: #0b6e66;
+  --game-on: #022421;
+  --game-tint: #e0faf6;
+}
+
+[data-game="panah-angin"] {
+  --game: #e0643a;
+  --game-deep: #8c2e11;
+  --game-on: #ffffff;
+  --game-tint: #fceae3;
+}
+
+[data-game="koki-kilat"] {
+  --game: #ff7b3b;
+  --game-deep: #a33a08;
+  --game-on: #2a0c00;
+  --game-tint: #ffede3;
+}
+
+[data-game="taktik-ranjau"] {
+  --game: #2ea8d9;
+  --game-deep: #0d587a;
+  --game-on: #021e2b;
+  --game-tint: #e1f4fc;
+}
+
+[data-game="labirin-cahaya"] {
+  --game: #3ee8a5;
+  --game-deep: #0d7a51;
+  --game-on: #022417;
+  --game-tint: #e1fbf0;
+}
+
+[data-game="golf-mini"] {
+  --game: #58c94b;
+  --game-deep: #1e7316;
+  --game-on: #062404;
+  --game-tint: #e6f8e3;
+}
+
+[data-game="jatuh-warna"] {
+  --game: #4d80ff;
+  --game-deep: #1e42ab;
+  --game-on: #ffffff;
+  --game-tint: #e6eeff;
+}
+
+[data-game="serbu-bintang"] {
+  --game: #f24b78;
+  --game-deep: #9c173d;
+  --game-on: #ffffff;
+  --game-tint: #fde7ee;
+}
+
 [data-game="benteng-prisma"] {
   --game: #ff4fd8;
   --game-deep: #9c1786;

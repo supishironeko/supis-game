@@ -1,0 +1,255 @@
+/* Panah Angin — tema Halaman Bambu Musim Gugur Sore (terakota hangat & bambu).
+   Menjaga kontras tinggi dan tata letak responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="panah-angin"] {
+  background:
+    radial-gradient(circle at 14% 8%, rgba(232, 134, 62, 0.24), transparent 44%),
+    radial-gradient(circle at 88% 14%, rgba(90, 148, 86, 0.2), transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(184, 68, 38, 0.22), transparent 52%),
+    linear-gradient(180deg, #2b1811 0%, #3b2217 48%, #261610 100%);
+  color: #fdf4e7;
+  overflow-x: clip;
+}
+
+body[data-game="panah-angin"] .play-head h1 {
+  color: #fff6e6;
+  text-shadow: 0 2px 12px rgba(214, 92, 42, 0.45), 0 2px 0 rgba(36, 18, 11, 0.9);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="panah-angin"] .play-head p:not(.notice) {
+  color: #ebd3b8;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="panah-angin"] .hud-label {
+  color: #dfb995;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="panah-angin"] .hud-value {
+  color: #ffde8a;
+  text-shadow: 0 1px 8px rgba(235, 165, 56, 0.35);
+}
+
+body[data-game="panah-angin"] .hud-item:nth-child(2) .hud-value {
+  color: #fff2cc;
+}
+
+body[data-game="panah-angin"] .hud-item:nth-child(3) .hud-value {
+  color: #a9e59c;
+  text-shadow: 0 1px 8px rgba(102, 184, 92, 0.35);
+}
+
+body[data-game="panah-angin"] .btn-tool {
+  border-color: rgba(242, 183, 118, 0.55);
+  background: rgba(56, 30, 20, 0.92);
+  color: #fff6e8;
+}
+
+body[data-game="panah-angin"] .btn-tool:hover:not(:disabled) {
+  border-color: #f4b756;
+  background: rgba(89, 44, 26, 0.98);
+  color: #ffffff;
+}
+
+body[data-game="panah-angin"] .btn-tool:disabled {
+  border-color: rgba(224, 183, 146, 0.22);
+  background: rgba(42, 22, 15, 0.5);
+  color: rgba(232, 205, 180, 0.48);
+}
+
+/* ---------- Bingkai Arena Bambu & Terakota ---------- */
+body[data-game="panah-angin"] .stage-frame {
+  border-color: #d98c4a;
+  background: #f3cfa4;
+  box-shadow:
+    0 0 0 2px rgba(72, 118, 66, 0.55),
+    0 0 28px rgba(222, 114, 52, 0.25),
+    0 18px 38px rgba(18, 8, 4, 0.68);
+}
+
+body[data-game="panah-angin"] .stage-canvas {
+  background: #fbead2;
+  touch-action: none;
+}
+
+/* ---------- Overlay Musim Gugur Hangat ---------- */
+body[data-game="panah-angin"] .overlay {
+  background: rgba(31, 15, 10, 0.74);
+  backdrop-filter: blur(4px);
+}
+
+body[data-game="panah-angin"] .overlay-card {
+  border-color: #e6a45c;
+  background: #2f1b13;
+  color: #fff4e4;
+  box-shadow:
+    0 0 0 1px rgba(110, 166, 98, 0.35),
+    0 16px 36px rgba(15, 6, 3, 0.78);
+}
+
+body[data-game="panah-angin"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(125deg, #a8391f 0%, #d4652f 56%, #e3a23c 100%);
+  color: #fffdf8;
+  text-shadow: 0 2px 5px rgba(45, 16, 8, 0.55);
+}
+
+body[data-game="panah-angin"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(125deg, #2d6e43 0%, #589f54 100%);
+  color: #f9fff6;
+}
+
+body[data-game="panah-angin"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(125deg, #8c221d 0%, #c9412e 100%);
+  color: #fff6f2;
+}
+
+body[data-game="panah-angin"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(125deg, #633c24 0%, #965b33 100%);
+  color: #fff7eb;
+}
+
+body[data-game="panah-angin"] .overlay-badge {
+  border-bottom-color: #f2be66;
+  background: #f4c454;
+  color: #2e1508;
+}
+
+body[data-game="panah-angin"] .overlay-text {
+  color: #f2dec7;
+}
+
+body[data-game="panah-angin"] .level-mission strong {
+  color: #ffdfa0;
+}
+
+body[data-game="panah-angin"] .level-mission p {
+  color: #ead3ba;
+}
+
+body[data-game="panah-angin"] .level-select {
+  background: #422519;
+  border: 1px solid rgba(235, 173, 104, 0.45);
+  color: #fff5e6;
+}
+
+body[data-game="panah-angin"] .level-select b {
+  color: #a9e59c;
+}
+
+body[data-game="panah-angin"] .option legend {
+  color: #ebd2b8;
+}
+
+body[data-game="panah-angin"] .option-choice span {
+  border-color: rgba(230, 172, 114, 0.42);
+  background: rgba(63, 35, 24, 0.9);
+  color: #fae8d4;
+}
+
+body[data-game="panah-angin"] .option-choice:hover span {
+  border-color: #f2b757;
+}
+
+body[data-game="panah-angin"] .option-choice input:checked + span {
+  border-color: #f6c462;
+  background: rgba(196, 82, 41, 0.42);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #f6c462, 0 0 12px rgba(246, 196, 98, 0.22);
+}
+
+body[data-game="panah-angin"] .overlay-skin {
+  color: #f2dec7;
+}
+
+body[data-game="panah-angin"] .overlay-skin b {
+  color: #f6c462;
+}
+
+body[data-game="panah-angin"] .overlay-actions .btn {
+  border-color: rgba(235, 173, 104, 0.55);
+  background: #47281b;
+  color: #fff6eb;
+}
+
+body[data-game="panah-angin"] .overlay-actions .btn:hover {
+  border-color: #f4c164;
+  background: #5f3422;
+}
+
+body[data-game="panah-angin"] .overlay-actions .btn-primary {
+  border-color: #ffd37d;
+  background: linear-gradient(135deg, #ba3f20 0%, #de6e32 58%, #e5a13b 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(45, 16, 8, 0.65);
+}
+
+body[data-game="panah-angin"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="panah-angin"] .how-to,
+body[data-game="panah-angin"] .more-games {
+  background: rgba(48, 27, 19, 0.86);
+  border: 1px solid rgba(230, 164, 98, 0.28);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="panah-angin"] .play-info h2 {
+  color: #f8c66e;
+}
+
+body[data-game="panah-angin"] .how-to h3 {
+  color: #a9e59c;
+}
+
+body[data-game="panah-angin"] .how-to p,
+body[data-game="panah-angin"] .how-to dd {
+  color: #f2e0cd;
+}
+
+body[data-game="panah-angin"] .how-to dt {
+  color: #ffd68f;
+  font-weight: 600;
+}
+
+body[data-game="panah-angin"] kbd {
+  border-color: #e6a45c;
+  background: #462619;
+  color: #fff6e8;
+}
+
+body[data-game="panah-angin"] .more-games a {
+  color: #f7e6d4;
+}
+
+body[data-game="panah-angin"] .more-games a:hover {
+  background: rgba(224, 128, 58, 0.18);
+  color: #ffd787;
+}
+
+body[data-game="panah-angin"] .site-footer {
+  color: #d6b699;
+  border-top-color: rgba(230, 164, 98, 0.22);
+}
+
+body[data-game="panah-angin"] .site-footer a {
+  color: #f8c66e;
+}
+
+@media (max-width: 599px) {
+  body[data-game="panah-angin"] .how-to,
+  body[data-game="panah-angin"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="panah-angin"] .gold-amount .icon {
+    animation: none;
+  }
+}

@@ -1,0 +1,257 @@
+/* Labirin Cahaya — tema Taman Labirin Neon Tengah Malam (Biru-Nila, Hijau-Mint & Emas).
+   Kontras tinggi, responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="labirin-cahaya"] {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(46, 242, 184, 0.16), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(255, 214, 102, 0.14), transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(34, 197, 178, 0.15), transparent 52%),
+    linear-gradient(180deg, #071222 0%, #0b1a30 52%, #071324 100%);
+  color: #ecf9f5;
+  overflow-x: clip;
+}
+
+body[data-game="labirin-cahaya"] .play-head h1 {
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(46, 242, 184, 0.42), 0 2px 0 rgba(5, 14, 28, 0.9);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="labirin-cahaya"] .play-head p:not(.notice) {
+  color: #b7d7d0;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="labirin-cahaya"] .hud-label {
+  color: #9ec5be;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="labirin-cahaya"] .hud-value {
+  color: #4bf7c8;
+  text-shadow: 0 0 12px rgba(46, 242, 184, 0.36);
+}
+
+body[data-game="labirin-cahaya"] .hud-item:nth-child(2) .hud-value {
+  color: #ffe07a;
+  text-shadow: 0 0 12px rgba(255, 214, 102, 0.34);
+}
+
+body[data-game="labirin-cahaya"] .hud-item:nth-child(3) .hud-value {
+  color: #ff7e9d;
+  text-shadow: 0 0 12px rgba(255, 107, 145, 0.38);
+}
+
+body[data-game="labirin-cahaya"] .btn-tool {
+  border-color: rgba(75, 247, 200, 0.48);
+  background: rgba(11, 29, 52, 0.9);
+  color: #eefbf7;
+}
+
+body[data-game="labirin-cahaya"] .btn-tool:hover:not(:disabled) {
+  border-color: #ffd666;
+  background: rgba(18, 46, 78, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="labirin-cahaya"] .btn-tool:disabled {
+  border-color: rgba(145, 190, 182, 0.22);
+  background: rgba(9, 22, 40, 0.48);
+  color: rgba(173, 206, 200, 0.45);
+}
+
+/* ---------- Bingkai Arena Taman Labirin Neon ---------- */
+body[data-game="labirin-cahaya"] .stage-frame {
+  border-color: #36e8b8;
+  background: #071222;
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 102, 0.32),
+    0 0 24px rgba(46, 242, 184, 0.24),
+    0 0 46px rgba(15, 118, 110, 0.22),
+    0 18px 36px rgba(2, 8, 18, 0.76);
+}
+
+body[data-game="labirin-cahaya"] .stage-canvas {
+  background: #071222;
+  touch-action: none;
+}
+
+/* ---------- Overlay Taman Lentera ---------- */
+body[data-game="labirin-cahaya"] .overlay {
+  background: rgba(5, 13, 25, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="labirin-cahaya"] .overlay-card {
+  border-color: #3be8b9;
+  background: #0d1f36;
+  color: #eefbf7;
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 102, 0.35),
+    0 14px 36px rgba(2, 8, 18, 0.8);
+}
+
+body[data-game="labirin-cahaya"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(120deg, #0c7b67 0%, #24cf9f 56%, #f0c14b 100%);
+  color: #05171c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+body[data-game="labirin-cahaya"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(120deg, #0d9468 0%, #34e8ad 100%);
+  color: #041d15;
+}
+
+body[data-game="labirin-cahaya"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(120deg, #a61c46 0%, #f0486c 100%);
+  color: #ffffff;
+}
+
+body[data-game="labirin-cahaya"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(120deg, #1b4372 0%, #2b6cb0 100%);
+  color: #ffffff;
+}
+
+body[data-game="labirin-cahaya"] .overlay-badge {
+  border-bottom-color: #3be8b9;
+  background: #ffd666;
+  color: #0a1a2e;
+}
+
+body[data-game="labirin-cahaya"] .overlay-text {
+  color: #d0ebe4;
+}
+
+body[data-game="labirin-cahaya"] .level-mission strong {
+  color: #ffffff;
+}
+
+body[data-game="labirin-cahaya"] .level-mission p {
+  color: #b7dbd2;
+}
+
+body[data-game="labirin-cahaya"] .level-select {
+  background: #132c4a;
+  border: 1px solid rgba(59, 232, 185, 0.38);
+  color: #eefbf7;
+}
+
+body[data-game="labirin-cahaya"] .level-select b {
+  color: #4bf7c8;
+}
+
+body[data-game="labirin-cahaya"] .option legend {
+  color: #b7dbd2;
+}
+
+body[data-game="labirin-cahaya"] .option-choice span {
+  border-color: rgba(126, 186, 176, 0.38);
+  background: rgba(15, 36, 62, 0.88);
+  color: #dcf5ee;
+}
+
+body[data-game="labirin-cahaya"] .option-choice:hover span {
+  border-color: #ffd666;
+}
+
+body[data-game="labirin-cahaya"] .option-choice input:checked + span {
+  border-color: #4bf7c8;
+  background: rgba(46, 242, 184, 0.2);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #4bf7c8, 0 0 12px rgba(46, 242, 184, 0.22);
+}
+
+body[data-game="labirin-cahaya"] .overlay-skin {
+  color: #d0ebe4;
+}
+
+body[data-game="labirin-cahaya"] .overlay-skin b {
+  color: #ffd666;
+}
+
+body[data-game="labirin-cahaya"] .overlay-actions .btn {
+  border-color: rgba(75, 247, 200, 0.5);
+  background: #132c4a;
+  color: #ffffff;
+}
+
+body[data-game="labirin-cahaya"] .overlay-actions .btn:hover {
+  border-color: #ffd666;
+  background: #1b3d64;
+}
+
+body[data-game="labirin-cahaya"] .overlay-actions .btn-primary {
+  border-color: #70ffda;
+  background: linear-gradient(135deg, #0d9c7d 0%, #2ae0ad 58%, #ffd15c 100%);
+  color: #05181d;
+  font-weight: 700;
+}
+
+body[data-game="labirin-cahaya"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="labirin-cahaya"] .how-to,
+body[data-game="labirin-cahaya"] .more-games {
+  background: rgba(11, 27, 48, 0.82);
+  border: 1px solid rgba(75, 247, 200, 0.24);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="labirin-cahaya"] .play-info h2 {
+  color: #4bf7c8;
+}
+
+body[data-game="labirin-cahaya"] .how-to h3 {
+  color: #ffd666;
+}
+
+body[data-game="labirin-cahaya"] .how-to p,
+body[data-game="labirin-cahaya"] .how-to dd {
+  color: #d6efe8;
+}
+
+body[data-game="labirin-cahaya"] .how-to dt {
+  color: #70ffda;
+  font-weight: 600;
+}
+
+body[data-game="labirin-cahaya"] kbd {
+  border-color: #4bf7c8;
+  background: #132c4a;
+  color: #ffffff;
+}
+
+body[data-game="labirin-cahaya"] .more-games a {
+  color: #e4f7f2;
+}
+
+body[data-game="labirin-cahaya"] .more-games a:hover {
+  background: rgba(46, 242, 184, 0.14);
+  color: #ffd666;
+}
+
+body[data-game="labirin-cahaya"] .site-footer {
+  color: #9ec5be;
+  border-top-color: rgba(75, 247, 200, 0.2);
+}
+
+body[data-game="labirin-cahaya"] .site-footer a {
+  color: #4bf7c8;
+}
+
+@media (max-width: 599px) {
+  body[data-game="labirin-cahaya"] .how-to,
+  body[data-game="labirin-cahaya"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="labirin-cahaya"] .gold-amount .icon {
+    animation: none;
+  }
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gelembung Sihir - SUPIS GAME</title>
+  <meta name="description" content="Bidik ramuan sewarna, pantulkan di dinding rumah kaca, dan runtuhkan gugus gelembung di 20 ruang alkimia.">
+  <meta name="theme-color" content="#102333">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Gelembung Sihir - SUPIS GAME">
+  <meta property="og:description" content="Bidik ramuan sewarna, runtuhkan gugus gelembung di 20 ruang alkimia.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=7">
+  <link rel="stylesheet" href="../css/style.css?v=7">
+  <link rel="stylesheet" href="../css/games.css?v=7">
+  <link rel="stylesheet" href="../css/games/gelembung-sihir.css?v=7">
+  <script src="../js/config.js?v=7"></script>
+  <script src="../js/gate.js?v=7"></script>
+</head>
+<body class="page-game" data-game="gelembung-sihir">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Gelembung Sihir</h1>
+      <p>Bidik ramuan sewarna, pantulkan di dinding kaca, dan runtuhkan gugus gelembung di 20 ruang alkimia.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Gelembung Sihir"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Tembakkan gelembung ramuan dari kuali kuningan untuk membentuk gugus 3 atau lebih warna yang sama. Putuskan gantungan di bagian atas agar seluruh gugus di bawahnya <strong>longsor ke kuali</strong> untuk poin berlipat! Tuntaskan ruang sebelum peluru habis atau gelembung menyentuh garis bahaya bawah.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Geser kursor atau seret jari di arena untuk mengarahkan garis bidik pantul, lalu lepas untuk menembak. Ketuk kuali cadangan di kiri bawah atau klik kanan untuk <strong>Menukar Ramuan</strong>.</dd>
+          </div>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>←</kbd> <kbd>→</kbd> atau <kbd>A</kbd> <kbd>D</kbd> memutar bidikan (tahan <kbd>Shift</kbd> untuk bidikan halus). <kbd>Spasi</kbd>, <kbd>↑</kbd>, atau <kbd>Enter</kbd> menembak. <kbd>X</kbd> menukar peluru aktif dan cadangan.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Jenis Gelembung &amp; Ramuan Sihir</h3>
+        <p>Setiap warna ramuan memiliki simbol khusus agar mudah dibedakan. Jelajahi rintangan baru di 20 ruang alkimia: <strong>Gelembung Beku</strong> (Lv 6+) butuh 2 kali letupan/sentuhan untuk cair, <strong>Gelembung Bom</strong> (Lv 6+) meledakkan radius 2 sel sekaligus, <strong>Gelembung Batu</strong> (Lv 11+) tak bisa dicocokkan langsung sehingga harus dijatuhkan dengan memutus gantungannya, dan <strong>Bintang Inti</strong> (Lv 16–20) harus dibebaskan lewat longsor atau letupan di sekelilingnya sebelum langit-langit menekan turun.</p>
+        <h3>Peluru Pelangi &amp; Longsor Gugus</h3>
+        <p>Setiap 5 kali letupan, kuali otomatis mengisi <strong>Peluru Pelangi</strong> yang cocok dengan warna apa pun yang disentuhnya. Mengincar titik gantungan atas jauh lebih hemat peluru karena semua gelembung yang terlepas akan jatuh memantul ke kuali dengan bonus skor berlipat.</p>
+        <h3>Skor, Kesulitan &amp; Bintang</h3>
+        <p>Pilih kesulitan sebelum mulai: <strong>Santai</strong> memberi +6 peluru dan garis bidik pantul lebih panjang, <strong>Normal</strong> seimbang, sedangkan <strong>Ahli</strong> mengurangi 4 peluru dan menurunkan langit-langit lebih cepat dengan imbalan bonus skor 1,35×.</p>
+        <p>Raih 1 bintang dengan menuntaskan ruang, 2 bintang jika tersisa minimal 4 peluru, dan 3 bintang jika tersisa minimal 8 peluru atau skor melampaui target emas ruang.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=7"></script>
+  <script src="../js/sound.js?v=7"></script>
+  <script src="../js/account.js?v=7"></script>
+  <script src="../js/wallet.js?v=7"></script>
+  <script src="../js/skins.js?v=7"></script>
+  <script src="../js/navigation.js?v=7"></script>
+  <script src="../js/pwa.js?v=7"></script>
+  <script src="../js/skins/gelembung-sihir.js?v=7"></script>
+  <script src="../js/campaign.js?v=7"></script>
+  <script src="../js/games/gelembung-sihir.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Labirin Cahaya - SUPIS GAME</title>
+  <meta name="description" content="Kumpulkan butir cahaya, hindari penjaga, aktifkan Lompat Kilat &amp; Lentera Super, dan kuasai 20 labirin neon.">
+  <meta name="theme-color" content="#071222">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Labirin Cahaya - SUPIS GAME">
+  <meta property="og:description" content="Kumpulkan butir cahaya, hindari penjaga, dan kuasai 20 labirin neon.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=7">
+  <link rel="stylesheet" href="../css/style.css?v=7">
+  <link rel="stylesheet" href="../css/games.css?v=7">
+  <link rel="stylesheet" href="../css/games/labirin-cahaya.css?v=7">
+  <script src="../js/config.js?v=7"></script>
+  <script src="../js/gate.js?v=7"></script>
+</head>
+<body class="page-game" data-game="labirin-cahaya">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Labirin Cahaya</h1>
+      <p>Kumpulkan butir cahaya, hindari penjaga, dan kuasai 20 labirin neon.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Labirin Cahaya"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Jelajahi taman labirin tengah malam dan kumpulkan seluruh <strong>Butir Cahaya</strong> serta <strong>Lentera Super</strong> di setiap level sambil menghindari empat penjaga hantu neon.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Sentuh / Mouse</dt>
+            <dd>Usap (<em>swipe</em>) ke arah mana saja di kanvas, atau ketuk tombol arah dan tombol <strong>KILAT</strong> di panel bawah kanvas. Belokan dapat ditekan lebih awal sebelum persimpangan.</dd>
+          </div>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> untuk mengarahkan Roh Lentera. <kbd>Spasi</kbd> mengaktifkan <strong>Lompat Kilat</strong>.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Kekuatan &amp; Elemen Labirin</h3>
+        <p><strong>Lompat Kilat (Phase Dash)</strong> memberi lonjakan kecepatan dan kekebalan sesaat selama 0,45 detik (jeda isi ulang 5 detik) untuk lolos dari kepungan atau menembus gerbang laser. <strong>Lentera Super</strong> membuat seluruh penjaga rapuh selama beberapa detik — tangkap beruntun untuk poin kombo 200 → 400 → 800 → 1.600!</p>
+        <p>Di level lanjutan, manfaatkan <strong>Terowongan Warp</strong> di tepi kiri-kanan, <strong>Bantalan Kilat</strong> berpanah, atur waktu melintasi <strong>Gerbang Laser Berkedip</strong>, dan rebut <strong>Relik Bonus</strong> yang muncul di pusat labirin.</p>
+        <h3>Kesulitan &amp; Bintang</h3>
+        <p>Mode <strong>Santai</strong> memberi 4 nyawa, penjaga lebih lambat, dan Lentera Super 8 detik. <strong>Normal</strong> seimbang dengan 3 nyawa. <strong>Hantu Kilat</strong> memberi 2 nyawa dan penjaga lebih gesit, namun menghadirkan bonus skor 1,35×.</p>
+        <p>Raih 1 bintang dengan menuntaskan level, 2 bintang jika sisa nyawa terjaga (minimal 2 nyawa, atau 1 nyawa di Hantu Kilat), dan 3 bintang jika tuntas tanpa kehilangan nyawa atau menangkap minimal 2 penjaga/relik bonus.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=7"></script>
+  <script src="../js/sound.js?v=7"></script>
+  <script src="../js/account.js?v=7"></script>
+  <script src="../js/wallet.js?v=7"></script>
+  <script src="../js/skins.js?v=7"></script>
+  <script src="../js/navigation.js?v=7"></script>
+  <script src="../js/pwa.js?v=7"></script>
+  <script src="../js/skins/labirin-cahaya.js?v=7"></script>
+  <script src="../js/campaign.js?v=7"></script>
+  <script src="../js/games/labirin-cahaya.js?v=7"></script>
+</body>
+</html>

@@ -30,6 +30,16 @@ var HEADERS = {
  */
 var LEVELS = ['easy', 'medium', 'hard'];
 var GAMES = {
+  'tambang-kilau': { levels: 15, order: 'high', min: 0, max: 10000000 },
+  'pusaran-permata': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'gelembung-sihir': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'panah-angin': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'koki-kilat': { levels: 15, order: 'high', min: 0, max: 10000000 },
+  'taktik-ranjau': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'labirin-cahaya': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'golf-mini': { levels: 18, order: 'high', min: 0, max: 10000000 },
+  'jatuh-warna': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'serbu-bintang': { levels: 15, order: 'high', min: 0, max: 10000000 },
   'benteng-prisma': { levels: 20, order: 'high', min: 0, max: 10000000 },
   'menara-gema': { levels: 15, order: 'high', min: 0, max: 10000000 },
   'laga-pantul': { levels: 20, order: 'high', min: 0, max: 10000000 },
@@ -55,6 +65,16 @@ var GAMES = {
  * Harga dan saldo selalu dihitung di sini, angka dari browser tidak dipakai.
  */
 var GOLD = {
+  'tambang-kilau': { per: 220, max: 35 },
+  'pusaran-permata': { per: 250, max: 35 },
+  'gelembung-sihir': { per: 220, max: 35 },
+  'panah-angin': { per: 150, max: 35 },
+  'koki-kilat': { per: 140, max: 35 },
+  'taktik-ranjau': { per: 140, max: 30 },
+  'labirin-cahaya': { per: 180, max: 35 },
+  'golf-mini': { per: 140, max: 30 },
+  'jatuh-warna': { per: 220, max: 35 },
+  'serbu-bintang': { per: 200, max: 35 },
   'benteng-prisma': { per: 220, max: 35 },
   'menara-gema': { per: 150, max: 35 },
   'laga-pantul': { per: 200, max: 35 },
@@ -75,6 +95,16 @@ var GOLD = {
   'tower-stack': { per: 5, max: 60 }
 };
 var SKINS = {
+  'tambang-kilau': { magma: 100, berlian: 150, naga: 250 },
+  'pusaran-permata': { es: 100, api: 150, galaksi: 250 },
+  'gelembung-sihir': { kupu: 100, es: 150, surya: 250 },
+  'panah-angin': { daun: 100, petir: 150, phoenix: 250 },
+  'koki-kilat': { neon: 100, keraton: 150, bintang: 250 },
+  'taktik-ranjau': { kertas: 100, cyber: 150, emas: 250 },
+  'labirin-cahaya': { api: 100, prisma: 150, naga: 250 },
+  'golf-mini': { api: 100, pantai: 150, emas: 250 },
+  'jatuh-warna': { neon: 100, kayu: 150, berlian: 250 },
+  'serbu-bintang': { samurai: 100, listrik: 150, kaisar: 250 },
   'benteng-prisma': { sakura: 100, petir: 150, surya: 250 },
   'menara-gema': { lampion: 100, kristal: 150, kerajaan: 250 },
   'laga-pantul': { tembaga: 100, pasir: 150, fajar: 250 },

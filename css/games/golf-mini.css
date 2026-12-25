@@ -1,0 +1,258 @@
+/* Golf Mini — tema Resor Pulau Karang Tropis yang Cerah & Segar.
+   Kontras tinggi untuk keterbacaan HUD, overlay, dan responsif 320px–2560px. */
+
+body[data-game="golf-mini"] {
+  background:
+    radial-gradient(circle at 14% 8%, rgba(255, 228, 122, 0.34), transparent 36%),
+    radial-gradient(circle at 88% 14%, rgba(79, 224, 150, 0.24), transparent 40%),
+    radial-gradient(circle at 50% 96%, rgba(16, 128, 166, 0.34), transparent 52%),
+    linear-gradient(180deg, #0b5d78 0%, #117d9c 45%, #0c5873 100%);
+  color: #f4fdff;
+  overflow-x: clip;
+}
+
+body[data-game="golf-mini"] .play-head h1 {
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(5, 45, 62, 0.55), 0 2px 0 rgba(7, 56, 74, 0.7);
+  letter-spacing: 0.015em;
+}
+
+body[data-game="golf-mini"] .play-head p:not(.notice) {
+  color: #d6f7ff;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="golf-mini"] .hud-label {
+  color: #c8f3ff;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+body[data-game="golf-mini"] .hud-value {
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgba(4, 42, 56, 0.55);
+}
+
+body[data-game="golf-mini"] .hud-item:nth-child(1) .hud-value {
+  color: #9fffa1;
+}
+
+body[data-game="golf-mini"] .hud-item:nth-child(2) .hud-value {
+  color: #ffe57a;
+}
+
+body[data-game="golf-mini"] .hud-item:nth-child(3) .hud-value {
+  color: #9bf2ff;
+}
+
+body[data-game="golf-mini"] .btn-tool {
+  border-color: rgba(255, 255, 255, 0.52);
+  background: rgba(7, 63, 84, 0.88);
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .btn-tool:hover:not(:disabled) {
+  border-color: #ffe47a;
+  background: rgba(13, 94, 122, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .btn-tool:disabled {
+  border-color: rgba(196, 240, 250, 0.25);
+  background: rgba(7, 52, 68, 0.45);
+  color: rgba(214, 245, 252, 0.5);
+}
+
+/* ---------- Bingkai Arena Pulau Tropis ---------- */
+body[data-game="golf-mini"] .stage-frame {
+  border-color: #f4fbfd;
+  background: #1493b5;
+  box-shadow:
+    0 0 0 2px rgba(244, 224, 152, 0.55),
+    0 0 24px rgba(52, 222, 232, 0.28),
+    0 18px 38px rgba(4, 34, 48, 0.58);
+}
+
+body[data-game="golf-mini"] .stage-canvas {
+  background: #1da4c4;
+  touch-action: none;
+}
+
+/* ---------- Overlay Resor Cerah & Bersih ---------- */
+body[data-game="golf-mini"] .overlay {
+  background: rgba(5, 42, 58, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="golf-mini"] .overlay-card {
+  border-color: #7ee8ff;
+  background: #0a465c;
+  color: #f4fdff;
+  box-shadow:
+    0 0 0 1px rgba(255, 228, 122, 0.42),
+    0 16px 38px rgba(3, 28, 40, 0.74);
+}
+
+body[data-game="golf-mini"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(125deg, #1b9e4b 0%, #37c95e 52%, #18a9c4 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 5px rgba(6, 46, 32, 0.48);
+}
+
+body[data-game="golf-mini"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(125deg, #179c4c 0%, #52db67 100%);
+  color: #052815;
+}
+
+body[data-game="golf-mini"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(125deg, #c23342 0%, #f05a54 100%);
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(125deg, #117599 0%, #24a9c9 100%);
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .overlay-badge {
+  border-bottom-color: #7ee8ff;
+  background: #ffe05c;
+  color: #16301b;
+}
+
+body[data-game="golf-mini"] .overlay-text {
+  color: #dbf7ff;
+}
+
+body[data-game="golf-mini"] .level-mission strong {
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .level-mission p {
+  color: #cdeff8;
+}
+
+body[data-game="golf-mini"] .level-select {
+  background: #105c78;
+  border: 1px solid rgba(126, 232, 255, 0.42);
+  color: #f4fdff;
+}
+
+body[data-game="golf-mini"] .level-select b {
+  color: #ffe57a;
+}
+
+body[data-game="golf-mini"] .option legend {
+  color: #c8f2fc;
+}
+
+body[data-game="golf-mini"] .option-choice span {
+  border-color: rgba(154, 231, 250, 0.38);
+  background: rgba(10, 82, 107, 0.85);
+  color: #e6fbff;
+}
+
+body[data-game="golf-mini"] .option-choice:hover span {
+  border-color: #ffe57a;
+}
+
+body[data-game="golf-mini"] .option-choice input:checked + span {
+  border-color: #7eff97;
+  background: rgba(45, 196, 88, 0.32);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #7eff97, 0 0 12px rgba(126, 255, 151, 0.24);
+}
+
+body[data-game="golf-mini"] .overlay-skin {
+  color: #dbf7ff;
+}
+
+body[data-game="golf-mini"] .overlay-skin b {
+  color: #ffe57a;
+}
+
+body[data-game="golf-mini"] .overlay-actions .btn {
+  border-color: rgba(154, 235, 255, 0.56);
+  background: #115f7b;
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .overlay-actions .btn:hover {
+  border-color: #ffe57a;
+  background: #18799b;
+}
+
+body[data-game="golf-mini"] .overlay-actions .btn-primary {
+  border-color: #b7ffbd;
+  background: linear-gradient(135deg, #22a84a 0%, #44cf58 55%, #1cb3c9 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(5, 42, 25, 0.55);
+}
+
+body[data-game="golf-mini"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="golf-mini"] .how-to,
+body[data-game="golf-mini"] .more-games {
+  background: rgba(7, 56, 75, 0.84);
+  border: 1px solid rgba(145, 234, 255, 0.28);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="golf-mini"] .play-info h2 {
+  color: #9fffa1;
+}
+
+body[data-game="golf-mini"] .how-to h3 {
+  color: #ffe57a;
+}
+
+body[data-game="golf-mini"] .how-to p,
+body[data-game="golf-mini"] .how-to dd {
+  color: #e4f9ff;
+}
+
+body[data-game="golf-mini"] .how-to dt {
+  color: #9bf2ff;
+  font-weight: 600;
+}
+
+body[data-game="golf-mini"] kbd {
+  border-color: #8eeeff;
+  background: #115f7b;
+  color: #ffffff;
+}
+
+body[data-game="golf-mini"] .more-games a {
+  color: #ebfaff;
+}
+
+body[data-game="golf-mini"] .more-games a:hover {
+  background: rgba(126, 255, 151, 0.16);
+  color: #ffe57a;
+}
+
+body[data-game="golf-mini"] .site-footer {
+  color: #c5eef8;
+  border-top-color: rgba(145, 234, 255, 0.22);
+}
+
+body[data-game="golf-mini"] .site-footer a {
+  color: #ffe57a;
+}
+
+@media (max-width: 599px) {
+  body[data-game="golf-mini"] .how-to,
+  body[data-game="golf-mini"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="golf-mini"] .gold-amount .icon {
+    animation: none;
+  }
+}

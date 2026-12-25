@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pusaran Permata - SUPIS GAME</title>
+  <meta name="description" content="Tukar permata, picu ledakan berantai, dan tuntaskan 20 ruang bazar malam penuh es, rantai, dan relik emas.">
+  <meta name="theme-color" content="#14122e">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Pusaran Permata - SUPIS GAME">
+  <meta property="og:description" content="Tukar permata, picu ledakan berantai, dan tuntaskan 20 ruang bazar.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=7">
+  <link rel="stylesheet" href="../css/style.css?v=7">
+  <link rel="stylesheet" href="../css/games.css?v=7">
+  <link rel="stylesheet" href="../css/games/pusaran-permata.css?v=7">
+  <script src="../js/config.js?v=7"></script>
+  <script src="../js/gate.js?v=7"></script>
+</head>
+<body class="page-game" data-game="pusaran-permata">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Pusaran Permata</h1>
+      <p>Tukar permata, picu ledakan berantai, dan tuntaskan 20 ruang bazar.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Pusaran Permata"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Tukar dua permata bersebelahan untuk membentuk deretan 3 atau lebih permata sejenis. Tuntaskan seluruh misi tiap ruang bazar sebelum langkahmu habis, mulai dari mengumpulkan permata, mencairkan es beku, memutuskan rantai besi, hingga menurunkan Relik Emas ke dasar papan.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Ketuk satu permata lalu ketuk tetangganya, atau usap langsung ke arah atas, bawah, kiri, maupun kanan untuk menukarnya.</dd>
+          </div>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> menggerakkan kursor. Tekan <kbd>Spasi</kbd> atau <kbd>Enter</kbd> untuk memilih permata, lalu tekan tombol arah untuk menukarnya.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Permata Spesial &amp; Kombo</h3>
+        <p>Bentuk pola lebih besar untuk menciptakan permata berkekuatan besar: cocok <strong>4 sejajar</strong> melahirkan <strong>Permata Garis</strong> yang menyapu seluruh baris atau kolom; cocok bentuk <strong>L atau T</strong> melahirkan <strong>Bom Permata</strong> yang meledakkan area 3×3; dan cocok <strong>5 sejajar</strong> melahirkan <strong>Permata Pelangi</strong> yang menyapu seluruh permata warna pasangannya.</p>
+        <p>Tukar <strong>dua permata spesial bersamaan</strong> untuk memicu ledakan kombo raksasa: Garis + Garis menyapu tanda tambah penuh, Garis + Bom menyapu 3 baris dan 3 kolom, Bom + Bom meledakkan area 5×5, sedangkan Pelangi + Spesial mengubah semua permata sewarna menjadi spesial lalu meledakkannya!</p>
+        <h3>Rintangan &amp; Relik Bazar</h3>
+        <p>Di ruang-ruang bazar lanjutan kamu akan menemui <strong>Es Beku</strong> yang mencair saat permata di atasnya pecah, <strong>Rantai Besi</strong> yang mengunci permata agar tidak bisa digeser sampai dicocokkan di tempatnya, <strong>Papan Berlubang</strong> berbentuk berlian atau salib, serta <strong>Relik Emas</strong> yang harus diturunkan hingga dasar kolom aktif. Jika tidak ada langkah tersisa, papan otomatis mengocok ulang.</p>
+        <h3>Skor, Kesulitan &amp; Bintang</h3>
+        <p>Runtuhan berantai (<em>cascade</em>) menaikkan pengali skor kombo dan bonus sisa langkah di akhir ronde menambah skor total. Mode <strong>Santai</strong> memberi +5 langkah tambahan serta 5 warna di ruang awal, <strong>Normal</strong> seimbang, sedangkan <strong>Kilat</strong> memangkas 3 langkah (minimal 10) dengan bonus skor 1,35×.</p>
+        <p>Raih 1 bintang dengan menuntaskan misi ruang, 2 bintang jika tersisa minimal 3 langkah atau menembus target 2★, dan 3 bintang jika tersisa minimal 6 langkah atau menembus target 3★.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=7"></script>
+  <script src="../js/sound.js?v=7"></script>
+  <script src="../js/account.js?v=7"></script>
+  <script src="../js/wallet.js?v=7"></script>
+  <script src="../js/skins.js?v=7"></script>
+  <script src="../js/navigation.js?v=7"></script>
+  <script src="../js/pwa.js?v=7"></script>
+  <script src="../js/skins/pusaran-permata.js?v=7"></script>
+  <script src="../js/campaign.js?v=7"></script>
+  <script src="../js/games/pusaran-permata.js?v=7"></script>
+</body>
+</html>

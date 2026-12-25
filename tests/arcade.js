@@ -44,8 +44,12 @@ const issues = [];
 const primary = '[data-action="primary"]';
 const ready = '#game[data-state="ready"]';
 const playing = '#game[data-state="playing"]';
-const games = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit'];
-const newGames = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan'];
+const v7Games = ['tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang'];
+const games = [...v7Games, 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit'];
+const levelCounts = {
+  'tambang-kilau': 15, 'pusaran-permata': 20, 'gelembung-sihir': 20, 'panah-angin': 20, 'koki-kilat': 15,
+  'taktik-ranjau': 20, 'labirin-cahaya': 20, 'golf-mini': 18, 'jatuh-warna': 20, 'serbu-bintang': 15,
+};
 const password = 'Tes7' + randomUUID();
 async function player(browser, mobile) {
   const ctx = await browser.newContext(mobile
@@ -104,18 +108,18 @@ async function campaign(page) {
 }
 
 async function shop(page) {
-  // Sepuluh ronde uji untuk membayar delapan skin, tanpa mengubah dompet di browser.
+  // Ronde uji untuk membayar sepuluh skin v7, tanpa mengubah dompet di browser.
   const token = await page.evaluate(() => Supis.store.get('session').token);
-  const entries = Array.from({ length: 14 }, () => ({
+  const entries = Array.from({ length: 18 }, () => ({
     id: randomUUID(), game: 'raja-palung', result: 'over', score: 7200, seconds: 125, at: new Date().toISOString(),
   }));
   assert.equal(app.post({ action: 'saveHistory', token, entries }).saved.length, entries.length);
   await page.evaluate(() => Supis.account.refresh());
   await page.goto(base + 'toko.html');
-  assert.equal(await page.locator('.skin').count(), 64);
+  assert.equal(await page.locator('.skin').count(), 104);
   const buy = app.context.ACTIONS.buy;
   delete app.context.ACTIONS.buy; // server lama belum punya toko
-  for (const id of games) {
+  for (const id of v7Games) {
     const shelf = page.locator('#' + id);
     await shelf.scrollIntoViewIfNeeded();
     const distinct = await page.evaluate(game => {
@@ -137,59 +141,44 @@ async function shop(page) {
     await shelf.getByText('Pakai saja', { exact: true }).tap();
     await page.waitForFunction(game => Supis.skins.current(game) === Supis.skins.list(game)[1].id, id);
   }
-  assert.equal(await page.evaluate(() => Supis.wallet.pending), games.length);
+  assert.equal(await page.evaluate(() => Supis.wallet.pending), v7Games.length);
   assert.equal(app.post({ action: 'history', token }).purchases.length, 0);
   app.context.ACTIONS.buy = buy;
   await page.evaluate(() => Supis.account.refresh());
   await page.waitForFunction(() => Supis.wallet.pending === 0);
-  assert.equal(await page.evaluate(() => Supis.wallet.balance), 14 * 60 + 9 - games.length * 100);
-  assert.equal(app.post({ action: 'history', token }).purchases.length, games.length);
-  console.log('32 pratinjau berbeda, beli, pakai dan sinkronisasi delapan skin dari server lama lulus.');
+  assert.equal(await page.evaluate(() => Supis.wallet.balance), 18 * 60 + 9 - v7Games.length * 100);
+  assert.equal(app.post({ action: 'history', token }).purchases.length, v7Games.length);
+  console.log('40 pratinjau skin baru berbeda, beli, pakai dan sinkronisasi 10 skin dari server lama lulus.');
 }
 
 async function rounds(page, offline) {
   await page.goto(base);
   const ids = await page.locator('.cab').evaluateAll(items => items.map(e => e.dataset.game));
-  assert.equal(ids.length, 18);
-  for (const id of offline ? newGames : ids) {
+  assert.equal(ids.length, 28);
+  for (const id of offline ? v7Games : ids) {
     await page.goto(base + 'games/' + id + '.html');
     await page.waitForSelector(ready);
-    if (newGames.includes(id)) {
-      // Pilih tingkat kesulitan dan cek pemilih level
+    if (v7Games.includes(id)) {
       assert.equal(await page.locator('.option-choice').count(), 3, '3 difficulty choices for ' + id);
       await page.click('.level-select');
-      const expectedLevels = id === 'menara-gema' ? 15 : 20;
-      assert.equal(await page.locator('.level-tile').count(), expectedLevels, 'level count for ' + id);
+      assert.equal(await page.locator('.level-tile').count(), levelCounts[id], 'level count for ' + id);
       await page.keyboard.press('Escape');
       await page.waitForSelector('.level-map', { state: 'hidden' });
     }
     await page.click(primary);
     await page.waitForSelector(playing);
-    if (id === 'benteng-prisma') {
+    if (id === 'tambang-kilau' || id === 'gelembung-sihir' || id === 'panah-angin' || id === 'golf-mini' || id === 'jatuh-warna' || id === 'serbu-bintang' || id === 'labirin-cahaya') {
       await page.keyboard.press('Space');
-      await page.keyboard.down('ArrowRight');
-      await page.waitForTimeout(200);
-      await page.keyboard.up('ArrowRight');
+      await page.waitForTimeout(160);
     }
-    if (id === 'menara-gema') {
-      await page.keyboard.press('Digit1');
-      await page.keyboard.press('KeyF');
-      await page.waitForTimeout(200);
-    }
-    if (id === 'laga-pantul') {
-      await page.keyboard.press('Space');
-      await page.waitForTimeout(250);
-    }
-    if (id === 'kilat-kartu') {
-      await page.waitForTimeout(200);
-      await page.keyboard.press('ArrowRight');
+    if (id === 'pusaran-permata' || id === 'taktik-ranjau') {
       await page.keyboard.press('Enter');
+      await page.waitForTimeout(120);
     }
-    if (id === 'lompat-awan') {
-      await page.keyboard.down('ArrowRight');
-      await page.keyboard.press('Space');
-      await page.waitForTimeout(200);
-      await page.keyboard.up('ArrowRight');
+    if (id === 'koki-kilat') {
+      await page.keyboard.press('Digit1');
+      await page.keyboard.press('Digit2');
+      await page.waitForTimeout(120);
     }
     if (id === 'orbit-rona') {
       await page.keyboard.press('Space');
@@ -202,10 +191,10 @@ async function rounds(page, offline) {
     if (id === 'raja-palung') {
       await page.keyboard.down('ArrowRight');
       await page.keyboard.press('Space');
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(200);
       await page.keyboard.up('ArrowRight');
     }
-    if (games.includes(id)) {
+    if (v7Games.includes(id)) {
       await page.click('[data-action="pause"]');
       await page.waitForSelector('#game[data-state="paused"]');
       await page.click('[data-action="overlay-restart"]');
@@ -213,7 +202,7 @@ async function rounds(page, offline) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no overflow on ' + id);
     }
   }
-  console.log(offline ? 'Lima game baru bisa dimainkan offline.' : 'Start 18 game, kesulitan, level, input, jeda dan restart lulus.');
+  console.log(offline ? 'Sepuluh game baru v7 bisa dimainkan offline.' : 'Start 28 game, kesulitan, level, input, jeda dan restart lulus.');
 }
 
 async function run() {
@@ -228,7 +217,7 @@ async function run() {
     const desktop = await player(browser, false);
     await desktop.evaluate(() => Supis.account.refresh());
     await desktop.waitForFunction(() => document.querySelector('[data-hud="level"]').textContent === '2/24');
-    assert.deepEqual(await desktop.evaluate(() => [Supis.wallet.balance, Supis.wallet.spent]), [14 * 60 + 9 - games.length * 100, games.length * 100]);
+    assert.deepEqual(await desktop.evaluate(() => [Supis.wallet.balance, Supis.wallet.spent]), [18 * 60 + 9 - v7Games.length * 100, v7Games.length * 100]);
     await desktop.goto(base + 'akun.html#riwayat');
     await desktop.selectOption('#filter', 'embun-langit');
     assert.match(await desktop.locator('.rounds-list').innerText(), /Level 1 · 3 bintang/);
@@ -252,7 +241,7 @@ async function run() {
     await desktop.fill('[name="password"]', password);
     await desktop.click('form [type="submit"]');
     await desktop.waitForSelector(ready);
-    assert.equal(await desktop.locator('[data-hud="level"]').innerText(), '1/20');
+    assert.equal(await desktop.locator('[data-hud="level"]').innerText(), '1/15');
     assert.equal(await desktop.evaluate(() => Supis.wallet.spent), 0);
     console.log('Pergantian akun di tab lain menjaga pemisahan bintang dan skin.');
     assert.deepEqual(issues, []);

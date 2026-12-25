@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jatuh Warna - SUPIS GAME</title>
+  <meta name="description" content="Susun balok jatuh, pecahkan batu permata, dan selesaikan 20 misi di studio akrilik modern.">
+  <meta name="theme-color" content="#0f1320">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Jatuh Warna - SUPIS GAME">
+  <meta property="og:description" content="Susun balok jatuh, pecahkan batu permata, dan selesaikan 20 misi.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=7">
+  <link rel="stylesheet" href="../css/style.css?v=7">
+  <link rel="stylesheet" href="../css/games.css?v=7">
+  <link rel="stylesheet" href="../css/games/jatuh-warna.css?v=7">
+  <script src="../js/config.js?v=7"></script>
+  <script src="../js/gate.js?v=7"></script>
+</head>
+<body class="page-game" data-game="jatuh-warna">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Jatuh Warna</h1>
+      <p>Susun balok jatuh, pecahkan batu permata, dan selesaikan 20 misi.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Jatuh Warna"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Susun balok warna yang turun di sumur 10×20 untuk memenuhi baris mendatar tanpa celah. Selesaikan misi di tiap level — mulai dari membersihkan garis, menggali batu permata terpendam, memicu balok bom emas, hingga menahan gelombang sampah naik — sebelum tumpukan mencapai puncak sumur.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>←</kbd> <kbd>→</kbd> atau <kbd>A</kbd> <kbd>D</kbd> menggeser balok. <kbd>↑</kbd>, <kbd>W</kbd>, atau <kbd>X</kbd> memutar searah jarum jam; <kbd>Z</kbd> memutar berlawanan. <kbd>↓</kbd> atau <kbd>S</kbd> turun cepat, <kbd>Spasi</kbd> Jatuh Keras, dan <kbd>C</kbd> atau <kbd>Shift</kbd> untuk Simpan (Hold).</dd>
+          </div>
+          <div>
+            <dt>Sentuh / mouse</dt>
+            <dd>Ketuk 5 tombol besar di bagian bawah kanvas (<strong>◀</strong>, <strong>▶</strong>, <strong>↻ Putar</strong>, <strong>⬇ Jatuh</strong>, <strong>⇄ Simpan</strong>), atau usap langsung di area sumur: usap kiri/kanan menggeser, ketuk untuk memutar, dan usap ke bawah untuk Jatuh Keras. Kotak Simpan di panel kanan juga bisa diketuk langsung.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Misi &amp; Balok Khusus</h3>
+        <p>Kampanye 20 misi terbagi dalam empat babak: <strong>Level 1–5</strong> melatih penguasaan garis dan kombo; <strong>Level 6–10</strong> menantangmu menggali <strong>Batu Permata</strong> yang tertanam di dasar sumur; <strong>Level 11–15</strong> menghadirkan <strong>Balok Bom Emas</strong> (otomatis menyapu 1 baris tambahan di bawahnya saat pecah) serta <strong>Gelombang Sampah Naik</strong> berkala; dan <strong>Level 16–20</strong> memadukan semuanya hingga <strong>Puncak Akrilik</strong>.</p>
+        <h3>Fitur Taktis</h3>
+        <p><strong>Kantong 7-Bag</strong> menjamin tiap jenis balok selalu hadir adil. <strong>Wall-Kick</strong> memudahkan putaran di tepi dinding, <strong>Bayangan Jatuh</strong> menunjukkan titik mendarat secara presisi, dan <strong>Lock Delay</strong> memberi waktu sejenak untuk menggeser balok setelah menyentuh tumpukan.</p>
+        <h3>Kombo, Kesulitan &amp; Bintang</h3>
+        <p>Membersihkan baris berturut-turut menaikkan pengali <strong>Kombo</strong>, sedangkan menghapus 4 baris sekaligus memicu bonus <strong>Quad</strong> dan <strong>Back-to-Back</strong>. Mode <strong>Santai</strong> memberi laju jatuh 0,75× dengan lock delay longgar (0,65 d), <strong>Normal</strong> seimbang (0,5 d), dan <strong>Gravitasi Kilat</strong> melaju 1,4× lebih cepat dengan bonus skor 1,35×.</p>
+        <p>Raih 1 bintang dengan menuntaskan misi, 2 bintang jika menembus target skor atau menjaga puncak sumur tetap aman, dan 3 bintang bila mencapai skor tinggi dengan kombo atau Quad.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=7"></script>
+  <script src="../js/sound.js?v=7"></script>
+  <script src="../js/account.js?v=7"></script>
+  <script src="../js/wallet.js?v=7"></script>
+  <script src="../js/skins.js?v=7"></script>
+  <script src="../js/navigation.js?v=7"></script>
+  <script src="../js/pwa.js?v=7"></script>
+  <script src="../js/skins/jatuh-warna.js?v=7"></script>
+  <script src="../js/campaign.js?v=7"></script>
+  <script src="../js/games/jatuh-warna.js?v=7"></script>
+</body>
+</html>

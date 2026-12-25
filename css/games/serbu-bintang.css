@@ -1,0 +1,260 @@
+/* Serbu Bintang — tema Dek Mecha Kosmik Merah-Delima & Emas.
+   Kontras tinggi, responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="serbu-bintang"] {
+  background:
+    radial-gradient(circle at 15% 12%, rgba(255, 58, 106, 0.22), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(255, 198, 72, 0.17), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(126, 36, 158, 0.24), transparent 52%),
+    linear-gradient(180deg, #150a20 0%, #221030 50%, #13081c 100%);
+  color: #fdf4f7;
+  overflow-x: clip;
+}
+
+body[data-game="serbu-bintang"] .play-head h1 {
+  color: #fff6e6;
+  text-shadow:
+    0 0 20px rgba(255, 64, 108, 0.5),
+    0 0 10px rgba(255, 198, 72, 0.35),
+    0 2px 0 rgba(16, 6, 26, 0.95);
+  letter-spacing: 0.025em;
+}
+
+body[data-game="serbu-bintang"] .play-head p:not(.notice) {
+  color: #e4c9d8;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="serbu-bintang"] .hud-label {
+  color: #d7b2c7;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="serbu-bintang"] .hud-value {
+  color: #ffd86b;
+  text-shadow: 0 0 12px rgba(255, 200, 72, 0.42);
+}
+
+body[data-game="serbu-bintang"] .hud-item:nth-child(2) .hud-value {
+  color: #ff6e98;
+  text-shadow: 0 0 12px rgba(255, 64, 114, 0.45);
+}
+
+body[data-game="serbu-bintang"] .hud-item:nth-child(3) .hud-value {
+  color: #fff1b0;
+  text-shadow: 0 0 12px rgba(255, 214, 102, 0.38);
+}
+
+body[data-game="serbu-bintang"] .btn-tool {
+  border-color: rgba(255, 196, 86, 0.58);
+  background: rgba(34, 14, 48, 0.9);
+  color: #fff5ea;
+}
+
+body[data-game="serbu-bintang"] .btn-tool:hover:not(:disabled) {
+  border-color: #ff4f7e;
+  background: rgba(62, 20, 68, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="serbu-bintang"] .btn-tool:disabled {
+  border-color: rgba(214, 166, 188, 0.24);
+  background: rgba(24, 10, 35, 0.48);
+  color: rgba(220, 186, 205, 0.48);
+}
+
+/* ---------- Bingkai Arena Dek Kosmik ---------- */
+body[data-game="serbu-bintang"] .stage-frame {
+  border-color: #ffb948;
+  background: #150a20;
+  box-shadow:
+    0 0 0 1px rgba(255, 58, 106, 0.52),
+    0 0 28px rgba(255, 184, 72, 0.25),
+    0 0 48px rgba(255, 50, 98, 0.22),
+    0 18px 38px rgba(7, 2, 14, 0.78);
+}
+
+body[data-game="serbu-bintang"] .stage-canvas {
+  background: #150a20;
+  touch-action: none;
+}
+
+/* ---------- Overlay Dek Mecha Merah-Emas ---------- */
+body[data-game="serbu-bintang"] .overlay {
+  background: rgba(13, 5, 22, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="serbu-bintang"] .overlay-card {
+  border-color: #ffbe52;
+  background: #1e0d2c;
+  color: #fff3f6;
+  box-shadow:
+    0 0 0 1px rgba(255, 62, 108, 0.45),
+    0 16px 38px rgba(6, 2, 12, 0.82);
+}
+
+body[data-game="serbu-bintang"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(125deg, #b81548 0%, #f03864 52%, #e89b24 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(20, 6, 24, 0.6);
+}
+
+body[data-game="serbu-bintang"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(125deg, #c98612 0%, #ffd559 100%);
+  color: #240c18;
+}
+
+body[data-game="serbu-bintang"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(125deg, #8c1238 0%, #e0315a 100%);
+  color: #ffffff;
+}
+
+body[data-game="serbu-bintang"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(125deg, #4b1d68 0%, #8a2c6b 100%);
+  color: #ffffff;
+}
+
+body[data-game="serbu-bintang"] .overlay-badge {
+  border-bottom-color: #ffbe52;
+  background: #ffd75e;
+  color: #260b1c;
+}
+
+body[data-game="serbu-bintang"] .overlay-text {
+  color: #f0d7e4;
+}
+
+body[data-game="serbu-bintang"] .level-mission strong {
+  color: #fff6e0;
+}
+
+body[data-game="serbu-bintang"] .level-mission p {
+  color: #e4c6d8;
+}
+
+body[data-game="serbu-bintang"] .level-select {
+  background: #2b133d;
+  border: 1px solid rgba(255, 190, 82, 0.42);
+  color: #fff5f8;
+}
+
+body[data-game="serbu-bintang"] .level-select b {
+  color: #ffd86b;
+}
+
+body[data-game="serbu-bintang"] .option legend {
+  color: #e4c6d8;
+}
+
+body[data-game="serbu-bintang"] .option-choice span {
+  border-color: rgba(235, 166, 194, 0.36);
+  background: rgba(40, 17, 56, 0.88);
+  color: #f5dde9;
+}
+
+body[data-game="serbu-bintang"] .option-choice:hover span {
+  border-color: #ffbe52;
+}
+
+body[data-game="serbu-bintang"] .option-choice input:checked + span {
+  border-color: #ffd366;
+  background: rgba(240, 56, 100, 0.28);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #ffd366, 0 0 12px rgba(255, 196, 86, 0.26);
+}
+
+body[data-game="serbu-bintang"] .overlay-skin {
+  color: #f0d7e4;
+}
+
+body[data-game="serbu-bintang"] .overlay-skin b {
+  color: #ffd86b;
+}
+
+body[data-game="serbu-bintang"] .overlay-actions .btn {
+  border-color: rgba(255, 196, 86, 0.52);
+  background: #2e1440;
+  color: #ffffff;
+}
+
+body[data-game="serbu-bintang"] .overlay-actions .btn:hover {
+  border-color: #ff5884;
+  background: #441a58;
+}
+
+body[data-game="serbu-bintang"] .overlay-actions .btn-primary {
+  border-color: #ffd970;
+  background: linear-gradient(135deg, #d81f53 0%, #ff4772 54%, #f2a929 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(24, 6, 20, 0.7);
+}
+
+body[data-game="serbu-bintang"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="serbu-bintang"] .how-to,
+body[data-game="serbu-bintang"] .more-games {
+  background: rgba(28, 12, 42, 0.82);
+  border: 1px solid rgba(255, 190, 82, 0.26);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="serbu-bintang"] .play-info h2 {
+  color: #ffd86b;
+}
+
+body[data-game="serbu-bintang"] .how-to h3 {
+  color: #ff779d;
+}
+
+body[data-game="serbu-bintang"] .how-to p,
+body[data-game="serbu-bintang"] .how-to dd {
+  color: #f0dce7;
+}
+
+body[data-game="serbu-bintang"] .how-to dt {
+  color: #ffe08a;
+  font-weight: 600;
+}
+
+body[data-game="serbu-bintang"] kbd {
+  border-color: #ffbe52;
+  background: #2f1442;
+  color: #fff6e6;
+}
+
+body[data-game="serbu-bintang"] .more-games a {
+  color: #f6e4ee;
+}
+
+body[data-game="serbu-bintang"] .more-games a:hover {
+  background: rgba(255, 72, 114, 0.16);
+  color: #ffd86b;
+}
+
+body[data-game="serbu-bintang"] .site-footer {
+  color: #cfadc2;
+  border-top-color: rgba(255, 190, 82, 0.22);
+}
+
+body[data-game="serbu-bintang"] .site-footer a {
+  color: #ffd86b;
+}
+
+@media (max-width: 599px) {
+  body[data-game="serbu-bintang"] .how-to,
+  body[data-game="serbu-bintang"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="serbu-bintang"] .gold-amount .icon {
+    animation: none;
+  }
+}

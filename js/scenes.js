@@ -437,7 +437,193 @@
       ${at([[22, 34], [182, 66], [24, 138]], glint)}`;
   }
 
+  function tambangScene() {
+    return `
+      <rect ${WIDE} fill="#1d130c"/>
+      <path d="M-120 34H320V225H-120Z" fill="#2c1d13"/>
+      <path d="M-120 34H320" stroke="#8a5a2b" stroke-width="6"/>
+      <path d="M100 30L132 94" stroke="#d8a24a" stroke-width="3"/>
+      <circle cx="100" cy="30" r="10" fill="#c78b30" stroke="#140c06" stroke-width="2"/>
+      <polygon points="48,108 64,96 76,112 60,126 42,118" fill="#ffd147" stroke="#613a00" stroke-width="2"/>
+      <polygon points="154,68 168,78 160,94 144,86" fill="#4ce3ff" stroke="#0d3d54" stroke-width="2"/>
+      <circle cx="62" cy="70" r="13" fill="#6b5b52" stroke="#1e1612" stroke-width="2"/>
+      <rect x="148" y="106" width="22" height="26" rx="3" fill="#d93829" stroke="#300a06" stroke-width="2"/>
+      <g class="mv"><g transform="translate(132 96) rotate(-25)">
+        <path d="M-10 0L-14 14L-4 18M10 0L14 14L4 18" fill="none" stroke="#ffd147" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cy="12" r="8" fill="#ffca28" stroke="#613a00" stroke-width="2"/>
+      </g></g>
+      ${at([[56, 108], [158, 78], [134, 110]], glint)}`;
+  }
+
+  function permataScene() {
+    const colors = ['#ff4d6d', '#2ec4b6', '#4ea8de', '#ffd166', '#b565f7'];
+    let grid = '';
+    const map = [0, 1, 2, 3, 4, 2, 3, 0, 1, 2, 1, 0, 0, 0, 4, 4, 2, 1, 3, 2];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 5; c++) {
+        const x = 44 + c * 28, y = 26 + r * 30;
+        const col = colors[map[r * 5 + c]];
+        const inner = '<polygon points="0,-10 10,0 0,10 -10,0" fill="' + col + '" stroke="#0f1226" stroke-width="1.8"/><polygon points="0,-6 5,0 0,4 -5,0" fill="#fff" opacity=".45"/>';
+        grid += '<g transform="translate(' + x + ' ' + y + ')">' + (r === 2 && c === 2 ? '<g class="mv">' + inner + '</g>' : inner) + '</g>';
+      }
+    }
+    return `
+      <rect ${WIDE} fill="#12162b"/>
+      <rect x="24" y="10" width="152" height="130" rx="10" fill="#1e2445" stroke="#d9a441" stroke-width="3"/>
+      ${grid}
+      ${at([[72, 86], [100, 86], [128, 86]], glint)}`;
+  }
+
+  function sihirScene() {
+    const cols = ['#ff5c8a', '#38e4ae', '#4cc9f0', '#ffd166', '#b57bff'];
+    let bubs = '';
+    const rows = [[0, 0, 1, 2, 2, 3, 4], [0, 1, 1, 2, 3, 3], [4, 2, 2, 3, 4, 1, 0]];
+    rows.forEach((row, r) => {
+      row.forEach((ci, c) => {
+        const x = 34 + c * 22 + (r % 2 ? 11 : 0), y = 24 + r * 20;
+        bubs += '<circle cx="' + x + '" cy="' + y + '" r="10.5" fill="' + cols[ci] + '" stroke="#0c1d2b" stroke-width="1.6"/>' +
+                '<circle cx="' + (x - 3) + '" cy="' + (y - 3) + '" r="3" fill="#fff" opacity=".7"/>';
+      });
+    });
+    return `
+      <rect ${WIDE} fill="#102536"/>
+      <path d="M-120 110Q40 70 140 105T320 90V225H-120Z" fill="#18384d"/>
+      ${bubs}
+      <path d="M100 132L144 76" stroke="#8ff7e8" stroke-width="2.5" stroke-dasharray="5 5"/>
+      <g class="mv"><circle cx="130" cy="94" r="10.5" fill="#4cc9f0" stroke="#0c1d2b" stroke-width="1.8"/><circle cx="127" cy="91" r="3" fill="#fff" opacity=".75"/></g>
+      <path d="M84 148Q82 126 100 126Q118 126 116 148Z" fill="#c98e32" stroke="#0c1d2b" stroke-width="2.2"/>
+      ${at([[40, 96], [168, 84]], glint)}`;
+  }
+
+  function panahScene() {
+    return `
+      <rect ${WIDE} fill="#f7e4c6"/>
+      <path d="M-120 116Q20 96 120 118T320 106V225H-120Z" fill="#d9b27c"/>
+      <path d="M36 128Q18 96 36 64" fill="none" stroke="#7a3e1d" stroke-width="5" stroke-linecap="round"/>
+      <path d="M36 64L30 96L36 128" fill="none" stroke="#fff7e6" stroke-width="1.8"/>
+      <path d="M40 94Q102 44 156 76" fill="none" stroke="#b54426" stroke-width="2" stroke-dasharray="4 4"/>
+      <g transform="translate(160 78)">
+        <circle r="24" fill="#fff" stroke="#4a1d0b" stroke-width="2.5"/>
+        <circle r="17" fill="#e04f3a"/>
+        <circle r="10" fill="#fff"/>
+        <circle r="5" fill="#ffd147"/>
+      </g>
+      <g class="mv"><g transform="translate(116 64) rotate(12)">
+        <path d="M-22 0H18" stroke="#5c2c12" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="22,0 13,-5 13,5" fill="#d94426"/>
+        <path d="M-22 0L-28-5M-22 0L-28 5" stroke="#fff" stroke-width="2.5"/>
+      </g></g>
+      ${at([[90, 32], [134, 40], [70, 50]], '<ellipse rx="5" ry="2.5" transform="rotate(-20)" fill="#d94426"/>')}`;
+  }
+
+  function kokiScene() {
+    return `
+      <rect ${WIDE} fill="#2d1911"/>
+      <path d="M-120 96H320V225H-120Z" fill="#63361e"/>
+      <path d="M-120 96H320" stroke="#f0a830" stroke-width="4"/>
+      <circle cx="54" cy="54" r="20" fill="#ffd1a9" stroke="#1e0d06" stroke-width="2.2"/>
+      <circle cx="48" cy="51" r="2.5" fill="#1e0d06"/><circle cx="60" cy="51" r="2.5" fill="#1e0d06"/>
+      <path d="M48 60Q54 65 60 60" fill="none" stroke="#1e0d06" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="82" y="24" width="60" height="36" rx="8" fill="#fffaf0" stroke="#1e0d06" stroke-width="2"/>
+      <circle cx="102" cy="42" r="9" fill="#f5e6c8" stroke="#8a5a2b" stroke-width="1.5"/>
+      <path d="M118 48L134 32" stroke="#7a3210" stroke-width="5" stroke-linecap="round"/>
+      <g class="mv"><g transform="translate(114 120)">
+        <ellipse rx="32" ry="11" fill="#fffaf0" stroke="#1e0d06" stroke-width="2.2"/>
+        <ellipse cy="-3" rx="18" ry="7" fill="#fff" stroke="#d4c3a3" stroke-width="1.5"/>
+        <path d="M-16-4L12-12M-12 2L16-6" stroke="#b84214" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="-12" cy="2" r="4.5" fill="#ff3b30"/>
+      </g></g>
+      <circle cx="48" cy="18" r="6" fill="#ffd147"/><circle cx="100" cy="14" r="6" fill="#ffd147"/><circle cx="152" cy="18" r="6" fill="#ffd147"/>`;
+  }
+
+  function ranjauScene() {
+    let tiles = '';
+    const nums = ['1', '', '1', '2', '', '1', 'F', '2', '3', '1', '', '1', '1', 'M', '1'];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 5; c++) {
+        const x = 34 + c * 28, y = 32 + r * 30, v = nums[r * 5 + c];
+        const open = v !== '' && v !== 'F' && v !== 'M';
+        tiles += '<rect x="' + (x - 12) + '" y="' + (y - 12) + '" width="24" height="24" rx="4" fill="' + (open ? '#173f5f' : '#256085') + '" stroke="#081a2b" stroke-width="1.8"/>';
+        if (open) tiles += '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#70f5d8">' + v + '</text>';
+        if (v === 'F') tiles += '<path d="M' + (x - 3) + ' ' + (y + 7) + 'V' + (y - 7) + 'L' + (x + 7) + ' ' + (y - 3) + 'L' + (x - 3) + ' ' + (y + 1) + '" fill="#ff595e" stroke="#fff" stroke-width="1.4"/>';
+        if (v === 'M') tiles += '<g class="mv"><circle cx="' + x + '" cy="' + y + '" r="7" fill="#ff595e" stroke="#081a2b" stroke-width="1.8"/></g>';
+      }
+    }
+    return `
+      <rect ${WIDE} fill="#0a2036"/>
+      <circle cx="100" cy="75" r="66" fill="none" stroke="#2ec4b6" stroke-width="1.5" opacity=".35"/>
+      <circle cx="100" cy="75" r="42" fill="none" stroke="#2ec4b6" stroke-width="1.5" opacity=".45"/>
+      ${tiles}`;
+  }
+
+  function labirinScene() {
+    return `
+      <rect ${WIDE} fill="#081426"/>
+      <path d="M22 20H178V130H22Z" fill="none" stroke="#2ce8a2" stroke-width="5" rx="6"/>
+      <path d="M56 20V68M144 20V68M56 96H144M100 50V96" stroke="#2ce8a2" stroke-width="5" stroke-linecap="round"/>
+      ${at([[38, 42], [38, 68], [38, 96], [76, 42], [124, 42], [162, 74], [162, 112]], '<circle r="3.5" fill="#ffd95a"/>')}
+      <g class="mv"><g transform="translate(80 112)">
+        <circle r="12" fill="#ffe156" stroke="#081426" stroke-width="2"/>
+        <circle cx="4" cy="-3" r="2.2" fill="#081426"/>
+        <circle r="17" fill="none" stroke="#ffe156" stroke-width="1.5" opacity=".5"/>
+      </g></g>
+      <g transform="translate(142 112)">
+        <path d="M-11 10V-2A11 11 0 0 1 11-2V10L5 6L0 10L-5 6Z" fill="#ff5470" stroke="#081426" stroke-width="2"/>
+        <circle cx="-4" cy="-2" r="2.5" fill="#fff"/><circle cx="4" cy="-2" r="2.5" fill="#fff"/>
+      </g>`;
+  }
+
+  function golfScene() {
+    return `
+      <rect ${WIDE} fill="#1ea4c4"/>
+      <path d="M-100 40Q-40 34 0 42T100 38T220 42" fill="none" stroke="#7ae5f5" stroke-width="2" opacity=".5"/>
+      <path d="M28 118Q22 60 54 34Q102 12 156 32Q180 56 172 116Q158 136 100 136Q40 136 28 118Z" fill="#f7dca4" stroke="#0e4d5e" stroke-width="2.5"/>
+      <path d="M36 112Q32 64 60 42Q102 22 148 40Q170 60 162 110Q150 126 100 126Q48 126 36 112Z" fill="#52c445" stroke="#1d6e15" stroke-width="3"/>
+      <circle cx="136" cy="56" r="8" fill="#102914"/>
+      <path d="M136 56V22L158 30L136 38" fill="#ff4d4d" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M68 106L124 66" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/>
+      <g class="mv"><circle cx="68" cy="106" r="7" fill="#ffffff" stroke="#102914" stroke-width="2"/></g>`;
+  }
+
+  function jatuhScene() {
+    const sq = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="18" height="18" rx="3" fill="' + c + '" stroke="#0c1020" stroke-width="1.8"/>' +
+      '<path d="M' + (x + 3) + ' ' + (y + 3) + 'h12" stroke="#fff" stroke-width="1.5" opacity=".55"/>';
+    return `
+      <rect ${WIDE} fill="#101421"/>
+      <rect x="44" y="6" width="112" height="138" rx="6" fill="#171d30" stroke="#4d80ff" stroke-width="2.5"/>
+      ${sq(48, 122, '#ff5470')}${sq(66, 122, '#ff5470')}${sq(84, 122, '#ffd147')}${sq(102, 122, '#38e4ae')}${sq(138, 122, '#b565f7')}
+      ${sq(48, 104, '#ff5470')}${sq(84, 104, '#ffd147')}${sq(102, 104, '#38e4ae')}${sq(120, 104, '#38e4ae')}${sq(138, 104, '#b565f7')}
+      ${sq(84, 86, '#ffd147')}${sq(138, 86, '#b565f7')}
+      <g class="mv">${sq(84, 34, '#3cd2ff')}${sq(102, 34, '#3cd2ff')}${sq(120, 34, '#3cd2ff')}${sq(102, 52, '#3cd2ff')}</g>`;
+  }
+
+  function serbuScene() {
+    const foe = (x, y) => '<polygon points="' + x + ',' + (y - 9) + ' ' + (x + 9) + ',' + y + ' ' + x + ',' + (y + 9) + ' ' + (x - 9) + ',' + y + '" fill="#ff477e" stroke="#19081f" stroke-width="2"/>';
+    return `
+      <rect ${WIDE} fill="#160a21"/>
+      <circle cx="100" cy="75" r="54" fill="none" stroke="#ff477e" stroke-width="1.5" stroke-dasharray="6 6" opacity=".45"/>
+      ${foe(40, 36)}${foe(162, 42)}${foe(44, 114)}${foe(158, 110)}${foe(100, 24)}
+      <path d="M100 75L152 46M100 75L48 40" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+      <g class="mv"><g transform="translate(100 75)">
+        <circle r="28" fill="none" stroke="#3cf2ff" stroke-width="2.5" opacity=".7"/>
+        <circle cx="28" cy="0" r="5" fill="#ffd166"/><circle cx="-28" cy="0" r="5" fill="#ffd166"/>
+        <circle r="13" fill="#3cf2ff" stroke="#160a21" stroke-width="2.5"/>
+        <circle r="5" fill="#fff"/>
+      </g></g>
+      ${at([[70, 96], [130, 92], [116, 46]], glint)}`;
+  }
+
   const SCENES = {
+    'tambang-kilau': tambangScene,
+    'pusaran-permata': permataScene,
+    'gelembung-sihir': sihirScene,
+    'panah-angin': panahScene,
+    'koki-kilat': kokiScene,
+    'taktik-ranjau': ranjauScene,
+    'labirin-cahaya': labirinScene,
+    'golf-mini': golfScene,
+    'jatuh-warna': jatuhScene,
+    'serbu-bintang': serbuScene,
     'benteng-prisma': prismaScene,
     'menara-gema': gemaScene,
     'laga-pantul': pantulScene,
@@ -469,6 +655,16 @@
   }
 
   const PANELS = {
+    'tambang-kilau': buttons([[74, '#f0a828'], [126, 'var(--coral)']]),
+    'pusaran-permata': STICK + buttons([[134, '#9d5cff'], [166, 'var(--coin)']]),
+    'gelembung-sihir': STICK + buttons([[134, '#38d6c4'], [166, 'var(--coral)']]),
+    'panah-angin': STICK + buttons([[134, '#e0643a'], [166, 'var(--coin)']]),
+    'koki-kilat': buttons([[46, '#fff'], [82, '#ff7b3b'], [118, '#ffd147'], [154, '#38d6c4']]),
+    'taktik-ranjau': buttons([[62, '#2ea8d9'], [100, 'var(--coral)'], [138, 'var(--coin)']]),
+    'labirin-cahaya': STICK + buttons([[150, '#3ee8a5']]),
+    'golf-mini': STICK + buttons([[146, '#58c94b']]),
+    'jatuh-warna': STICK + buttons([[126, '#4d80ff'], [156, 'var(--coin)']]),
+    'serbu-bintang': STICK + buttons([[136, '#f24b78'], [166, '#3cf2ff']]),
     'benteng-prisma': '<ellipse cx="64" cy="18" rx="22" ry="6" fill="var(--ink)"/><rect x="44" y="9" width="40" height="9" rx="4.5" fill="#ff4fd8" stroke="var(--ink)" stroke-width="2.2"/>' + buttons([[136, '#3cf2ff'], [168, 'var(--coin)']]),
     'menara-gema': buttons([[48, '#2ec27e'], [82, '#3cf2ff'], [116, '#ffb838'], [152, 'var(--coral)']]),
     'laga-pantul': STICK + buttons([[134, '#24d4c6'], [166, 'var(--coin)']]),

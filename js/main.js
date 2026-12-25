@@ -6,7 +6,7 @@
   const { el, games, ui, scenes } = Supis;
 
   // Kabinet yang ditempeli stiker "Baru". Hapus id-nya di sini kalau gamenya sudah tidak baru lagi.
-  const NEW_GAMES = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan'];
+  const NEW_GAMES = ['tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang'];
 
   /* ---------- Kabinet ---------- */
 

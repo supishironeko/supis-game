@@ -221,7 +221,7 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
-  const GAMES = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const GAMES = ['tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang', 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
   const buy = (token, game, skin) => post({ action: 'buy', token, game, skin });
   const purse = (token) => {
     const { gold, purchases } = post({ action: 'history', token });
@@ -499,6 +499,35 @@ function run() {
     assert.deepStrictEqual(history.summary.games['lompat-awan'].stars, { 20: 2 });
   });
 
+  test('versi 7: 10 game baru, batas level, bintang terbaik, dan gold', () => {
+    const { token } = register('v7uji', 'v7uji@pemain.invalid', secret());
+    const good = [
+      entry({ game: 'tambang-kilau', mode: 'lv15-s3', result: 'win', score: 2200 }),
+      entry({ game: 'pusaran-permata', mode: 'lv20-s3', result: 'win', score: 2500 }),
+      entry({ game: 'gelembung-sihir', mode: 'lv20-s2', result: 'win', score: 2200 }),
+      entry({ game: 'panah-angin', mode: 'lv20-s3', result: 'win', score: 1500 }),
+      entry({ game: 'koki-kilat', mode: 'lv15-s2', result: 'win', score: 1400 }),
+      entry({ game: 'taktik-ranjau', mode: 'lv20-s3', result: 'win', score: 1400 }),
+      entry({ game: 'labirin-cahaya', mode: 'lv20-s2', result: 'win', score: 1800 }),
+      entry({ game: 'golf-mini', mode: 'lv18-s3', result: 'win', score: 1400 }),
+      entry({ game: 'jatuh-warna', mode: 'lv20-s2', result: 'win', score: 2200 }),
+      entry({ game: 'serbu-bintang', mode: 'lv15-s3', result: 'win', score: 2000 }),
+    ];
+    const bad = [
+      entry({ game: 'tambang-kilau', mode: 'lv16-s1', result: 'win', score: 1000 }),
+      entry({ game: 'golf-mini', mode: 'lv19-s1', result: 'win', score: 1000 }),
+      entry({ game: 'serbu-bintang', mode: 'lv16-s3', result: 'win', score: 1000 }),
+      entry({ game: 'koki-kilat', mode: '', result: 'over', score: 1000 }),
+    ];
+    const answer = save(token, good.concat(bad));
+    assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
+    assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
+    assert.strictEqual(purse(token).gold, 100);
+    const history = post({ action: 'history', token });
+    assert.deepStrictEqual(history.summary.games['golf-mini'].stars, { 18: 3 });
+    assert.deepStrictEqual(history.summary.games['serbu-bintang'].stars, { 15: 3 });
+  });
+
   test('daftar game, tarif gold, dan harga skin sama dengan js/config.js', () => {
     const window = { matchMedia: () => ({ matches: false }) };
     const site = vm.createContext({ window });
@@ -578,6 +607,18 @@ function run() {
       assert.deepStrictEqual(buy(token, g, s), { ok: true, game: g, skin: s, price: 100 });
     }
     assert.strictEqual(purse(token).purchases.length, 5);
+  });
+
+  test('buy: skin 10 game versi 7 diterima dengan harga server', () => {
+    const { token } = register('v7beli', 'v7beli@pemain.invalid', secret());
+    earn(token, 1000);
+    for (const [g, s] of [
+      ['tambang-kilau', 'magma'], ['pusaran-permata', 'es'], ['gelembung-sihir', 'kupu'], ['panah-angin', 'daun'], ['koki-kilat', 'neon'],
+      ['taktik-ranjau', 'kertas'], ['labirin-cahaya', 'api'], ['golf-mini', 'api'], ['jatuh-warna', 'neon'], ['serbu-bintang', 'samurai'],
+    ]) {
+      assert.deepStrictEqual(buy(token, g, s), { ok: true, game: g, skin: s, price: 100 });
+    }
+    assert.strictEqual(purse(token).purchases.length, 10);
   });
 
   test('buy: dibatasi per pengguna, dan harga lama tetap berlaku untuk yang sudah membeli', () => {

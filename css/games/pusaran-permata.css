@@ -1,0 +1,257 @@
+/* Pusaran Permata — tema Bazar Permata Malam Bintang & Beludru Kerajaan.
+   Kontras tinggi, bingkai kuningan emas, responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="pusaran-permata"] {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(244, 198, 92, 0.14), transparent 44%),
+    radial-gradient(circle at 84% 18%, rgba(168, 85, 247, 0.2), transparent 46%),
+    radial-gradient(circle at 50% 88%, rgba(59, 130, 246, 0.16), transparent 52%),
+    linear-gradient(180deg, #11152c 0%, #1b1538 48%, #231742 78%, #101228 100%);
+  color: #f6f0ff;
+  overflow-x: clip;
+}
+
+body[data-game="pusaran-permata"] .play-head h1 {
+  color: #fff6dc;
+  text-shadow: 0 0 18px rgba(244, 198, 92, 0.42), 0 2px 0 rgba(14, 12, 34, 0.92);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="pusaran-permata"] .play-head p:not(.notice) {
+  color: #d6c9ef;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="pusaran-permata"] .hud-label {
+  color: #c7b8e6;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="pusaran-permata"] .hud-value {
+  color: #f8d878;
+  text-shadow: 0 0 12px rgba(244, 198, 92, 0.38);
+}
+
+body[data-game="pusaran-permata"] .hud-item:nth-child(2) .hud-value {
+  color: #7ee8ff;
+  text-shadow: 0 0 12px rgba(86, 212, 255, 0.38);
+}
+
+body[data-game="pusaran-permata"] .hud-item:nth-child(3) .hud-value {
+  color: #ff94b8;
+  text-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
+}
+
+body[data-game="pusaran-permata"] .btn-tool {
+  border-color: rgba(232, 190, 99, 0.58);
+  background: rgba(25, 20, 56, 0.9);
+  color: #fff7e6;
+}
+
+body[data-game="pusaran-permata"] .btn-tool:hover:not(:disabled) {
+  border-color: #f8d878;
+  background: rgba(45, 31, 86, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="pusaran-permata"] .btn-tool:disabled {
+  border-color: rgba(199, 184, 230, 0.22);
+  background: rgba(19, 16, 42, 0.45);
+  color: rgba(199, 184, 230, 0.45);
+}
+
+/* ---------- Bingkai Arena Kuningan Emas & Beludru ---------- */
+body[data-game="pusaran-permata"] .stage-frame {
+  border-color: #e6ba5e;
+  background: #11152c;
+  box-shadow:
+    0 0 0 1px rgba(255, 231, 163, 0.45),
+    0 0 26px rgba(230, 186, 94, 0.22),
+    0 0 46px rgba(139, 92, 246, 0.22),
+    0 18px 36px rgba(6, 5, 18, 0.78);
+}
+
+body[data-game="pusaran-permata"] .stage-canvas {
+  background: #11152c;
+  touch-action: none;
+}
+
+/* ---------- Overlay Beludru Kerajaan ---------- */
+body[data-game="pusaran-permata"] .overlay {
+  background: rgba(10, 10, 28, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="pusaran-permata"] .overlay-card {
+  border-color: #e6ba5e;
+  background: #191538;
+  color: #f7f1ff;
+  box-shadow:
+    0 0 0 1px rgba(255, 231, 163, 0.35),
+    0 16px 38px rgba(5, 4, 16, 0.82);
+}
+
+body[data-game="pusaran-permata"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(125deg, #432373 0%, #8a3ab9 50%, #c88a2e 100%);
+  color: #fffaf0;
+  text-shadow: 0 2px 6px rgba(15, 11, 36, 0.6);
+}
+
+body[data-game="pusaran-permata"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(125deg, #0d8a64 0%, #24c98e 100%);
+  color: #062118;
+}
+
+body[data-game="pusaran-permata"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(125deg, #9c1b44 0%, #e13b64 100%);
+  color: #ffffff;
+}
+
+body[data-game="pusaran-permata"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(125deg, #2b2768 0%, #5b3da8 100%);
+  color: #fffaf0;
+}
+
+body[data-game="pusaran-permata"] .overlay-badge {
+  border-bottom-color: #e6ba5e;
+  background: #f8d878;
+  color: #1c1230;
+}
+
+body[data-game="pusaran-permata"] .overlay-text {
+  color: #e5dafc;
+}
+
+body[data-game="pusaran-permata"] .level-mission strong {
+  color: #fff6dc;
+}
+
+body[data-game="pusaran-permata"] .level-mission p {
+  color: #d6c8f2;
+}
+
+body[data-game="pusaran-permata"] .level-select {
+  background: #251c4e;
+  border: 1px solid rgba(230, 186, 94, 0.42);
+  color: #fff8e7;
+}
+
+body[data-game="pusaran-permata"] .level-select b {
+  color: #f8d878;
+}
+
+body[data-game="pusaran-permata"] .option legend {
+  color: #d8c8f5;
+}
+
+body[data-game="pusaran-permata"] .option-choice span {
+  border-color: rgba(214, 187, 130, 0.35);
+  background: rgba(31, 23, 66, 0.88);
+  color: #efe7ff;
+}
+
+body[data-game="pusaran-permata"] .option-choice:hover span {
+  border-color: #f8d878;
+}
+
+body[data-game="pusaran-permata"] .option-choice input:checked + span {
+  border-color: #f8d878;
+  background: rgba(230, 186, 94, 0.22);
+  color: #fff9e8;
+  box-shadow: inset 0 0 0 1px #f8d878, 0 0 12px rgba(248, 216, 120, 0.24);
+}
+
+body[data-game="pusaran-permata"] .overlay-skin {
+  color: #e3d7fb;
+}
+
+body[data-game="pusaran-permata"] .overlay-skin b {
+  color: #f8d878;
+}
+
+body[data-game="pusaran-permata"] .overlay-actions .btn {
+  border-color: rgba(230, 186, 94, 0.55);
+  background: #251c4f;
+  color: #fff9eb;
+}
+
+body[data-game="pusaran-permata"] .overlay-actions .btn:hover {
+  border-color: #f8d878;
+  background: #36276e;
+}
+
+body[data-game="pusaran-permata"] .overlay-actions .btn-primary {
+  border-color: #ffe399;
+  background: linear-gradient(135deg, #c67c1d 0%, #eab340 52%, #f43f5e 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(20, 12, 34, 0.72);
+}
+
+body[data-game="pusaran-permata"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="pusaran-permata"] .how-to,
+body[data-game="pusaran-permata"] .more-games {
+  background: rgba(20, 17, 46, 0.82);
+  border: 1px solid rgba(230, 186, 94, 0.26);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="pusaran-permata"] .play-info h2 {
+  color: #f8d878;
+}
+
+body[data-game="pusaran-permata"] .how-to h3 {
+  color: #ff9cc2;
+}
+
+body[data-game="pusaran-permata"] .how-to p,
+body[data-game="pusaran-permata"] .how-to dd {
+  color: #e5dcf8;
+}
+
+body[data-game="pusaran-permata"] .how-to dt {
+  color: #96e6ff;
+  font-weight: 600;
+}
+
+body[data-game="pusaran-permata"] kbd {
+  border-color: #e6ba5e;
+  background: #251c4e;
+  color: #fff8e6;
+}
+
+body[data-game="pusaran-permata"] .more-games a {
+  color: #efe8ff;
+}
+
+body[data-game="pusaran-permata"] .more-games a:hover {
+  background: rgba(230, 186, 94, 0.14);
+  color: #f8d878;
+}
+
+body[data-game="pusaran-permata"] .site-footer {
+  color: #c2b4e3;
+  border-top-color: rgba(230, 186, 94, 0.22);
+}
+
+body[data-game="pusaran-permata"] .site-footer a {
+  color: #f8d878;
+}
+
+@media (max-width: 599px) {
+  body[data-game="pusaran-permata"] .how-to,
+  body[data-game="pusaran-permata"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="pusaran-permata"] .gold-amount .icon {
+    animation: none;
+  }
+}

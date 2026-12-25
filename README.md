@@ -1,11 +1,21 @@
 # SUPIS GAME
 
-SUPIS GAME berisi 18 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
+SUPIS GAME berisi 28 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
 | Game | Cara menang atau mencetak skor |
 | --- | --- |
+| [Tambang Kilau](games/tambang-kilau.html) | Ayunkan capit, tarik emas & kristal, pakai Dinamit & TNT di 15 lorong tambang |
+| [Pusaran Permata](games/pusaran-permata.html) | Tukar permata, picu permata garis/bom/pelangi, cairkan es & turunkan relik di 20 ruang bazar |
+| [Gelembung Sihir](games/gelembung-sihir.html) | Bidik & pantulkan gelembung ramuan, jatuhkan gugus longsor di 20 ruang alkimia |
+| [Panah Angin](games/panah-angin.html) | Tarik busur, baca angin, pantulkan gong & aktifkan Panah Belah di 20 ujian panahan |
+| [Koki Kilat](games/koki-kilat.html) | Panggang, racik, dan sajikan pesanan pasar malam + Lonceng Kilat di 15 giliran sibuk |
+| [Taktik Ranjau](games/taktik-ranjau.html) | Pindai peta sonar kepulauan, tandai ranjau & pakai Radar Sonar di 20 sektor samudra |
+| [Labirin Cahaya](games/labirin-cahaya.html) | Kumpulkan butir cahaya, pakai Phase Dash & Lentera Super di 20 labirin neon |
+| [Golf Mini](games/golf-mini.html) | Tarik, pantulkan dinding, lewati pasir/kincir/pipa di 18 lubang kejuaraan tropis |
+| [Jatuh Warna](games/jatuh-warna.html) | Susun balok jatuh 7-bag dengan Hold & Hard Drop, gali permata di 20 misi |
+| [Serbu Bintang](games/serbu-bintang.html) | Bertahan di arena 360°, kumpulkan XP, pilih 1 dari 3 upgrade & kalahkan bos di 15 sektor |
 | [Benteng Prisma](games/benteng-prisma.html) | Pecahkan kaca kristal dengan bola & power-up di 20 benteng neon, pilih 3 tingkat kesulitan |
 | [Menara Gema](games/menara-gema.html) | Bangun & upgrade 4 menara sihir, aktifkan Badai Gema, dan tahan gelombang monster di 15 peta rimba |
 | [Laga Pantul](games/laga-pantul.html) | Bidik sudut pantulan, kumpulkan bola tambahan, picu guci ledak & Relik Emas di 20 ruang kuil |
@@ -29,9 +39,9 @@ SUPIS GAME berisi 18 game arcade yang bisa dimainkan di browser. Masuk dengan us
 
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.
 - Wajib login dengan username bebas. Setelah [pembaruan Apps Script](backend/SETUP.md), riwayat, rekor, gold, skin yang dibeli, dan bintang terbaik bisa diakses dari perangkat lain.
-- Tujuh game berlevel (Benteng Prisma, Menara Gema, Laga Pantul, Kilat Kartu, Lompat Awan, Orbit Rona, dan Embun Langit) menyimpan bintang terbaik per level. Lima game terbaru juga punya tiga pilihan tingkat kesulitan dan tema visual unik masing-masing.
+- Tujuh belas game berlevel (10 game versi 7, 5 game versi 6, Orbit Rona, dan Embun Langit) menyimpan bintang terbaik per level. Lima belas game terbaru masing-masing punya tiga pilihan tingkat kesulitan dan tema visual unik.
 - Semua game memberi gold sesuai skornya. Tarifnya tertulis di toko.
-- Toko menyediakan 64 skin untuk 16 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
+- Toko menyediakan 104 skin untuk 26 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
 - Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
@@ -133,7 +143,7 @@ npm install --no-save --no-package-lock playwright-core
 node tests/arcade.js
 ```
 
-Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md) dan [docs/V6.md](docs/V6.md).
+Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md), [docs/V6.md](docs/V6.md), dan [docs/V7.md](docs/V7.md).
 
 ## Keterbatasan
 

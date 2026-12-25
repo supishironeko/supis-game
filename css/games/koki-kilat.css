@@ -1,0 +1,257 @@
+/* Koki Kilat — tema Warung Pasar Malam Nusantara Hangat Oranye-Kayu.
+   Kontras tinggi, ramah layar 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="koki-kilat"] {
+  background:
+    radial-gradient(circle at 18% 8%, rgba(255, 184, 77, 0.22), transparent 40%),
+    radial-gradient(circle at 84% 14%, rgba(235, 92, 42, 0.2), transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(168, 72, 24, 0.22), transparent 52%),
+    linear-gradient(180deg, #1b0e09 0%, #2d1911 46%, #1c0f0a 100%);
+  color: #fff5e6;
+  overflow-x: clip;
+}
+
+body[data-game="koki-kilat"] .play-head h1 {
+  color: #ffdf9a;
+  text-shadow: 0 0 16px rgba(255, 152, 56, 0.42), 0 2px 0 rgba(20, 8, 4, 0.92);
+  letter-spacing: 0.015em;
+}
+
+body[data-game="koki-kilat"] .play-head p:not(.notice) {
+  color: #e8cdb4;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="koki-kilat"] .hud-label {
+  color: #dfc0a2;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="koki-kilat"] .hud-value {
+  color: #ffcf6e;
+  text-shadow: 0 0 10px rgba(255, 184, 77, 0.35);
+}
+
+body[data-game="koki-kilat"] .hud-item:nth-child(2) .hud-value {
+  color: #7bf5a2;
+  text-shadow: 0 0 10px rgba(72, 232, 130, 0.32);
+}
+
+body[data-game="koki-kilat"] .hud-item:nth-child(3) .hud-value {
+  color: #ff9c66;
+  text-shadow: 0 0 10px rgba(255, 128, 64, 0.38);
+}
+
+body[data-game="koki-kilat"] .btn-tool {
+  border-color: rgba(255, 198, 112, 0.52);
+  background: rgba(56, 29, 17, 0.9);
+  color: #fff3e0;
+}
+
+body[data-game="koki-kilat"] .btn-tool:hover:not(:disabled) {
+  border-color: #ffae42;
+  background: rgba(84, 42, 22, 0.98);
+  color: #ffffff;
+}
+
+body[data-game="koki-kilat"] .btn-tool:disabled {
+  border-color: rgba(220, 180, 140, 0.22);
+  background: rgba(40, 21, 13, 0.45);
+  color: rgba(232, 205, 180, 0.45);
+}
+
+/* ---------- Bingkai Arena Meja Kayu Pasar Malam ---------- */
+body[data-game="koki-kilat"] .stage-frame {
+  border-color: #f3a447;
+  background: #22120b;
+  box-shadow:
+    0 0 0 1px rgba(255, 204, 112, 0.4),
+    0 0 24px rgba(255, 154, 58, 0.24),
+    0 0 42px rgba(217, 74, 30, 0.2),
+    0 18px 36px rgba(10, 4, 2, 0.72);
+}
+
+body[data-game="koki-kilat"] .stage-canvas {
+  background: #24130c;
+  touch-action: none;
+}
+
+/* ---------- Overlay Hangat Pasar Malam ---------- */
+body[data-game="koki-kilat"] .overlay {
+  background: rgba(18, 8, 4, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="koki-kilat"] .overlay-card {
+  border-color: #f6b352;
+  background: #2a160e;
+  color: #fff4e4;
+  box-shadow:
+    0 0 0 1px rgba(255, 180, 74, 0.38),
+    0 14px 36px rgba(8, 3, 1, 0.78);
+}
+
+body[data-game="koki-kilat"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(120deg, #b8381a 0%, #e86b24 52%, #f4a938 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(26, 10, 4, 0.55);
+}
+
+body[data-game="koki-kilat"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(120deg, #1b8a4e 0%, #37c974 100%);
+  color: #062112;
+}
+
+body[data-game="koki-kilat"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(120deg, #9c1f24 0%, #de463a 100%);
+  color: #ffffff;
+}
+
+body[data-game="koki-kilat"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(120deg, #69361c 0%, #a85628 100%);
+  color: #ffffff;
+}
+
+body[data-game="koki-kilat"] .overlay-badge {
+  border-bottom-color: #f6b352;
+  background: #ffd35c;
+  color: #261209;
+}
+
+body[data-game="koki-kilat"] .overlay-text {
+  color: #f2dec7;
+}
+
+body[data-game="koki-kilat"] .level-mission strong {
+  color: #ffe2a3;
+}
+
+body[data-game="koki-kilat"] .level-mission p {
+  color: #e8cdb4;
+}
+
+body[data-game="koki-kilat"] .level-select {
+  background: #3d2114;
+  border: 1px solid rgba(246, 179, 82, 0.4);
+  color: #fff4e4;
+}
+
+body[data-game="koki-kilat"] .level-select b {
+  color: #ffd36e;
+}
+
+body[data-game="koki-kilat"] .option legend {
+  color: #e8cdb4;
+}
+
+body[data-game="koki-kilat"] .option-choice span {
+  border-color: rgba(235, 180, 120, 0.38);
+  background: rgba(54, 28, 16, 0.88);
+  color: #f7e4cd;
+}
+
+body[data-game="koki-kilat"] .option-choice:hover span {
+  border-color: #ffae42;
+}
+
+body[data-game="koki-kilat"] .option-choice input:checked + span {
+  border-color: #ffd066;
+  background: rgba(232, 107, 36, 0.3);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #ffd066, 0 0 12px rgba(255, 182, 74, 0.25);
+}
+
+body[data-game="koki-kilat"] .overlay-skin {
+  color: #f2dec7;
+}
+
+body[data-game="koki-kilat"] .overlay-skin b {
+  color: #ffd36e;
+}
+
+body[data-game="koki-kilat"] .overlay-actions .btn {
+  border-color: rgba(255, 198, 112, 0.55);
+  background: #3b2013;
+  color: #ffffff;
+}
+
+body[data-game="koki-kilat"] .overlay-actions .btn:hover {
+  border-color: #ffae42;
+  background: #522b18;
+}
+
+body[data-game="koki-kilat"] .overlay-actions .btn-primary {
+  border-color: #ffdc82;
+  background: linear-gradient(135deg, #cf4618 0%, #eb7923 55%, #f5b33d 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(26, 10, 4, 0.65);
+}
+
+body[data-game="koki-kilat"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="koki-kilat"] .how-to,
+body[data-game="koki-kilat"] .more-games {
+  background: rgba(42, 22, 14, 0.84);
+  border: 1px solid rgba(246, 179, 82, 0.26);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="koki-kilat"] .play-info h2 {
+  color: #ffd36e;
+}
+
+body[data-game="koki-kilat"] .how-to h3 {
+  color: #ff9c54;
+}
+
+body[data-game="koki-kilat"] .how-to p,
+body[data-game="koki-kilat"] .how-to dd {
+  color: #f0dcc4;
+}
+
+body[data-game="koki-kilat"] .how-to dt {
+  color: #ffcf7a;
+  font-weight: 600;
+}
+
+body[data-game="koki-kilat"] kbd {
+  border-color: #f3a447;
+  background: #3e2214;
+  color: #fff6e6;
+}
+
+body[data-game="koki-kilat"] .more-games a {
+  color: #f7e6d2;
+}
+
+body[data-game="koki-kilat"] .more-games a:hover {
+  background: rgba(245, 160, 66, 0.16);
+  color: #ffd36e;
+}
+
+body[data-game="koki-kilat"] .site-footer {
+  color: #d6b698;
+  border-top-color: rgba(246, 179, 82, 0.22);
+}
+
+body[data-game="koki-kilat"] .site-footer a {
+  color: #ffd36e;
+}
+
+@media (max-width: 599px) {
+  body[data-game="koki-kilat"] .how-to,
+  body[data-game="koki-kilat"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="koki-kilat"] .gold-amount .icon {
+    animation: none;
+  }
+}

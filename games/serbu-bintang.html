@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Serbu Bintang - SUPIS GAME</title>
+  <meta name="description" content="Bertahan di arena 360°, kumpulkan kristal XP, pilih upgrade tengah ronde, dan kalahkan 15 sektor kosmik bersama Mecha tempurmu.">
+  <meta name="theme-color" content="#180a22">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Serbu Bintang - SUPIS GAME">
+  <meta property="og:description" content="Bertahan di arena 360°, naik level, pilih upgrade, dan kalahkan Bos Sektor di 15 arena kosmik.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=7">
+  <link rel="stylesheet" href="../css/style.css?v=7">
+  <link rel="stylesheet" href="../css/games.css?v=7">
+  <link rel="stylesheet" href="../css/games/serbu-bintang.css?v=7">
+  <script src="../js/config.js?v=7"></script>
+  <script src="../js/gate.js?v=7"></script>
+</head>
+<body class="page-game" data-game="serbu-bintang">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Serbu Bintang</h1>
+      <p>Bertahan di arena 360°, naik level, pilih upgrade, dan tumbangkan 15 sektor kosmik.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Serbu Bintang"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Kendalikan Mecha tempurmu di dek luar angkasa 360°. Meriam kembar akan menembak otomatis ke musuh terdekat. Serap kristal XP emas untuk naik level, pilih 1 dari 3 kartu upgrade di tengah ronde, dan bertahan hingga timer sektor habis — lalu kalahkan Bos Sektor di misi akhir!</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Tahan dan seret di mana saja di arena sebagai joystick virtual 360° yang mulus. Ketuk tombol <strong>DASH</strong> di pojok kanan bawah untuk melesat kebal, dan ketuk salah satu dari 3 kartu saat naik level.</dd>
+          </div>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> atau <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> untuk bergerak 8 arah. <kbd>Spasi</kbd> untuk Dash kebal. Tekan <kbd>1</kbd>, <kbd>2</kbd>, atau <kbd>3</kbd> saat kartu upgrade muncul.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Upgrade Tengah Ronde</h3>
+        <p>Setiap bilah XP penuh, aksi berhenti sejenak agar kamu bisa memilih 1 dari 3 kekuatan: <strong>Meriam Ganda</strong> (+1 peluru per tembakan), <strong>Pedang Orbit</strong> (+1 bilah pedang berputar), <strong>Rantai Petir</strong> (sambaran listrik ke beberapa musuh sekaligus), <strong>Tembakan Cepat</strong> (+25% laju tembak), <strong>Magnet &amp; Laju</strong> (sedot XP lebih luas dan gerak lebih gesit), serta <strong>Pulih &amp; Perisai</strong> (+30 HP dan gelombang dorong musuh).</p>
+        <h3>Musuh &amp; Bos Sektor</h3>
+        <p>Hadapi <strong>Drone Kecil</strong> dan <strong>Pengisi Cepat</strong> di sektor awal, lalu waspadai <strong>Drone Penembak</strong>, <strong>Pelindung Baja</strong> berhadiah kristal XP ungu raksasa, <strong>Penyerbu Dash</strong> dengan garis bidik merah, <strong>Mini-Bos Elit</strong> di pertengahan ronde, hingga <strong>Bos Sektor Raksasa</strong> di Sektor 13–15.</p>
+        <h3>Kesulitan &amp; Bintang</h3>
+        <p>Mode <strong>Santai</strong> memberi 130 HP dan musuh lebih lunak (0,8×), <strong>Normal</strong> seimbang (100 HP), sedangkan <strong>Huru-Hara</strong> (85 HP) menghadirkan gelombang lebih ramai &amp; cepat dengan bonus skor 1,35×.</p>
+        <p>Raih 1 bintang dengan menuntaskan sektor, 2 bintang jika sisa HP minimal 50%, dan 3 bintang jika sisa HP minimal 80% atau mencapai minimal Lv 4 dengan skor tinggi.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=7"></script>
+  <script src="../js/sound.js?v=7"></script>
+  <script src="../js/account.js?v=7"></script>
+  <script src="../js/wallet.js?v=7"></script>
+  <script src="../js/skins.js?v=7"></script>
+  <script src="../js/navigation.js?v=7"></script>
+  <script src="../js/pwa.js?v=7"></script>
+  <script src="../js/skins/serbu-bintang.js?v=7"></script>
+  <script src="../js/campaign.js?v=7"></script>
+  <script src="../js/games/serbu-bintang.js?v=7"></script>
+</body>
+</html>

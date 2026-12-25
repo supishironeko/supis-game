@@ -31,6 +31,16 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'tambang-kilau': '<path d="M12 2v7m0 0-5 5 2.5 5M12 9l5 5-2.5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="18" r="3"/>',
+    'pusaran-permata': '<polygon points="12,2 21,10 12,22 3,10"/>',
+    'gelembung-sihir': '<circle cx="8" cy="8" r="4"/><circle cx="16" cy="8" r="4"/><circle cx="12" cy="16" r="4.5"/>',
+    'panah-angin': '<circle cx="13" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="13" cy="12" r="3"/><path d="M2 20 12 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    'koki-kilat': '<path d="M5 13h14v4a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zm2-2a4 4 0 0 1 2-7.5 4.5 4.5 0 0 1 6 0A4 4 0 0 1 17 11z"/>',
+    'taktik-ranjau': '<circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>',
+    'labirin-cahaya': '<path d="M12 3a9 9 0 1 0 7.8 13.5L12 12l7.8-4.5A9 9 0 0 0 12 3z"/>',
+    'golf-mini': '<path d="M9 3v15m0-15 9 4-9 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="12" cy="20" rx="7" ry="2"/>',
+    'jatuh-warna': '<rect x="4" y="5" width="5" height="5" rx="1"/><rect x="10" y="5" width="5" height="5" rx="1"/><rect x="16" y="5" width="5" height="5" rx="1"/><rect x="10" y="11" width="5" height="5" rx="1"/><rect x="4" y="17" width="17" height="3" rx="1"/>',
+    'serbu-bintang': '<polygon points="12,2 14.8,8.5 22,9.2 16.5,14 18.2,21 12,17.3 5.8,21 7.5,14 2,9.2 9.2,8.5"/>',
     'benteng-prisma': '<rect x="3" y="4" width="8" height="4" rx="1"/><rect x="13" y="4" width="8" height="4" rx="1"/><rect x="6" y="10" width="12" height="4" rx="1"/><circle cx="15" cy="16.5" r="2.2"/><rect x="5" y="19" width="14" height="3" rx="1.5"/>',
     'menara-gema': '<path d="M7 21h10l-1.5-10h-7zM6 9h12V5h-2.5v2h-2V5h-3v2h-2V5H6z"/><circle cx="12" cy="15" r="2"/>',
     'laga-pantul': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><path d="M5 20 12 12l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="3"/>',

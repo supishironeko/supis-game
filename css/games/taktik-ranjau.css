@@ -1,0 +1,287 @@
+/* Taktik Ranjau — tema Peta Sonar Laut Dalam & Kartografi Kuningan Maritim.
+   Kontras tinggi, responsif 320px–2560px tanpa overflow horizontal. */
+
+body[data-game="taktik-ranjau"] {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(62, 240, 208, 0.14), transparent 42%),
+    radial-gradient(circle at 84% 18%, rgba(216, 178, 92, 0.14), transparent 44%),
+    radial-gradient(circle at 50% 94%, rgba(16, 74, 114, 0.3), transparent 52%),
+    linear-gradient(180deg, #061424 0%, #081b2e 46%, #10324e 100%);
+  color: #e9f6fa;
+  overflow-x: clip;
+}
+
+body[data-game="taktik-ranjau"] .play-head h1 {
+  color: #f4fcff;
+  text-shadow: 0 0 18px rgba(62, 240, 208, 0.38), 0 2px 0 rgba(4, 16, 28, 0.9);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="taktik-ranjau"] .play-head p:not(.notice) {
+  color: #b4d5e3;
+}
+
+/* ---------- HUD & Toolbar Maritim ---------- */
+body[data-game="taktik-ranjau"] .hud-label {
+  color: #9dc4d6;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="taktik-ranjau"] .hud-value {
+  color: #3ef0d0;
+  text-shadow: 0 0 12px rgba(62, 240, 208, 0.36);
+}
+
+body[data-game="taktik-ranjau"] .hud-item:nth-child(2) .hud-value {
+  color: #f6d57a;
+  text-shadow: 0 0 12px rgba(246, 213, 122, 0.32);
+}
+
+body[data-game="taktik-ranjau"] .hud-item:nth-child(3) .hud-value {
+  color: #ff7a7a;
+  text-shadow: 0 0 12px rgba(255, 102, 102, 0.36);
+}
+
+body[data-game="taktik-ranjau"] .btn-tool {
+  border-color: rgba(216, 178, 92, 0.62);
+  background: rgba(9, 31, 52, 0.9);
+  color: #f0f9fc;
+}
+
+body[data-game="taktik-ranjau"] .btn-tool:hover:not(:disabled) {
+  border-color: #3ef0d0;
+  background: rgba(15, 50, 80, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="taktik-ranjau"] .btn-tool:disabled {
+  border-color: rgba(145, 185, 205, 0.22);
+  background: rgba(8, 25, 42, 0.45);
+  color: rgba(169, 204, 220, 0.45);
+}
+
+/* ---------- Bingkai Peta Sonar Kuningan ---------- */
+body[data-game="taktik-ranjau"] .stage-frame {
+  border-color: #d8b25c;
+  background: #081b2e;
+  box-shadow:
+    0 0 0 1px rgba(62, 240, 208, 0.45),
+    0 0 26px rgba(62, 240, 208, 0.2),
+    0 0 42px rgba(216, 178, 92, 0.14),
+    0 18px 36px rgba(2, 10, 18, 0.72);
+}
+
+body[data-game="taktik-ranjau"] .stage-canvas {
+  background: #081b2e;
+  touch-action: none;
+}
+
+/* ---------- Overlay Kartografi Sonar ---------- */
+body[data-game="taktik-ranjau"] .overlay {
+  background: rgba(4, 15, 27, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="taktik-ranjau"] .overlay-card {
+  border-color: #d8b25c;
+  background: #0c243b;
+  color: #eef9fc;
+  box-shadow:
+    0 0 0 1px rgba(62, 240, 208, 0.35),
+    0 14px 36px rgba(2, 9, 17, 0.8);
+}
+
+body[data-game="taktik-ranjau"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(125deg, #0b4a64 0%, #157a8c 54%, #2cc9b0 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 5px rgba(5, 20, 34, 0.55);
+}
+
+body[data-game="taktik-ranjau"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(125deg, #0e8064 0%, #34dba8 100%);
+  color: #04221a;
+}
+
+body[data-game="taktik-ranjau"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(125deg, #99222e 0%, #e64d5c 100%);
+  color: #ffffff;
+}
+
+body[data-game="taktik-ranjau"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(125deg, #1b3b5c 0%, #2c628a 100%);
+  color: #ffffff;
+}
+
+body[data-game="taktik-ranjau"] .overlay-badge {
+  border-bottom-color: #d8b25c;
+  background: #f6d57a;
+  color: #16202b;
+}
+
+body[data-game="taktik-ranjau"] .overlay-text {
+  color: #cfe8f2;
+}
+
+body[data-game="taktik-ranjau"] .level-mission strong {
+  color: #f6d57a;
+}
+
+body[data-game="taktik-ranjau"] .level-mission p {
+  color: #bfddea;
+}
+
+body[data-game="taktik-ranjau"] .level-select {
+  background: #123352;
+  border: 1px solid rgba(216, 178, 92, 0.48);
+  color: #f0faff;
+}
+
+body[data-game="taktik-ranjau"] .level-select b {
+  color: #3ef0d0;
+}
+
+body[data-game="taktik-ranjau"] .option legend {
+  color: #bfddea;
+}
+
+body[data-game="taktik-ranjau"] .option-choice span {
+  border-color: rgba(154, 198, 218, 0.36);
+  background: rgba(14, 41, 66, 0.88);
+  color: #ddf2fa;
+}
+
+body[data-game="taktik-ranjau"] .option-choice:hover span {
+  border-color: #d8b25c;
+}
+
+body[data-game="taktik-ranjau"] .option-choice input:checked + span {
+  border-color: #3ef0d0;
+  background: rgba(62, 240, 208, 0.18);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #3ef0d0, 0 0 12px rgba(62, 240, 208, 0.22);
+}
+
+body[data-game="taktik-ranjau"] .overlay-skin {
+  color: #cfe8f2;
+}
+
+body[data-game="taktik-ranjau"] .overlay-skin b {
+  color: #f6d57a;
+}
+
+body[data-game="taktik-ranjau"] .overlay-actions .btn {
+  border-color: rgba(216, 178, 92, 0.58);
+  background: #123352;
+  color: #f2fbff;
+}
+
+body[data-game="taktik-ranjau"] .overlay-actions .btn:hover {
+  border-color: #3ef0d0;
+  background: #1a476e;
+}
+
+body[data-game="taktik-ranjau"] .overlay-actions .btn-primary {
+  border-color: #f6d57a;
+  background: linear-gradient(135deg, #0d8d84 0%, #24c9b2 55%, #d8b25c 100%);
+  color: #061826;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+body[data-game="taktik-ranjau"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+/* ---------- Dialog Pilih Level ---------- */
+body[data-game="taktik-ranjau"] .level-map {
+  border-color: #d8b25c;
+  background: #0c243b;
+  color: #eef9fc;
+}
+
+body[data-game="taktik-ranjau"] .map-head {
+  background: linear-gradient(120deg, #0d4b66 0%, #17788a 100%);
+  color: #ffffff;
+}
+
+body[data-game="taktik-ranjau"] .level-tile {
+  border-color: rgba(216, 178, 92, 0.5);
+  background: #123452;
+  color: #eef9fc;
+}
+
+body[data-game="taktik-ranjau"] .level-tile[aria-current] {
+  background: #165f73;
+  box-shadow: 0 0 0 3px #3ef0d0;
+}
+
+body[data-game="taktik-ranjau"] .level-tile:disabled {
+  border-color: rgba(154, 198, 218, 0.18);
+  background: #091d30;
+  color: #6d8fa3;
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="taktik-ranjau"] .how-to,
+body[data-game="taktik-ranjau"] .more-games {
+  background: rgba(9, 29, 48, 0.82);
+  border: 1px solid rgba(216, 178, 92, 0.28);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="taktik-ranjau"] .play-info h2 {
+  color: #3ef0d0;
+}
+
+body[data-game="taktik-ranjau"] .how-to h3 {
+  color: #f6d57a;
+}
+
+body[data-game="taktik-ranjau"] .how-to p,
+body[data-game="taktik-ranjau"] .how-to dd {
+  color: #d6ebf3;
+}
+
+body[data-game="taktik-ranjau"] .how-to dt {
+  color: #79f2dc;
+  font-weight: 600;
+}
+
+body[data-game="taktik-ranjau"] kbd {
+  border-color: #d8b25c;
+  background: #123352;
+  color: #ffffff;
+}
+
+body[data-game="taktik-ranjau"] .more-games a {
+  color: #e6f5fa;
+}
+
+body[data-game="taktik-ranjau"] .more-games a:hover {
+  background: rgba(62, 240, 208, 0.14);
+  color: #3ef0d0;
+}
+
+body[data-game="taktik-ranjau"] .site-footer {
+  color: #9dc4d6;
+  border-top-color: rgba(216, 178, 92, 0.22);
+}
+
+body[data-game="taktik-ranjau"] .site-footer a {
+  color: #3ef0d0;
+}
+
+@media (max-width: 599px) {
+  body[data-game="taktik-ranjau"] .how-to,
+  body[data-game="taktik-ranjau"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="taktik-ranjau"] .gold-amount .icon {
+    animation: none;
+  }
+}
