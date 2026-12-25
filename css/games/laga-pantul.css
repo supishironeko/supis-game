@@ -1,0 +1,195 @@
+/* Laga Pantul • Tema Kuil Gurun Kuno (batu pasir hangat, lapis lazuli, kuningan). */
+
+body[data-game="laga-pantul"] {
+  --sand-light: #fbf1dc;
+  --sand-mid: #f0d7a7;
+  --sand-deep: #d7b273;
+  --lapis: #133c55;
+  --lapis-deep: #0b2638;
+  --brass: #c99232;
+  --brass-bright: #f2c96b;
+  --terracotta: #c85832;
+  --turquoise: #1fa69a;
+
+  background:
+    radial-gradient(circle at 18% 8%, rgba(255, 245, 214, 0.9), transparent 46%),
+    radial-gradient(circle at 86% 20%, rgba(31, 166, 154, 0.12), transparent 42%),
+    linear-gradient(180deg, #faf0d8 0%, #f1ddb5 55%, #e7cca0 100%);
+  color: var(--lapis-deep);
+}
+
+body[data-game="laga-pantul"] .play-head h1 {
+  color: var(--lapis);
+  text-shadow: 0 2px 0 rgba(255, 248, 228, 0.85);
+}
+
+body[data-game="laga-pantul"] .play-head p:not(.notice) {
+  color: #4f422b;
+}
+
+body[data-game="laga-pantul"] .hud-label {
+  color: #6b5231;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="laga-pantul"] .hud-value {
+  color: var(--lapis);
+}
+
+body[data-game="laga-pantul"] .btn-tool {
+  border-color: var(--lapis);
+  background: #fdf6e6;
+  color: var(--lapis);
+}
+
+body[data-game="laga-pantul"] .btn-tool:hover:not(:disabled) {
+  background: #f7e4bc;
+  border-color: var(--brass);
+}
+
+body[data-game="laga-pantul"] .btn-tool:disabled {
+  border-color: rgba(19, 60, 85, 0.25);
+  background: rgba(253, 246, 230, 0.45);
+  color: rgba(19, 60, 85, 0.45);
+}
+
+body[data-game="laga-pantul"] .stage-frame {
+  border-color: var(--lapis);
+  background: #e6c896;
+  box-shadow:
+    0 0 0 2px var(--brass),
+    0 12px 28px rgba(42, 26, 8, 0.22);
+}
+
+body[data-game="laga-pantul"] .stage-frame:has(.stage-canvas) {
+  background: #e6c896;
+}
+
+body[data-game="laga-pantul"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+body[data-game="laga-pantul"] .overlay {
+  background: rgba(19, 44, 62, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="laga-pantul"] .overlay-card {
+  border-color: var(--lapis);
+  background: #fff9ec;
+  color: var(--lapis-deep);
+  box-shadow:
+    0 0 0 2px var(--brass-bright),
+    0 16px 34px rgba(11, 28, 42, 0.35);
+}
+
+body[data-game="laga-pantul"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--lapis);
+  --sign-on: #ffebc1;
+}
+
+body[data-game="laga-pantul"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #147a70;
+  --sign-on: #fff8e6;
+}
+
+body[data-game="laga-pantul"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #b83d27;
+  --sign-on: #fff7ef;
+}
+
+body[data-game="laga-pantul"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #8c5a18;
+  --sign-on: #fff7e2;
+}
+
+body[data-game="laga-pantul"] .overlay-title {
+  border-bottom: 3px solid var(--brass);
+}
+
+body[data-game="laga-pantul"] .level-select {
+  background: var(--lapis);
+  color: #fff6e0;
+  border: 1px solid rgba(242, 201, 107, 0.45);
+}
+
+body[data-game="laga-pantul"] .level-select b {
+  color: var(--brass-bright);
+}
+
+body[data-game="laga-pantul"] .option-choice span {
+  border-color: #d4bc92;
+  background: #fffdf7;
+  color: var(--lapis-deep);
+}
+
+body[data-game="laga-pantul"] .option-choice input:checked + span {
+  border-color: var(--lapis);
+  background: #f9e3b4;
+  color: var(--lapis-deep);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+
+body[data-game="laga-pantul"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #f1b441 0%, #d4831f 100%);
+  color: #241100;
+  border-color: var(--lapis);
+}
+
+body[data-game="laga-pantul"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #f9c65c 0%, #df9026 100%);
+}
+
+body[data-game="laga-pantul"] .how-to {
+  background: rgba(255, 250, 237, 0.78);
+  padding: 16px 18px;
+  border: 2px solid rgba(19, 60, 85, 0.22);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="laga-pantul"] .how-to h2,
+body[data-game="laga-pantul"] .how-to h3 {
+  color: var(--lapis);
+}
+
+body[data-game="laga-pantul"] .how-to dt {
+  color: #7c5119;
+  font-weight: 600;
+}
+
+body[data-game="laga-pantul"] .level-map {
+  border-color: var(--lapis);
+  background: #fff9ec;
+  color: var(--lapis-deep);
+}
+
+body[data-game="laga-pantul"] .map-head {
+  background: var(--lapis);
+  color: #ffebc1;
+  border-bottom: 3px solid var(--brass);
+}
+
+body[data-game="laga-pantul"] .level-tile {
+  background: #174966;
+  border-color: var(--lapis-deep);
+}
+
+body[data-game="laga-pantul"] .level-tile[aria-current] {
+  background: var(--terracotta);
+  box-shadow: 0 0 0 3px var(--brass-bright);
+}
+
+@media (max-width: 599px) {
+  body[data-game="laga-pantul"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--brass),
+      0 6px 16px rgba(42, 26, 8, 0.18);
+  }
+  body[data-game="laga-pantul"] .how-to {
+    padding: 12px 14px;
+  }
+}

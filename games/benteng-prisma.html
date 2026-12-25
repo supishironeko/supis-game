@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Benteng Prisma - SUPIS GAME</title>
+  <meta name="description" content="Pecahkan kaca kristal, tangkap power-up, dan taklukkan 20 benteng neon di katedral kaca patri.">
+  <meta name="theme-color" content="#140928">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Benteng Prisma - SUPIS GAME">
+  <meta property="og:description" content="Pecahkan kaca kristal, tangkap power-up, dan taklukkan 20 benteng neon.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=6">
+  <link rel="stylesheet" href="../css/style.css?v=6">
+  <link rel="stylesheet" href="../css/games.css?v=6">
+  <link rel="stylesheet" href="../css/games/benteng-prisma.css?v=6">
+  <script src="../js/config.js?v=6"></script>
+  <script src="../js/gate.js?v=6"></script>
+</head>
+<body class="page-game" data-game="benteng-prisma">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Benteng Prisma</h1>
+      <p>Pecahkan kaca kristal, tangkap power-up, dan taklukkan 20 benteng neon.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Benteng Prisma"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Pantulkan bola kristal dengan pelontar untuk memecahkan semua kaca patri dan Inti Kristal bos di tiap benteng. Jangan biarkan semua bola jatuh ke dasar arena.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Gerakkan kursor atau seret jari di arena untuk menggeser pelontar secara mulus. Ketuk atau klik untuk meluncurkan bola dan menembakkan laser.</dd>
+          </div>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>←</kbd> <kbd>→</kbd> atau <kbd>A</kbd> <kbd>D</kbd> menggeser pelontar. <kbd>Spasi</kbd>, <kbd>↑</kbd>, atau <kbd>W</kbd> meluncurkan bola dan menembakkan laser.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Kaca &amp; Rintangan</h3>
+        <p>Kenali aneka kaca di 20 benteng: <strong>Kaca Pelindung</strong> butuh 2 hantaman, <strong>Bata Perisai</strong> (3 HP) bisa memulihkan retakannya jika dibiarkan terlalu lama, <strong>Bata TNT</strong> memicu ledakan berantai 3×3, <strong>Dinding Baja</strong> tak dapat dihancurkan, <strong>Gerbang Portal</strong> memindahkan bola menembus arena, dan <strong>Inti Kristal</strong> menjaga benteng akhir.</p>
+        <h3>Power-up</h3>
+        <p>Tangkap kapsul yang jatuh dari kaca pecah: <strong>Multi-Bola</strong> menggandakan bola hingga 6 sekaligus, <strong>Pelontar Lebar</strong> memperluas area pantul, <strong>Bola Api</strong> menembus kaca tanpa memantul, <strong>Meriam Laser</strong> menembak kaca dari ujung pelontar, <strong>Magnet</strong> menahan bola untuk dibidik ulang, dan <strong>+1 Nyawa</strong> menambah cadangan bola.</p>
+        <h3>Skor, Kesulitan &amp; Bintang</h3>
+        <p>Memecahkan kaca berturut-turut sebelum menyentuh pelontar menaikkan pengali kombo. Mode <strong>Santai</strong> memberi 4 nyawa dan pelontar lebar, <strong>Normal</strong> seimbang (3 nyawa), sedangkan <strong>Kilat</strong> lebih cepat dengan 2 nyawa namun memberi bonus skor 1,35×.</p>
+        <p>Raih 1 bintang dengan menuntaskan benteng, 2 bintang bila sisa nyawa terjaga, dan 3 bintang bila nyawa masih penuh atau tembus target skor kombo level.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=6"></script>
+  <script src="../js/sound.js?v=6"></script>
+  <script src="../js/account.js?v=6"></script>
+  <script src="../js/wallet.js?v=6"></script>
+  <script src="../js/skins.js?v=6"></script>
+  <script src="../js/navigation.js?v=6"></script>
+  <script src="../js/pwa.js?v=6"></script>
+  <script src="../js/skins/benteng-prisma.js?v=6"></script>
+  <script src="../js/campaign.js?v=6"></script>
+  <script src="../js/games/benteng-prisma.js?v=6"></script>
+</body>
+</html>

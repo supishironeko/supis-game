@@ -31,6 +31,11 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'benteng-prisma': '<rect x="3" y="4" width="8" height="4" rx="1"/><rect x="13" y="4" width="8" height="4" rx="1"/><rect x="6" y="10" width="12" height="4" rx="1"/><circle cx="15" cy="16.5" r="2.2"/><rect x="5" y="19" width="14" height="3" rx="1.5"/>',
+    'menara-gema': '<path d="M7 21h10l-1.5-10h-7zM6 9h12V5h-2.5v2h-2V5h-3v2h-2V5H6z"/><circle cx="12" cy="15" r="2"/>',
+    'laga-pantul': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><path d="M5 20 12 12l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="3"/>',
+    'kilat-kartu': '<rect x="3" y="4" width="10" height="14" rx="2"/><rect x="11" y="6" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    'lompat-awan': '<path d="M6 19h12a4 4 0 0 0 .5-7.9A5.5 5.5 0 0 0 8 9.5 4 4 0 0 0 6 19z"/><path d="M12 2v5m0-5-2.5 2.5M12 2l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     'orbit-rona': '<circle cx="5" cy="8" r="3.5"/><circle cx="13" cy="5" r="3.5"/><circle cx="20" cy="10" r="3.5"/><path d="m12 10 7 12-7-3-7 3z"/>',
     'raja-palung': '<path d="m1 5 6 4q8-9 16 3-8 12-16 3l-6 4 1-7zM16 9a1.6 1.6 0 1 0 .1 0" fill-rule="evenodd"/>',
     'embun-langit': '<path d="M11 1C9 6 3 11 3 15a8 8 0 1 0 16 0C19 11 13 6 11 1zM6 13h2q0 4 4 4v2q-6 0-6-6z" fill-rule="evenodd"/><path d="m20 1 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',

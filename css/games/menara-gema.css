@@ -1,0 +1,126 @@
+/* Menara Gema - gaya khusus Rimba Senja Bercahaya */
+
+body[data-game="menara-gema"] {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(46, 194, 126, 0.14), transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(242, 201, 107, 0.14), transparent 36%),
+    linear-gradient(180deg, #e5f3ec 0%, #dcece4 55%, #e8f2ea 100%);
+  overflow-x: clip;
+}
+
+body[data-game="menara-gema"] .play-head h1 {
+  color: #0e3826;
+  text-shadow: 0 2px 0 rgba(242, 201, 107, 0.45);
+}
+
+body[data-game="menara-gema"] .play-head p:not(.notice) {
+  color: #2b5442;
+}
+
+body[data-game="menara-gema"] .hud-label {
+  color: #2a5945;
+}
+
+body[data-game="menara-gema"] .hud-value {
+  color: #0c3121;
+}
+
+body[data-game="menara-gema"] .stage-frame {
+  border-color: #164430;
+  background: #0d2018;
+  box-shadow:
+    0 0 0 2px rgba(242, 201, 107, 0.55),
+    0 14px 32px rgba(9, 34, 23, 0.28),
+    inset 0 0 24px rgba(46, 194, 126, 0.18);
+}
+
+body[data-game="menara-gema"] .stage-canvas {
+  background: #0f241c;
+}
+
+body[data-game="menara-gema"] .overlay {
+  background: rgba(8, 25, 18, 0.78);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="menara-gema"] .overlay-card {
+  border-color: #123c2a;
+  box-shadow: 0 14px 30px rgba(4, 19, 13, 0.45);
+}
+
+body[data-game="menara-gema"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(135deg, #1a6c49 0%, #2ec27e 100%);
+  color: #f6fff9;
+  text-shadow: 0 2px 0 rgba(7, 36, 23, 0.35);
+}
+
+body[data-game="menara-gema"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(135deg, #1b7a4a 0%, #37c980 100%);
+  color: #ffffff;
+}
+
+body[data-game="menara-gema"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(135deg, #123e2e 0%, #1d5d44 100%);
+  color: #f4fdfa;
+}
+
+body[data-game="menara-gema"] .level-select {
+  background: #103526;
+  color: #effcf5;
+}
+
+body[data-game="menara-gema"] .level-select b {
+  color: #ffd773;
+}
+
+body[data-game="menara-gema"] .option-choice input:checked + span {
+  border-color: #156d45;
+  background: #def8ea;
+  color: #0d4b2f;
+  box-shadow: inset 0 0 0 1px #156d45;
+}
+
+body[data-game="menara-gema"] .btn-tool:not(:disabled) {
+  border-color: #155338;
+}
+
+body[data-game="menara-gema"] .btn-tool:not(:disabled):hover {
+  background: #e1f8ed;
+  color: #0c3b26;
+}
+
+body[data-game="menara-gema"] .how-to h2,
+body[data-game="menara-gema"] .how-to h3 {
+  color: #11432d;
+}
+
+body[data-game="menara-gema"] .how-to strong {
+  color: #0d3a26;
+}
+
+body[data-game="menara-gema"] .level-map {
+  border-color: #133e2b;
+}
+
+body[data-game="menara-gema"] .map-head {
+  background: linear-gradient(135deg, #145b3c 0%, #249e66 100%);
+  color: #ffffff;
+}
+
+body[data-game="menara-gema"] .level-tile:enabled {
+  background: #144330;
+  border-color: #0b291c;
+}
+
+body[data-game="menara-gema"] .level-tile[aria-current] {
+  background: #1d754e;
+  box-shadow: 0 0 0 3px #f2c96b;
+}
+
+@media (max-width: 599px) {
+  body[data-game="menara-gema"] .stage-frame {
+    box-shadow:
+      0 0 0 1px rgba(242, 201, 107, 0.5),
+      0 8px 20px rgba(9, 34, 23, 0.25);
+  }
+}

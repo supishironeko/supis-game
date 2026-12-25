@@ -721,7 +721,7 @@ kbd {
 
 /* ---------- Game tanpa tombol sentuh: canvas sebesar mungkin ---------- */
 @media (max-width: 599px) {
-  body:is([data-game="block-puzzle"], [data-game="endless-runner"], [data-game="fruit-merge"], [data-game="tower-stack"], [data-game="orbit-rona"], [data-game="embun-langit"], [data-game="raja-palung"]) .play-layout { --gutter: 8px; }
+  body:is([data-game="block-puzzle"], [data-game="endless-runner"], [data-game="fruit-merge"], [data-game="tower-stack"], [data-game="orbit-rona"], [data-game="embun-langit"], [data-game="raja-palung"], [data-game="benteng-prisma"], [data-game="menara-gema"], [data-game="laga-pantul"], [data-game="kilat-kartu"], [data-game="lompat-awan"]) .play-layout { --gutter: 8px; }
 }
 
 /* Block Puzzle di HP mendatar: skor di kiri, sisanya untuk canvas. */

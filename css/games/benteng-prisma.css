@@ -1,0 +1,257 @@
+/* Benteng Prisma — tema Katedral Kaca Patri Neon / Synthwave.
+   Tetap menjaga keterbacaan HUD, overlay, dan tata letak responsif 320px–2560px. */
+
+body[data-game="benteng-prisma"] {
+  background:
+    radial-gradient(circle at 16% 10%, rgba(255, 79, 216, 0.18), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(50, 245, 255, 0.16), transparent 44%),
+    radial-gradient(circle at 50% 92%, rgba(124, 58, 237, 0.2), transparent 50%),
+    linear-gradient(180deg, #0d081f 0%, #160c30 48%, #0e0821 100%);
+  color: #f4eeff;
+  overflow-x: clip;
+}
+
+body[data-game="benteng-prisma"] .play-head h1 {
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(255, 79, 216, 0.45), 0 2px 0 rgba(13, 8, 31, 0.9);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="benteng-prisma"] .play-head p:not(.notice) {
+  color: #c9bce8;
+}
+
+/* ---------- HUD & Toolbar Kontras Tinggi ---------- */
+body[data-game="benteng-prisma"] .hud-label {
+  color: #b7a8df;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body[data-game="benteng-prisma"] .hud-value {
+  color: #70f7ff;
+  text-shadow: 0 0 12px rgba(50, 245, 255, 0.4);
+}
+
+body[data-game="benteng-prisma"] .hud-item:nth-child(2) .hud-value {
+  color: #ffe37a;
+  text-shadow: 0 0 12px rgba(255, 212, 82, 0.35);
+}
+
+body[data-game="benteng-prisma"] .hud-item:nth-child(3) .hud-value {
+  color: #ff7de4;
+  text-shadow: 0 0 12px rgba(255, 79, 216, 0.42);
+}
+
+body[data-game="benteng-prisma"] .btn-tool {
+  border-color: rgba(112, 247, 255, 0.55);
+  background: rgba(24, 14, 52, 0.88);
+  color: #f5f0ff;
+}
+
+body[data-game="benteng-prisma"] .btn-tool:hover:not(:disabled) {
+  border-color: #ff6be0;
+  background: rgba(45, 21, 86, 0.96);
+  color: #ffffff;
+}
+
+body[data-game="benteng-prisma"] .btn-tool:disabled {
+  border-color: rgba(173, 155, 219, 0.25);
+  background: rgba(18, 10, 39, 0.45);
+  color: rgba(196, 182, 232, 0.48);
+}
+
+/* ---------- Bingkai Arena Kaca Patri Bercahaya ---------- */
+body[data-game="benteng-prisma"] .stage-frame {
+  border-color: #46efff;
+  background: #0d081f;
+  box-shadow:
+    0 0 0 1px rgba(255, 79, 216, 0.45),
+    0 0 26px rgba(50, 245, 255, 0.26),
+    0 0 46px rgba(255, 79, 216, 0.22),
+    0 18px 36px rgba(5, 2, 16, 0.72);
+}
+
+body[data-game="benteng-prisma"] .stage-canvas {
+  background: #0d081f;
+  touch-action: none;
+}
+
+/* ---------- Overlay Modern Kaca Patri ---------- */
+body[data-game="benteng-prisma"] .overlay {
+  background: rgba(9, 4, 24, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+body[data-game="benteng-prisma"] .overlay-card {
+  border-color: #4ef2ff;
+  background: #170d33;
+  color: #f5f0ff;
+  box-shadow:
+    0 0 0 1px rgba(255, 79, 216, 0.4),
+    0 14px 36px rgba(4, 1, 14, 0.78);
+}
+
+body[data-game="benteng-prisma"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(120deg, #b01899 0%, #ff4fd8 52%, #2ec4e8 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(13, 8, 31, 0.55);
+}
+
+body[data-game="benteng-prisma"] .overlay[data-kind="win"] .overlay-title {
+  background: linear-gradient(120deg, #0d9468 0%, #24d99b 100%);
+  color: #062118;
+}
+
+body[data-game="benteng-prisma"] .overlay[data-kind="lose"] .overlay-title {
+  background: linear-gradient(120deg, #a61c4c 0%, #f0486c 100%);
+  color: #ffffff;
+}
+
+body[data-game="benteng-prisma"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(120deg, #3a237a 0%, #6b3bd6 100%);
+  color: #ffffff;
+}
+
+body[data-game="benteng-prisma"] .overlay-badge {
+  border-bottom-color: #4ef2ff;
+  background: #ffd452;
+  color: #190b2e;
+}
+
+body[data-game="benteng-prisma"] .overlay-text {
+  color: #dfd4fa;
+}
+
+body[data-game="benteng-prisma"] .level-mission strong {
+  color: #ffffff;
+}
+
+body[data-game="benteng-prisma"] .level-mission p {
+  color: #cfc3ee;
+}
+
+body[data-game="benteng-prisma"] .level-select {
+  background: #24134d;
+  border: 1px solid rgba(78, 242, 255, 0.35);
+  color: #f5f0ff;
+}
+
+body[data-game="benteng-prisma"] .level-select b {
+  color: #6df7ff;
+}
+
+body[data-game="benteng-prisma"] .option legend {
+  color: #cfc3ee;
+}
+
+body[data-game="benteng-prisma"] .option-choice span {
+  border-color: rgba(164, 142, 224, 0.4);
+  background: rgba(31, 17, 66, 0.85);
+  color: #e7ddff;
+}
+
+body[data-game="benteng-prisma"] .option-choice:hover span {
+  border-color: #ff6be0;
+}
+
+body[data-game="benteng-prisma"] .option-choice input:checked + span {
+  border-color: #54f5ff;
+  background: rgba(255, 79, 216, 0.24);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #54f5ff, 0 0 12px rgba(84, 245, 255, 0.22);
+}
+
+body[data-game="benteng-prisma"] .overlay-skin {
+  color: #dfd4fa;
+}
+
+body[data-game="benteng-prisma"] .overlay-skin b {
+  color: #6df7ff;
+}
+
+body[data-game="benteng-prisma"] .overlay-actions .btn {
+  border-color: rgba(112, 247, 255, 0.55);
+  background: #23144a;
+  color: #ffffff;
+}
+
+body[data-game="benteng-prisma"] .overlay-actions .btn:hover {
+  border-color: #ff6be0;
+  background: #331c68;
+}
+
+body[data-game="benteng-prisma"] .overlay-actions .btn-primary {
+  border-color: #70f7ff;
+  background: linear-gradient(135deg, #e629bd 0%, #ff57dc 55%, #37dcf2 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(13, 8, 31, 0.65);
+}
+
+body[data-game="benteng-prisma"] .overlay-actions .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Panduan, Game Lain, & Footer ---------- */
+body[data-game="benteng-prisma"] .how-to,
+body[data-game="benteng-prisma"] .more-games {
+  background: rgba(20, 11, 46, 0.78);
+  border: 1px solid rgba(112, 247, 255, 0.24);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+}
+
+body[data-game="benteng-prisma"] .play-info h2 {
+  color: #70f7ff;
+}
+
+body[data-game="benteng-prisma"] .how-to h3 {
+  color: #ff8ae8;
+}
+
+body[data-game="benteng-prisma"] .how-to p,
+body[data-game="benteng-prisma"] .how-to dd {
+  color: #e2d8f9;
+}
+
+body[data-game="benteng-prisma"] .how-to dt {
+  color: #9ceeff;
+  font-weight: 600;
+}
+
+body[data-game="benteng-prisma"] kbd {
+  border-color: #6df7ff;
+  background: #23144a;
+  color: #ffffff;
+}
+
+body[data-game="benteng-prisma"] .more-games a {
+  color: #ede6ff;
+}
+
+body[data-game="benteng-prisma"] .more-games a:hover {
+  background: rgba(255, 79, 216, 0.14);
+  color: #70f7ff;
+}
+
+body[data-game="benteng-prisma"] .site-footer {
+  color: #b7a8df;
+  border-top-color: rgba(112, 247, 255, 0.2);
+}
+
+body[data-game="benteng-prisma"] .site-footer a {
+  color: #70f7ff;
+}
+
+@media (max-width: 599px) {
+  body[data-game="benteng-prisma"] .how-to,
+  body[data-game="benteng-prisma"] .more-games {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="benteng-prisma"] .gold-amount .icon {
+    animation: none;
+  }
+}

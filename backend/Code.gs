@@ -30,6 +30,11 @@ var HEADERS = {
  */
 var LEVELS = ['easy', 'medium', 'hard'];
 var GAMES = {
+  'benteng-prisma': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'menara-gema': { levels: 15, order: 'high', min: 0, max: 10000000 },
+  'laga-pantul': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'kilat-kartu': { levels: 20, order: 'high', min: 0, max: 10000000 },
+  'lompat-awan': { levels: 20, order: 'high', min: 0, max: 10000000 },
   'orbit-rona': { levels: 50, order: 'high', min: 0, max: 10000000 },
   'raja-palung': { modes: [], order: 'high', min: 0, max: 10000000 },
   'embun-langit': { levels: 24, order: 'high', min: 0, max: 900 },
@@ -50,6 +55,11 @@ var GAMES = {
  * Harga dan saldo selalu dihitung di sini, angka dari browser tidak dipakai.
  */
 var GOLD = {
+  'benteng-prisma': { per: 220, max: 35 },
+  'menara-gema': { per: 150, max: 35 },
+  'laga-pantul': { per: 200, max: 35 },
+  'kilat-kartu': { per: 160, max: 30 },
+  'lompat-awan': { per: 180, max: 35 },
   'orbit-rona': { per: 180, max: 30 },
   'raja-palung': { per: 120, max: 60 },
   'embun-langit': { per: 100, max: 9 },
@@ -65,6 +75,11 @@ var GOLD = {
   'tower-stack': { per: 5, max: 60 }
 };
 var SKINS = {
+  'benteng-prisma': { sakura: 100, petir: 150, surya: 250 },
+  'menara-gema': { lampion: 100, kristal: 150, kerajaan: 250 },
+  'laga-pantul': { tembaga: 100, pasir: 150, fajar: 250 },
+  'kilat-kartu': { stempel: 100, lentera: 150, sutera: 250 },
+  'lompat-awan': { rubah: 100, bintang: 150, naga: 250 },
   'orbit-rona': { surya: 100, aurora: 150, kosmos: 250 },
   'raja-palung': { bara: 100, ubur: 150, naga: 250 },
   'embun-langit': { senja: 100, bulan: 150, pelangi: 250 },

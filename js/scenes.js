@@ -319,7 +319,130 @@
       ${at([[51,58],[109,85],[175,80],[-22,54],[233,46]], glint)}`;
   }
 
+  function prismaScene() {
+    // Katedral kaca patri neon: bata kristal berkilau, bola energi, dan pelontar magenta-cyan.
+    const row = (y, cols) =>
+      cols.map((c, i) =>
+        '<rect x="' + (22 + i * 32) + '" y="' + y + '" width="28" height="14" rx="3" fill="' + c + '" stroke="#0f0726" stroke-width="1.6"/>' +
+        '<path d="M' + (25 + i * 32) + ' ' + (y + 3) + 'h22" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>'
+      ).join('');
+    return `
+      <rect ${WIDE} fill="#0e0821"/>
+      <path d="M-120 150 200-40H320V225H-120Z" fill="#1e0f42"/>
+      <path d="M-120 120H320M-60-75-110 225M20-75-10 225M100-75V225M180-75 210 225M260-75 310 225" stroke="#ff4fd8" stroke-width="1" opacity=".2"/>
+      ${row(16, ['#ff4fd8', '#3cf2ff', '#ffd147', '#3cf2ff', '#ff4fd8'])}
+      ${row(34, ['#9f6bff', '#ff4fd8', '#ff6e4a', '#ff4fd8', '#9f6bff'])}
+      ${row(52, ['#3cf2ff', '#ffd147', '#ff4fd8', '#ffd147', '#3cf2ff'])}
+      <path d="M100 124 134 72" stroke="#3cf2ff" stroke-width="3" stroke-dasharray="5 5" opacity=".75"/>
+      <g class="mv"><circle cx="136" cy="70" r="8" fill="#fff6d6" stroke="#3cf2ff" stroke-width="2.5"/><circle cx="134" cy="68" r="2.5" fill="#fff"/></g>
+      <rect x="64" y="126" width="72" height="12" rx="6" fill="#ff4fd8" stroke="#0f0726" stroke-width="2"/>
+      <rect x="74" y="129" width="52" height="4" rx="2" fill="#3cf2ff"/>
+      ${at([[40, 88], [164, 96], [24, 114], [178, 36]], glint)}`;
+  }
+
+  function gemaScene() {
+    // Peta rimba bioluminesens dengan jalur batu berliku, dua menara cahaya, dan kumbang bayangan.
+    const tower = (x, y, top) =>
+      '<g transform="translate(' + x + ' ' + y + ')">' +
+      '<circle r="17" fill="#1e4a38" stroke="#081c14" stroke-width="2"/>' +
+      '<path d="M-9 8-7-10H7L9 8Z" fill="#5b3e2b" stroke="#081c14" stroke-width="1.8"/>' +
+      '<circle cy="-12" r="8" fill="' + top + '" stroke="#081c14" stroke-width="1.8"/>' +
+      '<circle cx="-2" cy="-14" r="2.5" fill="#fff" opacity=".8"/></g>';
+    const bug = (x, y) =>
+      '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="9" ry="7" fill="#9c4aff" stroke="#081c14" stroke-width="1.8"/>' +
+      '<circle cx="4" cy="-2" r="2" fill="#ffd94a"/><circle cx="4" cy="2" r="2" fill="#ffd94a"/></g>';
+    return `
+      <rect ${WIDE} fill="#0e261d"/>
+      <circle cx="-40" cy="40" r="52" fill="#163b2d"/><circle cx="240" cy="110" r="64" fill="#163b2d"/>
+      <path d="M-90 42H62Q84 42 84 64V94Q84 116 106 116H270" fill="none" stroke="#3c2f24" stroke-width="32" stroke-linecap="round"/>
+      <path d="M-90 42H62Q84 42 84 64V94Q84 116 106 116H270" fill="none" stroke="#c8a878" stroke-width="24" stroke-linecap="round"/>
+      <path d="M-90 42H62Q84 42 84 64V94Q84 116 106 116H270" fill="none" stroke="#e4cfa0" stroke-width="2" stroke-dasharray="8 8"/>
+      ${tower(46, 94, '#3cf2c2')}
+      ${tower(144, 62, '#ffb838')}
+      <path d="M144 50 96 108" stroke="#ffe57a" stroke-width="3.5" stroke-linecap="round"/>
+      <g class="mv">${bug(32, 42)}${bug(96, 114)}${bug(158, 116)}</g>
+      <circle cx="192" cy="116" r="14" fill="#2ec27e" stroke="#081c14" stroke-width="2.5"/>
+      <circle cx="192" cy="116" r="6" fill="#d9ffed"/>
+      ${at([[18, 16], [116, 22], [182, 32], [16, 134], [248, 42]], glint)}`;
+  }
+
+  function pantulScene() {
+    // Kuil batu pasir & pirus dengan monolit bernomor dan rentetan bola memantul.
+    const block = (x, y, c, n) =>
+      '<g transform="translate(' + x + ' ' + y + ')"><rect x="-15" y="-14" width="30" height="28" rx="4" fill="' + c + '" stroke="#133c55" stroke-width="2"/>' +
+      '<text y="6" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">' + n + '</text></g>';
+    return `
+      <rect ${WIDE} fill="#f4e2bf"/>
+      <path d="M-120 112Q30 90 120 116T320 100V225H-120Z" fill="#e6c68e"/>
+      <path d="M-120 8H320M-120 142H320" stroke="#133c55" stroke-width="4"/>
+      <path d="M100 132 152 68 84 36" fill="none" stroke="#133c55" stroke-width="2.5" stroke-dasharray="5 5"/>
+      ${block(48, 40, '#d95d39', '12')}
+      ${block(88, 40, '#2a9d8f', '8')}
+      ${block(128, 40, '#e59029', '6')}
+      ${block(158, 72, '#133c55', '15')}
+      <polygon points="34,86 64,86 34,56" fill="#e59029" stroke="#133c55" stroke-width="2"/>
+      <g class="mv"><circle cx="122" cy="105" r="7" fill="#24d4c6" stroke="#133c55" stroke-width="2"/>
+      <circle cx="136" cy="88" r="7" fill="#24d4c6" stroke="#133c55" stroke-width="2"/>
+      <circle cx="149" cy="71" r="7" fill="#ffd147" stroke="#133c55" stroke-width="2"/></g>
+      <circle cx="100" cy="134" r="13" fill="#e59029" stroke="#133c55" stroke-width="2.5"/>
+      <circle cx="100" cy="134" r="5" fill="#fff7dc"/>`;
+  }
+
+  function kartuScene() {
+    // Meja kolase kertas krem dengan 6 kartu retro, dua kartu terbuka menampilkan simbol koi & lampion.
+    const back = (x, y) =>
+      '<g transform="translate(' + x + ' ' + y + ')"><rect x="-21" y="-27" width="42" height="54" rx="6" fill="#1d3557" stroke="#3c1518" stroke-width="2.2"/>' +
+      '<rect x="-15" y="-21" width="30" height="42" rx="3" fill="none" stroke="#f4d35e" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      '<circle r="6" fill="#d94c5b"/></g>';
+    const front = (x, y, art) =>
+      '<g transform="translate(' + x + ' ' + y + ')"><rect x="-21" y="-27" width="42" height="54" rx="6" fill="#fffaf0" stroke="#8f1d2b" stroke-width="2.4"/>' +
+      art + '</g>';
+    const lantern = '<ellipse cy="2" rx="11" ry="14" fill="#e63946" stroke="#3c1518" stroke-width="1.6"/><path d="M-6-12H6M-5 16H5M0-16v4" stroke="#f4d35e" stroke-width="2.5" stroke-linecap="round"/>';
+    const starArt = '<path d="M0-13 4-4 14-3 6 4 8 14 0 8-8 14-6 4-14-3-4-4Z" fill="#f4a261" stroke="#3c1518" stroke-width="1.6"/>';
+    return `
+      <rect ${WIDE} fill="#faf0dc"/>
+      <path d="M-120 0H320M-120 30H320M-120 60H320M-120 90H320M-120 120H320" stroke="#e2ceb0" stroke-width="1"/>
+      ${back(46, 44)}
+      ${front(100, 44, lantern)}
+      ${back(154, 44)}
+      ${back(46, 108)}
+      ${back(100, 108)}
+      <g class="mv">${front(154, 108, lantern)}</g>
+      <g transform="translate(100 76)">${starArt}</g>
+      ${at([[126, 26], [178, 84], [24, 78]], glint)}`;
+  }
+
+  function awanScene() {
+    // Langit pastel-ke-senja dengan awan pijakan, jamur pegas, bintang langit, dan maskot Piko melompat.
+    const pad = (x, y, c) =>
+      '<g transform="translate(' + x + ' ' + y + ')"><rect x="-24" y="-6" width="48" height="12" rx="6" fill="' + c + '" stroke="#0e3a66" stroke-width="2"/></g>';
+    const star = '<path d="M0-9 3-3 9-2 4 2 5 9 0 5-5 9-4 2-9-2-3-3Z" fill="#ffd64a" stroke="#7a4400" stroke-width="1.4"/>';
+    return `
+      <rect ${WIDE} fill="#5cb8ff"/>
+      <rect x="-120" y="70" width="440" height="160" fill="#a8e2ff" opacity=".75"/>
+      <circle cx="164" cy="28" r="22" fill="#fff4b8" opacity=".9"/>
+      <path d="M-120 132Q-50 112 20 130T160 124T320 134V225H-120Z" fill="#ffffff" opacity=".85"/>
+      ${pad(46, 118, '#ffffff')}
+      ${pad(150, 92, '#7ef0b5')}
+      ${pad(72, 58, '#ffffff')}
+      ${pad(146, 36, '#ffd166')}
+      ${at([[46, 86], [146, 18]], star)}
+      <path d="M104 114Q106 88 100 68" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>
+      <g class="mv"><g transform="translate(100 60)">
+        <path d="M-16 6Q-18-16 0-18Q18-16 16 6Q16 16 0 16Q-16 16-16 6Z" fill="#ffffff" stroke="#0e3a66" stroke-width="2.5"/>
+        <circle cx="-6" cy="-2" r="2.6" fill="#0e3a66"/><circle cx="6" cy="-2" r="2.6" fill="#0e3a66"/>
+        <circle cx="-10" cy="3" r="3" fill="#ff8fab" opacity=".7"/><circle cx="10" cy="3" r="3" fill="#ff8fab" opacity=".7"/>
+        <path d="M-3 4Q0 8 3 4" fill="none" stroke="#0e3a66" stroke-width="2" stroke-linecap="round"/>
+      </g></g>
+      ${at([[22, 34], [182, 66], [24, 138]], glint)}`;
+  }
+
   const SCENES = {
+    'benteng-prisma': prismaScene,
+    'menara-gema': gemaScene,
+    'laga-pantul': pantulScene,
+    'kilat-kartu': kartuScene,
+    'lompat-awan': awanScene,
     'orbit-rona': orbitScene,
     'raja-palung': seaScene,
     'embun-langit': dewScene,
@@ -346,6 +469,11 @@
   }
 
   const PANELS = {
+    'benteng-prisma': '<ellipse cx="64" cy="18" rx="22" ry="6" fill="var(--ink)"/><rect x="44" y="9" width="40" height="9" rx="4.5" fill="#ff4fd8" stroke="var(--ink)" stroke-width="2.2"/>' + buttons([[136, '#3cf2ff'], [168, 'var(--coin)']]),
+    'menara-gema': buttons([[48, '#2ec27e'], [82, '#3cf2ff'], [116, '#ffb838'], [152, 'var(--coral)']]),
+    'laga-pantul': STICK + buttons([[134, '#24d4c6'], [166, 'var(--coin)']]),
+    'kilat-kartu': buttons([[60, '#d94c5b'], [100, 'var(--surface)'], [140, 'var(--coin)']]),
+    'lompat-awan': STICK + buttons([[140, '#38a8f5'], [170, 'var(--coin)']]),
     'orbit-rona': STICK + buttons([[124, '#3de8dd'], [150, '#ff557c'], [176, 'var(--coin)']]),
     'raja-palung': STICK + buttons([[142, 'var(--surface)'], [172, 'var(--coral)']]),
     'embun-langit': buttons([[66, '#48ccff'], [100, 'var(--surface)'], [134, '#ff7a92']]),

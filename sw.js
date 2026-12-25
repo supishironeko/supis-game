@@ -3,7 +3,7 @@
    Naikkan VERSION bila daftar SHELL berubah. Isi file lain diperbarui sendiri. */
 'use strict';
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 // Domain github.io dipakai bersama proyek lain, jadi hanya cache berawalan ini yang boleh disentuh.
 const PREFIX = 'supis-game-';
 const CACHE = PREFIX + VERSION;
@@ -17,6 +17,11 @@ const SHELL = [
   'masuk.html',
   'akun.html',
   'toko.html',
+  'games/benteng-prisma.html',
+  'games/menara-gema.html',
+  'games/laga-pantul.html',
+  'games/kilat-kartu.html',
+  'games/lompat-awan.html',
   'games/orbit-rona.html',
   'games/raja-palung.html',
   'games/embun-langit.html',
@@ -38,6 +43,11 @@ const SHELL = [
   'css/login.css',
   'css/shop.css',
   'css/forms.css',
+  'css/games/benteng-prisma.css',
+  'css/games/menara-gema.css',
+  'css/games/laga-pantul.css',
+  'css/games/kilat-kartu.css',
+  'css/games/lompat-awan.css',
   'css/games/tictactoe.css',
   'css/games/sudoku.css',
   'js/config.js',
@@ -57,6 +67,11 @@ const SHELL = [
   'js/login-page.js',
   'js/account-page.js',
   'js/shop-page.js',
+  'js/skins/benteng-prisma.js',
+  'js/skins/menara-gema.js',
+  'js/skins/laga-pantul.js',
+  'js/skins/kilat-kartu.js',
+  'js/skins/lompat-awan.js',
   'js/skins/orbit-rona.js',
   'js/skins/raja-palung.js',
   'js/skins/embun-langit.js',
@@ -68,6 +83,11 @@ const SHELL = [
   'js/skins/endless-runner.js',
   'js/skins/fruit-merge.js',
   'js/skins/tower-stack.js',
+  'js/games/benteng-prisma.js',
+  'js/games/menara-gema.js',
+  'js/games/laga-pantul.js',
+  'js/games/kilat-kartu.js',
+  'js/games/lompat-awan.js',
   'js/games/orbit-rona.js',
   'js/games/raja-palung.js',
   'js/games/embun-langit.js',

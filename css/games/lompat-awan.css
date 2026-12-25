@@ -1,0 +1,132 @@
+/* Lompat Awan • gaya halaman bernuansa langit pastel cerah & segar.
+   Tetap responsif dari 320px hingga 2560px tanpa overflow horizontal. */
+
+body[data-game="lompat-awan"] {
+  background:
+    radial-gradient(62rem 28rem at 18% 0%, rgba(255, 255, 255, 0.92), transparent 68%),
+    radial-gradient(48rem 24rem at 88% 8%, rgba(186, 232, 255, 0.72), transparent 70%),
+    linear-gradient(180deg, #d8f1ff 0%, #eef9ff 44%, #f7fcff 100%);
+  overflow-x: clip;
+}
+
+body[data-game="lompat-awan"] .play-head h1 {
+  color: #0b4478;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+body[data-game="lompat-awan"] .play-head p:not(.notice) {
+  color: #2f5e84;
+}
+
+body[data-game="lompat-awan"] .hud-label {
+  color: #2f6088;
+}
+
+body[data-game="lompat-awan"] .hud-value {
+  color: #093b6b;
+}
+
+body[data-game="lompat-awan"] .btn-tool {
+  border-color: #1c65a6;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0a3d6e;
+}
+
+body[data-game="lompat-awan"] .btn-tool:hover:not(:disabled) {
+  background: #e2f3ff;
+}
+
+body[data-game="lompat-awan"] .btn-tool:disabled {
+  border-color: #b7d7ee;
+  background: rgba(255, 255, 255, 0.45);
+  color: #6b8fae;
+}
+
+body[data-game="lompat-awan"] .stage-frame {
+  border-color: #165e9e;
+  background: linear-gradient(180deg, #6ec2f7 0%, #bce6ff 100%);
+  box-shadow:
+    0 12px 30px rgba(17, 94, 166, 0.2),
+    0 0 0 3px rgba(255, 255, 255, 0.85);
+}
+
+body[data-game="lompat-awan"] .stage-canvas {
+  display: block;
+  max-width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body[data-game="lompat-awan"] .overlay {
+  background: rgba(11, 51, 90, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+body[data-game="lompat-awan"] .overlay-card {
+  border-color: #0f4c85;
+  background: #fcfeff;
+  box-shadow: 0 14px 34px rgba(8, 42, 78, 0.28);
+}
+
+body[data-game="lompat-awan"] .overlay[data-kind="ready"] .overlay-title {
+  background: linear-gradient(135deg, #43b5ff 0%, #2492e8 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(10, 56, 102, 0.35);
+}
+
+body[data-game="lompat-awan"] .overlay[data-kind="paused"] .overlay-title {
+  background: linear-gradient(135deg, #2d70ad 0%, #1b4f82 100%);
+  color: #ffffff;
+}
+
+body[data-game="lompat-awan"] .level-select {
+  background: linear-gradient(135deg, #0d4577 0%, #155c99 100%);
+  color: #ffffff;
+}
+
+body[data-game="lompat-awan"] .level-select b {
+  color: #9ce4ff;
+}
+
+body[data-game="lompat-awan"] .option-choice span {
+  border-color: #b7daf2;
+  background: #f4faff;
+  color: #134a7a;
+}
+
+body[data-game="lompat-awan"] .option-choice input:checked + span {
+  border-color: #0e5a9c;
+  background: #d7efff;
+  color: #083d6e;
+  box-shadow: inset 0 0 0 1px #0e5a9c;
+}
+
+body[data-game="lompat-awan"] .how-to {
+  padding: 16px 18px;
+  border: 2px solid #c4e2f7;
+  border-radius: var(--radius-m);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+@media (max-width: 599px) {
+  body[data-game="lompat-awan"] .stage-frame {
+    box-shadow:
+      0 6px 18px rgba(17, 94, 166, 0.18),
+      0 0 0 2px rgba(255, 255, 255, 0.8);
+  }
+
+  body[data-game="lompat-awan"] .how-to {
+    padding: 12px 14px;
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 521px) and (pointer: fine),
+       (min-width: 1000px) and (min-height: 521px) and (pointer: none) {
+  body[data-game="lompat-awan"] .hud-item {
+    padding: 8px 12px;
+    border: 2px solid #c2e1f6;
+    border-radius: var(--radius-s);
+    background: rgba(255, 255, 255, 0.82);
+  }
+}

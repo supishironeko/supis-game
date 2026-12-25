@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lompat Awan - SUPIS GAME</title>
+  <meta name="description" content="Lompati awan, aktifkan roket udara, dan taklukkan 20 puncak langit bersama Piko.">
+  <meta name="theme-color" content="#38a8f5">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Lompat Awan - SUPIS GAME">
+  <meta property="og:description" content="Lompati awan, aktifkan roket udara, dan taklukkan 20 puncak langit.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=6">
+  <link rel="stylesheet" href="../css/style.css?v=6">
+  <link rel="stylesheet" href="../css/games.css?v=6">
+  <link rel="stylesheet" href="../css/games/lompat-awan.css?v=6">
+  <script src="../js/config.js?v=6"></script>
+  <script src="../js/gate.js?v=6"></script>
+</head>
+<body class="page-game" data-game="lompat-awan">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Lompat Awan</h1>
+      <p>Lompati awan, aktifkan roket udara, dan taklukkan 20 puncak langit.</p>
+      <noscript><p class="notice">Nyalakan JavaScript di browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+    <section id="game" aria-label="Area permainan Lompat Awan"></section>
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Bantu Piko memantul naik dari langit pagi hingga stratosfer berbintang untuk mencapai <strong>Gerbang Puncak Awan</strong> di 20 level. Kumpulkan 3 Bintang Langit di sepanjang pendakian dan jangan sampai jatuh ke bawah layar.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Geser atau tahan di kiri/kanan arena untuk mengarahkan Piko (bisa menembus tepi layar). Ketuk cepat atau tekan tombol <strong>Dash</strong> di pojok kanan bawah arena untuk <strong>Lompat Udara</strong>.</dd>
+          </div>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd><kbd>←</kbd> <kbd>→</kbd> atau <kbd>A</kbd> <kbd>D</kbd> bergerak ke kiri/kanan. <kbd>Spasi</kbd>, <kbd>↑</kbd>, atau <kbd>W</kbd> untuk <strong>Lompat Udara</strong> (terisi kembali setiap mendarat di pijakan).</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
+          </div>
+        </dl>
+        <h3>Pijakan, tantangan &amp; kekuatan</h3>
+        <p>Setiap puncak memadukan <strong>Awan Kapas</strong>, <strong>Awan Meluncur</strong>, <strong>Batu Rapuh</strong> (pecah setelah satu pantulan), <strong>Jamur Pegas</strong> (lontaran 1,8× lebih tinggi), <strong>Awan Es</strong> yang licin, <strong>Arus Angin Vertikal</strong>, <strong>Awan Petir</strong> (hindari saat menyala), dan <strong>Drone Langit</strong> yang bisa diinjak dari atas untuk pantulan besar.</p>
+        <p>Ambil <strong>Topi Baling-Baling</strong> untuk terbang kebal 2,2 detik, <strong>Roket Awan</strong> untuk melesat cepat, atau <strong>Gelembung Perisai</strong> untuk menahan satu sengatan petir atau tabrakan drone. Mendarat beruntun di pegas, bintang, atau drone membangun <strong>Kombo Udara</strong> berjejak pelangi.</p>
+        <h3>Kesulitan, skor &amp; bintang</h3>
+        <p>Pilih <strong>Santai</strong> (pijakan lebar + perisai awal), <strong>Normal</strong> (seimbang), atau <strong>Badai</strong> (angin lebih kencang, pijakan ringkas, bonus skor 1,35×). Skor didapat dari ketinggian, koin langit, bintang, injakan drone, kombo, dan bonus puncak.</p>
+        <p>Raih <strong>1 bintang</strong> saat mencapai Gerbang Puncak, <strong>2 bintang</strong> bila mengumpulkan minimal 2 Bintang Langit, dan <strong>3 bintang</strong> jika semua 3/3 Bintang Langit terkumpul.</p>
+        <p data-gold-rule></p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+  <script src="../js/core.js?v=6"></script>
+  <script src="../js/sound.js?v=6"></script>
+  <script src="../js/account.js?v=6"></script>
+  <script src="../js/wallet.js?v=6"></script>
+  <script src="../js/skins.js?v=6"></script>
+  <script src="../js/navigation.js?v=6"></script>
+  <script src="../js/pwa.js?v=6"></script>
+  <script src="../js/skins/lompat-awan.js?v=6"></script>
+  <script src="../js/campaign.js?v=6"></script>
+  <script src="../js/games/lompat-awan.js?v=6"></script>
+</body>
+</html>

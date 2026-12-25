@@ -221,7 +221,7 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
-  const GAMES = ['orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const GAMES = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
   const buy = (token, game, skin) => post({ action: 'buy', token, game, skin });
   const purse = (token) => {
     const { gold, purchases } = post({ action: 'history', token });
@@ -469,6 +469,36 @@ function run() {
     assert.strictEqual(history.bests['raja-palung'], 1200);
   });
 
+  test('versi 6: 5 game baru, batas level, bintang terbaik, gold, dan skinnya', () => {
+    const { token } = register('v6uji', 'v6uji@pemain.invalid', secret());
+    const good = [
+      entry({ game: 'benteng-prisma', mode: 'lv20-s3', result: 'win', score: 4400 }),
+      entry({ game: 'menara-gema', mode: 'lv15-s2', result: 'win', score: 3000 }),
+      entry({ game: 'laga-pantul', mode: 'lv20-s3', result: 'win', score: 4000 }),
+      entry({ game: 'kilat-kartu', mode: 'lv20-s3', result: 'win', score: 3200 }),
+      entry({ game: 'lompat-awan', mode: 'lv20-s2', result: 'win', score: 3600 }),
+      entry({ game: 'menara-gema', mode: 'lv1-s0', result: 'lose', score: 150 }),
+    ];
+    const bad = [
+      entry({ game: 'benteng-prisma', mode: 'lv21-s3', result: 'win', score: 1000 }),
+      entry({ game: 'menara-gema', mode: 'lv16-s1', result: 'win', score: 1000 }),
+      entry({ game: 'laga-pantul', mode: 'lv1-s0', result: 'win', score: 1000 }),
+      entry({ game: 'kilat-kartu', mode: 'lv1-s2', result: 'lose', score: 1000 }),
+      entry({ game: 'lompat-awan', mode: '', result: 'over', score: 1000 }),
+    ];
+    const answer = save(token, good.concat(bad));
+    assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
+    assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
+    // Gold: 20 + 20 + 20 + 20 + 20 + 1 = 101
+    assert.strictEqual(purse(token).gold, 101);
+    const history = post({ action: 'history', token });
+    assert.deepStrictEqual(history.summary.games['benteng-prisma'].stars, { 20: 3 });
+    assert.deepStrictEqual(history.summary.games['menara-gema'].stars, { 15: 2 });
+    assert.deepStrictEqual(history.summary.games['laga-pantul'].stars, { 20: 3 });
+    assert.deepStrictEqual(history.summary.games['kilat-kartu'].stars, { 20: 3 });
+    assert.deepStrictEqual(history.summary.games['lompat-awan'].stars, { 20: 2 });
+  });
+
   test('daftar game, tarif gold, dan harga skin sama dengan js/config.js', () => {
     const window = { matchMedia: () => ({ matches: false }) };
     const site = vm.createContext({ window });
@@ -539,6 +569,15 @@ function run() {
     assert.strictEqual(buy(token, 'snake', 'lava').ok, true);
     assert.deepStrictEqual(purse(token).purchases, [{ game: 'snake', skin: 'lava', price: 100 }]);
     assert.strictEqual(purse(rani.token).purchases.length, 3);
+  });
+
+  test('buy: skin 5 game versi 6 diterima dengan harga server', () => {
+    const { token } = register('v6beli', 'v6beli@pemain.invalid', secret());
+    earn(token, 500);
+    for (const [g, s] of [['benteng-prisma', 'sakura'], ['menara-gema', 'lampion'], ['laga-pantul', 'tembaga'], ['kilat-kartu', 'stempel'], ['lompat-awan', 'rubah']]) {
+      assert.deepStrictEqual(buy(token, g, s), { ok: true, game: g, skin: s, price: 100 });
+    }
+    assert.strictEqual(purse(token).purchases.length, 5);
   });
 
   test('buy: dibatasi per pengguna, dan harga lama tetap berlaku untuk yang sudah membeli', () => {

@@ -1,0 +1,169 @@
+/* Kilat Kartu: tema meja kolase kertas & stempel retro hangat.
+   Mempertahankan tata letak responsif 320px-2560px dari games.css tanpa overflow horizontal. */
+
+body[data-game="kilat-kartu"] {
+  --kk-paper: #faf1de;
+  --kk-paper-deep: #f1e2c4;
+  --kk-stamp: #7a2632;
+  --kk-stamp-bright: #b93342;
+  --kk-ink: #3b171d;
+  --kk-gold: #c98a24;
+  --kk-gold-soft: #f5dfab;
+
+  background-color: #f4ead6;
+  background-image:
+    radial-gradient(rgba(122, 38, 50, 0.085) 1.1px, transparent 1.1px),
+    linear-gradient(180deg, #f8efdc 0%, #efe1c4 100%);
+  background-size: 18px 18px, 100% 100%;
+  color: var(--kk-ink);
+  overflow-x: hidden;
+}
+
+body[data-game="kilat-kartu"] .play-head h1 {
+  color: var(--kk-stamp);
+  letter-spacing: 0.02em;
+}
+
+body[data-game="kilat-kartu"] .play-head p:not(.notice),
+body[data-game="kilat-kartu"] .hud-label,
+body[data-game="kilat-kartu"] .how-to dt {
+  color: #6f4248;
+}
+
+body[data-game="kilat-kartu"] .hud-value {
+  color: var(--kk-ink);
+}
+
+body[data-game="kilat-kartu"] .btn-tool {
+  border-color: var(--kk-stamp);
+  background: #fff9ec;
+  color: var(--kk-ink);
+}
+
+body[data-game="kilat-kartu"] .btn-tool:hover:not(:disabled) {
+  background: var(--kk-gold-soft);
+}
+
+body[data-game="kilat-kartu"] .btn-tool:disabled {
+  border-color: #d6c2a5;
+  background: rgba(255, 250, 238, 0.55);
+  color: #9e7d78;
+}
+
+body[data-game="kilat-kartu"] .stage-frame {
+  border-color: var(--kk-stamp);
+  background: var(--kk-paper);
+  box-shadow:
+    0 12px 28px rgba(74, 21, 29, 0.18),
+    0 2px 0 rgba(122, 38, 50, 0.25);
+}
+
+body[data-game="kilat-kartu"] .stage-frame:has(.stage-canvas) {
+  background: var(--kk-paper);
+}
+
+body[data-game="kilat-kartu"] .overlay {
+  background: rgba(59, 23, 29, 0.68);
+}
+
+body[data-game="kilat-kartu"] .overlay-card {
+  border-color: var(--kk-stamp);
+  background: #fffaf0;
+  color: var(--kk-ink);
+  box-shadow: 0 14px 32px rgba(42, 13, 18, 0.32);
+}
+
+body[data-game="kilat-kartu"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--kk-stamp);
+  --sign-on: #fff8eb;
+}
+
+body[data-game="kilat-kartu"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #5f242e;
+  --sign-on: #fff8eb;
+}
+
+body[data-game="kilat-kartu"] .level-select {
+  background: var(--kk-stamp);
+  color: #fff7e8;
+}
+
+body[data-game="kilat-kartu"] .level-select b {
+  color: #ffd778;
+}
+
+body[data-game="kilat-kartu"] .option-choice span {
+  border-color: #d7bfa0;
+  background: #fffdf7;
+  color: var(--kk-ink);
+}
+
+body[data-game="kilat-kartu"] .option-choice:hover span {
+  border-color: var(--kk-stamp);
+}
+
+body[data-game="kilat-kartu"] .option-choice input:checked + span {
+  border-color: var(--kk-stamp);
+  background: #fce5e7;
+  color: var(--kk-stamp);
+  box-shadow: inset 0 0 0 1px var(--kk-stamp);
+}
+
+body[data-game="kilat-kartu"] .overlay-skin {
+  color: var(--kk-ink);
+}
+
+body[data-game="kilat-kartu"] .overlay-skin b {
+  color: var(--kk-stamp-bright);
+}
+
+body[data-game="kilat-kartu"] .overlay-gold {
+  background: #4e1a23;
+  color: #fff7e8;
+}
+
+body[data-game="kilat-kartu"] .how-to {
+  padding: 16px 18px;
+  border: 2px solid #d9c3a2;
+  border-radius: var(--radius-m);
+  background: rgba(255, 250, 239, 0.85);
+}
+
+body[data-game="kilat-kartu"] .how-to h2,
+body[data-game="kilat-kartu"] .how-to h3 {
+  color: var(--kk-stamp);
+}
+
+body[data-game="kilat-kartu"] kbd {
+  border-color: #b48a78;
+  background: #fff9ec;
+  color: var(--kk-ink);
+}
+
+body[data-game="kilat-kartu"] .level-map {
+  border-color: var(--kk-stamp);
+  background: #fffaf0;
+  color: var(--kk-ink);
+}
+
+body[data-game="kilat-kartu"] .map-head {
+  background: var(--kk-stamp);
+  color: #fff7e8;
+}
+
+body[data-game="kilat-kartu"] .level-tile {
+  border-color: var(--kk-stamp);
+  background: #5b222c;
+  color: #fff7e8;
+}
+
+body[data-game="kilat-kartu"] .level-tile[aria-current],
+body[data-game="kilat-kartu"] .level-tile:enabled:hover {
+  background: var(--kk-stamp-bright);
+}
+
+@media (max-width: 599px) {
+  body[data-game="kilat-kartu"] .how-to {
+    padding: 12px 14px;
+  }
+}

@@ -51,6 +51,41 @@
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
+[data-game="benteng-prisma"] {
+  --game: #ff4fd8;
+  --game-deep: #9c1786;
+  --game-on: #ffffff;
+  --game-tint: #fde8fb;
+}
+
+[data-game="menara-gema"] {
+  --game: #2ec27e;
+  --game-deep: #156d45;
+  --game-on: #042214;
+  --game-tint: #e1f8ed;
+}
+
+[data-game="laga-pantul"] {
+  --game: #e59029;
+  --game-deep: #8c4808;
+  --game-on: #291200;
+  --game-tint: #fdf0da;
+}
+
+[data-game="kilat-kartu"] {
+  --game: #d94c5b;
+  --game-deep: #8f1d2b;
+  --game-on: #ffffff;
+  --game-tint: #fce7ea;
+}
+
+[data-game="lompat-awan"] {
+  --game: #38a8f5;
+  --game-deep: #0e5a9c;
+  --game-on: #031e36;
+  --game-tint: #e2f3ff;
+}
+
 [data-game="orbit-rona"] {
   --game: #8150d3;
   --game-deep: #5532a2;

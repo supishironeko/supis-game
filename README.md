@@ -1,11 +1,16 @@
 # SUPIS GAME
 
-SUPIS GAME berisi 13 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
+SUPIS GAME berisi 18 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
 | Game | Cara menang atau mencetak skor |
 | --- | --- |
+| [Benteng Prisma](games/benteng-prisma.html) | Pecahkan kaca kristal dengan bola & power-up di 20 benteng neon, pilih 3 tingkat kesulitan |
+| [Menara Gema](games/menara-gema.html) | Bangun & upgrade 4 menara sihir, aktifkan Badai Gema, dan tahan gelombang monster di 15 peta rimba |
+| [Laga Pantul](games/laga-pantul.html) | Bidik sudut pantulan, kumpulkan bola tambahan, picu guci ledak & Relik Emas di 20 ruang kuil |
+| [Kilat Kartu](games/kilat-kartu.html) | Cocokkan kartu simbol, buka gembok, kejar kartu geser, dan jinakkan bom di 20 tantangan kilat |
+| [Lompat Awan](games/lompat-awan.html) | Lompati awan, gunakan Lompat Udara & roket, kumpulkan bintang sampai puncak di 20 tingkat langit |
 | [Orbit Rona](games/orbit-rona.html) | Tembakkan bola sewarna untuk memutus rantai di 50 lintasan. Kejar kombo sambil menghadapi es, kabut, arus dan batas peluru |
 | [Raja Palung](games/raja-palung.html) | Tumbuh dari ikan kecil menjadi monster melewati lima zona. Gunakan Aum untuk menyedot mangsa dan menetralkan bahaya |
 | [Embun Langit](games/embun-langit.html) | Potong tali untuk membangunkan bunga di 24 taman. Bawa dua biji bintang melewati angin, jamur pantul, duri dan portal |
@@ -24,9 +29,9 @@ SUPIS GAME berisi 13 game arcade yang bisa dimainkan di browser. Masuk dengan us
 
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.
 - Wajib login dengan username bebas. Setelah [pembaruan Apps Script](backend/SETUP.md), riwayat, rekor, gold, skin yang dibeli, dan bintang terbaik bisa diakses dari perangkat lain.
-- Orbit Rona dan Embun Langit menyimpan bintang terbaik per level. Selesaikan satu level untuk membuka level berikutnya. Gunakan **Pilih level** untuk kembali dan mengejar tiga bintang.
+- Tujuh game berlevel (Benteng Prisma, Menara Gema, Laga Pantul, Kilat Kartu, Lompat Awan, Orbit Rona, dan Embun Langit) menyimpan bintang terbaik per level. Lima game terbaru juga punya tiga pilihan tingkat kesulitan dan tema visual unik masing-masing.
 - Semua game memberi gold sesuai skornya. Tarifnya tertulis di toko.
-- Toko menyediakan 44 skin untuk 11 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
+- Toko menyediakan 64 skin untuk 16 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
 - Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
@@ -111,6 +116,11 @@ Jalankan perintah berikut dari akar repositori dengan Node.js.
 
 ```sh
 node backend/test/mock-test.js
+node tests/benteng-prisma.js
+node tests/menara-gema.js
+node tests/laga-pantul.js
+node tests/kilat-kartu.js
+node tests/lompat-awan.js
 node tests/orbit-rona.js
 node tests/raja-palung.js
 node tests/embun-langit.js
@@ -123,7 +133,7 @@ npm install --no-save --no-package-lock playwright-core
 node tests/arcade.js
 ```
 
-Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md).
+Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md) dan [docs/V6.md](docs/V6.md).
 
 ## Keterbatasan
 

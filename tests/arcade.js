@@ -44,7 +44,8 @@ const issues = [];
 const primary = '[data-action="primary"]';
 const ready = '#game[data-state="ready"]';
 const playing = '#game[data-state="playing"]';
-const games = ['orbit-rona', 'raja-palung', 'embun-langit'];
+const games = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit'];
+const newGames = ['benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan'];
 const password = 'Tes7' + randomUUID();
 async function player(browser, mobile) {
   const ctx = await browser.newContext(mobile
@@ -103,15 +104,15 @@ async function campaign(page) {
 }
 
 async function shop(page) {
-  // Lima ronde uji untuk membayar tiga skin, tanpa mengubah dompet di browser.
+  // Sepuluh ronde uji untuk membayar delapan skin, tanpa mengubah dompet di browser.
   const token = await page.evaluate(() => Supis.store.get('session').token);
-  const entries = Array.from({ length: 5 }, () => ({
+  const entries = Array.from({ length: 14 }, () => ({
     id: randomUUID(), game: 'raja-palung', result: 'over', score: 7200, seconds: 125, at: new Date().toISOString(),
   }));
   assert.equal(app.post({ action: 'saveHistory', token, entries }).saved.length, entries.length);
   await page.evaluate(() => Supis.account.refresh());
   await page.goto(base + 'toko.html');
-  assert.equal(await page.locator('.skin').count(), 44);
+  assert.equal(await page.locator('.skin').count(), 64);
   const buy = app.context.ACTIONS.buy;
   delete app.context.ACTIONS.buy; // server lama belum punya toko
   for (const id of games) {
@@ -129,32 +130,67 @@ async function shop(page) {
         return c.toDataURL();
       })).size;
     }, id);
-    assert.equal(distinct, 4);
+    assert.equal(distinct, 4, '4 distinct skins for ' + id);
     await shelf.getByText('Beli 100 gold', { exact: true }).tap();
     await shelf.getByText('Ya, beli', { exact: true }).tap();
     await page.waitForTimeout(550);
     await shelf.getByText('Pakai saja', { exact: true }).tap();
     await page.waitForFunction(game => Supis.skins.current(game) === Supis.skins.list(game)[1].id, id);
   }
-  assert.equal(await page.evaluate(() => Supis.wallet.pending), 3);
+  assert.equal(await page.evaluate(() => Supis.wallet.pending), games.length);
   assert.equal(app.post({ action: 'history', token }).purchases.length, 0);
   app.context.ACTIONS.buy = buy;
   await page.evaluate(() => Supis.account.refresh());
   await page.waitForFunction(() => Supis.wallet.pending === 0);
-  assert.equal(await page.evaluate(() => Supis.wallet.balance), 9);
-  assert.equal(app.post({ action: 'history', token }).purchases.length, 3);
-  console.log('12 pratinjau berbeda, beli, pakai dan sinkronisasi tiga skin dari server lama lulus.');
+  assert.equal(await page.evaluate(() => Supis.wallet.balance), 14 * 60 + 9 - games.length * 100);
+  assert.equal(app.post({ action: 'history', token }).purchases.length, games.length);
+  console.log('32 pratinjau berbeda, beli, pakai dan sinkronisasi delapan skin dari server lama lulus.');
 }
 
 async function rounds(page, offline) {
   await page.goto(base);
   const ids = await page.locator('.cab').evaluateAll(items => items.map(e => e.dataset.game));
-  assert.equal(ids.length, 13);
-  for (const id of offline ? games : ids) {
+  assert.equal(ids.length, 18);
+  for (const id of offline ? newGames : ids) {
     await page.goto(base + 'games/' + id + '.html');
     await page.waitForSelector(ready);
+    if (newGames.includes(id)) {
+      // Pilih tingkat kesulitan dan cek pemilih level
+      assert.equal(await page.locator('.option-choice').count(), 3, '3 difficulty choices for ' + id);
+      await page.click('.level-select');
+      const expectedLevels = id === 'menara-gema' ? 15 : 20;
+      assert.equal(await page.locator('.level-tile').count(), expectedLevels, 'level count for ' + id);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.level-map', { state: 'hidden' });
+    }
     await page.click(primary);
     await page.waitForSelector(playing);
+    if (id === 'benteng-prisma') {
+      await page.keyboard.press('Space');
+      await page.keyboard.down('ArrowRight');
+      await page.waitForTimeout(200);
+      await page.keyboard.up('ArrowRight');
+    }
+    if (id === 'menara-gema') {
+      await page.keyboard.press('Digit1');
+      await page.keyboard.press('KeyF');
+      await page.waitForTimeout(200);
+    }
+    if (id === 'laga-pantul') {
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(250);
+    }
+    if (id === 'kilat-kartu') {
+      await page.waitForTimeout(200);
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+    }
+    if (id === 'lompat-awan') {
+      await page.keyboard.down('ArrowRight');
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(200);
+      await page.keyboard.up('ArrowRight');
+    }
     if (id === 'orbit-rona') {
       await page.keyboard.press('Space');
       await page.waitForFunction(() => Number(document.querySelector('[data-hud="score"]').textContent) > 0);
@@ -174,10 +210,10 @@ async function rounds(page, offline) {
       await page.waitForSelector('#game[data-state="paused"]');
       await page.click('[data-action="overlay-restart"]');
       await page.waitForSelector(playing);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no overflow on ' + id);
     }
   }
-  console.log(offline ? 'Tiga game baru bisa dimainkan offline.' : 'Start 13 game, input, jeda dan restart tiga game baru lulus.');
+  console.log(offline ? 'Lima game baru bisa dimainkan offline.' : 'Start 18 game, kesulitan, level, input, jeda dan restart lulus.');
 }
 
 async function run() {
@@ -192,7 +228,7 @@ async function run() {
     const desktop = await player(browser, false);
     await desktop.evaluate(() => Supis.account.refresh());
     await desktop.waitForFunction(() => document.querySelector('[data-hud="level"]').textContent === '2/24');
-    assert.deepEqual(await desktop.evaluate(() => [Supis.wallet.balance, Supis.wallet.spent]), [9, 300]);
+    assert.deepEqual(await desktop.evaluate(() => [Supis.wallet.balance, Supis.wallet.spent]), [14 * 60 + 9 - games.length * 100, games.length * 100]);
     await desktop.goto(base + 'akun.html#riwayat');
     await desktop.selectOption('#filter', 'embun-langit');
     assert.match(await desktop.locator('.rounds-list').innerText(), /Level 1 · 3 bintang/);
@@ -216,7 +252,7 @@ async function run() {
     await desktop.fill('[name="password"]', password);
     await desktop.click('form [type="submit"]');
     await desktop.waitForSelector(ready);
-    assert.equal(await desktop.locator('[data-hud="level"]').innerText(), '1/24');
+    assert.equal(await desktop.locator('[data-hud="level"]').innerText(), '1/20');
     assert.equal(await desktop.evaluate(() => Supis.wallet.spent), 0);
     console.log('Pergantian akun di tab lain menjaga pemisahan bintang dan skin.');
     assert.deepEqual(issues, []);
