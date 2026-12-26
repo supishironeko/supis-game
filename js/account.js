@@ -5,10 +5,14 @@
      session              : { token, expiresAt, user }
      account:log:<profil> : { entries, total, syncedAt }, profil = 'guest' atau id pengguna
      account:queue:<id>   : ronde pengguna itu yang belum diterima server, terlama dulu
-     account:held:<id>    : { entries, triedAt }, ronde yang ditolak karena server belum mengenal gamenya
+     account:kept:<id>    : { entries, triedAt }, ronde yang ditolak karena server belum mengenal gamenya
                             (Code.gs belum di-deploy ulang). Tetap tampil di riwayat dan dicoba lagi sesekali.
-     account:gold:<profil> : { total, ids }, gold dari semua ronde yang diketahui, dan ronde mana saja yang sudah
-                            dihitung. Tidak ikut dihapus saat logout, karena server lama tidak mengirim totalnya. */
+     account:purse:<profil> : { total, ids }, gold dari semua ronde yang diketahui, dan ronde mana saja yang sudah
+                            dihitung. Tidak ikut dihapus saat logout, karena server lama tidak mengirim totalnya.
+
+   Tab atau cache versi lama bisa masih terbuka dan belum mengenal game baru. Ronde seperti itu tidak boleh dihitung
+   0 gold atau dibuang. Versi sampai v7 masih melakukannya di account:gold dan account:held, jadi kedua kunci lama
+   itu hanya dibaca untuk dipindahkan, tidak dipakai lagi. */
 (function () {
   'use strict';
 
@@ -209,9 +213,33 @@
   // Riwayat lokal hanya memuat 300 ronde, jadi totalnya dicatat sendiri. Potongan id cukup untuk mengenali ronde.
   const shortId = (id) => id.slice(-12);
 
+  const isKnown = (id) => Supis.games.some((game) => game.id === id);
+
   function readGold(name) {
-    const { total, ids: counted } = store.get('account:gold:' + name, null) || {};
-    return { total: total || 0, ids: Array.isArray(counted) ? counted : [] };
+    const saved = store.get('account:purse:' + name, null);
+    if (!saved) return moveGold(name);
+    return { total: saved.total || 0, ids: Array.isArray(saved.ids) ? saved.ids : [] };
+  }
+
+  /** Pindahkan catatan lama. Totalnya bisa terlanjur dihitung terlalu kecil oleh tab versi lama, jadi paling sedikit
+      sebesar gold dari ronde yang masih ada di sini, lalu dicocokkan lagi dengan server. */
+  function moveGold(name) {
+    const old = store.get('account:gold:' + name, null);
+    if (!old) return { total: 0, ids: [] };
+    const log = readLog(name);
+    const waiting = name === GUEST ? [] : unsent(name);
+    const queued = ids(waiting);
+    const here = log.entries.filter((entry) => !queued.has(entry.id)).concat(waiting).filter((entry) => isKnown(entry.game));
+    const counted = new Set(Array.isArray(old.ids) ? old.ids : []);
+    const missing = here.filter((entry) => !counted.has(shortId(entry.id)));
+    const sum = (entries) => entries.reduce((total, entry) => total + Supis.goldFor(entry), 0);
+    const gold = {
+      total: Math.max((old.total || 0) + sum(missing), sum(here)),
+      ids: [...counted, ...missing.map((entry) => shortId(entry.id))].slice(-COUNTED_LIMIT),
+    };
+    store.set('account:purse:' + name, gold);
+    if (name !== GUEST && log.syncedAt) writeLog(name, Object.assign(log, { syncedAt: 0 }));
+    return gold;
   }
 
   /** Tambahkan ronde yang belum pernah dihitung. Mengembalikan total yang baru. */
@@ -221,12 +249,13 @@
     let changed = Boolean(start);
     for (const entry of entries) {
       const id = shortId(entry.id);
-      if (counted.has(id)) continue;
+      // Game yang belum dikenal halaman ini tidak ditandai, supaya dihitung nanti oleh versi yang mengenalnya.
+      if (counted.has(id) || !isKnown(entry.game)) continue;
       counted.add(id);
       gold.total += Supis.goldFor(entry);
       changed = true;
     }
-    if (changed) store.set('account:gold:' + name, { total: gold.total, ids: [...counted].slice(-COUNTED_LIMIT) });
+    if (changed) store.set('account:purse:' + name, { total: gold.total, ids: [...counted].slice(-COUNTED_LIMIT) });
     return gold.total;
   }
 
@@ -271,7 +300,7 @@
   /* ---------- Ronde yang gamenya belum dikenal server ---------- */
 
   function readHeld(userId) {
-    const held = store.get('account:held:' + userId, null) || {};
+    const held = store.get('account:kept:' + userId, null) || {};
     const entries = list(held.entries);
     const lost = lostHeld(userId, entries);
     return { entries: lost.length ? entries.concat(lost) : entries, triedAt: held.triedAt || (lost.length ? Date.now() : 0) };
@@ -289,14 +318,28 @@
     const session = own.size ? readSession() : null;
     if (!session) return;
     const { entries, triedAt } = readHeld(session.user.id);
-    const stored = store.get('account:held:' + session.user.id, null);
+    const stored = store.get('account:kept:' + session.user.id, null);
     if (entries.length > (stored ? list(stored.entries).length : 0)) writeHeld(session.user.id, entries, triedAt);
+  }
+
+  /** Ambil ronde tertahan dari kunci lama. Kunci lamanya hanya dikosongkan saat halaman dimuat, karena tab versi lama
+      menulisnya lagi setiap kali kosong. */
+  function moveHeld(clear) {
+    const session = readSession();
+    const userId = session && session.user.id;
+    const old = session && store.get('account:held:' + userId, null);
+    if (!old) return;
+    const { entries, triedAt } = readHeld(userId);
+    const found = ids(entries.concat(readLog(userId).entries, readQueue(userId)));
+    const fresh = list(old.entries).filter((entry) => !found.has(entry.id));
+    if (fresh.length) writeHeld(userId, entries.concat(fresh), triedAt || old.triedAt || Date.now());
+    if (clear) store.set('account:held:' + userId, null);
   }
 
   function writeHeld(userId, entries, triedAt) {
     let extra = entries.length - HELD_LIMIT; // lepas yang terlama, kecuali pemegang rekor
     const kept = extra > 0 ? entries.filter((entry) => entry.score === Supis.scores.best(entry.game) || extra-- <= 0) : entries;
-    store.set('account:held:' + userId, kept.length ? { entries: kept.slice(-HELD_LIMIT), triedAt } : null);
+    store.set('account:kept:' + userId, kept.length ? { entries: kept.slice(-HELD_LIMIT), triedAt } : null);
   }
 
   // Selisih mutlak: jam perangkat yang pernah maju tidak boleh menahan percobaan selamanya.
@@ -338,8 +381,9 @@
       const { id, game } = entry;
       if (saved.has(id) || stored.has(id)) continue;
       if (!rejected.has(id)) (queued.has(id) || known.has(game) ? nextQueue : nextHeld).push(entry);
-      // Gamenya dikenal server tapi rondenya tetap ditolak, atau gamenya memang tidak ada: isinya rusak, dibuang.
-      else if (!games.includes(game) && Supis.games.some((item) => item.id === game)) nextHeld.push(entry);
+      // Gamenya dikenal server tapi rondenya tetap ditolak: isinya rusak, dibuang. Game yang tidak dikenal
+      // halaman ini tetap disimpan, karena bisa jadi halamannya yang versi lama.
+      else if (!games.includes(game)) nextHeld.push(entry);
     }
     const kept = ids(nextHeld);
     for (const id of [...saved, ...rejected, ...stored]) if (!kept.has(id)) own.delete(id);
@@ -625,6 +669,7 @@
     goldEarned(); // hitung ronde pindahannya sebelum antreannya berjalan
     store.set('account:log:' + GUEST, null);
     store.set('account:gold:' + GUEST, null);
+    store.set('account:purse:' + GUEST, null);
     if (courier) courier.adopt(session.user.id);
     announce();
     await flush(); // bila gagal, datanya sudah aman di antrean akun
@@ -645,6 +690,7 @@
     store.set('session', { token, expiresAt, user: { id: user.id, name: user.name, email: user.email } });
     if (!readSession()) return { ok: false, error: TEXT.clock };
     failures = 0;
+    moveHeld(true);
     announce();
     refresh();
     return { ok: true };
@@ -777,6 +823,7 @@
 
   document.addEventListener('supis:finish', record);
   readSession(); // sesi yang sudah lewat dibuang sebelum rekor pertama dibaca
+  moveHeld(true);
 
   if (enabled) {
     if (navigator.onLine === false && readSession()) status = 'offline';
@@ -797,6 +844,7 @@
   // Tab lain masuk, keluar, atau menambah riwayat.
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key === 'supis:session' || event.key.startsWith('supis:account:') || event.key.startsWith('supis:stars@')) announce();
-    if (event.key && event.key.startsWith('supis:account:held:')) restoreHeld();
+    if (event.key && event.key.startsWith('supis:account:kept:')) restoreHeld();
+    if (event.key && event.key.startsWith('supis:account:held:')) moveHeld(false);
   });
 })();
