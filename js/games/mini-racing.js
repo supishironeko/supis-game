@@ -5,6 +5,11 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+  const flairIn = (min, max) => min + flair() * (max - min);
+  const flairOdds = (odds) => flair() < odds;
+
   const Supis = window.Supis;
   const { sound, garage, reducedMotion } = Supis;
 
@@ -598,7 +603,7 @@
     if (!other) return;
     other.type = type;
     other.def = def;
-    other.colors = pick(OTHER_COLORS[type]);
+    other.colors = OTHER_COLORS[type][Math.floor(flair() * OTHER_COLORS[type].length)];
     other.x = at;
     other.lane = wantedLane;
     other.y = wantedLane;
@@ -877,8 +882,8 @@
     bit.fall = fall;
     bit.size = size;
     bit.grow = 0;
-    bit.angle = Math.random() * 6;
-    bit.spin = between(-9, 9);
+    bit.angle = flair() * 6;
+    bit.spin = flairIn(-9, 9);
     bit.span = span;
     bit.life = span;
     bit.round = false;
@@ -887,7 +892,7 @@
 
   function scatter(color, count, forward) {
     const y = groundY(laneY) - 20 * layout.art;
-    for (let i = 0; i < count; i++) addBit(color, layout.anchor + between(0, 44), y + between(-14, 10), between(-120, 190) + forward, between(-250, -60), between(0.7, 1.6), between(0.5, 0.9), 760);
+    for (let i = 0; i < count; i++) addBit(color, layout.anchor + flairIn(0, 44), y + flairIn(-14, 10), flairIn(-120, 190) + forward, flairIn(-250, -60), flairIn(0.7, 1.6), flairIn(0.5, 0.9), 760);
   }
 
   /** Debu atau asap: bulatan yang membesar lalu hilang. */
@@ -899,12 +904,12 @@
   }
 
   function smoke(count) {
-    for (let i = 0; i < count; i++) puff(COLOR.soot, layout.anchor + between(10, 46), groundY(laneY) - 34 * layout.art, between(-90, -20), between(-70, -30), between(3, 6), between(0.5, 0.9));
+    for (let i = 0; i < count; i++) puff(COLOR.soot, layout.anchor + flairIn(10, 46), groundY(laneY) - 34 * layout.art, flairIn(-90, -20), flairIn(-70, -30), flairIn(3, 6), flairIn(0.5, 0.9));
   }
 
   function tyreDust(color, size) {
     const rear = layout.anchor + skin[vehicleId].wheels[0][0] * layout.art;
-    puff(color, rear, groundY(laneY) - 3, -speed * between(2.5, 5), between(-38, -8), size, between(0.25, 0.5));
+    puff(color, rear, groundY(laneY) - 3, -speed * flairIn(2.5, 5), flairIn(-38, -8), size, flairIn(0.25, 0.5));
   }
 
   function updateEffects(dt) {
@@ -926,16 +931,16 @@
     }
     shake = Math.max(0, shake - dt);
     const strength = reducedMotion ? 0 : Math.min(1, shake * 3) * 8;
-    shakeX = between(-strength, strength);
-    shakeY = between(-strength, strength) * 0.6;
+    shakeX = flairIn(-strength, strength);
+    shakeY = flairIn(-strength, strength) * 0.6;
     shakeZoom = 1 + (strength * 2.2) / layout.w;
 
     dustTime -= dt;
     if (dustTime > 0 || reducedMotion || airSpan > 0) return;
     dustTime = 0.05;
-    if ((braking && speed > 14) || (slip > 0 && speed > 8)) tyreDust(COLOR.smoke, between(3, 5));
-    else if (Math.abs(lane - laneY) > 0.25 && speed > 20) tyreDust(COLOR.dust, between(2, 4));
-    if (body === 1 && stats.body > 1 && !ending && chance(0.35)) smoke(1);
+    if ((braking && speed > 14) || (slip > 0 && speed > 8)) tyreDust(COLOR.smoke, flairIn(3, 5));
+    else if (Math.abs(lane - laneY) > 0.25 && speed > 20) tyreDust(COLOR.dust, flairIn(2, 4));
+    if (body === 1 && stats.body > 1 && !ending && flairOdds(0.35)) smoke(1);
     if (ending === 'wreck') smoke(1);
   }
 
@@ -993,7 +998,7 @@
     bonus += points;
     addNote('Lompat! +' + points, false);
     sound.play('race:bump');
-    if (!reducedMotion) for (let i = 0; i < 5; i++) tyreDust(COLOR.dust, between(3, 6));
+    if (!reducedMotion) for (let i = 0; i < 5; i++) tyreDust(COLOR.dust, flairIn(3, 6));
   }
 
   function updateClock(dt, gas) {

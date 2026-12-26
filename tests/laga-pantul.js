@@ -275,6 +275,18 @@ assert.equal(winsEasy, 50, `Semua 50 level harus bisa dimenangkan (easy menang $
 assert(winsNormal >= 45, `Bot sederhana harus menang mayoritas besar level normal (menang ${winsNormal}/50)`);
 assert(feverSeen > 0, 'Demam Pantul (Ricochet Fever) harus terpicu dalam simulasi 50 level');
 
+// Bos tidak boleh habis oleh satu tembakan asal: bola dan ledakan Demam Pantul hanya sekali tiap tembakan
+let luckyShots = 0;
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  for (let i = 0; i < 12; i++) {
+    const r = createRound(campaign[bossLv - 1], 'normal');
+    r.fire(-Math.PI * (0.12 + (0.76 * i) / 11));
+    for (let step = 0; step < 60 * 40 && !r.done && r.phase === 'shoot'; step++) r.update(1 / 60);
+    if (r.result === 'win') luckyShots++;
+  }
+}
+assert(luckyShots <= 4, `Bos terlalu mudah: ${luckyShots} dari 60 tembakan asal langsung menang`);
+
 // Uji khusus Demam Pantul (Ricochet Fever): ambang kombo dalam satu tembakan -> 2x skor + bonus bola + event fever
 {
   const feverEvents = [];

@@ -587,6 +587,15 @@ assert(Number.isInteger(winBombs.score) && winBombs.score > 0, 'Skor menang Lv 1
 const winBabak3 = playLevelWithBot(25, 'easy', 240);
 assert.equal(winBabak3?.result, 'win', 'Level 25 (Babak 3 Sprint Hiper-Kombo) harus bisa dituntaskan sampai menang');
 
+// Bom tidak meledak berantai tanpa batas: misi bom tidak boleh tuntas hanya dengan satu balok
+for (const lv of [15, 26, 29, 34, 46]) {
+  for (let round = 0; round < 6; round++) {
+    playLevelWithBot(lv, 'normal', 1);
+    for (let f = 0; f < 60 && !lastFinish; f++) updateFn(1 / 60);
+    assert.equal(lastFinish, null, 'Level ' + lv + ' tidak boleh tuntas dengan balok pertama');
+  }
+}
+
 // 12b. Verifikasi gelombang sampah terpola (stairs/zigzag/center/edges) berjalan lancar saat riseTimer habis
 for (const patLv of [22, 24, 26, 28]) {
   startRound(patLv, 'hard');

@@ -397,3 +397,8 @@
   .rank :is(th, td):first-child { width: 2.4rem; }
   .rank :is(th, td):last-child { width: 5.8rem; }
 }
+
+/* HP mendatar: bilah menu ada di sisi kiri (lihat games.css), jadi cukup ikonnya. */
+@media (min-width: 480px) and (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  .page-game .nav-friends-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

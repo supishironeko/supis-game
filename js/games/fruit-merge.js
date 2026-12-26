@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const { sound, reducedMotion } = Supis;
 
@@ -816,7 +819,7 @@
     item.y = y;
     item.r = level === LAST ? RADII[LAST] * 1.4 : RADII[level + 1];
     item.level = level;
-    item.seed = 1 + Math.random() * 50;
+    item.seed = 1 + flair() * 50;
   }
 
   function endRound() {

@@ -334,6 +334,7 @@
     }
 
     function end(win, reason) {
+      place(0); // bola yang baru masuk pada frame terakhir sudah punya tempat
       state.left = train.length - cursor + chain.length;
       state.done = true;
       const stars = win ? 1 + Number(state.missed <= 2) + Number(bonusMet()) : 0;

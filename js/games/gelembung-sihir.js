@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const TAU = Math.PI * 2;
 
@@ -1136,20 +1139,20 @@
     const skin = getSkin();
     const sparks = (skin && skin.sparkColors) || ['#6df2e2', '#ffd978', '#ffffff'];
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * TAU + Math.random() * 0.5;
-      const spd = 70 + Math.random() * 170;
+      const a = (i / count) * TAU + flair() * 0.5;
+      const spd = 70 + flair() * 170;
       particles.push({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd - 35,
-        size: 3 + Math.random() * 3.8,
-        rot: Math.random() * TAU,
-        vrot: (Math.random() - 0.5) * 9,
+        size: 3 + flair() * 3.8,
+        rot: flair() * TAU,
+        vrot: (flair() - 0.5) * 9,
         color: i % 3 === 0 ? sparks[i % sparks.length] : (colorHex || sparks[0]),
         alpha: 1,
         age: 0,
-        life: 0.45 + Math.random() * 0.35,
+        life: 0.45 + flair() * 0.35,
         kind: special && i % 2 === 0 ? 'special' : 'normal',
       });
     }
@@ -1460,8 +1463,8 @@
         fallingBubbles.push({
           x,
           y,
-          vx: (x - CANNON_X) * 0.28 + (Math.random() - 0.5) * 90,
-          vy: -120 - Math.random() * 85,
+          vx: (x - CANNON_X) * 0.28 + (flair() - 0.5) * 90,
+          vy: -120 - flair() * 85,
           cell,
           pts,
           order: dropIdx,

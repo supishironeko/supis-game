@@ -1277,11 +1277,19 @@
     updateHud();
   }
 
+  /** Lubang yang ditinggal setelah memukul memutus Rentetan Birdie, supaya Restart tidak menyelamatkannya. */
+  function leaveHole() {
+    if (phase !== 'done' && strokes > 0) birdieStreak = 0;
+  }
+
   function onReady() {
+    leaveHole();
     loadHole((shell.level || 1) - 1, (shell.options && shell.options.diff) || 'normal');
   }
 
-  function startRound({ options, level: lv }) {
+  function startRound({ options, level: lv, reason }) {
+    leaveHole();
+    if (reason === 'battle') birdieStreak = 0; // kedua pemain mulai dari nol
     loadHole((lv || 1) - 1, (options && options.diff) || 'normal');
   }
 
@@ -1682,7 +1690,7 @@
 
     const strokeBonus = Math.max(0, maxStrokes - strokes) * 240;
     const coinBonus = coinsCollected * 250 + (coinsCollected === 3 ? 250 : 0);
-    const streakBonus = birdieStreak >= 2 ? birdieStreak * 200 : 0;
+    const streakBonus = birdieStreak >= 2 ? Math.min(5, birdieStreak) * 200 : 0; // dibatasi, supaya mengulang lubang mudah tidak menaikkan skor tanpa akhir
     const bossBonus = level.boss ? 300 : 0;
     const rawScore = 1100 + levelIdx * 60 + strokeBonus + calloutBonus + coinBonus + trickBonusAccum + streakBonus + bossBonus;
     score = Math.max(0, Math.round(rawScore * diff.scoreMul));

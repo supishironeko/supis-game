@@ -1552,6 +1552,7 @@
             b.x = p.b.x;
             b.y = p.b.y;
             b.portalCd = 0.35;
+            b.idleBounces++; // bola bisa berputar tanpa akhir di antara dua portal
             b.trail.length = 0;
             playCue('prisma-portal', 1);
             addRing(p.a.x, p.a.y, 32, p.color);
@@ -1561,6 +1562,7 @@
             b.x = p.a.x;
             b.y = p.a.y;
             b.portalCd = 0.35;
+            b.idleBounces++;
             b.trail.length = 0;
             playCue('prisma-portal', 1.1);
             addRing(p.b.x, p.b.y, 32, p.color);

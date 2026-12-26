@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const TAU = Math.PI * 2;
   const W = 480;
@@ -289,19 +292,19 @@
     const sk = activeSkin();
     const palette = colors || (sk && sk.sparkColors) || ['#ffe07d', '#ff9d42', '#ffffff'];
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * TAU;
-      const spd = 45 + Math.random() * 115;
+      const a = flair() * TAU;
+      const spd = 45 + flair() * 115;
       particles.push({
         kind: 'spark',
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd - 24,
-        size: 3 + Math.random() * 3.5,
-        rot: Math.random() * TAU,
-        vrot: (Math.random() - 0.5) * 6,
+        size: 3 + flair() * 3.5,
+        rot: flair() * TAU,
+        vrot: (flair() - 0.5) * 6,
         color: palette[i % palette.length],
-        life: 0.45 + Math.random() * 0.35,
+        life: 0.45 + flair() * 0.35,
         maxLife: 0.8,
         alpha: 1,
       });
@@ -311,13 +314,13 @@
   function spawnSmoke(x, y, dark) {
     particles.push({
       kind: 'smoke',
-      x: x + (Math.random() - 0.5) * 26,
-      y: y + (Math.random() - 0.5) * 8,
-      vx: (Math.random() - 0.5) * 14,
-      vy: -(24 + Math.random() * 24),
-      size: 5 + Math.random() * 5,
+      x: x + (flair() - 0.5) * 26,
+      y: y + (flair() - 0.5) * 8,
+      vx: (flair() - 0.5) * 14,
+      vy: -(24 + flair() * 24),
+      size: 5 + flair() * 5,
       color: dark ? '#2a2220' : '#fff4e0',
-      life: 0.65 + Math.random() * 0.35,
+      life: 0.65 + flair() * 0.35,
       maxLife: 1.0,
       alpha: dark ? 0.72 : 0.42,
     });
@@ -1039,17 +1042,17 @@
     if (rushTimer > 0) rushTimer = Math.max(0, rushTimer - dt);
 
     // Bintang melayang saat Demam Dapur aktif
-    if (feverTimer > 0 && !Supis.reducedMotion && Math.random() < dt * 7) {
+    if (feverTimer > 0 && !Supis.reducedMotion && flair() < dt * 7) {
       particles.push({
         kind: 'spark',
-        x: 24 + Math.random() * (W - 48),
-        y: 340 + Math.random() * 60,
-        vx: (Math.random() - 0.5) * 32,
-        vy: -(85 + Math.random() * 55),
-        size: 3.5 + Math.random() * 3,
-        rot: Math.random() * TAU,
-        vrot: (Math.random() - 0.5) * 8,
-        color: Math.random() < 0.5 ? '#ffe85c' : '#ff9a3c',
+        x: 24 + flair() * (W - 48),
+        y: 340 + flair() * 60,
+        vx: (flair() - 0.5) * 32,
+        vy: -(85 + flair() * 55),
+        size: 3.5 + flair() * 3,
+        rot: flair() * TAU,
+        vrot: (flair() - 0.5) * 8,
+        color: flair() < 0.5 ? '#ffe85c' : '#ff9a3c',
         life: 0.75,
         maxLife: 0.75,
         alpha: 1,

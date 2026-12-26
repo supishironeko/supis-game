@@ -640,6 +640,7 @@
         vrot: (Math.random() - 0.5) * 9,
         life: lifeBase * (0.7 + Math.random() * 0.5),
         maxLife: lifeBase,
+        alpha: 1,
         gravity: grav,
         color: colors[i % colors.length],
         useSkin: Boolean(o.useSkin),

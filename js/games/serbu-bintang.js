@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const TAU = Math.PI * 2;
   const W = 480;
@@ -524,17 +527,17 @@
     const maxCap = Supis.reducedMotion ? 32 : 95;
     for (let i = 0; i < count; i++) {
       if (state.particles.length >= maxCap) state.particles.shift();
-      const a = Math.random() * TAU;
-      const spd = speedMin + Math.random() * (speedMax - speedMin);
-      const life = 0.25 + Math.random() * 0.35;
+      const a = flair() * TAU;
+      const spd = speedMin + flair() * (speedMax - speedMin);
+      const life = 0.25 + flair() * 0.35;
       state.particles.push({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        size: sizeMin + Math.random() * (sizeMax - sizeMin),
-        rot: Math.random() * TAU,
-        vrot: (Math.random() - 0.5) * 9,
+        size: sizeMin + flair() * (sizeMax - sizeMin),
+        rot: flair() * TAU,
+        vrot: (flair() - 0.5) * 9,
         color: colors[i % colors.length],
         life,
         maxLife: life,
@@ -602,7 +605,7 @@
       dashState: 'chase',
       dashTimer: 0,
       dashAngle: 0,
-      rot: Math.random() * TAU,
+      rot: flair() * TAU,
       isBoss: false,
       isMiniBoss: false,
       name: '',
@@ -708,8 +711,8 @@
       state.gems[0].xp += xp;
       return;
     }
-    const a = Math.random() * TAU;
-    const d = 4 + Math.random() * 10;
+    const a = flair() * TAU;
+    const d = 4 + flair() * 10;
     state.gems.push({
       x: clamp(x + Math.cos(a) * d, ARENA.x + 12, ARENA.x + ARENA.w - 12),
       y: clamp(y + Math.sin(a) * d, ARENA.y + 12, ARENA.y + ARENA.h - 12),
@@ -718,7 +721,7 @@
       r: tier === 'epic' || xp >= 45 ? 8.5 : xp >= 20 ? 6.5 : 5.2,
       magnetized: false,
       speed: 0,
-      phase: Math.random() * TAU,
+      phase: flair() * TAU,
     });
   }
 
@@ -1000,7 +1003,7 @@
 
     const rateMult = Math.pow(1.25, h.upgrades.firerate || 0) * (odActive ? 1.45 : 1.0);
     h.fireCd = Math.max(0.085, 0.36 / rateMult);
-    playSound('serbu-fire', (odActive ? 1.12 : 0.96) + Math.random() * 0.12);
+    playSound('serbu-fire', (odActive ? 1.12 : 0.96) + flair() * 0.12);
   }
 
   function fireNovaWave() {

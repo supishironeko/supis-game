@@ -46,6 +46,7 @@
     ],
     onStart: startRound,
     onReady() {
+      leaveRound();
       clearBoard();
       root.inert = true;
       setStatus('', 'Pilih lawan, lalu tekan Start');
@@ -157,7 +158,13 @@
 
   const tallyOf = (id) => tally[id] || tally.computer;
 
+  /** Ronde yang ditinggal setelah melangkah memutus rentetan, supaya Restart tidak dipakai untuk menghindari kekalahan. */
+  function leaveRound() {
+    if (board && board.includes('X') && !roundDone) streak = 0;
+  }
+
   function startRound({ reason, options }) {
+    leaveRound();
     if (reason === 'battle' && shell.net.active) {
       startNet();
       return;

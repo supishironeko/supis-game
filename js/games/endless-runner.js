@@ -6,6 +6,10 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+  const flairIn = (min, max) => min + flair() * (max - min);
+
   const Supis = window.Supis;
   const { sound, reducedMotion } = Supis;
 
@@ -460,7 +464,7 @@
     item.x = (lane - 1 + (span - 1) / 2) * LANE;
     item.width = span * LANE;
     item.z = z;
-    item.look = Math.floor(Math.random() * 12);
+    item.look = Math.floor(flair() * 12);
     item.hit = 0;
     obstacles.push(item);
   }
@@ -639,7 +643,7 @@
     ending = { left: END_TIME, kind: item.kind, name: item.def.name, z: item.z };
     crash.obstacle = item;
     crash.slip = item.kind === 'genangan';
-    crash.side = runner.x > 0 || (runner.x === 0 && Math.random() < 0.5) ? -1 : 1;
+    crash.side = runner.x > 0 || (runner.x === 0 && flair() < 0.5) ? -1 : 1;
     runner.slide = 0;
     runner.queued = 0;
     noteTime = 0;
@@ -780,9 +784,9 @@
   function burst(x, y, color, count) {
     if (reducedMotion) count = Math.min(count, 3);
     for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const power = between(60, 240);
-      chip(x, y, Math.cos(angle) * power, Math.sin(angle) * power - 80, 620, between(4, 8), between(0.35, 0.7), color);
+      const angle = flair() * Math.PI * 2;
+      const power = flairIn(60, 240);
+      chip(x, y, Math.cos(angle) * power, Math.sin(angle) * power - 80, 620, flairIn(4, 8), flairIn(0.35, 0.7), color);
     }
   }
 
@@ -791,7 +795,7 @@
     if (reducedMotion) return;
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
-      chip(runnerX() + side * between(4, 16), groundY(0) - 3, side * between(20, 90), between(10, 60), -60, between(6, 11), between(0.25, 0.45), C.walk);
+      chip(runnerX() + side * flairIn(4, 16), groundY(0) - 3, side * flairIn(20, 90), flairIn(10, 60), -60, flairIn(6, 11), flairIn(0.25, 0.45), C.walk);
     }
   }
 

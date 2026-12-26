@@ -6,6 +6,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const { sound, reducedMotion } = Supis;
 
@@ -366,9 +369,9 @@
     piece.y = (count - (block === moving && cut.type !== 'miss' ? 1 : 0)) * FLOOR;
     piece.vy = 40;
     piece.sx = 0;
-    piece.vx = right * (45 + Math.random() * 35);
+    piece.vx = right * (45 + flair() * 35);
     piece.turn = 0;
-    piece.spin = reducedMotion ? 0 : right * (1.1 + Math.random() * 1.4);
+    piece.spin = reducedMotion ? 0 : right * (1.1 + flair() * 1.4);
     piece.behind = toward < 0;
     return piece;
   }
@@ -377,7 +380,7 @@
     const pop = take(pops);
     pop.index = count - 1;
     pop.power = power;
-    pop.seed = Math.random() * 100;
+    pop.seed = flair() * 100;
   }
 
   function addNote(text, small, span) {

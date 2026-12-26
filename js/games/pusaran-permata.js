@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const W = 480;
   const H = 680;
@@ -916,18 +919,18 @@
     const palette = (skin && skin.sparkColors) || ['#ffe394', '#ff7597', '#7ee8ff', '#ffffff'];
     const total = Supis.reducedMotion ? Math.min(4, count) : count;
     for (let i = 0; i < total; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 170;
+      const a = flair() * Math.PI * 2;
+      const spd = 60 + flair() * 170;
       particles.push({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd - 30,
-        size: 3 + Math.random() * 3.5,
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 9,
+        size: 3 + flair() * 3.5,
+        rot: flair() * Math.PI * 2,
+        vrot: (flair() - 0.5) * 9,
         color: i % 2 === 0 && colorHint ? colorHint : palette[i % palette.length],
-        life: 0.42 + Math.random() * 0.34,
+        life: 0.42 + flair() * 0.34,
         maxLife: 0.76,
         alpha: 1,
       });

@@ -1030,6 +1030,8 @@
       if (round.combo < nextGoal) return;
       round.feverTier += 1;
       round.feverActive = true;
+      // Bola dan ledakan bonus hanya sekali tiap tembakan. Bila berantai, satu tembakan asal bisa menghabisi Bos.
+      if (round.feverTier > 1) return;
       round.feverCount += 1;
 
       const grantPermBall = round.feverCount === 1;

@@ -722,10 +722,12 @@
     const time = Supis.formatTime(clock.seconds());
     const end = { mode: level, seconds: clock.seconds(), result: 'win', title: 'Sudoku beres!', message: 'Tingkat ' + LEVELS[level].label + ' selesai dalam ' + time + '.' };
     if (puzzle.revealed) {
-      // Solusinya sudah pernah dibuka lewat Menyerah, jadi tidak adil dihitung sebagai rekor.
-      end.message += ' Rekor tidak dicatat karena solusinya sudah dibuka.';
+      // Solusinya sudah pernah dibuka lewat Menyerah, jadi tidak adil dihitung sebagai rekor atau dibayar gold.
+      end.track = false;
+      end.message += ' Rekor dan gold tidak dihitung karena solusinya sudah dibuka.';
     } else if (puzzle.solved) {
-      end.message += ' Rekor tidak dicatat karena puzzle ini sudah pernah kamu selesaikan.';
+      end.track = false;
+      end.message += ' Rekor dan gold tidak dihitung karena puzzle ini sudah pernah kamu selesaikan.';
     } else if (puzzle.detached) {
       end.message += ' Rekor tidak dicatat karena Sudoku juga dibuka di tab lain.';
     } else {

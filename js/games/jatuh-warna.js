@@ -3,6 +3,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const { sound, skins } = Supis;
 
@@ -1217,20 +1220,20 @@
     const skin = getSkin();
     const palette = colors || (skin && skin.sparkColors) || ['#7dd3fc', '#ffffff', '#facc15'];
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 45 + Math.random() * 140;
+      const a = flair() * Math.PI * 2;
+      const spd = 45 + flair() * 140;
       sparks.push({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd - 35,
-        size: 2.5 + Math.random() * 3.5,
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 8,
+        size: 2.5 + flair() * 3.5,
+        rot: flair() * Math.PI * 2,
+        vrot: (flair() - 0.5) * 8,
         color: palette[i % palette.length],
         alpha: 1,
         life: 0,
-        maxLife: 0.35 + Math.random() * 0.35,
+        maxLife: 0.35 + flair() * 0.35,
       });
     }
   }
@@ -1408,12 +1411,11 @@
 
     if (fullRows.length > 0) {
       // Perluas sapuan bila ada Balok Bom Emas ('B') — tiap bom menyapu 1 baris tambahan di bawahnya
+      // (bom di baris tambahan ikut terhitung tapi tidak meledak lagi: kalau berantai, misi bom tuntas dengan balok pertama).
       const clearSet = new Set(fullRows);
-      const queue = fullRows.slice();
       let bombsTriggered = 0;
 
-      while (queue.length > 0) {
-        const r = queue.shift();
+      for (const r of fullRows) {
         let hasBomb = false;
         for (let c = 0; c < COLS; c++) {
           if (board[r][c] === 'B') {
@@ -1421,10 +1423,7 @@
             bombsTriggered++;
           }
         }
-        if (hasBomb && r + 1 < ROWS && !clearSet.has(r + 1)) {
-          clearSet.add(r + 1);
-          queue.push(r + 1);
-        }
+        if (hasBomb && r + 1 < ROWS) clearSet.add(r + 1);
       }
 
       const allRows = Array.from(clearSet).sort((a, b) => a - b);

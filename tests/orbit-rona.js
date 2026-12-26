@@ -66,6 +66,16 @@ function run(level, delay) {
   return { ...end, level: level.level, shots: r.fired, time: Math.ceil(r.time), score: r.score, chains: r.reactions, best: r.best, sawFever };
 }
 
+/** Menembak asal secepatnya sampai kalah. Bola yang masuk pada frame terakhir pun harus sudah punya tempat. */
+function spray(level, seed) {
+  const r = makeRound(level, () => {});
+  for (let step = 0; !r.done && step < 180 * 60; step++) {
+    if (step % 8 === 0) r.fire((step * 0.37 + seed) % (Math.PI * 2));
+    r.update(1 / 60);
+  }
+  assert(r.done && r.chain.every(b => Number.isFinite(b.x) && Number.isFinite(b.y)), level.name + ': letak bola saat ronde berakhir');
+}
+
 const tracks = new Set();
 const results = [];
 for (const level of campaign) {
@@ -87,6 +97,7 @@ for (const level of campaign) {
     const attempt = run(level, delay);
     if (attempt.stars > best.stars) best = attempt;
   }
+  for (let seed = 0; seed < 6; seed++) spray(level, seed);
   results.push(best);
 }
 assert.equal(tracks.size, 50);

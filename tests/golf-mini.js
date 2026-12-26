@@ -458,6 +458,26 @@ assert.equal(lastFinish?.result, 'win');
 const hardHole1Score = lastFinish.score;
 assert(hardHole1Score > normalHole1Score, 'Skor mode Pro (1.35x) harus lebih tinggi dari Normal untuk Hole-in-One identik');
 
+// 13b. Rentetan Birdie: bonusnya berhenti di 5, putus bila lubangnya diulang setelah memukul, dan battle mulai dari nol
+{
+  const ace = (reason) => {
+    startRound(1, 'normal');
+    if (reason) config.onStart({ reason, options: { diff: 'normal' }, level: 1 });
+    putt(-Math.PI / 2, 0.72);
+    assert.equal(lastFinish?.result, 'win');
+    return lastFinish.score;
+  };
+  const alone = ace('battle');
+  const scores = Array.from({ length: 7 }, () => ace());
+  assert(scores[3] > alone, 'Rentetan harus memberi bonus');
+  assert.equal(scores[6], scores[4], 'Bonus rentetan tidak boleh naik tanpa akhir');
+  assert.equal(ace('battle'), alone, 'Rentetan dari main sendiri tidak boleh terbawa ke battle');
+  ace();
+  startRound(1, 'normal');
+  putt(0, 0.12);
+  assert.equal(ace(), alone, 'Restart setelah memukul harus memutus rentetan');
+}
+
 // 14. Uji AI shell.bot() berfungsi tanpa error
 assert.equal(typeof botFn, 'function', 'shell.bot harus terdaftar');
 startRound(1, 'normal');

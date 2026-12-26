@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const { sound, reducedMotion } = Supis;
 
@@ -680,7 +683,7 @@
   function startBurst(i) {
     burstGlaze[i] = popGlaze[i];
     burstAge[i] = 0;
-    burstSeed[i] = 1 + Math.random() * 50;
+    burstSeed[i] = 1 + flair() * 50;
   }
 
   /* ---------- Bayangan (pratinjau) ---------- */

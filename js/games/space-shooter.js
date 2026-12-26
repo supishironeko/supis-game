@@ -3,6 +3,10 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+  const flairIn = (min, max) => min + flair() * (max - min);
+
   const Supis = window.Supis;
   const { sound, reducedMotion } = Supis;
 
@@ -508,8 +512,8 @@
     addBlast(enemy.x, enemy.y, big);
     addScore(enemy.def.points);
     if (clock - lastBoom > 0.12) {
-      sound.play('explode', big ? 0.7 : between(0.9, 1.15));
-      if (skin.boom) sound.play(skin.boom, between(0.92, 1.1));
+      sound.play('explode', big ? 0.7 : flairIn(0.9, 1.15));
+      if (skin.boom) sound.play(skin.boom, flairIn(0.92, 1.1));
       lastBoom = clock;
     }
     dropIn -= enemy.def.drop;
@@ -597,16 +601,16 @@
     for (let i = 0; i < count; i++) {
       const chip = take(chips);
       if (!chip) return;
-      const angle = Math.random() * Math.PI * 2;
-      const speed = between(30, 190) * (reducedMotion ? 0.3 : 1);
+      const angle = flair() * Math.PI * 2;
+      const speed = flairIn(30, 190) * (reducedMotion ? 0.3 : 1);
       chip.x = x;
       chip.y = y;
       chip.vx = Math.cos(angle) * speed;
       chip.vy = Math.sin(angle) * speed;
       chip.angle = angle;
-      chip.spin = between(-7, 7);
-      chip.size = between(1.1, 2.4);
-      chip.span = between(0.4, 0.8);
+      chip.spin = flairIn(-7, 7);
+      chip.size = flairIn(1.1, 2.4);
+      chip.span = flairIn(0.4, 0.8);
       chip.life = chip.span;
       chip.color = color;
     }
@@ -618,7 +622,7 @@
     blast.x = x;
     blast.y = y;
     blast.age = 0;
-    blast.seed = Math.floor(Math.random() * 1000);
+    blast.seed = Math.floor(flair() * 1000);
     blast.big = big;
   }
 
@@ -659,8 +663,8 @@
     }
     shake = Math.max(0, shake - dt);
     const power = reducedMotion ? 0 : shake * 14;
-    shakeX = between(-power, power);
-    shakeY = between(-power, power);
+    shakeX = flairIn(-power, power);
+    shakeY = flairIn(-power, power);
   }
 
   const pace = reducedMotion ? 0.35 : 1;
@@ -670,7 +674,7 @@
       star.y += star.speed * pace * dt;
       if (star.y > H + 3) {
         star.y = -3;
-        star.x = Math.random() * W;
+        star.x = flair() * W;
       }
     }
     planetY += 5 * pace * dt;

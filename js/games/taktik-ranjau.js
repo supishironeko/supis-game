@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  // Acak khusus hiasan. Math.random diganti urutan berbenih saat battle, jadi partikel tidak boleh ikut memakainya.
+  const flair = Math.random;
+
   const Supis = window.Supis;
   const TAU = Math.PI * 2;
   const W = 480;
@@ -506,18 +509,18 @@
     const colsArr = colors && colors.length ? colors : ['#3ef0d0', '#f6d57a', '#ffffff'];
     const mul = speedMul || 1;
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * TAU;
-      const spd = (35 + Math.random() * 110) * mul;
+      const a = flair() * TAU;
+      const spd = (35 + flair() * 110) * mul;
       particles.push({
         x: cx,
         y: cy,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd - 15,
-        size: 2.2 + Math.random() * 3.2,
-        rot: Math.random() * TAU,
-        vrot: (Math.random() - 0.5) * 6,
+        size: 2.2 + flair() * 3.2,
+        rot: flair() * TAU,
+        vrot: (flair() - 0.5) * 6,
         alpha: 1,
-        life: 0.42 + Math.random() * 0.35,
+        life: 0.42 + flair() * 0.35,
         maxLife: 0.77,
         color: colsArr[i % colsArr.length],
       });
@@ -796,7 +799,7 @@
         spawnPopup(center.x, center.y - 8, 'PETI +' + bonus, '#ffd452');
         addSonarCharge(18, center.x, center.y);
       }
-    } else if (Math.random() < 0.45) {
+    } else if (flair() < 0.45) {
       spawnParticles(center.x, center.y, 3, sparkCols, 0.7);
     }
 

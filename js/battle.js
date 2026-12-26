@@ -350,7 +350,7 @@
     function countdown(round) {
       room.phase = 'count';
       room.number = round.number;
-      Object.assign(room, { mine: null, foe: null, live: { me: 0, foe: 0 }, doneMine: false, doneFoe: false, gold: 0, tries: 0, left: room.setup.minutes * 60, round });
+      Object.assign(room, { mine: null, foe: null, live: { me: 0, foe: 0 }, doneMine: false, doneFoe: false, foeStopped: false, gold: 0, tries: 0, foeTries: 0, left: room.setup.minutes * 60, round });
       showScores();
       showClock();
       let left = COUNTDOWN;
@@ -398,10 +398,14 @@
       showClock();
       if (room.tick) room.tick();
       if (!room || rule.once || room.left > 0) return;
+      if (!room.foeStopped) {
+        // Juga saat pemain sudah "Cukup segini": skor AI yang masih berjalan harus ikut dihitung.
+        room.foeStopped = true;
+        if (room.stopFoe) room.stopFoe();
+      }
       if (!room.doneMine) {
         room.doneMine = true;
         host.timeUp();
-        if (room.stopFoe) room.stopFoe();
         if (!room.mine) room.mine = { score: room.live.me, cleared: false };
         settle();
       }
@@ -526,7 +530,7 @@
           } else {
             // AI mengulang seperti pemain, sampai waktunya habis.
             const { round } = room;
-            room.foeTries = (room.foeTries || 0) + 1;
+            room.foeTries += 1;
             setTimeout(() => {
               if (room && room.round === round && !room.doneFoe && room.left > 0) {
                 send({ type: 'start', round: { seed: (round.seed + room.foeTries * 7919) >>> 0, level: room.setup.level, options: room.setup.options } });

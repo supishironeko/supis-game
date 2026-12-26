@@ -261,6 +261,24 @@ for (let lv = 1; lv <= 50; lv++) {
   assert.equal(hud.level, lv + '/50');
 }
 
+// Dua portal sekolom: bola yang keluar di atas jatuh lagi ke portal bawah. Rondenya harus tetap bisa berakhir.
+{
+  const first = config.campaign[0];
+  const { map, portals } = first;
+  first.map = ['1.........'];
+  first.portals = [{ a: { x: 240, y: 60 }, b: { x: 240, y: 240 }, color: '#32f5ff' }];
+  startRound(1, 'normal');
+  for (let frame = 0; frame < 24000 && !lastFinish; frame++) {
+    observedBalls = [];
+    renderFn(frame / 60);
+    if (observedBalls.length) handlers.pointermove({ x: Math.max(45, Math.min(435, observedBalls[0].x)), y: 620, pointerType: 'mouse' });
+    if (frame % 24 === 0) keyHandler('Space', { repeat: false });
+    updateFn(1 / 60);
+  }
+  assert.equal(lastFinish?.result, 'win', 'Bola tidak boleh terjebak selamanya di antara dua portal');
+  Object.assign(first, { map, portals });
+}
+
 // Uji reducedMotion tidak memicu error render / shake
 Supis.reducedMotion = true;
 startRound(21, 'normal');
