@@ -1,0 +1,12 @@
+[data-game="adu-penalti"] .stage {position:relative;touch-action:none}
+[data-game="adu-penalti"] .stage-canvas {cursor:crosshair}
+.pen-tip,.pen-board {
+  position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font:800 clamp(11px,1.2vw,15px) system-ui;color:white;pointer-events:none;
+  background:#06192eed;border:1px solid #80ffe6;border-radius:18px;padding:5px 10px;
+}
+.pen-tip {bottom:3%}
+.pen-board {top:3%;color:#ffe47b}
+@media(max-width:599px){
+  [data-game="adu-penalti"] .stage-canvas {--w: 4 !important; --h: 5 !important}
+}
