@@ -1,0 +1,213 @@
+/* Ludo Raja - Tema Istana Biru Safir & Kayu Jati Berukir Emas. */
+
+body[data-game="ludo-raja"] {
+  --royal-blue: #18367a;
+  --royal-deep: #0d1f4a;
+  --royal-gold: #e8b538;
+  --royal-gold-bright: #ffe17d;
+  --ivory: #fbf4e4;
+  --wood-dark: #4a2912;
+
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 225, 125, 0.34), transparent 44%),
+    radial-gradient(circle at 88% 18%, rgba(63, 124, 255, 0.16), transparent 42%),
+    linear-gradient(180deg, #eef3ff 0%, #dce6fb 55%, #ccd9f5 100%);
+  color: var(--royal-deep);
+}
+
+body[data-game="ludo-raja"] .play-head h1 {
+  color: var(--royal-blue);
+  text-shadow: 0 2px 0 rgba(255, 250, 232, 0.9);
+}
+
+body[data-game="ludo-raja"] .play-head p:not(.notice) {
+  color: #364770;
+}
+
+body[data-game="ludo-raja"] .hud-label {
+  color: #3a5082;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="ludo-raja"] .hud-value {
+  color: var(--royal-blue);
+}
+
+body[data-game="ludo-raja"] .btn-tool {
+  border-color: var(--royal-blue);
+  background: #fffaf0;
+  color: var(--royal-blue);
+}
+
+body[data-game="ludo-raja"] .btn-tool:hover:not(:disabled) {
+  background: #f5e6c4;
+  border-color: var(--royal-gold);
+}
+
+body[data-game="ludo-raja"] .btn-tool:disabled {
+  border-color: rgba(24, 54, 122, 0.24);
+  background: rgba(255, 250, 240, 0.45);
+  color: rgba(24, 54, 122, 0.45);
+}
+
+body[data-game="ludo-raja"] .stage-frame {
+  border-color: var(--royal-deep);
+  background: var(--wood-dark);
+  box-shadow:
+    0 0 0 2px var(--royal-gold),
+    0 12px 28px rgba(13, 31, 74, 0.25);
+}
+
+body[data-game="ludo-raja"] .stage-frame:has(.stage-canvas) {
+  background: var(--wood-dark);
+}
+
+body[data-game="ludo-raja"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+body[data-game="ludo-raja"] .overlay {
+  background: rgba(13, 31, 74, 0.66);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="ludo-raja"] .overlay-card {
+  border-color: var(--royal-deep);
+  background: var(--ivory);
+  color: var(--royal-deep);
+  box-shadow:
+    0 0 0 2px var(--royal-gold-bright),
+    0 16px 34px rgba(10, 22, 54, 0.36);
+}
+
+body[data-game="ludo-raja"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--royal-blue);
+  --sign-on: #fff7df;
+}
+
+body[data-game="ludo-raja"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #1b7f4b;
+  --sign-on: #fffdf5;
+}
+
+body[data-game="ludo-raja"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #b82c3a;
+  --sign-on: #fff6f7;
+}
+
+body[data-game="ludo-raja"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #6e4519;
+  --sign-on: #fff7e6;
+}
+
+body[data-game="ludo-raja"] .overlay-title {
+  border-bottom: 3px solid var(--royal-gold);
+}
+
+body[data-game="ludo-raja"] .level-select {
+  background: var(--royal-blue);
+  color: #fff6e0;
+  border: 1px solid rgba(255, 225, 125, 0.45);
+}
+
+body[data-game="ludo-raja"] .level-select b {
+  color: var(--royal-gold-bright);
+}
+
+body[data-game="ludo-raja"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffcf4d 0%, #de9b18 100%);
+  color: #241300;
+  border-color: var(--royal-deep);
+}
+
+body[data-game="ludo-raja"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffdd75 0%, #ebaa26 100%);
+}
+
+body[data-game="ludo-raja"] .how-to {
+  background: rgba(255, 252, 244, 0.85);
+  padding: 16px 18px;
+  border: 2px solid rgba(24, 54, 122, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="ludo-raja"] .how-to h2,
+body[data-game="ludo-raja"] .how-to h3 {
+  color: var(--royal-blue);
+}
+
+body[data-game="ludo-raja"] .how-to dt {
+  color: #7c5119;
+  font-weight: 600;
+}
+
+body[data-game="ludo-raja"] .level-map {
+  border-color: var(--royal-deep);
+  background: var(--ivory);
+  color: var(--royal-deep);
+}
+
+body[data-game="ludo-raja"] .map-head {
+  background: var(--royal-blue);
+  color: #fff3d1;
+  border-bottom: 3px solid var(--royal-gold);
+}
+
+body[data-game="ludo-raja"] .level-tile {
+  background: #23499e;
+  border-color: var(--royal-deep);
+}
+
+body[data-game="ludo-raja"] .level-tile[aria-current] {
+  background: #c93242;
+  box-shadow: 0 0 0 3px var(--royal-gold-bright);
+}
+
+@media (max-width: 599px) {
+  body[data-game="ludo-raja"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--royal-gold),
+      0 6px 16px rgba(13, 31, 74, 0.2);
+  }
+  body[data-game="ludo-raja"] .overlay {
+    padding: 6px;
+    overflow-y: auto;
+  }
+  body[data-game="ludo-raja"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.2rem;
+  }
+  body[data-game="ludo-raja"] .level-mission {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="ludo-raja"] .level-mission strong {
+    margin-top: 5px;
+    font-size: 0.94rem;
+  }
+  body[data-game="ludo-raja"] .overlay-text {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="ludo-raja"] .overlay-skin {
+    min-height: 36px;
+    margin-top: 4px;
+    font-size: 0.86rem;
+  }
+  body[data-game="ludo-raja"] .overlay-actions {
+    padding: 8px 12px 12px;
+  }
+  body[data-game="ludo-raja"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="ludo-raja"] .how-to {
+    padding: 12px 14px;
+  }
+}

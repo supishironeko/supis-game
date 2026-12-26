@@ -1,0 +1,144 @@
+/* Tebas Buah: tema Taman Buah Nusantara, kayu jati hangat, bambu, dan aksen daun limau. */
+
+body[data-game="tebas-buah"] {
+  --teak-dark: #24140b;
+  --teak-mid: #3e2415;
+  --teak-warm: #6b4125;
+  --bamboo-gold: #e6b85c;
+  --leaf-lime: #7ed321;
+  --leaf-deep: #2d5905;
+  --cream-warm: #fbf6ea;
+
+  background:
+    radial-gradient(circle at 14% 10%, rgba(126, 211, 33, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 18%, rgba(230, 184, 92, 0.2), transparent 46%),
+    linear-gradient(180deg, #f6f1e4 0%, #ede3ce 56%, #e4d4b7 100%);
+  color: var(--teak-dark);
+}
+
+body[data-game="tebas-buah"] .play-head h1 {
+  color: var(--teak-dark);
+  text-shadow: 0 2px 0 rgba(255, 250, 236, 0.88);
+}
+
+body[data-game="tebas-buah"] .play-head p:not(.notice) {
+  color: #593f28;
+}
+
+body[data-game="tebas-buah"] .hud-label {
+  color: #6b4c30;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+body[data-game="tebas-buah"] .hud-value {
+  color: var(--teak-dark);
+}
+
+body[data-game="tebas-buah"] .btn-tool {
+  border-color: var(--teak-mid);
+  background: var(--cream-warm);
+  color: var(--teak-dark);
+}
+
+body[data-game="tebas-buah"] .btn-tool:hover:not(:disabled) {
+  background: #f3e4c3;
+  border-color: var(--leaf-deep);
+}
+
+body[data-game="tebas-buah"] .btn-tool:disabled {
+  border-color: rgba(62, 36, 21, 0.22);
+  background: rgba(251, 246, 234, 0.5);
+  color: rgba(62, 36, 21, 0.45);
+}
+
+body[data-game="tebas-buah"] .stage-frame {
+  border-color: var(--teak-dark);
+  background: #23140c;
+  box-shadow:
+    0 0 0 2px var(--bamboo-gold),
+    0 14px 30px rgba(36, 20, 11, 0.28);
+}
+
+body[data-game="tebas-buah"] .stage-frame:has(.stage-canvas) {
+  background: #23140c;
+}
+
+body[data-game="tebas-buah"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body[data-game="tebas-buah"] .overlay {
+  background: rgba(24, 13, 7, 0.66);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="tebas-buah"] .overlay-card {
+  border-color: var(--teak-dark);
+  background: var(--cream-warm);
+  color: var(--teak-dark);
+  box-shadow:
+    0 0 0 2px var(--bamboo-gold),
+    0 16px 36px rgba(18, 9, 4, 0.42);
+}
+
+body[data-game="tebas-buah"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--leaf-lime);
+  --sign-on: #152900;
+}
+
+body[data-game="tebas-buah"] .overlay[data-kind="over"] .overlay-card {
+  --sign: #c2362b;
+  --sign-on: #fff8f2;
+}
+
+body[data-game="tebas-buah"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: var(--teak-mid);
+  --sign-on: #fff5dc;
+}
+
+body[data-game="tebas-buah"] .overlay-title {
+  border-bottom: 3px solid var(--teak-dark);
+}
+
+body[data-game="tebas-buah"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #8fe02f 0%, #65b512 100%);
+  color: #132400;
+  border-color: var(--teak-dark);
+}
+
+body[data-game="tebas-buah"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #a2ed45 0%, #73c718 100%);
+}
+
+body[data-game="tebas-buah"] .how-to {
+  background: rgba(255, 251, 242, 0.84);
+  padding: 16px 18px;
+  border: 2px solid rgba(62, 36, 21, 0.22);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="tebas-buah"] .how-to h2,
+body[data-game="tebas-buah"] .how-to h3 {
+  color: var(--teak-mid);
+}
+
+body[data-game="tebas-buah"] .how-to dt {
+  color: var(--leaf-deep);
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  body[data-game="tebas-buah"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--bamboo-gold),
+      0 6px 16px rgba(36, 20, 11, 0.22);
+  }
+  body[data-game="tebas-buah"] .how-to {
+    padding: 12px 14px;
+  }
+}
