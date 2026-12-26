@@ -19,9 +19,246 @@
      gold            : { per, max } = 1 gold tiap `per` poin, paling banyak `max` per ronde,
                        atau { win: { [mode]: gold } } untuk ronde yang menang
      skins           : yang pertama gratis. Semua skin berbayar punya efek, dan efeknya hanya hiasan
+     draft           : belum dirilis. Tidak tampil di mana pun, kecuali halaman gamenya sendiri dibuka langsung
      gold dan skins disalin di backend/Code.gs. Ubah keduanya bersamaan, dan jangan menurunkan gold
      karena saldo pemain dihitung ulang dari riwayatnya. */
   Supis.games = [
+    {
+      id: 'dek-naga',
+      title: 'Dek Naga',
+      tagline: 'Susun kartu, rangkai kombo, dan taklukkan 50 penjaga naga.',
+      draft: true, // rilis v10
+      levels: 50,
+      scores: [{ key: 'dek-naga', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 200, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Dek Perunggu', price: 0, effect: '' },
+        { id: 'perak', name: 'Dek Giok', price: 100, effect: 'Bingkai giok dan kabut hijau' },
+        { id: 'safir', name: 'Dek Badai', price: 150, effect: 'Kilat biru di tiap kombo' },
+        { id: 'mahkota', name: 'Dek Mahkota', price: 250, effect: 'Naga emas melingkari kartu' },
+      ],
+    },
+    {
+      id: 'lereng-neon',
+      title: 'Lereng Neon',
+      tagline: 'Bola 3D meluncur di lereng cahaya. Seberapa jauh kamu bertahan?',
+      draft: true, // rilis v10
+      scores: [{ key: 'lereng-neon', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 60 },
+      skins: [
+        { id: 'dasar', name: 'Bola Perak', price: 0, effect: '' },
+        { id: 'perak', name: 'Bola Magma', price: 100, effect: 'Retakan lava dan jejak bara' },
+        { id: 'safir', name: 'Bola Aurora', price: 150, effect: 'Pita cahaya kutub di belakang bola' },
+        { id: 'mahkota', name: 'Bola Mahkota', price: 250, effect: 'Emas berputar dengan debu bintang' },
+      ],
+    },
+    {
+      id: 'boling-kilau',
+      title: 'Boling Kilau',
+      tagline: 'Boling 3D di 50 arena, dari aula neon sampai stasiun bintang.',
+      draft: true, // rilis v10
+      levels: 50,
+      scores: [{ key: 'boling-kilau', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Bola Klasik', price: 0, effect: '' },
+        { id: 'perak', name: 'Bola Rubi', price: 100, effect: 'Kilau merah dan percikan saat strike' },
+        { id: 'safir', name: 'Bola Samudra', price: 150, effect: 'Air berputar di dalam bola kaca' },
+        { id: 'mahkota', name: 'Bola Galaksi', price: 250, effect: 'Nebula hidup dan ledakan bintang' },
+      ],
+    },
+    {
+      id: 'tebas-buah',
+      title: 'Tebas Buah',
+      tagline: 'Tebas buah yang beterbangan, kejar kombo, jauhi bom.',
+      draft: true, // rilis v10
+      scores: [{ key: 'tebas-buah', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 60 },
+      skins: [
+        { id: 'dasar', name: 'Bilah Baja', price: 0, effect: '' },
+        { id: 'perak', name: 'Bilah Sakura', price: 100, effect: 'Jejak kelopak merah muda' },
+        { id: 'safir', name: 'Bilah Petir', price: 150, effect: 'Kilat menyambar di tiap tebasan' },
+        { id: 'mahkota', name: 'Bilah Naga', price: 250, effect: 'Api emas berbentuk naga' },
+      ],
+    },
+    {
+      id: 'juragan-warung',
+      title: 'Juragan Warung',
+      tagline: 'Dari gerobak kecil jadi kerajaan kuliner dalam 50 hari.',
+      draft: true, // rilis v10
+      levels: 50,
+      scores: [{ key: 'juragan-warung', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 200, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Warung Kayu', price: 0, effect: '' },
+        { id: 'perak', name: 'Warung Neon', price: 100, effect: 'Papan nama neon dan lampu warna-warni' },
+        { id: 'safir', name: 'Warung Bali', price: 150, effect: 'Gapura, payung, dan bunga kamboja' },
+        { id: 'mahkota', name: 'Istana Rasa', price: 250, effect: 'Marmer, emas, dan lampu kristal' },
+      ],
+    },
+    {
+      id: 'ludo-raja',
+      title: 'Ludo Raja',
+      tagline: 'Lempar dadu, kejar lawan, dan pulangkan empat bidakmu.',
+      draft: true, // rilis v10
+      levels: 50,
+      scores: [{ key: 'ludo-raja', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Bidak Kayu', price: 0, effect: '' },
+        { id: 'perak', name: 'Bidak Permata', price: 100, effect: 'Bidak kristal yang memantulkan cahaya' },
+        { id: 'safir', name: 'Bidak Wayang', price: 150, effect: 'Siluet wayang dan ukiran emas' },
+        { id: 'mahkota', name: 'Bidak Kerajaan', price: 250, effect: 'Mahkota, jubah, dan dadu emas' },
+      ],
+    },
+    {
+      id: 'catur-raja',
+      title: 'Catur Raja',
+      tagline: 'Catur lawan komputer, dari pemula sampai grandmaster, di 50 tantangan.',
+      draft: true, // rilis v11
+      levels: 50,
+      scores: [{ key: 'catur-raja', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Bidak Klasik', price: 0, effect: '' },
+        { id: 'perak', name: 'Bidak Es', price: 100, effect: 'Bidak beku dengan napas dingin' },
+        { id: 'safir', name: 'Bidak Majapahit', price: 150, effect: 'Ukiran candi dan emas tua' },
+        { id: 'mahkota', name: 'Bidak Naga', price: 250, effect: 'Raja naga dan papan obsidian' },
+      ],
+    },
+    {
+      id: 'biliar-malam',
+      title: 'Biliar Malam',
+      tagline: 'Biliar dengan pantulan halus di 50 meja klub malam.',
+      draft: true, // rilis v11
+      levels: 50,
+      scores: [{ key: 'biliar-malam', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Meja Hijau', price: 0, effect: '' },
+        { id: 'perak', name: 'Meja Rubi', price: 100, effect: 'Kain merah dan lampu gantung hangat' },
+        { id: 'safir', name: 'Meja Neon', price: 150, effect: 'Bola menyala dan garis cahaya' },
+        { id: 'mahkota', name: 'Meja Istana', price: 250, effect: 'Bingkai emas dan bola marmer' },
+      ],
+    },
+    {
+      id: 'pinball-galaksi',
+      title: 'Pinball Galaksi',
+      tagline: 'Pinball kosmik penuh lampu, multiball, dan jackpot.',
+      draft: true, // rilis v11
+      scores: [{ key: 'pinball-galaksi', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 2500, max: 60 },
+      skins: [
+        { id: 'dasar', name: 'Meja Orion', price: 0, effect: '' },
+        { id: 'perak', name: 'Meja Mars', price: 100, effect: 'Badai merah dan percikan bara' },
+        { id: 'safir', name: 'Meja Aurora', price: 150, effect: 'Bumper berpendar warna kutub' },
+        { id: 'mahkota', name: 'Meja Supernova', price: 250, effect: 'Ledakan bintang di tiap jackpot' },
+      ],
+    },
+    {
+      id: 'adu-penalti',
+      title: 'Adu Penalti',
+      tagline: 'Adu penalti 3D. Tendang, tepis, dan angkat piala di 50 laga.',
+      draft: true, // rilis v11
+      levels: 50,
+      scores: [{ key: 'adu-penalti', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Bola Klasik', price: 0, effect: '' },
+        { id: 'perak', name: 'Bola Api', price: 100, effect: 'Jejak api di tiap tendangan' },
+        { id: 'safir', name: 'Bola Es', price: 150, effect: 'Kristal salju dan gawang membeku' },
+        { id: 'mahkota', name: 'Bola Juara', price: 250, effect: 'Emas berkilau dan konfeti piala' },
+      ],
+    },
+    {
+      id: 'tebak-kata',
+      title: 'Tebak Kata',
+      tagline: 'Tebak kata Indonesia dalam enam kali coba. Ada kata baru tiap hari.',
+      draft: true, // rilis v11
+      levels: 50,
+      scores: [{ key: 'tebak-kata', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 100, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Ubin Kertas', price: 0, effect: '' },
+        { id: 'perak', name: 'Ubin Batik', price: 100, effect: 'Motif batik muncul saat ubin dibalik' },
+        { id: 'safir', name: 'Ubin Neon', price: 150, effect: 'Huruf menyala di kota malam' },
+        { id: 'mahkota', name: 'Ubin Emas', price: 250, effect: 'Ubin emas dengan kilau berlian' },
+      ],
+    },
+    {
+      id: 'congklak-emas',
+      title: 'Congklak Emas',
+      tagline: 'Congklak tradisional lawan 50 jagoan dari seluruh Nusantara.',
+      draft: true, // rilis v12
+      levels: 50,
+      scores: [{ key: 'congklak-emas', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Papan Jati', price: 0, effect: '' },
+        { id: 'perak', name: 'Papan Laut', price: 100, effect: 'Biji kerang dan riak air' },
+        { id: 'safir', name: 'Papan Songket', price: 150, effect: 'Tenunan emas dan benang berkilau' },
+        { id: 'mahkota', name: 'Papan Naga', price: 250, effect: 'Ukiran naga dan biji permata' },
+      ],
+    },
+    {
+      id: 'layang-raja',
+      title: 'Layang Raja',
+      tagline: 'Adu layangan di langit sore. Tarik, ulur, dan putuskan benang lawan.',
+      draft: true, // rilis v12
+      levels: 50,
+      scores: [{ key: 'layang-raja', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Layang Kertas', price: 0, effect: '' },
+        { id: 'perak', name: 'Layang Merak', price: 100, effect: 'Ekor bulu merak yang melambai' },
+        { id: 'safir', name: 'Layang Halilintar', price: 150, effect: 'Benang bermuatan listrik' },
+        { id: 'mahkota', name: 'Layang Naga', price: 250, effect: 'Naga panjang meliuk di langit' },
+      ],
+    },
+    {
+      id: 'balap-langit',
+      title: 'Balap Langit',
+      tagline: 'Balap 3D di lintasan awan dengan drift, turbo, dan 50 lomba.',
+      draft: true, // rilis v12
+      levels: 50,
+      scores: [{ key: 'balap-langit', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Mobil Kilat', price: 0, effect: '' },
+        { id: 'perak', name: 'Mobil Ombak', price: 100, effect: 'Jejak air dan bodi berkilau biru' },
+        { id: 'safir', name: 'Mobil Siber', price: 150, effect: 'Garis neon dan api ungu' },
+        { id: 'mahkota', name: 'Mobil Mahkota', price: 250, effect: 'Bodi emas dan sayap cahaya' },
+      ],
+    },
+    {
+      id: 'petualang-gua',
+      title: 'Petualang Gua',
+      tagline: 'Lompat, panjat, dan rebut harta di 50 gua penuh jebakan.',
+      draft: true, // rilis v12
+      levels: 50,
+      scores: [{ key: 'petualang-gua', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Penjelajah', price: 0, effect: '' },
+        { id: 'perak', name: 'Ninja Bayangan', price: 100, effect: 'Bayangan yang tertinggal saat melompat' },
+        { id: 'safir', name: 'Robot Kuno', price: 150, effect: 'Mata menyala dan jejak listrik' },
+        { id: 'mahkota', name: 'Pangeran Naga', price: 250, effect: 'Jubah emas dan sayap api' },
+      ],
+    },
+    {
+      id: 'gabung-mahkota',
+      title: 'Gabung Mahkota',
+      tagline: 'Geser dan gabungkan permata sampai jadi mahkota raja.',
+      draft: true, // rilis v12
+      scores: [{ key: 'gabung-mahkota', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 60 },
+      skins: [
+        { id: 'dasar', name: 'Permata Desa', price: 0, effect: '' },
+        { id: 'perak', name: 'Permata Laut', price: 100, effect: 'Mutiara, buih, dan cahaya air' },
+        { id: 'safir', name: 'Permata Malam', price: 150, effect: 'Bulan, bintang, dan kabut ungu' },
+        { id: 'mahkota', name: 'Permata Kaisar', price: 250, effect: 'Kilau emas di tiap gabungan' },
+      ],
+    },
     {
       id: 'tambang-kilau',
       title: 'Tambang Kilau',
@@ -397,4 +634,7 @@
       ],
     },
   ];
+
+  Supis.allGames = Supis.games;
+  Supis.games = Supis.games.filter((game) => !game.draft || (typeof location === 'object' && location.pathname.endsWith('/games/' + game.id + '.html')));
 })();

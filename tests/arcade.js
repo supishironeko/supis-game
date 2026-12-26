@@ -116,7 +116,7 @@ async function shop(page) {
   assert.equal(app.post({ action: 'saveHistory', token, entries }).saved.length, entries.length);
   await page.evaluate(() => Supis.account.refresh());
   await page.goto(base + 'toko.html');
-  assert.equal(await page.locator('.skin').count(), 104);
+  assert.equal(await page.locator('.skin').count(), await page.evaluate(() => Supis.games.reduce((sum, game) => sum + (game.skins || []).length, 0)));
   const buy = app.context.ACTIONS.buy;
   delete app.context.ACTIONS.buy; // server lama belum punya toko
   for (const id of v7Games) {
@@ -154,7 +154,7 @@ async function shop(page) {
 async function rounds(page, offline) {
   await page.goto(base);
   const ids = await page.locator('.cab').evaluateAll(items => items.map(e => e.dataset.game));
-  assert.equal(ids.length, 28);
+  assert.deepEqual(ids.slice().sort(), await page.evaluate(() => Supis.games.map((game) => game.id).sort()));
   for (const id of offline ? v7Games : ids) {
     await page.goto(base + 'games/' + id + '.html');
     await page.waitForSelector(ready);
@@ -202,7 +202,7 @@ async function rounds(page, offline) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no overflow on ' + id);
     }
   }
-  console.log(offline ? 'Sepuluh game baru v7 bisa dimainkan offline.' : 'Start 28 game, kesulitan, level, input, jeda dan restart lulus.');
+  console.log(offline ? 'Sepuluh game baru v7 bisa dimainkan offline.' : 'Start semua game, kesulitan, level, input, jeda dan restart lulus.');
 }
 
 async function run() {

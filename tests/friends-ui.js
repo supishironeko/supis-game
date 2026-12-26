@@ -273,12 +273,12 @@ async function friendsPage(page, base, size) {
   await page.waitForSelector('text=Papannya masih kosong');
   await page.selectOption('#rank-game', 'battle');
   await page.waitForSelector('.rank tr[data-mine] :text("38")');
-  assert.equal(await page.locator('#rank-game option').count(), 1 + 27 + 3);
+  assert.equal(await page.locator('#rank-game option').count(), await page.evaluate(() => Supis.games.length) + 3);
   await fits(page, 'peringkat');
   ok(size + ': peringkat, format waktu, dan barisku');
 
   await page.click('[data-key="duel:SPB0D1XX"]');
-  assert.equal(await page.locator('.game-grid a').count(), 28);
+  assert.equal(await page.locator('.game-grid a').count(), await page.evaluate(() => Supis.games.length));
   await targets(page, '.social-dialog');
   await shot(page, size + '-pilih-game');
   assert.equal(await page.locator('.game-grid [data-game="snake"] a').getAttribute('href'), 'games/snake.html?lawan=SPB0D1XX');

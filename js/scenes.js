@@ -691,5 +691,11 @@
     screen: (id) => svg(SCENES[id] ? SCENES[id]() : '<rect ' + WIDE + ' fill="var(--game-tint)"/>'),
     /** Panel kontrol kabinetnya. */
     panel: (id) => svg(PANELS[id] || STICK, '0 0 200 26'),
+    /** Dipanggil js/scenes/<id>.js. screen: fungsi yang mengembalikan isi SVG 200x150, panel: isi SVG 200x26. */
+    define(id, { screen, panel }) {
+      SCENES[id] = screen;
+      PANELS[id] = panel;
+    },
+    kit: { WIDE, STICK, at, buttons },
   };
 })();

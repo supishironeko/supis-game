@@ -51,6 +51,118 @@
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
+[data-game="dek-naga"] {
+  --game: #c8323c;
+  --game-deep: #7a0f1c;
+  --game-on: #ffffff;
+  --game-tint: #fdebea;
+}
+
+[data-game="lereng-neon"] {
+  --game: #17d9ff;
+  --game-deep: #045a78;
+  --game-on: #00222e;
+  --game-tint: #e0f9ff;
+}
+
+[data-game="boling-kilau"] {
+  --game: #ff5fa8;
+  --game-deep: #8f1656;
+  --game-on: #2b0016;
+  --game-tint: #ffe8f3;
+}
+
+[data-game="tebas-buah"] {
+  --game: #7ed321;
+  --game-deep: #3a6b06;
+  --game-on: #142500;
+  --game-tint: #f0fbe0;
+}
+
+[data-game="juragan-warung"] {
+  --game: #ffb02e;
+  --game-deep: #8a5200;
+  --game-on: #2b1800;
+  --game-tint: #fff4dc;
+}
+
+[data-game="ludo-raja"] {
+  --game: #3f7cff;
+  --game-deep: #12338c;
+  --game-on: #ffffff;
+  --game-tint: #e6eeff;
+}
+
+[data-game="catur-raja"] {
+  --game: #b98a4e;
+  --game-deep: #5a3b14;
+  --game-on: #1f1000;
+  --game-tint: #f8efe0;
+}
+
+[data-game="biliar-malam"] {
+  --game: #1fae7a;
+  --game-deep: #0a5a3c;
+  --game-on: #ffffff;
+  --game-tint: #e2f7ee;
+}
+
+[data-game="pinball-galaksi"] {
+  --game: #8a4dff;
+  --game-deep: #3c1a8f;
+  --game-on: #ffffff;
+  --game-tint: #efe7ff;
+}
+
+[data-game="adu-penalti"] {
+  --game: #29b34a;
+  --game-deep: #0f5e22;
+  --game-on: #ffffff;
+  --game-tint: #e5f8e9;
+}
+
+[data-game="tebak-kata"] {
+  --game: #5aa469;
+  --game-deep: #2a5a36;
+  --game-on: #ffffff;
+  --game-tint: #eaf6ec;
+}
+
+[data-game="congklak-emas"] {
+  --game: #d9822b;
+  --game-deep: #7a3f08;
+  --game-on: #2a1200;
+  --game-tint: #fdefdf;
+}
+
+[data-game="layang-raja"] {
+  --game: #ff8a3d;
+  --game-deep: #9a3f05;
+  --game-on: #2b0f00;
+  --game-tint: #ffefe3;
+}
+
+[data-game="balap-langit"] {
+  --game: #ff4747;
+  --game-deep: #8f1010;
+  --game-on: #ffffff;
+  --game-tint: #ffe8e8;
+}
+
+[data-game="petualang-gua"] {
+  --game: #6b8cff;
+  --game-deep: #24398f;
+  --game-on: #ffffff;
+  --game-tint: #eaeeff;
+}
+
+[data-game="gabung-mahkota"] {
+  --game: #f2c230;
+  --game-deep: #806000;
+  --game-on: #2a1f00;
+  --game-tint: #fff9df;
+}
+
 [data-game="tambang-kilau"] {
   --game: #f0a828;
   --game-deep: #8d5504;

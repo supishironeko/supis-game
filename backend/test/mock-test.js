@@ -229,7 +229,7 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
-  const GAMES = ['tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang', 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const GAMES = ['dek-naga', 'lereng-neon', 'boling-kilau', 'tebas-buah', 'juragan-warung', 'ludo-raja', 'catur-raja', 'biliar-malam', 'pinball-galaksi', 'adu-penalti', 'tebak-kata', 'congklak-emas', 'layang-raja', 'balap-langit', 'petualang-gua', 'gabung-mahkota', 'tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang', 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
   const buy = (token, game, skin) => post({ action: 'buy', token, game, skin });
   const purse = (token) => {
     const { gold, purchases } = post({ action: 'history', token });
@@ -541,7 +541,8 @@ function run() {
     const window = { matchMedia: () => ({ matches: false }) };
     const site = vm.createContext({ window });
     for (const file of ['config.js', 'core.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'js', file), 'utf8'), site);
-    const { games, goldFor } = window.Supis;
+    window.Supis.games = window.Supis.allGames; // game draf juga harus cocok dengan server
+    const { allGames: games, goldFor } = window.Supis;
     const plain = (value) => JSON.parse(JSON.stringify(value));
     assert.deepStrictEqual(plain(games.map((game) => game.id)), GAMES);
     for (const game of games) assert.strictEqual(game.levels, app.context.GAMES[game.id].levels);

@@ -32,6 +32,22 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'dek-naga': '<path d="M3 6.500 10 4l4.500 13-7 2.500zM12 4h9v14h-5L12.500 7.500z"/>',
+    'lereng-neon': '<path d="M2 21 14 9l8 12z"/><circle cx="15" cy="5" r="3.500"/>',
+    'boling-kilau': '<path d="M8 2a2.500 2.500 0 0 1 2.500 2.500c0 2-1 2.500-.5 4.500s2 3 2 6.500S10.500 22 8 22s-4-3-4-6.500S5.500 11 6 9 5.500 6.500 5.500 4.500A2.500 2.500 0 0 1 8 2z"/><circle cx="17.500" cy="17" r="5"/>',
+    'tebas-buah': '<path d="M21 2 9 13l2 2zM8 14l-5 5 2 2 5-5z"/><path d="M4 10a6 6 0 0 1 8-6zM20 12a6 6 0 0 1-8 7z"/>',
+    'juragan-warung': '<path d="M3 4h18l1 6H2zM4 11h2v5h12v-5h2v10H4z"/>',
+    'ludo-raja': '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm4 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-4 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-4 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" fill-rule="evenodd"/>',
+    'catur-raja': '<path d="M11 1h2v2h2v2h-2v2c4-1 7 0 7 4 0 3-2 4-3 7H7c-1-3-3-4-3-7 0-4 3-5 7-4V5H9V3h2zM6 19h12v3H6z"/>',
+    'biliar-malam': '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.500a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.500a1.600 1.600 0 0 0-1.200 2.700 1.900 1.900 0 1 0 2.400 0A1.600 1.600 0 0 0 12 8z" fill-rule="evenodd"/>',
+    'pinball-galaksi': '<circle cx="12" cy="7" r="4.500"/><path d="M2 14l8 5-1.500 2.500L2 18zM22 14l-8 5 1.500 2.500L22 18z"/>',
+    'adu-penalti': '<path d="M2 4h20v14h-2V6H4v12H2z"/><circle cx="12" cy="17" r="4.500"/>',
+    'tebak-kata': '<path d="M2 3h9v9H2zM13 3h9v9h-9zM2 14h9v7H2zM13 14h9v7h-9z"/>',
+    'congklak-emas': '<path d="M6 7h12a5 5 0 0 1 0 10H6A5 5 0 0 1 6 7zm.5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5.500 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5.500 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" fill-rule="evenodd"/>',
+    'layang-raja': '<path d="M14 2 22 9 12 17 6 8z"/><path d="M12 17q-1 5-5 3t-5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    'balap-langit': '<path d="M9 5h6l2 6 4 1v5h-3v2h-4v-2h-4v2H6v-2H3v-5l4-1z"/>',
+    'petualang-gua': '<path d="M2 22V11C2 5 6 2 12 2s10 3 10 9v11h-5l-2-8-3-2-3 2-2 8z"/>',
+    'gabung-mahkota': '<path d="m2 7 5 4 5-8 5 8 5-4-2 11H4zM4 19.500h16V22H4z"/>',
     'tambang-kilau': '<path d="M12 2v7m0 0-5 5 2.5 5M12 9l5 5-2.5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="18" r="3"/>',
     'pusaran-permata': '<polygon points="12,2 21,10 12,22 3,10"/>',
     'gelembung-sihir': '<circle cx="8" cy="8" r="4"/><circle cx="16" cy="8" r="4"/><circle cx="12" cy="16" r="4.5"/>',
