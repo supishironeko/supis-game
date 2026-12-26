@@ -28,7 +28,7 @@ Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), 
 1. Buka `Code.gs`. Di bagian atas, pilih fungsi **setup**, lalu klik **Run**.
 2. Google minta izin. Klik **Review permissions**, pilih akunmu. Kalau muncul "Google hasn't verified this app", klik **Advanced > Go to SUPIS GAME (unsafe) > Allow**. Ini wajar, karena scriptnya buatanmu sendiri.
 3. Tunggu tulisan **Execution completed**.
-4. Lihat Sheet-nya. Sekarang ada delapan tab baru:
+4. Lihat Sheet-nya. Sekarang ada sembilan tab baru:
 
 | Tab | Isi |
 | --- | --- |
@@ -40,6 +40,7 @@ Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), 
 | `Friends` | Satu baris untuk tiap pasangan pemain: `pending` (belum dijawab), `friend`, atau `none` (ditolak atau dihapus) |
 | `Messages` | Isi chat antarteman, sekitar 5.000 pesan terakhir |
 | `Battles` | Satu baris untuk tiap ronde Lawan Teman yang selesai di kedua sisi |
+| `Bonus` | Gold tambahan yang kamu ketik sendiri untuk pemain tertentu |
 
 `Sheet1` yang kosong boleh dihapus. Jangan mengubah nama tab, judul kolom, atau urutan kolom.
 
@@ -140,6 +141,8 @@ Jam di kolom `played_at` memakai UTC (WIB dikurangi 7 jam). Skor Sudoku adalah w
 5. Berikan password barunya, dan minta orangnya langsung menggantinya di halaman Akun.
 
 Riwayat, gold, dan skinnya tetap utuh. Untuk akun lama yang memakai email caranya sama, cari saja barisnya lewat email.
+
+**Memberi gold.** Buka tab `Bonus` (kalau belum ada, buat tab baru dengan nama persis `Bonus`). Isi kolom A dengan ID pemain, misalnya `SP7K2M9Q`, dan kolom B dengan jumlah goldnya, tanpa titik. Kolom C bebas untuk catatan. Satu pemain boleh punya beberapa baris, semuanya dijumlahkan. Pemain melihatnya setelah menekan Perbarui di halaman Akun. Kalau barisnya dihapus, goldnya ikut hilang.
 
 **Memberi atau mencabut skin.** Tab `Purchases` berisi `user_id`, `game`, `skin`, `price`, dan `bought_at`. Untuk memberi skin gratis, tambah satu baris dengan `price` 0. Tulisan `game` dan `skin` harus sama dengan yang ada di `SKINS` di `Code.gs`, misalnya `snake` dan `naga`. Untuk mencabut, hapus barisnya, dan goldnya otomatis kembali. Pemain melihat perubahannya setelah riwayatnya dimuat ulang.
 

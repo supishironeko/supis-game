@@ -246,7 +246,7 @@ function run() {
   const secrets = [budi.password];
 
   test('doGet menjawab', () => {
-    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels', 'social'] });
+    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels', 'social', 'bonus'] });
   });
 
   test('sebelum setup(): pesan umum, tanpa detail', () => {
@@ -262,9 +262,9 @@ function run() {
     assert.ok(pepper.length >= 64);
     assert.strictEqual(app.context.setup().pepperCreated, false);
     assert.strictEqual(app.props.get('AUTH_PEPPER'), pepper);
-    assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History', 'Purchases', 'Friends', 'Messages', 'Battles']);
+    assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History', 'Purchases', 'Friends', 'Messages', 'Battles', 'Bonus']);
     // Seperti Sheet yang disiapkan sebelum versi 4: tab ini harus dibuat sendiri saat dibutuhkan.
-    for (const name of ['Purchases', 'Friends', 'Messages', 'Battles']) sheets.delete(name);
+    for (const name of ['Purchases', 'Friends', 'Messages', 'Battles', 'Bonus']) sheets.delete(name);
     assert.deepStrictEqual(sheets.get('History').rows, [['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at']]);
     sheets.forEach((sheet) => {
       assert.strictEqual(sheet.frozen, 1);
@@ -648,6 +648,22 @@ function run() {
     const answer = post({ action: 'history', token });
     assert.strictEqual(answer.entries.length, 300);
     assert.strictEqual(answer.gold, 400);
+  });
+
+  test('tab Bonus buatan tangan menambah gold dan bisa dibelanjakan', () => {
+    const { token, user } = register('mawar', 'mawar@pemain.invalid', secret());
+    const other = register('melati', 'melati@pemain.invalid', secret());
+    sheets.delete('Bonus');
+    assert.deepStrictEqual(purse(token), { gold: 0, purchases: [] });
+    const id = app.context.playerId_(user.id);
+    const ss = app.context.SpreadsheetApp.getActiveSpreadsheet();
+    ss.insertSheet('Bonus');
+    sheets.get('Bonus').rows = [[' ' + id.toLowerCase() + ' ', 300, 'tanpa judul kolom'], ['', '', ''], [id, 'abc', ''], [id, -50, ''], ['bukan id', 999, ''], [id, 20.7, '']];
+    assert.strictEqual(purse(token).gold, 320);
+    assert.strictEqual(purse(other.token).gold, 0, 'pemain lain tidak kebagian');
+    assert.strictEqual(buy(token, 'snake', 'naga').ok, true);
+    assert.strictEqual(buy(token, 'snake', 'lava').code, 'gold'); // sisa 70
+    sheets.delete('Bonus');
   });
 
   test('history: sel yang diubah tangan menjadi Date atau angka tetap terbaca', () => {

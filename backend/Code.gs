@@ -15,6 +15,7 @@ var SHEET_PURCHASES = 'Purchases';
 var SHEET_FRIENDS = 'Friends';
 var SHEET_MESSAGES = 'Messages';
 var SHEET_BATTLES = 'Battles';
+var SHEET_BONUS = 'Bonus'; // gold tambahan yang diketik pengelola dengan tangan
 
 var HEADERS = {
   Users: ['user_id', 'created_at', 'name', 'email', 'salt', 'pass_hash', 'last_login_at', 'login_count', 'status'],
@@ -24,7 +25,8 @@ var HEADERS = {
   Purchases: ['user_id', 'game', 'skin', 'price', 'bought_at'],
   Friends: ['from_id', 'to_id', 'status', 'created_at', 'updated_at'], // satu baris per pasangan, status: pending, friend, none
   Messages: ['message_id', 'from_id', 'to_id', 'text', 'sent_at'],
-  Battles: ['battle_id', 'round', 'host_id', 'guest_id', 'game', 'level', 'host_score', 'guest_score', 'winner', 'played_at']
+  Battles: ['battle_id', 'round', 'host_id', 'guest_id', 'game', 'level', 'host_score', 'guest_score', 'winner', 'played_at'],
+  Bonus: ['player_id', 'gold', 'note']
 };
 
 /**
@@ -129,7 +131,7 @@ var SKINS = {
   'fruit-merge': { jeli: 100, planet: 150, mahkota: 250 },
   'tower-stack': { kue: 100, es: 150, candi: 250 }
 };
-var FEATURES = ['history', 'gold', 'skins', 'levels', 'social'];
+var FEATURES = ['history', 'gold', 'skins', 'levels', 'social', 'bonus'];
 var RESULTS = ['win', 'lose', 'draw', 'over'];
 
 var PROP_PEPPER = 'AUTH_PEPPER';
@@ -499,7 +501,7 @@ function handleHistory_(body) {
     entries: entries.slice(0, HISTORY_LIMIT),
     summary: summarize_(entries),
     bests: bestScores_(entries),
-    gold: totalGold_(entries),
+    gold: totalGold_(entries) + bonusGold_(ss, session.userId),
     purchases: readPurchases_(ss.getSheetByName(SHEET_PURCHASES), session.userId),
     games: Object.keys(GAMES)
   };
@@ -600,6 +602,19 @@ function totalGold_(entries) {
   }, 0);
 }
 
+/** Gold dari tab Bonus: kolom A ID pemain (SP...), kolom B jumlahnya. Tabnya boleh dibuat tangan tanpa judul kolom,
+    jadi dibaca dari baris pertama, dan baris yang isinya bukan ID atau angka dilewati. */
+function bonusGold_(ss, userId) {
+  var sheet = ss.getSheetByName(SHEET_BONUS);
+  var last = sheet ? sheet.getLastRow() : 0;
+  var id = playerId_(userId);
+  if (!last || !id) return 0;
+  return sheet.getRange(1, 1, last, 2).getValues().reduce(function (sum, row) {
+    var gold = cleanPlayerId_(String(row[0])) === id ? Math.floor(toNumber_(row[1]) || 0) : 0;
+    return sum + Math.max(0, gold);
+  }, 0);
+}
+
 /** Beli satu skin. Aman diulang: skin yang sudah dimiliki tidak dibayar dua kali. */
 function handleBuy_(body) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -612,7 +627,7 @@ function handleBuy_(body) {
   if (overLimit_('buy_' + session.userId, 1, MAX_BUY_CALLS, 600)) return error_('Terlalu sering membeli. Coba lagi nanti.', 'limit');
 
   // Riwayat hanya bisa bertambah, jadi goldnya boleh dihitung di luar lock. Yang dibelanjakan dibaca di dalam.
-  var earned = totalGold_(readEntries_(getRequiredSheet_(ss, SHEET_HISTORY), session.userId));
+  var earned = totalGold_(readEntries_(getRequiredSheet_(ss, SHEET_HISTORY), session.userId)) + bonusGold_(ss, session.userId);
 
   return withLock_(function () {
     var sheet = ss.getSheetByName(SHEET_PURCHASES);
