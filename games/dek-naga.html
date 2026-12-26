@@ -22,10 +22,11 @@
   <link rel="stylesheet" href="../css/games/dek-naga.css?v=9">
   <link rel="stylesheet" href="../css/battle.css?v=9">
   <link rel="stylesheet" href="../css/social.css?v=9">
+  <link rel="stylesheet" href="../css/rewards.css?v=9">
   <script src="../js/config.js?v=9"></script>
   <script src="../js/gate.js?v=9"></script>
 </head>
-<body class="page-game" data-game="dek-naga">
+<body class="page-game" data-game="dek-naga" data-stage="wide">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
 
   <main class="play-layout wrap">
@@ -41,16 +42,16 @@
       <section class="how-to" aria-labelledby="how-to-title">
         <h2 id="how-to-title">Cara bermain</h2>
         <h3>Tujuan</h3>
-        <p>ISI: tujuan game.</p>
+        <p>Kalahkan penjaga di tiap level. Pilih sampai 5 kartu, nagamu melewati kartu itu satu per satu dan menghitung Tenaga x Kali. Kartu bersebelahan yang cocok warna atau angkanya membuat Sambung, tiap Sambung menambah Kali. Urutannya disusun otomatis supaya hasilnya paling besar.</p>
         <h3>Kontrol</h3>
         <dl>
           <div class="for-keyboard">
             <dt>Keyboard</dt>
-            <dd>ISI</dd>
+            <dd><kbd>1</kbd> sampai <kbd>8</kbd> pilih kartu, <kbd>Enter</kbd> serang, <kbd>T</kbd> tahan, <kbd>B</kbd> buang, <kbd>R</kbd> rona, <kbd>N</kbd> napas, <kbd>U</kbd> urutkan, <kbd>I</kbd> info</dd>
           </div>
           <div>
             <dt>Mouse / sentuh</dt>
-            <dd>ISI</dd>
+            <dd>Ketuk kartu untuk memilih, lalu ketuk Serang, Tahan, atau Buang. Ketuk saat animasi untuk mempercepat.</dd>
           </div>
           <div>
             <dt>Jeda</dt>
@@ -58,10 +59,12 @@
           </div>
         </dl>
         <h3>Skor</h3>
-        <p>ISI</p>
+        <p>Nyawa penjaga yang terkikis dan Sambung memberi skor. Menang cepat dengan sisa nyawa banyak memberi bonus dan bintang ketiga.</p>
+        <h3>Strategi</h3>
+        <p>Niat penjaga selalu terlihat di sampingnya. Tahan mengubah kartu jadi perisai dan mengisi Energi. Energi dipakai untuk Rona (menyamakan warna) dan Napas Naga (Kali x2). Saat nyawa penjaga turun, pilih 1 dari 3 jimat yang mengubah aturan.</p>
         <p data-gold-rule></p>
         <h3>Akhir permainan</h3>
-        <p>ISI</p>
+        <p>Menang bila nyawa penjaga habis, kalah bila nyawamu habis. Bos menunggu di level 10, 20, 30, 40, dan 50.</p>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
@@ -81,6 +84,7 @@
   <script src="../js/social.js?v=9"></script>
   <script src="../js/rtc.js?v=9"></script>
   <script src="../js/social-ui.js?v=9"></script>
+  <script src="../js/rewards.js?v=9"></script>
   <script src="../js/battle.js?v=9"></script>
   <script src="../js/pwa.js?v=9"></script>
   <script src="../js/skins/dek-naga.js?v=9"></script>

@@ -1,0 +1,65 @@
+/* Dek Naga: aula lakon merah tua, pernis hitam, dan emas. Canvas mengisi ruang yang tersedia,
+   ukuran logisnya mengikuti bentuk ruang itu (lihat tata() di js/games/dek-naga.js). */
+
+body[data-game="dek-naga"] {
+  --dn-lak: #2a0a16;
+  --dn-lak-tua: #16050d;
+  --dn-emas: #e8b04a;
+  --dn-gading: #fff1d6;
+
+  background:
+    radial-gradient(circle at 50% -10%, rgba(232, 120, 60, 0.34), transparent 52%),
+    repeating-radial-gradient(circle at 0 0, rgba(232, 176, 74, 0.055) 0 2px, transparent 2px 22px),
+    linear-gradient(180deg, #4a1022 0%, #2a0a18 55%, #16050d 100%);
+  background-attachment: fixed;
+  color: var(--dn-gading);
+}
+
+body[data-game="dek-naga"] .play-head h1 { color: #ffd98a; text-shadow: 0 3px 0 #5a0f1e; }
+body[data-game="dek-naga"] :is(.play-head p:not(.notice), .hud-label, .how-to dt) { color: #e6c3a6; }
+body[data-game="dek-naga"] .hud-value { color: #ffe9bd; }
+body[data-game="dek-naga"] :is(.how-to p, .how-to dd, .site-footer, .more-games a, .play-info a) { color: var(--dn-gading); }
+body[data-game="dek-naga"] :is(.how-to h2, .how-to h3, .more-games h2) { color: #ffd98a; }
+body[data-game="dek-naga"] .site-footer a { color: #ffd98a; }
+
+body[data-game="dek-naga"] .btn-tool { border-color: var(--dn-emas); background: #4d1326; color: var(--dn-gading); }
+body[data-game="dek-naga"] .btn-tool:hover:not(:disabled) { background: #6c1b33; }
+body[data-game="dek-naga"] .btn-tool:disabled { border-color: rgba(232, 176, 74, 0.35); background: rgba(77, 19, 38, 0.4); color: rgba(255, 241, 214, 0.5); }
+
+body[data-game="dek-naga"] .stage-frame {
+  border-color: #14040b;
+  background: #14040b;
+  box-shadow: 0 0 0 2px var(--dn-emas), 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+body[data-game="dek-naga"] .stage-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+body[data-game="dek-naga"] .overlay { background: rgba(18, 4, 12, 0.62); }
+body[data-game="dek-naga"] .overlay-card { border-color: #1c0610; background: #fff6e6; box-shadow: 0 0 0 2px var(--dn-emas), 0 18px 40px rgba(0, 0, 0, 0.5); color: #2a0a16; }
+body[data-game="dek-naga"] .level-select { background: #4d1326; color: var(--dn-gading); }
+body[data-game="dek-naga"] .level-select b { color: #ffd98a; }
+body[data-game="dek-naga"] .level-map { border-color: #1c0610; background: #fff6e6; color: #2a0a16; }
+body[data-game="dek-naga"] .level-tile:not(:disabled):not([data-boss="true"]) { border-color: #1c0610; background: #6c1b33; }
+body[data-game="dek-naga"] .level-tile[aria-current]:not([data-boss="true"]) { background: #c8323c; }
+
+body[data-game="dek-naga"] .how-to { padding: 16px 20px; border: 2px solid rgba(232, 176, 74, 0.45); border-radius: var(--radius-m); background: rgba(22, 5, 13, 0.6); }
+body[data-game="dek-naga"] .how-to kbd { border-color: var(--dn-emas); background: #4d1326; color: var(--dn-gading); }
+
+/* HP mendatar: skor di kiri, sisanya untuk canvas. */
+@media (min-width: 480px) and (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  body[data-game="dek-naga"] #game { --beside: calc(var(--left) + var(--gap)); }
+  body[data-game="dek-naga"] #game.game-shell { grid-template-columns: var(--left) minmax(0, 1fr); }
+}
+
+/* Tablet mendatar: skor pindah ke atas supaya duelnya selebar layar. */
+@media (min-width: 600px) and (min-height: 521px) and (orientation: landscape) and (pointer: coarse) {
+  body[data-game="dek-naga"] #game { --beside: 0px; --around: calc(var(--nav-h) + var(--safe-t) + 98px); }
+  body[data-game="dek-naga"] #game.game-shell { display: block; }
+  body[data-game="dek-naga"] #game .game-bar { flex-flow: row; align-items: end; justify-content: space-between; margin-bottom: 10px; }
+  body[data-game="dek-naga"] #game :is(.hud, .toolbar) { flex-flow: row; order: 0; }
+}
+
+@media (max-width: 599px) {
+  body[data-game="dek-naga"] .play-layout { --gutter: 8px; }
+  body[data-game="dek-naga"] .stage-frame { box-shadow: 0 0 0 1px var(--dn-emas); }
+  body[data-game="dek-naga"] .how-to { padding: 12px 14px; }
+}
