@@ -1,4 +1,4 @@
-/* Serbu Bintang — 360° Arena Auto-Fire Wave Survivor dengan Upgrade Roguelite & 15 Sektor Kosmik.
+/* Serbu Bintang — 360° Arena Auto-Fire Wave Survivor dengan Upgrade Roguelite, Overdrive Supernova & 50 Sektor Kosmik (5 Babak).
    Vanilla JS (IIFE, 'use strict'), tanpa Path2D, kontrol mulus desktop & mobile. */
 (function () {
   'use strict';
@@ -51,6 +51,16 @@
         ['sawtooth', 130, 82, 0.42, 0.26, 0.26],
         ['noise', 700, 180, 0.5, 0.28, 0.12],
       ],
+      'serbu-overdrive': [
+        ['triangle', 440, 880, 0.14, 0.24, 0],
+        ['sine', 880, 1320, 0.16, 0.22, 0.08],
+        ['sine', 1320, 1760, 0.24, 0.24, 0.16],
+        ['noise', 3200, 1200, 0.22, 0.18, 0.05],
+      ],
+      'serbu-nova': [
+        ['sine', 520, 160, 0.2, 0.24, 0],
+        ['noise', 2400, 420, 0.18, 0.22, 0.02],
+      ],
     });
   }
 
@@ -86,7 +96,7 @@
     },
   };
 
-  // 6 Jenis Upgrade Tengah Ronde
+  // 8 Jenis Upgrade Tengah Ronde
   const UPGRADES = [
     {
       id: 'multishot',
@@ -121,6 +131,22 @@
       max: 5,
     },
     {
+      id: 'nova',
+      name: 'Ledakan Nova',
+      short: 'Cincin AoE',
+      desc: 'Gelombang plasma menghantam musuh sekitar',
+      color: '#ff66e0',
+      max: 5,
+    },
+    {
+      id: 'missile',
+      name: 'Rudal Pelacak',
+      short: 'Rudal Homing',
+      desc: 'Luncurkan rudal bintang pengejar musuh',
+      color: '#7cff6b',
+      max: 5,
+    },
+    {
       id: 'magnet',
       name: 'Magnet & Laju',
       short: 'Sedot +45%',
@@ -138,183 +164,119 @@
     },
   ];
 
-  // 15 Sektor Kosmik unik (45–80 detik)
-  const LEVELS = [
-    {
-      name: 'Dek Pengintaian',
-      goal: 'Bertahan 45 detik dan kumpulkan kristal XP untuk memilih upgrade pertama.',
-      duration: 45,
-      spawnRate: 1.25,
-      maxEnemies: 16,
-      weights: { drone: 80, rusher: 20 },
-      hpScale: 0.85,
-      speedScale: 0.9,
-      targetScore: 800,
-    },
-    {
-      name: 'Sabuk Asteroid',
-      goal: 'Tahan 48 detik melawan kawanan Pengisi Cepat yang makin agresif.',
-      duration: 48,
-      spawnRate: 1.12,
-      maxEnemies: 18,
-      weights: { drone: 62, rusher: 38 },
-      hpScale: 0.92,
-      speedScale: 0.95,
-      targetScore: 1000,
-    },
-    {
-      name: 'Gerbang Orbit',
-      goal: 'Bertahan 50 detik dari kepungan 360° dan manfaatkan Dash kebal.',
-      duration: 50,
-      spawnRate: 1.02,
-      maxEnemies: 20,
-      weights: { drone: 54, rusher: 46 },
-      hpScale: 0.98,
-      speedScale: 0.98,
-      targetScore: 1200,
-    },
-    {
-      name: 'Menara Sinyal',
-      goal: 'Lewati 52 detik gelombang padat dengan kombinasi senjata upgrade.',
-      duration: 52,
-      spawnRate: 0.94,
-      maxEnemies: 22,
-      weights: { drone: 48, rusher: 52 },
-      hpScale: 1.04,
-      speedScale: 1.02,
-      targetScore: 1400,
-    },
-    {
-      name: 'Pos Meriam',
-      goal: 'Hindari peluru Drone Penembak selama 55 detik di Pos Meriam.',
-      duration: 55,
-      spawnRate: 0.94,
-      maxEnemies: 22,
-      weights: { drone: 46, rusher: 26, shooter: 28 },
-      hpScale: 1.08,
-      speedScale: 1.02,
-      targetScore: 1650,
-    },
-    {
-      name: 'Baja Kosmik',
-      goal: 'Hancurkan Pelindung Baja untuk XP ungu raksasa dan bertahan 58 detik.',
-      duration: 58,
-      spawnRate: 0.92,
-      maxEnemies: 23,
-      weights: { drone: 42, rusher: 24, shooter: 18, tank: 16 },
-      hpScale: 1.12,
-      speedScale: 1.03,
-      targetScore: 1900,
-    },
-    {
-      name: 'Lorong Plasma',
-      goal: 'Tembus hujan peluru plasma dan barisan baja selama 60 detik penuh.',
-      duration: 60,
-      spawnRate: 0.88,
-      maxEnemies: 24,
-      weights: { drone: 34, rusher: 24, shooter: 26, tank: 16 },
-      hpScale: 1.18,
-      speedScale: 1.05,
-      targetScore: 2150,
-    },
-    {
-      name: 'Kubah Nebula',
-      goal: 'Kuasai arena Kubah Nebula selama 62 detik menghadapi formasi berlapis.',
-      duration: 62,
-      spawnRate: 0.84,
-      maxEnemies: 26,
-      weights: { drone: 30, rusher: 28, shooter: 24, tank: 18 },
-      hpScale: 1.24,
-      speedScale: 1.07,
-      targetScore: 2400,
-    },
-    {
-      name: 'Lintasan Kilat',
-      goal: 'Baca garis merah Penyerbu Dash dan bertahan 65 detik di lintasan.',
-      duration: 65,
-      spawnRate: 0.84,
-      maxEnemies: 26,
-      weights: { drone: 28, rusher: 22, shooter: 18, tank: 12, dasher: 20 },
-      hpScale: 1.28,
-      speedScale: 1.08,
-      targetScore: 2650,
-    },
-    {
-      name: 'Benteng Elit',
-      goal: 'Tumbangkan Mini-Bos Elit di pertengahan ronde dan tahan hingga 68 detik.',
-      duration: 68,
-      spawnRate: 0.82,
-      maxEnemies: 27,
-      weights: { drone: 26, rusher: 22, shooter: 18, tank: 14, dasher: 20 },
-      miniBossAt: [34],
-      hpScale: 1.32,
-      speedScale: 1.1,
-      targetScore: 3000,
-    },
-    {
-      name: 'Medan Badai',
-      goal: 'Lewati badai Penyerbu Dash serta Mini-Bos Elit selama 70 detik.',
-      duration: 70,
-      spawnRate: 0.78,
-      maxEnemies: 28,
-      weights: { drone: 22, rusher: 22, shooter: 20, tank: 14, dasher: 22 },
-      miniBossAt: [35],
-      hpScale: 1.38,
-      speedScale: 1.12,
-      targetScore: 3300,
-    },
-    {
-      name: 'Cincin Titan',
-      goal: 'Pecahkan kepungan baja dan Mini-Bos ganda selama 72 detik.',
-      duration: 72,
-      spawnRate: 0.76,
-      maxEnemies: 29,
-      weights: { drone: 20, rusher: 20, shooter: 20, tank: 20, dasher: 20 },
-      miniBossAt: [46, 20],
-      hpScale: 1.44,
-      speedScale: 1.14,
-      targetScore: 3650,
-    },
-    {
-      name: 'Gerbang Supernova',
-      goal: 'Bertahan 75 detik lalu kalahkan Bos Penjaga Gerbang yang muncul.',
-      duration: 75,
-      spawnRate: 0.76,
-      maxEnemies: 28,
-      weights: { drone: 24, rusher: 20, shooter: 20, tank: 16, dasher: 20 },
-      miniBossAt: [38],
-      boss: { name: 'Penjaga Gerbang', hp: 560, speed: 62, fireCd: 1.9, spread: 8, color: '#ff3864' },
-      hpScale: 1.48,
-      speedScale: 1.14,
-      targetScore: 4400,
-    },
-    {
-      name: 'Kawah Delima',
-      goal: 'Tahan serangan gabungan 78 detik dan tumbangkan Bos Komandan Delima.',
-      duration: 78,
-      spawnRate: 0.72,
-      maxEnemies: 30,
-      weights: { drone: 20, rusher: 22, shooter: 22, tank: 16, dasher: 20 },
-      miniBossAt: [42],
-      boss: { name: 'Komandan Delima', hp: 720, speed: 70, fireCd: 1.7, spread: 10, color: '#ff5277', canDash: true },
-      hpScale: 1.54,
-      speedScale: 1.16,
-      targetScore: 5000,
-    },
-    {
-      name: 'Singgasana Supernova',
-      goal: 'Tahan 80 detik di puncak kosmos dan kalahkan Kaisar Supernova!',
-      duration: 80,
-      spawnRate: 0.68,
-      maxEnemies: 32,
-      weights: { drone: 18, rusher: 22, shooter: 22, tank: 18, dasher: 20 },
-      miniBossAt: [48, 22],
-      boss: { name: 'Kaisar Supernova', hp: 900, speed: 76, fireCd: 1.55, spread: 12, color: '#ffd24c', canDash: true, summons: true },
-      hpScale: 1.6,
-      speedScale: 1.18,
-      targetScore: 5800,
-    },
+  // 50 Sektor Kosmik unik dalam 5 Babak (Mini-Bos tiap kelipatan 5, Bos Besar di 10/20/30/40/50)
+  const SECTOR_META = [
+    // === BABAK 1: SABUK PERINTIS (Lv 1–10) ===
+    { name: 'Dek Pengintaian', goal: 'Bertahan 45 detik dan kumpulkan kristal XP untuk memilih upgrade pertama.' },
+    { name: 'Sabuk Asteroid', goal: 'Tahan gelombang Pengisi Cepat dan isi bilah Overdrive Supernova.' },
+    { name: 'Gerbang Orbit', goal: 'Bertahan dari kepungan 360° dan manfaatkan Dash kebal saat terdesak.' },
+    { name: 'Menara Sinyal', goal: 'Padukan Meriam Ganda dengan Pedang Orbit untuk membersihkan kawanan.' },
+    { name: 'Pos Meriam', goal: 'Hadapi Drone Penembak serta Mini-Bos Elit perdana di Pos Meriam!' },
+    { name: 'Stasiun Komet', goal: 'Hindari peluru plasma sambil menyedot kristal XP untuk naik level cepat.' },
+    { name: 'Baja Kosmik', goal: 'Hancurkan Pelindung Baja untuk XP ungu raksasa dan aktifkan Overdrive.' },
+    { name: 'Lorong Satelit', goal: 'Kuasai manuver melingkar di antara peluru plasma dan barisan baja.' },
+    { name: 'Kubah Perintis', goal: 'Siapkan kombinasi senjata terbaik sebelum menghadapi Bos Babak 1.' },
+    { name: 'Benteng Penjaga Orbit', goal: 'BOS BABAK 1: Bertahan di benteng lalu tumbangkan Bos Penjaga Orbit!', boss: { name: 'Penjaga Orbit', hp: 460, speed: 60, fireCd: 1.95, spread: 8, color: '#ff4770' } },
+
+    // === BABAK 2: NEBULA PLASMA (Lv 11–20) ===
+    { name: 'Pinggir Nebula', goal: 'Masuki Nebula Plasma dan uji upgrade Ledakan Nova serta Rudal Pelacak.' },
+    { name: 'Lorong Plasma', goal: 'Tembus hujan peluru plasma dan barisan pelindung baja tanpa celah.' },
+    { name: 'Kubah Nebula', goal: 'Kuasai arena Kubah Nebula menghadapi formasi serangan berlapis.' },
+    { name: 'Jembatan Foton', goal: 'Gunakan Mode Overdrive untuk menyapu drone penembak secara kilat.' },
+    { name: 'Gardu Elit Nebula', goal: 'Tumbangkan Mini-Bos Elit di tengah badai plasma Gardu Nebula!' },
+    { name: 'Lintasan Kilat', goal: 'Baca garis merah Penyerbu Dash sebelum mereka melesat ke arahmu.' },
+    { name: 'Awan Ion Biru', goal: 'Kombinasikan Rantai Petir dan Rudal Pelacak di Awan Ion Biru.' },
+    { name: 'Menara Reaktor', goal: 'Jaga jarak dari Pelindung Baja sambil menghancurkan penembak tepi.' },
+    { name: 'Pintu Komandan', goal: 'Bertahan melewati serangan Penyerbu Dash menuju arena Bos Babak 2.' },
+    { name: 'Markas Komandan Plasma', goal: 'BOS BABAK 2: Kalahkan Bos Komandan Plasma dengan hujan peluru kipas!', boss: { name: 'Komandan Plasma', hp: 580, speed: 66, fireCd: 1.8, spread: 9, color: '#38e4ff', canDash: false } },
+
+    // === BABAK 3: BADAI DELIMA (Lv 21–30) ===
+    { name: 'Gerbang Delima', goal: 'Masuki sektor merah delima dengan kepungan drone dan penyerbu agresif.' },
+    { name: 'Benteng Elit', goal: 'Hancurkan pasukan elit dan ubah kristal ungu menjadi Ledakan Nova.' },
+    { name: 'Medan Badai', goal: 'Lewati badai Penyerbu Dash menggunakan Dash kebal di saat genting.' },
+    { name: 'Lembah Meteorit', goal: 'Serap XP beruntun untuk menyalakan Supernova Overdrive dua kali!' },
+    { name: 'Pos Panglima', goal: 'Kalahkan Mini-Bos Elit ganda dan rebut medkit darurat di Pos Panglima!' },
+    { name: 'Cincin Kristal Merah', goal: 'Putar arena 360° sambil menghujani gerombolan dengan Rudal Pelacak.' },
+    { name: 'Terowongan Pulsar', goal: 'Tembus kepungan penembak plasma dan pengisi cepat di Terowongan Pulsar.' },
+    { name: 'Kawah Delima', goal: 'Pecahkan formasi baja lapis demi lapis di pinggir Kawah Delima.' },
+    { name: 'Pelataran Panglima', goal: 'Kumpulkan upgrade puncak menjelang duel sengit melawan Panglima Delima.' },
+    { name: 'Tahta Panglima Delima', goal: 'BOS BABAK 3: Hindari serbuan dash dan tumbangkan Bos Panglima Delima!', boss: { name: 'Panglima Delima', hp: 700, speed: 70, fireCd: 1.7, spread: 10, color: '#ff5277', canDash: true } },
+
+    // === BABAK 4: BENTENG TITAN (Lv 31–40) ===
+    { name: 'Perbatasan Titan', goal: 'Masuki wilayah baja Titan: prioritaskan daya hancur tinggi sejak awal.' },
+    { name: 'Cincin Titan', goal: 'Pecahkan kepungan pelindung baja tebal dengan Rantai Petir & Nova.' },
+    { name: 'Galangan Mecha', goal: 'Bertahan di galangan tempur penuh Penyerbu Dash dan penembak elit.' },
+    { name: 'Menara Gravitasi', goal: 'Gunakan Magnet & Laju agar tidak ada kristal XP yang tertinggal.' },
+    { name: 'Bilik Titan Elit', goal: 'Tumbangkan pengawal Mini-Bos Elit di pusat Bilik Titan!' },
+    { name: 'Jalur Superkonduktor', goal: 'Rangkai sambaran petir dan tembakan cepat selama gelombang padat.' },
+    { name: 'Kubah Baja Purba', goal: 'Hadapi komposisi semua jenis musuh secara serentak di Kubah Baja.' },
+    { name: 'Gerbang Kronos', goal: 'Tahan serangan tanpa henti sambil menjaga HP tinggi untuk 3 bintang.' },
+    { name: 'Koridor Pengawal', goal: 'Bersihkan pasukan pengawal elit sebelum Titan Kronos turun ke arena.' },
+    { name: 'Benteng Titan Kronos', goal: 'BOS BABAK 4: Tumbangkan Bos Titan Kronos beserta pasukan pengawalnya!', boss: { name: 'Titan Kronos', hp: 840, speed: 73, fireCd: 1.62, spread: 11, color: '#c77dff', canDash: true, summons: true } },
+
+    // === BABAK 5: SINGGASANA SUPERNOVA (Lv 41–50) ===
+    { name: 'Gerbang Supernova', goal: 'Masuki Babak Akhir: bertahan di gerbang cahaya penuh musuh kecepatan tinggi!' },
+    { name: 'Lautan Bintang Jatuh', goal: 'Nyalakan Mode Overdrive berulang kali untuk membelah gelombang kosmik.' },
+    { name: 'Orbit Matahari Kembar', goal: 'Hindari tembakan silang dan balas dengan hujan Meriam Ganda & Rudal.' },
+    { name: 'Menara Cahaya Abadi', goal: 'Perkuat Pedang Orbit dan Ledakan Nova untuk pertahanan jarak dekat.' },
+    { name: 'Pos Pengawal Kaisar', goal: 'Runtuhkan dua Mini-Bos Elit penjaga gerbang menuju Kaisar Supernova!' },
+    { name: 'Badai Kosmos Puncak', goal: 'Kuasai arena tersengit menghadapi kombinasi lengkap drone, tank & dasher.' },
+    { name: 'Cincin Galaksi Emas', goal: 'Kejar skor tertinggi lewat rentetan kill Overdrive di Cincin Galaksi.' },
+    { name: 'Jembatan Bintang Akhir', goal: 'Pertahankan HP di atas 80% di jembatan terakhir menuju singgasana.' },
+    { name: 'Gerbang Kaisar', goal: 'Ujian pra-final: tahan serbuan seluruh armada elit Kaisar Supernova!' },
+    { name: 'Singgasana Supernova', goal: 'BOS BABAK 5 (FINAL): Tahan badai kosmos dan tumbangkan Kaisar Supernova!', boss: { name: 'Kaisar Supernova', hp: 980, speed: 76, fireCd: 1.55, spread: 12, color: '#ffd24c', canDash: true, summons: true } },
   ];
+
+  const LEVELS = SECTOR_META.map((m, idx) => {
+    const lv = idx + 1;
+    const act = Math.floor(idx / 10) + 1;
+    const isBoss = lv % 10 === 0;
+    const isMini5 = lv % 5 === 0;
+    const duration = Math.min(64, 42 + Math.floor(idx * 0.45) + (isBoss ? 4 : 0));
+
+    let weights;
+    if (lv <= 4) {
+      weights = { drone: Math.max(46, 82 - idx * 9), rusher: Math.min(54, 18 + idx * 9) };
+    } else if (lv <= 6) {
+      weights = { drone: 46, rusher: 28, shooter: 26 };
+    } else if (lv <= 15) {
+      weights = { drone: 36, rusher: 26, shooter: 22, tank: 16 };
+    } else {
+      const dashW = Math.min(20, 12 + Math.floor((lv - 16) / 5));
+      const tankW = Math.min(18, 12 + Math.floor((lv - 16) / 6));
+      weights = {
+        drone: Math.max(20, 34 - act * 2),
+        rusher: 22,
+        shooter: 18 + Math.min(3, act - 2),
+        tank: tankW,
+        dasher: dashW,
+      };
+    }
+
+    const miniBossAt = [];
+    if (isMini5) {
+      miniBossAt.push(Math.round(duration * 0.52));
+    }
+    if ((lv >= 25 && isMini5) || lv === 45 || lv === 49 || lv === 50) {
+      miniBossAt.push(Math.round(duration * 0.25));
+    }
+
+    return {
+      name: m.name,
+      goal: m.goal,
+      act,
+      boss: m.boss || null,
+      isBoss,
+      duration,
+      spawnRate: Math.max(0.66, 1.24 - idx * 0.0118),
+      maxEnemies: Math.min(32, 16 + Math.floor(idx * 0.33)),
+      weights,
+      miniBossAt,
+      hpScale: +(0.85 + idx * 0.0155).toFixed(2),
+      speedScale: +(0.9 + idx * 0.0052).toFixed(2),
+      targetScore: Math.round(800 + idx * 115 + (isBoss ? 700 : 0)),
+    };
+  });
 
   // Bintang latar statis deterministik
   const BG_STARS = [];
@@ -471,6 +433,9 @@
       scoreTick: 0,
       xpPitchCombo: 0,
       xpComboTimer: 0,
+      overdriveCharge: 0,
+      overdriveTimer: 0,
+      overdriveBanner: 0,
       shake: 0,
       hero: {
         x: W / 2,
@@ -497,11 +462,15 @@
         magnetRadius: 104,
         orbitAngle: 0,
         chainCd: 1.5,
+        novaCd: 2.2,
+        missileCd: 1.8,
         upgrades: {
           multishot: 0,
           orbit: 0,
           chain: 0,
           firerate: 0,
+          nova: 0,
+          missile: 0,
           magnet: 0,
           heal: 0,
         },
@@ -514,6 +483,7 @@
       },
       enemies: [],
       bullets: [],
+      missiles: [],
       enemyBullets: [],
       gems: [],
       medkits: [],
@@ -767,12 +737,45 @@
     }
   }
 
+  function addOverdriveCharge(amount) {
+    if (!state || state.overdriveTimer > 0) return;
+    state.overdriveCharge = Math.min(100, state.overdriveCharge + amount);
+    if (state.overdriveCharge >= 100) {
+      state.overdriveCharge = 0;
+      state.overdriveTimer = 7.5;
+      state.overdriveBanner = 1.8;
+      const h = state.hero;
+      h.hp = Math.min(h.maxHp, h.hp + 8);
+      h.invuln = Math.max(h.invuln, 0.85);
+      addShake(6.5);
+      addRing(h.x, h.y, 185, '#ffd24c');
+      addRing(h.x, h.y, 130, '#ff4fd8');
+      addPopup(h.x, h.y - 28, 'SUPERNOVA OVERDRIVE!', '#ffe866');
+      spawnParticles(h.x, h.y, 20, ['#ffe866', '#ff4fd8', '#6ef2ff', '#ffffff'], 85, 220, 3, 5.5);
+      playSound('serbu-overdrive');
+      // Dorong musuh & sapu peluru musuh di dekat mecha
+      for (const e of state.enemies) {
+        const dx = e.x - h.x;
+        const dy = e.y - h.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < 175) {
+          const push = e.isBoss ? 18 : e.isMiniBoss ? 44 : 95;
+          e.x = clamp(e.x + (dx / d) * push, ARENA.x + e.r, ARENA.x + ARENA.w - e.r);
+          e.y = clamp(e.y + (dy / d) * push, ARENA.y + e.r, ARENA.y + ARENA.h - e.r);
+        }
+      }
+      state.enemyBullets = state.enemyBullets.filter((b) => distSq(b.x, b.y, h.x, h.y) > 160 * 160);
+    }
+  }
+
   function killEnemy(enemy) {
     const sk = activeSkin();
     state.kills++;
-    const pts = Math.round(enemy.score * state.diff.scoreMult);
+    const odMult = state.overdriveTimer > 0 ? 1.35 : 1.0;
+    const pts = Math.round(enemy.score * state.diff.scoreMult * odMult);
     state.score += pts;
     shell.setHud('score', state.score);
+    addOverdriveCharge(enemy.isMiniBoss ? 24 : enemy.type === 'tank' ? 12 : 7);
 
     const sparkCols = enemy.isBoss
       ? ['#ffd24c', '#ff3864', '#ffffff']
@@ -842,8 +845,9 @@
       chosen.push(copy.splice(idx, 1)[0]);
     }
     // Cadangan jika semua upgrade lain sudah mentok (isi dengan heal)
+    const healCard = UPGRADES.find((u) => u.id === 'heal') || UPGRADES[UPGRADES.length - 1];
     while (chosen.length < 3) {
-      chosen.push(UPGRADES[5]);
+      chosen.push(healCard);
     }
 
     state.upgradeMenu.active = true;
@@ -944,9 +948,10 @@
     h.aimAngle = baseAngle;
     h.recoil = 1;
 
-    const count = 1 + (h.upgrades.multishot || 0);
-    const bulletSpeed = 580;
-    const bulletDamage = 20 + (h.lvl - 1) * 2.4;
+    const odActive = state.overdriveTimer > 0;
+    const count = 1 + (h.upgrades.multishot || 0) + (odActive ? 1 : 0);
+    const bulletSpeed = odActive ? 660 : 580;
+    const bulletDamage = (20 + (h.lvl - 1) * 2.4) * (odActive ? 1.25 : 1.0);
 
     if (count === 1) {
       state.bullets.push({
@@ -993,9 +998,60 @@
       }
     }
 
-    const rateMult = Math.pow(1.25, h.upgrades.firerate || 0);
-    h.fireCd = Math.max(0.11, 0.36 / rateMult);
-    playSound('serbu-fire', 0.96 + Math.random() * 0.12);
+    const rateMult = Math.pow(1.25, h.upgrades.firerate || 0) * (odActive ? 1.45 : 1.0);
+    h.fireCd = Math.max(0.085, 0.36 / rateMult);
+    playSound('serbu-fire', (odActive ? 1.12 : 0.96) + Math.random() * 0.12);
+  }
+
+  function fireNovaWave() {
+    const h = state.hero;
+    const lvl = h.upgrades.nova || 0;
+    if (lvl <= 0) return;
+
+    const radius = 105 + lvl * 14 + (state.overdriveTimer > 0 ? 22 : 0);
+    const dmg = 34 + lvl * 14 + (h.lvl - 1) * 2;
+    addRing(h.x, h.y, radius, '#ff66e0');
+    addRing(h.x, h.y, radius * 0.65, '#ffe866');
+    playSound('serbu-nova');
+    // Hapus peluru musuh di cincin dalam Ledakan Nova
+    const clearR2 = (radius * 0.72) * (radius * 0.72);
+    state.enemyBullets = state.enemyBullets.filter((b) => distSq(b.x, b.y, h.x, h.y) > clearR2);
+    for (const e of state.enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - h.x;
+      const dy = e.y - h.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d <= radius + e.r) {
+        damageEnemy(e, dmg, (dx / d) * 26, (dy / d) * 26);
+        if (shell.state !== 'playing') return;
+      }
+    }
+    h.novaCd = Math.max(1.5, 3.6 - (lvl - 1) * 0.42);
+  }
+
+  function fireHomingMissiles() {
+    const h = state.hero;
+    const lvl = h.upgrades.missile || 0;
+    if (lvl <= 0 || state.enemies.length === 0) return;
+
+    const count = 1 + Math.floor(lvl / 2);
+    const dmg = 34 + lvl * 11 + (h.lvl - 1) * 2.5;
+    for (let i = 0; i < count; i++) {
+      const a = h.aimAngle + (i - (count - 1) / 2) * 0.65;
+      state.missiles.push({
+        x: h.x + Math.cos(a) * 14,
+        y: h.y + Math.sin(a) * 14,
+        vx: Math.cos(a) * 240,
+        vy: Math.sin(a) * 240,
+        angle: a,
+        speed: 350,
+        damage: dmg,
+        r: 6,
+        life: 3.2,
+      });
+    }
+    playSound('serbu-fire', 0.72);
+    h.missileCd = Math.max(1.05, 2.55 - (lvl - 1) * 0.3);
   }
 
   function fireChainLightning() {
@@ -1076,6 +1132,8 @@
 
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
     if (state.bossBanner > 0) state.bossBanner = Math.max(0, state.bossBanner - dt);
+    if (state.overdriveBanner > 0) state.overdriveBanner = Math.max(0, state.overdriveBanner - dt);
+    if (state.overdriveTimer > 0) state.overdriveTimer = Math.max(0, state.overdriveTimer - dt);
     if (state.xpComboTimer > 0) {
       state.xpComboTimer -= dt;
       if (state.xpComboTimer <= 0) state.xpPitchCombo = 0;
@@ -1148,10 +1206,11 @@
     } else {
       const mag = Math.hypot(mx, my);
       h.moving = mag > 0.05;
+      const moveSpd = state.overdriveTimer > 0 ? h.speed * 1.25 : h.speed;
       if (h.moving) {
         h.moveAngle = Math.atan2(my, mx);
-        h.x += mx * h.speed * dt;
-        h.y += my * h.speed * dt;
+        h.x += mx * moveSpd * dt;
+        h.y += my * moveSpd * dt;
       }
     }
 
@@ -1207,6 +1266,23 @@
       }
     }
 
+    // Ledakan Nova berkala
+    if (h.upgrades.nova > 0) {
+      h.novaCd -= dt;
+      if (h.novaCd <= 0 && state.enemies.length > 0) {
+        fireNovaWave();
+        if (shell.state !== 'playing') return;
+      }
+    }
+
+    // Rudal Pelacak berkala
+    if (h.upgrades.missile > 0) {
+      h.missileCd -= dt;
+      if (h.missileCd <= 0 && state.enemies.length > 0) {
+        fireHomingMissiles();
+      }
+    }
+
     // Spawn gelombang musuh (lebih lambat saat Bos sudah muncul)
     state.spawnTimer -= dt;
     const cap = state.bossSpawned ? Math.min(10, lv.maxEnemies) : Math.round(lv.maxEnemies * state.diff.spawnMult);
@@ -1253,6 +1329,49 @@
         }
       }
       if (hit) state.bullets.splice(i, 1);
+    }
+
+    // Update Rudal Pelacak (Homing)
+    for (let i = state.missiles.length - 1; i >= 0; i--) {
+      const m = state.missiles[i];
+      m.life -= dt;
+      if (m.life <= 0) {
+        state.missiles.splice(i, 1);
+        continue;
+      }
+      const target = findNearestEnemy(m.x, m.y, Infinity);
+      if (target) {
+        const want = Math.atan2(target.y - m.y, target.x - m.x);
+        let diffA = want - m.angle;
+        while (diffA > Math.PI) diffA -= TAU;
+        while (diffA < -Math.PI) diffA += TAU;
+        m.angle += clamp(diffA, -6.5 * dt, 6.5 * dt);
+      }
+      m.vx = Math.cos(m.angle) * m.speed;
+      m.vy = Math.sin(m.angle) * m.speed;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+
+      let exploded = false;
+      for (const e of state.enemies) {
+        if (e.hp <= 0) continue;
+        const rr = e.r + m.r + 3;
+        if (distSq(m.x, m.y, e.x, e.y) <= rr * rr) {
+          exploded = true;
+          addRing(m.x, m.y, 44, '#7cff6b');
+          spawnParticles(m.x, m.y, 8, ['#7cff6b', '#ffe866', '#ffffff'], 50, 140, 2.2, 4);
+          // Splash damage AoE
+          for (const near of state.enemies) {
+            if (near.hp <= 0) continue;
+            if (distSq(m.x, m.y, near.x, near.y) <= (46 + near.r) * (46 + near.r)) {
+              damageEnemy(near, near === e ? m.damage : m.damage * 0.55, 0, 0);
+              if (shell.state !== 'playing') return;
+            }
+          }
+          break;
+        }
+      }
+      if (exploded) state.missiles.splice(i, 1);
     }
 
     // Update musuh & AI tiap jenis
@@ -1554,6 +1673,7 @@
         state.gems.splice(i, 1);
         state.xpPitchCombo = Math.min(10, state.xpPitchCombo + 1);
         state.xpComboTimer = 0.7;
+        addOverdriveCharge(2.5);
         playSound('serbu-xp', 0.95 + state.xpPitchCombo * 0.045);
 
         while (h.xp >= h.xpNeed) {
@@ -1907,26 +2027,53 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillText('HP ' + Math.ceil(h.hp) + '/' + h.maxHp, hpX + 8, hpY + 10.5);
 
-    // Lencana upgrade aktif di kanan bar atas
-    let bx = 224;
+    // Lencana upgrade aktif & Bilah Overdrive Supernova di kanan bar atas
+    let bx = 222;
     const by = 30;
+    const odW = 74;
+    roundedRect(ctx, bx, by, odW, 20, 6);
+    ctx.fillStyle = state.overdriveTimer > 0 ? '#5c1452' : '#261036';
+    ctx.fill();
+    const odPct = state.overdriveTimer > 0 ? state.overdriveTimer / 7.5 : state.overdriveCharge / 100;
+    if (odPct > 0.01) {
+      roundedRect(ctx, bx + 1, by + 1, Math.max(6, (odW - 2) * odPct), 18, 5);
+      ctx.fillStyle = state.overdriveTimer > 0 ? '#ff4fd8' : '#ffb838';
+      ctx.fill();
+    }
+    roundedRect(ctx, bx, by, odW, 20, 6);
+    ctx.strokeStyle = state.overdriveTimer > 0 ? '#ffe866' : 'rgba(255, 214, 107, 0.55)';
+    ctx.lineWidth = state.overdriveTimer > 0 ? 1.8 : 1.2;
+    ctx.stroke();
+    ctx.font = 'bold 9.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(state.overdriveTimer > 0 ? 'NOVA ' + state.overdriveTimer.toFixed(1) + 's' : 'NOVA ' + Math.floor(state.overdriveCharge) + '%', bx + odW / 2, by + 10.5);
+    bx += odW + 6;
+
     for (const u of UPGRADES) {
       if (u.id === 'heal') continue;
       const lvl = h.upgrades[u.id] || 0;
       if (lvl <= 0) continue;
-      roundedRect(ctx, bx, by, 44, 20, 6);
+      roundedRect(ctx, bx, by, 40, 20, 6);
       ctx.fillStyle = 'rgba(42, 16, 62, 0.95)';
       ctx.fill();
       ctx.strokeStyle = u.color;
       ctx.lineWidth = 1.3;
       ctx.stroke();
-      ctx.font = 'bold 10px system-ui, -apple-system, sans-serif';
+      ctx.font = 'bold 9.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = u.color;
-      const abbr = u.id === 'multishot' ? 'MRM' : u.id === 'orbit' ? 'PDG' : u.id === 'chain' ? 'PTR' : u.id === 'firerate' ? 'CPT' : 'MGN';
-      ctx.fillText(abbr + lvl, bx + 22, by + 10.5);
-      bx += 48;
-      if (bx > W - 46) break;
+      const abbr =
+        u.id === 'multishot' ? 'MRM'
+        : u.id === 'orbit' ? 'PDG'
+        : u.id === 'chain' ? 'PTR'
+        : u.id === 'firerate' ? 'CPT'
+        : u.id === 'nova' ? 'NVA'
+        : u.id === 'missile' ? 'RDL'
+        : 'MGN';
+      ctx.fillText(abbr + lvl, bx + 20, by + 10.5);
+      bx += 43;
+      if (bx > W - 42) break;
     }
 
     // Jika Bos Sektor sedang aktif, gambar bilah HP Bos mencolok di atas arena
@@ -2059,6 +2206,20 @@
         ctx.lineTo(i * 9 - 2, 10);
         ctx.stroke();
       }
+    } else if (id === 'nova') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, TAU);
+      ctx.stroke();
+      drawStar(ctx, 0, 0, 9, 4, 8, 0, color);
+    } else if (id === 'missile') {
+      ctx.rotate(-Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-8, -6);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-8, 6);
+      ctx.closePath();
+      ctx.fill();
     } else if (id === 'magnet') {
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -2233,6 +2394,26 @@
       sk.drawBullet(ctx, b.x, b.y, b.angle, b.r, elapsedRender);
     }
 
+    // Rudal Pelacak (Homing)
+    for (const m of state.missiles) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.angle);
+      ctx.fillStyle = '#7cff6b';
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -4.5);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff9c4';
+      ctx.beginPath();
+      ctx.arc(-5, 0, 2.6, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Musuh
     for (const e of state.enemies) {
       drawEnemy(ctx, e, elapsedRender);
@@ -2264,6 +2445,24 @@
         const a = h.orbitAngle + (i * TAU) / blades;
         sk.drawBlade(ctx, h.x + Math.cos(a) * orbitR, h.y + Math.sin(a) * orbitR, a, 12, elapsedRender);
       }
+    }
+
+    // Aura kosmik Mode Overdrive / Supernova di sekitar Mecha & bingkai arena
+    if (state.overdriveTimer > 0) {
+      const auraR = 32 + Math.sin(elapsedRender * 12) * 5;
+      const odAura = ctx.createRadialGradient(h.x, h.y, 8, h.x, h.y, auraR);
+      odAura.addColorStop(0, 'rgba(255, 232, 102, 0.52)');
+      odAura.addColorStop(0.6, 'rgba(255, 79, 216, 0.28)');
+      odAura.addColorStop(1, 'rgba(255, 79, 216, 0)');
+      ctx.fillStyle = odAura;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, auraR, 0, TAU);
+      ctx.fill();
+
+      roundedRect(ctx, ARENA.x, ARENA.y, ARENA.w, ARENA.h, 14);
+      ctx.strokeStyle = 'rgba(255, 224, 90, ' + (0.65 + 0.25 * Math.sin(elapsedRender * 10)).toFixed(2) + ')';
+      ctx.lineWidth = 4;
+      ctx.stroke();
     }
 
     // Mecha Pahlawan
@@ -2352,7 +2551,7 @@
   const shell = Supis.mount({
     id: 'serbu-bintang',
     hud: [
-      { id: 'level', label: 'Sektor', value: '1/15' },
+      { id: 'level', label: 'Sektor', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'time', label: 'Sisa', value: '0:45' },
     ],
@@ -2360,7 +2559,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Serbu Bintang',
-      text: 'Bertahan di arena 360°, serap kristal XP untuk memilih upgrade tengah ronde, dan tumbangkan Bos Sektor!',
+      text: 'Bertahan di 50 sektor kosmik (5 Babak), nyalakan Mode Overdrive Supernova, pilih 8 upgrade roguelite, dan tumbangkan 5 Bos Besar!',
     },
     options: [
       {
@@ -2533,7 +2732,7 @@
     medium: { every: 0.26, look: 0.5, blind: 0.35, rest: 0.15, fear: 24, rash: 0.2, pick: 1.8, dash: false },
     hard: { every: 0.09, look: 0.8, blind: 0, rest: 0, fear: 60, rash: 0, pick: 0.5, dash: true },
   };
-  const FAVORITES = ['multishot', 'firerate', 'chain', 'orbit', 'magnet', 'heal'];
+  const FAVORITES = ['multishot', 'firerate', 'missile', 'nova', 'chain', 'orbit', 'magnet', 'heal'];
   const brain = { state: null, wait: 0, pick: 0, mood: 0, rash: false };
 
   /** Perkiraan letak musuh t detik lagi. Penyerbu melesat lurus di garis merahnya, yang lain mengejar. */

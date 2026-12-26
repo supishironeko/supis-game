@@ -47,8 +47,8 @@ const playing = '#game[data-state="playing"]';
 const v7Games = ['tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang'];
 const games = [...v7Games, 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit'];
 const levelCounts = {
-  'tambang-kilau': 15, 'pusaran-permata': 20, 'gelembung-sihir': 20, 'panah-angin': 20, 'koki-kilat': 15,
-  'taktik-ranjau': 20, 'labirin-cahaya': 20, 'golf-mini': 18, 'jatuh-warna': 20, 'serbu-bintang': 15,
+  'tambang-kilau': 50, 'pusaran-permata': 50, 'gelembung-sihir': 50, 'panah-angin': 50, 'koki-kilat': 50,
+  'taktik-ranjau': 50, 'labirin-cahaya': 50, 'golf-mini': 50, 'jatuh-warna': 50, 'serbu-bintang': 50,
 };
 const password = 'Tes7' + randomUUID();
 async function player(browser, mobile) {
@@ -75,8 +75,8 @@ async function campaign(page) {
   const before = app.context.GAMES['embun-langit'];
   delete app.context.GAMES['embun-langit']; // seperti server sebelum pembaruan
   await page.tap('.level-select');
-  assert.equal(await page.locator('.level-tile').count(), 24);
-  assert.equal(await page.locator('.level-tile:disabled').count(), 23);
+  assert.equal(await page.locator('.level-tile').count(), 50);
+  assert.equal(await page.locator('.level-tile:disabled').count(), 49);
   await page.tap('.level-tile[data-level="1"]');
   await page.tap(primary);
   await page.tap('.toolbar [data-action="levels"]');
@@ -97,10 +97,10 @@ async function campaign(page) {
   assert.equal(await page.evaluate(() => Supis.wallet.balance), 9);
   await page.tap(primary);
   await page.waitForSelector(ready);
-  assert.equal(await page.locator('[data-hud="level"]').innerText(), '2/24');
+  assert.equal(await page.locator('[data-hud="level"]').innerText(), '2/50');
   await page.reload();
   await page.waitForSelector(ready);
-  assert.equal(await page.locator('[data-hud="level"]').innerText(), '2/24');
+  assert.equal(await page.locator('[data-hud="level"]').innerText(), '2/50');
   app.context.GAMES['embun-langit'] = before;
   await page.evaluate(() => Supis.account.refresh());
   assert.deepEqual(await page.evaluate(() => [Supis.account.held, Supis.wallet.balance, Supis.account.history()[0].mode]), [0, 9, 'lv1-s3']);
@@ -216,7 +216,7 @@ async function run() {
     await phone.context().close();
     const desktop = await player(browser, false);
     await desktop.evaluate(() => Supis.account.refresh());
-    await desktop.waitForFunction(() => document.querySelector('[data-hud="level"]').textContent === '2/24');
+    await desktop.waitForFunction(() => document.querySelector('[data-hud="level"]').textContent === '2/50');
     assert.deepEqual(await desktop.evaluate(() => [Supis.wallet.balance, Supis.wallet.spent]), [18 * 60 + 9 - v7Games.length * 100, v7Games.length * 100]);
     await desktop.goto(base + 'akun.html#riwayat');
     await desktop.selectOption('#filter', 'embun-langit');
@@ -241,7 +241,7 @@ async function run() {
     await desktop.fill('[name="password"]', password);
     await desktop.click('form [type="submit"]');
     await desktop.waitForSelector(ready);
-    assert.equal(await desktop.locator('[data-hud="level"]').innerText(), '1/15');
+    assert.equal(await desktop.locator('[data-hud="level"]').innerText(), '1/50');
     assert.equal(await desktop.evaluate(() => Supis.wallet.spent), 0);
     console.log('Pergantian akun di tab lain menjaga pemisahan bintang dan skin.');
     assert.deepEqual(issues, []);

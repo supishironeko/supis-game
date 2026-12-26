@@ -1,8 +1,9 @@
 /* Jalankan dengan node tests/jatuh-warna.js.
-   Menguji kontrak Supis.mount, 20 level (name & goal unik), 3 kesulitan,
-   7-Bag Randomizer, SRS Wall-Kick, Hold, Hard Drop, kontrol sentuh,
+   Menguji kontrak Supis.mount, 50 level unik (5 Babak + 5 Boss), 3 kesulitan,
+   7-Bag Randomizer, SRS Wall-Kick, Hold, Hard Drop, kontrol sentuh, anti-scroll keyboard,
+   Mode Hiper-Kombo Fever & gelombang sampah terpola, AI bot,
    hapus baris, gali permata & bom emas hingga menang (1..3★), kondisi kalah (lose),
-   Web Audio cues, dan 4 skin tanpa Path2D & tanpa dependensi eksternal. */
+   9 Web Audio cues, dan 4 skin tanpa Path2D & tanpa dependensi eksternal. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -56,13 +57,14 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'jatuh-warna');
 assert(gameCfg, 'Entri jatuh-warna harus ada di config.js');
-assert.equal(gameCfg.levels, 20, 'config.js harus mencatat 20 level');
+assert.equal(gameCfg.levels, 50, 'config.js harus mencatat 50 level');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['akrilik', 'neon', 'kayu', 'berlian']);
 
 // 2. Siapkan harness Supis (tanpa Path2D)
 let config = null;
 let keyHandler = null;
+let botFn = null;
 let updateFn = null;
 let renderFn = null;
 let lastFinish = null;
@@ -94,7 +96,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
-  bot() {},
+  bot(fn) { botFn = fn; },
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';
@@ -222,15 +224,20 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSignatures.size, 4, 'Keempat preview skin harus berbeda satu sama lain');
 
-// 4. Verifikasi 8 cue Web Audio
-for (const cue of ['jatuh-move', 'jatuh-rot', 'jatuh-drop', 'jatuh-lock', 'jatuh-clear', 'jatuh-quad', 'jatuh-hold', 'jatuh-gem']) {
+// 4. Verifikasi 9 cue Web Audio
+for (const cue of ['jatuh-move', 'jatuh-rot', 'jatuh-drop', 'jatuh-lock', 'jatuh-clear', 'jatuh-quad', 'jatuh-hold', 'jatuh-gem', 'jatuh-fever']) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi 20 level (name & goal unik), 3 kesulitan, preset valid, touchAction
-assert.equal(config.campaign.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 20, 'Semua goal level harus unik');
+// 5. Verifikasi 50 level (name & goal unik, 5 Boss), 3 kesulitan, preset valid, touchAction
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+assert.equal(config.campaign[0].name, 'Langkah Pertama', 'Level 1 harus tetap Langkah Pertama');
+assert.equal(config.campaign[49].name, 'Mahkota Gravitasi Abadi', 'Level 50 harus bernama Mahkota Gravitasi Abadi');
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert.equal(config.campaign[bossLv - 1].boss, true, 'Level ' + bossLv + ' harus bertanda boss: true');
+}
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
 const diffOption = config.options.find((o) => o.id === 'diff');
@@ -240,6 +247,7 @@ assert.deepEqual(Array.from(diffOption.choices.map((c) => c.value)), ['easy', 'n
 for (let i = 0; i < config.campaign.length; i++) {
   const lv = config.campaign[i];
   const preset = lv.preset || [];
+  assert(preset.length <= 10, 'Preset level ' + (i + 1) + ' maksimal 10 baris agar ruang muncul aman');
   let gems = 0;
   let bombs = 0;
   for (const row of preset) {
@@ -291,20 +299,42 @@ for (let b = 0; b + 7 <= seenSequence.length; b += 7) {
   assert.equal(new Set(chunk).size, 7, 'Setiap kantong 7-Bag harus berisi 7 jenis tetromino unik: ' + chunk.join(','));
 }
 
-// 8. Verifikasi Hold (Simpan) — menukar & mengunci 1x per giliran
+// 8. Verifikasi Hold (Simpan) & anti-scroll keyboard — menukar & mengunci 1x per giliran
 startRound(1, 'normal');
+assert.equal(keyHandler('ArrowLeft', { repeat: false }), true, 'ArrowLeft harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('ArrowRight', { repeat: false }), true, 'ArrowRight harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('ArrowUp', { repeat: false }), true, 'ArrowUp harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('ArrowDown', { repeat: false }), true, 'ArrowDown harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('KeyQ', { repeat: false }), false, 'Tombol tak terpakai harus mengembalikan false');
 const firstType = observe(0).type;
-keyHandler('KeyC', { repeat: false });
+assert.equal(keyHandler('KeyC', { repeat: false }), true, 'KeyC harus mengembalikan true');
 const afterHoldType = observe(0.05).type;
 assert.notEqual(afterHoldType, firstType, 'Hold pertama harus mengganti balok aktif dengan balok berikutnya');
 // Hold kedua sebelum lock harus ditolak
 keyHandler('KeyC', { repeat: false });
 assert.equal(observe(0.1).type, afterHoldType, 'Hold kedua sebelum lock tidak boleh menukar lagi');
 // Setelah Hard Drop (lock), Hold boleh dipakai lagi dan mengembalikan firstType
-keyHandler('Space', { repeat: false });
+assert.equal(keyHandler('Space', { repeat: false }), true, 'Space harus mengembalikan true (anti-scroll)');
 for (let f = 0; f < 20; f++) updateFn(1 / 60);
 keyHandler('KeyC', { repeat: false });
 assert.equal(observe(0.2).type, firstType, 'Hold setelah lock harus mengembalikan balok yang disimpan');
+
+// 8b. Uji AI bot (shell.bot) menjatuhkan balok dengan rapi tanpa error
+assert.equal(typeof botFn, 'function', 'shell.bot harus didaftarkan');
+startRound(22, 'normal');
+const scoreBeforeBot = hud.score;
+const aiBotMock = {
+  skill: 0.9,
+  level: 'hard',
+  rand: seededRandom,
+  press(code) { keyHandler(code, { repeat: false }); },
+  hold(code, on) { if (on) keys.add(code); else keys.delete(code); },
+};
+for (let f = 0; f < 240 && !lastFinish; f++) {
+  botFn(1 / 60, aiBotMock);
+  updateFn(1 / 60);
+}
+assert(hud.score > scoreBeforeBot || lastFinish, 'AI bot harus aktif memindahkan & menjatuhkan balok');
 
 // 9. Verifikasi Rotasi & SRS Wall-Kick di dinding kiri dan kanan
 startRound(1, 'normal');
@@ -538,7 +568,7 @@ function playLevelWithBot(level, diffKey, maxPieces) {
   return lastFinish;
 }
 
-// Menang di Lv 1 (Bersihkan Garis), Lv 6 (Gali Permata), dan Lv 11 (Bom Emas)
+// Menang di Lv 1 (Bersihkan Garis), Lv 6 (Gali Permata), Lv 11 (Bom Emas), dan Lv 21 (Babak 3 Gali Tangga)
 const winLines = playLevelWithBot(1, 'normal', 160);
 assert.equal(winLines?.result, 'win', 'Level 1 (Bersihkan Garis) harus bisa dituntaskan sampai menang');
 assert(winLines.stars >= 1 && winLines.stars <= 3, 'Bintang Lv 1 harus 1..3, dapat ' + winLines.stars);
@@ -554,11 +584,24 @@ assert.equal(winBombs?.result, 'win', 'Level 11 (Balok Bom Emas) harus bisa ditu
 assert(winBombs.stars >= 1 && winBombs.stars <= 3, 'Bintang Lv 11 harus 1..3, dapat ' + winBombs.stars);
 assert(Number.isInteger(winBombs.score) && winBombs.score > 0, 'Skor menang Lv 11 harus integer > 0');
 
-// 13. Uji seluruh 20 level dapat dimuat dan dirender bersih tanpa error
-for (let lv = 1; lv <= 20; lv++) {
+const winBabak3 = playLevelWithBot(25, 'easy', 240);
+assert.equal(winBabak3?.result, 'win', 'Level 25 (Babak 3 Sprint Hiper-Kombo) harus bisa dituntaskan sampai menang');
+
+// 12b. Verifikasi gelombang sampah terpola (stairs/zigzag/center/edges) berjalan lancar saat riseTimer habis
+for (const patLv of [22, 24, 26, 28]) {
+  startRound(patLv, 'hard');
+  const b0 = observe(0).board;
+  for (let f = 0; f < 900 && !lastFinish; f++) updateFn(1 / 60);
+  const b1 = observe(15).board;
+  assert(b1.some((row) => row.includes('G')), 'Gelombang sampah terpola pada Lv ' + patLv + ' harus mendorong baris sampah');
+  void b0;
+}
+
+// 13. Uji seluruh 50 level dapat dimuat dan dirender bersih tanpa error
+for (let lv = 1; lv <= 50; lv++) {
   startRound(lv, ['easy', 'normal', 'hard'][(lv - 1) % 3]);
   const s = observe(lv * 0.2);
-  assert.equal(hud.level, lv + '/20');
+  assert.equal(hud.level, lv + '/50');
   assert(s.active.length === 4, 'Level ' + lv + ' harus memunculkan balok aktif 4 sel');
   assert(s.ghost.length === 4, 'Level ' + lv + ' harus menggambar bayangan jatuh 4 sel');
 }
@@ -567,13 +610,13 @@ for (let lv = 1; lv <= 20; lv++) {
 config.onPause();
 config.onResume();
 
-// Verifikasi cue suara inti benar-benar terpicu selama permainan
-for (const cue of ['jatuh-move', 'jatuh-rot', 'jatuh-drop', 'jatuh-lock', 'jatuh-clear', 'jatuh-hold', 'jatuh-gem']) {
+// Verifikasi cue suara inti termasuk Hiper-Kombo Fever benar-benar terpicu selama permainan
+for (const cue of ['jatuh-move', 'jatuh-rot', 'jatuh-drop', 'jatuh-lock', 'jatuh-clear', 'jatuh-hold', 'jatuh-gem', 'jatuh-fever']) {
   assert(playedCues.has(cue), 'Cue suara ' + cue + ' harus terpicu dalam simulasi');
 }
 
 console.log(
-  'Jatuh Warna: 20 level unik, 3 kesulitan, 7-Bag, SRS Wall-Kick, Hold, Hard Drop, kontrol sentuh, ' +
-  'menang (Lv 1: ' + winLines.stars + '★, Lv 6: ' + winGems.stars + '★, Lv 11: ' + winBombs.stars + '★), ' +
+  'Jatuh Warna: 50 level unik (5 Babak + 5 Boss), 3 kesulitan, 7-Bag, SRS Wall-Kick, Hold, Hard Drop, kontrol sentuh, ' +
+  'Hiper-Kombo Fever, gelombang terpola, AI bot, menang (Lv 1: ' + winLines.stars + '★, Lv 6: ' + winGems.stars + '★, Lv 11: ' + winBombs.stars + '★, Lv 25: ' + winBabak3.stars + '★), ' +
   'kalah (lose), 4 skin & semua suara LULUS!'
 );

@@ -1,7 +1,7 @@
 /* Jalankan dengan node tests/pusaran-permata.js.
-   Menguji kontrak Supis.mount, 20 level unik, papan awal bebas match-3 & punya langkah valid,
-   3 tingkat kesulitan, simulasi tukar & cascade, permata spesial (garis/bom/pelangi),
-   kondisi menang (1..3 bintang) & kalah, Web Audio cues, dan 4 skin tanpa Path2D. */
+   Menguji kontrak Supis.mount, 50 level unik (5 Babak + 5 Boss), papan awal bebas match-3 & punya langkah valid,
+   3 tingkat kesulitan, simulasi tukar & cascade, Mode Pusaran Demam (Gem Fever), permata spesial (garis/bom/pelangi),
+   anti-scroll keyboard, AI bot, kondisi menang (1..3 bintang) & kalah, Web Audio cues, dan 4 skin tanpa Path2D. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -63,12 +63,14 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'pusaran-permata');
 assert(gameCfg, 'Entri pusaran-permata harus ada di config.js');
+assert.equal(gameCfg.levels, 50, 'config.js harus mencatat 50 level');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['bazar', 'es', 'api', 'galaksi']);
 
 // 2. Siapkan harness Supis (tanpa Path2D)
 let config = null;
 let keyHandler = null;
+let botFn = null;
 let updateFn = null;
 let renderFn = null;
 let lastFinish = null;
@@ -92,7 +94,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
-  bot() {},
+  bot(fn) { botFn = fn; },
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';
@@ -218,16 +220,22 @@ const requiredCues = [
   'permata-prism',
   'permata-ice',
   'permata-relic',
+  'permata-fever',
 ];
 for (const cue of requiredCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi struktur campaign 20 level & 3 kesulitan
-assert.equal(config.campaign.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 20, 'Semua goal level harus unik');
+// 5. Verifikasi struktur campaign 50 level (5 Babak, 5 Boss) & 3 kesulitan
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+assert.equal(config.campaign[0].name, 'Gerbang Lentera', 'Level 1 harus tetap Gerbang Lentera');
 assert.equal(config.campaign[19].name, 'Mahkota Bazar Bintang', 'Level 20 harus bernama Mahkota Bazar Bintang');
+assert.equal(config.campaign[49].name, 'Singgasana Pusaran Abadi', 'Level 50 harus bernama Singgasana Pusaran Abadi');
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert.equal(config.campaign[bossLv - 1].boss, true, 'Level ' + bossLv + ' harus bertanda boss: true');
+}
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
 const diffOption = config.options.find((o) => o.id === 'diff');
@@ -401,8 +409,8 @@ function stepFrames(n) {
   for (let i = 0; i < n && !lastFinish; i++) updateFn(1 / 60);
 }
 
-// 6. Cek SEMUA 20 level: papan awal bebas match-3 langsung & punya langkah valid + 3 kesulitan
-for (let lv = 1; lv <= 20; lv++) {
+// 6. Cek SEMUA 50 level: papan awal bebas match-3 langsung & punya langkah valid + 3 kesulitan
+for (let lv = 1; lv <= 50; lv++) {
   const bEasy = startRound(lv, 'easy');
   const easyMoves = hud.moves;
   assert(!hasDirectMatch3(bEasy), 'Level ' + lv + ' (easy) tidak boleh punya match-3 awal');
@@ -419,7 +427,7 @@ for (let lv = 1; lv <= 20; lv++) {
   assert.equal(hardMoves, Math.max(10, normMoves - 3), 'Hard harus -3 langkah (min 10) pada level ' + lv);
   assert(!hasDirectMatch3(bHard), 'Level ' + lv + ' (hard) tidak boleh punya match-3 awal');
   assert(listValidMoves(bHard).length > 0, 'Level ' + lv + ' (hard) harus punya langkah valid');
-  assert.equal(hud.level, lv + '/20');
+  assert.equal(hud.level, lv + '/50');
 }
 
 // 7. Uji tukar invalid (langkah tidak berkurang, cue permata-bad berbunyi) + petunjuk halus 5 detik
@@ -449,17 +457,32 @@ for (let lv = 1; lv <= 20; lv++) {
   assert(seenHint, 'Setelah diam 5 detik harus muncul petunjuk halus (hint)');
 }
 
-// 8. Uji kontrol Keyboard (Arrow/WASD + Space)
+// 8. Uji kontrol Keyboard (Arrow/WASD + Space) & anti-scroll return true
 {
   startRound(1, 'normal');
-  keyHandler('ArrowRight');
-  keyHandler('KeyS');
-  keyHandler('Space');
-  keyHandler('ArrowLeft');
+  assert.equal(keyHandler('ArrowRight'), true, 'ArrowRight harus mengembalikan true (anti-scroll)');
+  assert.equal(keyHandler('ArrowDown'), true, 'ArrowDown harus mengembalikan true (anti-scroll)');
+  assert.equal(keyHandler('KeyS'), true, 'KeyS harus mengembalikan true');
+  assert.equal(keyHandler('Space'), true, 'Space harus mengembalikan true (anti-scroll)');
+  assert.equal(keyHandler('ArrowLeft'), true, 'ArrowLeft harus mengembalikan true (anti-scroll)');
+  assert.equal(keyHandler('KeyQ'), false, 'Tombol tak terpakai harus mengembalikan false');
   stepFrames(35);
   // Pastikan pause & resume aman
   config.onPause();
   config.onResume();
+}
+
+// 8b. Uji AI bot (shell.bot) berjalan lancar tanpa error
+{
+  assert.equal(typeof botFn, 'function', 'shell.bot harus didaftarkan');
+  startRound(21, 'normal');
+  const aiMock = { skill: 0.9, level: 'hard', rand: seededRandom };
+  const movesStart = hud.moves;
+  for (let i = 0; i < 360 && !lastFinish; i++) {
+    botFn(1 / 60, aiMock);
+    updateFn(1 / 60);
+  }
+  assert(hud.moves < movesStart || lastFinish, 'AI bot harus melakukan langkah tukar nyata di papan');
 }
 
 // 9. Simulasi Menang di beberapa level (Skor, Koleksi, Es Beku, Rantai+Lubang, Relik Emas)
@@ -495,15 +518,15 @@ const winLv2 = playToFinish(2, 'normal', false);
 assert.equal(winLv2?.result, 'win', 'Level 2 (koleksi Rubi + skor) harus bisa menang');
 assert(winLv2.stars >= 1 && winLv2.stars <= 3);
 
-// Jalankan beberapa ronde di level skor/es/rantai/relik untuk memastikan spesial & cue terpicu luas
-const extraLevels = [3, 5, 6, 11, 16, 20];
+// Jalankan beberapa ronde di level skor/es/rantai/relik termasuk Babak 3–5 & Boss untuk memastikan spesial, Fever, & cue terpicu luas
+const extraLevels = [3, 5, 6, 11, 16, 20, 25, 30, 37, 40, 45, 50];
 for (const lv of extraLevels) {
   playToFinish(lv, 'easy', false);
 }
 
 // 10. Uji kondisi Kalah saat langkah habis (di level sulit dengan langkah paling sedikit & strategi lemah)
 let loseResult = null;
-for (const tryLv of [20, 19, 15, 10]) {
+for (const tryLv of [50, 40, 30, 20, 15, 10]) {
   const res = playToFinish(tryLv, 'hard', true);
   if (res && res.result === 'lose') {
     loseResult = res;
@@ -514,20 +537,20 @@ assert.equal(loseResult?.result, 'lose', 'Harus mencapai kondisi kalah saat lang
 assert.equal(loseResult.stars, 0, 'Kalah harus mendapat 0 bintang');
 assert(Number.isInteger(loseResult.score) && loseResult.score >= 0, 'Skor kalah harus integer >= 0');
 
-// 11. Verifikasi Permata Spesial (Garis, Bom, Pelangi) benar-benar terbentuk & terpicu dalam simulasi nyata
-// Jika salah satu jenis spesial belum kebetulan muncul di 8 ronde di atas, lanjutkan beberapa ronde mencari match 4/L-T/5
-for (let extra = 0; extra < 12 && !(seenSpecials.has('prism') && seenSpecials.has('bomb') && (seenSpecials.has('lineH') || seenSpecials.has('lineV'))); extra++) {
-  playToFinish(1 + (extra % 5), 'easy', false);
+// 11. Verifikasi Permata Spesial (Garis, Bom, Pelangi) & Mode Pusaran Demam (Gem Fever) benar-benar terbentuk & terpicu
+for (let extra = 0; extra < 12 && !(seenSpecials.has('prism') && seenSpecials.has('bomb') && (seenSpecials.has('lineH') || seenSpecials.has('lineV')) && playedCues.some((c) => c.cue === 'permata-fever')); extra++) {
+  playToFinish(1 + (extra % 10), 'easy', false);
 }
 assert(seenSpecials.has('lineH') || seenSpecials.has('lineV'), 'Permata Garis harus terbentuk selama simulasi');
 assert(seenSpecials.has('bomb'), 'Bom Permata (L/T) harus terbentuk selama simulasi');
 assert(seenSpecials.has('prism'), 'Permata Pelangi (5 sejajar) harus terbentuk selama simulasi');
+assert(playedCues.some((c) => c.cue === 'permata-fever'), 'Mode Pusaran Demam (permata-fever) harus terpicu selama simulasi');
 
-// Cek cascade pitch meningkat & semua cue suara kustom terpicu selama permainan nyata
+// Cek cascade pitch meningkat & semua 9 cue suara kustom terpicu selama permainan nyata
 const popPitches = playedCues.filter((c) => c.cue === 'permata-pop').map((c) => c.pitch);
 assert(popPitches.length > 10, 'Cue permata-pop harus terpicu berkali-kali');
 assert(Math.max(...popPitches) > 1, 'Cascade kombo harus menaikkan pitch permata-pop');
-for (const cue of ['permata-swap', 'permata-bad', 'permata-pop', 'permata-line', 'permata-bomb', 'permata-prism', 'permata-ice', 'permata-relic']) {
+for (const cue of requiredCues) {
   assert(playedCues.some((c) => c.cue === cue), 'Cue suara ' + cue + ' seharusnya terpicu selama simulasi');
 }
 
@@ -553,7 +576,7 @@ for (const cue of ['permata-swap', 'permata-bad', 'permata-pop', 'permata-line',
 }
 
 console.log(
-  'Pusaran Permata: 20 level unik terverifikasi, papan awal bersih & valid, 3 kesulitan, tukar/cascade/spesial (' +
+  'Pusaran Permata: 50 level unik (5 Babak + 5 Boss) terverifikasi, papan awal bersih & valid, 3 kesulitan, Mode Pusaran Demam, tukar/cascade/spesial (' +
     Array.from(seenSpecials).join(', ') +
-    '), menang/kalah, 4 skin & semua 8 cue suara lulus!'
+    '), AI bot, menang/kalah, 4 skin & semua 9 cue suara lulus!'
 );

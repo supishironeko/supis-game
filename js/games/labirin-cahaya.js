@@ -1,4 +1,5 @@
-/* Labirin Cahaya • Modern Cyber-Garden Maze Chaser (20 Level, 3 Kesulitan, 4 AI Penjaga). */
+/* Labirin Cahaya • Modern Cyber-Garden Maze Chaser
+   (50 Level dalam 5 Babak + 5 Boss, Demam Neon / Light Rush Fever, 3 Kesulitan, 4 AI Penjaga). */
 (function () {
   'use strict';
 
@@ -41,6 +42,11 @@
         ['triangle', 1175, 1175, 0.09, 0.18, 0.07],
         ['sine', 1568, 1976, 0.24, 0.2, 0.14],
       ],
+      'labirin-fever': [
+        ['triangle', 587, 880, 0.09, 0.2, 0],
+        ['sine', 880, 1175, 0.11, 0.18, 0.04],
+        ['sine', 1175, 1760, 0.18, 0.18, 0.09],
+      ],
     });
   }
 
@@ -55,6 +61,8 @@
   const PLAYER_BASE_SPEED = 5.6;
   const DASH_DURATION = 0.45;
   const BOOST_DURATION = 0.85;
+  const RUSH_WINDOW = 1.55;
+  const RUSH_FEVER_THRESHOLD = 8;
 
   const DIRS = {
     up: { dx: 0, dy: -1 },
@@ -108,7 +116,7 @@
   };
   const DASH_BTN = { cx: 406, cy: 614, r: 48 };
 
-  /* ---------- 20 Labirin Buatan Tangan (15 kolom x 17 baris) ----------
+  /* ---------- 50 Labirin Buatan Tangan (15 kolom x 17 baris) dalam 5 Babak ----------
      Simbol:
        # = dinding neon
        . = butir cahaya
@@ -121,12 +129,11 @@
        R = Titik muncul Relik Bonus (menyimpan butir di awal)
        (spasi) = lantai terbuka kosong */
   const LEVELS = [
-    /* Lv 1–5: Labirin Taman Klasik (2–3 penjaga, Lentera Super di sudut) */
+    /* ================= BABAK 1 (Lv 1–10): TAMAN PERINTIS & GERBANG WARP ================= */
     {
       name: 'Taman Kunang-Kunang',
       goal: 'Kumpulkan seluruh butir cahaya dan kenali ritme dua penjaga taman.',
-      ghosts: 2,
-      ghostSpeed: 3.35,
+      act: 1, ghosts: 2, ghostSpeed: 3.35,
       theme: { wall: '#2ef2b8', accent: '#ffd666', bg1: '#071222', bg2: '#0d1f36' },
       map: [
         '###############',
@@ -151,8 +158,7 @@
     {
       name: 'Pelataran Lentera',
       goal: 'Manfaatkan Lentera Super di empat sudut untuk membalikkan perburuan.',
-      ghosts: 2,
-      ghostSpeed: 3.55,
+      act: 1, ghosts: 2, ghostSpeed: 3.55,
       theme: { wall: '#32f2c8', accent: '#ffe07a', bg1: '#071324', bg2: '#0e223b' },
       map: [
         '###############',
@@ -176,9 +182,8 @@
     },
     {
       name: 'Lorong Bambu Neon',
-      goal: 'Gunakan belokan cepat dan Lompat Kilat untuk lolos di lorong panjang.',
-      ghosts: 3,
-      ghostSpeed: 3.65,
+      goal: 'Gunakan belokan cepat dan Demam Neon tanpa jeda di lorong panjang.',
+      act: 1, ghosts: 3, ghostSpeed: 3.65,
       theme: { wall: '#2ee8a5', accent: '#ffd15c', bg1: '#061420', bg2: '#0c2638' },
       map: [
         '###############',
@@ -203,8 +208,7 @@
     {
       name: 'Kolam Cermin Malam',
       goal: 'Tiga penjaga mulai berpatroli; jaga jarak saat melewati tengah kolam.',
-      ghosts: 3,
-      ghostSpeed: 3.8,
+      act: 1, ghosts: 3, ghostSpeed: 3.8,
       theme: { wall: '#38e8d8', accent: '#ffd666', bg1: '#071426', bg2: '#0d2540' },
       map: [
         '###############',
@@ -229,8 +233,7 @@
     {
       name: 'Taman Seribu Kelopak',
       goal: 'Kuasai jalur memutar dan habiskan butir cahaya di taman simetris.',
-      ghosts: 3,
-      ghostSpeed: 3.9,
+      act: 1, ghosts: 3, ghostSpeed: 3.9,
       theme: { wall: '#46f5c2', accent: '#ffcf5c', bg1: '#071321', bg2: '#10243d' },
       map: [
         '###############',
@@ -252,13 +255,10 @@
         '###############',
       ],
     },
-
-    /* Lv 6–10: Terowongan Warp kiri-kanan & Bantalan Kilat */
     {
       name: 'Gerbang Terowongan',
       goal: 'Seberangi Terowongan Warp kiri-kanan untuk mengecoh pengejaran.',
-      ghosts: 3,
-      ghostSpeed: 3.95,
+      act: 1, ghosts: 3, ghostSpeed: 3.95,
       theme: { wall: '#2ce6cc', accent: '#62d4ff', bg1: '#061226', bg2: '#0d2142' },
       map: [
         '###############',
@@ -283,8 +283,7 @@
     {
       name: 'Lintasan Angin Kilat',
       goal: 'Injak Bantalan Kilat berpanah untuk melesat mendahului penjaga.',
-      ghosts: 3,
-      ghostSpeed: 4.05,
+      act: 1, ghosts: 3, ghostSpeed: 4.05,
       theme: { wall: '#30f0b4', accent: '#75e8ff', bg1: '#071324', bg2: '#0e2640' },
       map: [
         '###############',
@@ -309,8 +308,7 @@
     {
       name: 'Jembatan Cahaya Ganda',
       goal: 'Padukan Terowongan Warp dan Bantalan Kilat di dua jalur sejajar.',
-      ghosts: 3,
-      ghostSpeed: 4.1,
+      act: 1, ghosts: 3, ghostSpeed: 4.1,
       theme: { wall: '#3df2c4', accent: '#ffd666', bg1: '#061222', bg2: '#0e2444' },
       map: [
         '###############',
@@ -335,8 +333,7 @@
     {
       name: 'Serambi Pijar',
       goal: 'Susuri sayap kiri dan kanan dengan lonjakan kecepatan terukur.',
-      ghosts: 3,
-      ghostSpeed: 4.18,
+      act: 1, ghosts: 3, ghostSpeed: 4.18,
       theme: { wall: '#2ce8b5', accent: '#80e5ff', bg1: '#061326', bg2: '#102646' },
       map: [
         '###############',
@@ -360,9 +357,8 @@
     },
     {
       name: 'Alun-Alun Kilau',
-      goal: 'Empat penjaga kini berjaga; gunakan warp ganda untuk memecah kepungan.',
-      ghosts: 4,
-      ghostSpeed: 4.2,
+      goal: 'UJIAN BABAK 1: Empat penjaga dan Raja Pengejar menghadang di alun-alun warp ganda!',
+      act: 1, boss: true, ghosts: 4, ghostSpeed: 4.2,
       theme: { wall: '#42f5cc', accent: '#ffd666', bg1: '#071428', bg2: '#12284a' },
       map: [
         '###############',
@@ -385,13 +381,11 @@
       ],
     },
 
-    /* Lv 11–15: Gerbang Laser Berkedip + 4 penjaga AI berbeda */
+    /* ================= BABAK 2 (Lv 11–20): GERBANG LASER & RELIK ================= */
     {
       name: 'Pintu Laser Fajar',
       goal: 'Amati irama Gerbang Laser berkedip sebelum menerobos ruang tengah.',
-      ghosts: 4,
-      ghostSpeed: 4.22,
-      laserCycle: 5.4,
+      act: 2, ghosts: 4, ghostSpeed: 4.22, laserCycle: 5.4,
       theme: { wall: '#32ebb8', accent: '#ff9671', bg1: '#081224', bg2: '#14223d' },
       map: [
         '###############',
@@ -416,9 +410,7 @@
     {
       name: 'Lorong Prisma Berdenyut',
       goal: 'Lintasi koridor laser bergantian sembari waspada terhadap penyergap.',
-      ghosts: 4,
-      ghostSpeed: 4.28,
-      laserCycle: 5.2,
+      act: 2, ghosts: 4, ghostSpeed: 4.26, laserCycle: 5.2,
       theme: { wall: '#3bf2cb', accent: '#ff8a65', bg1: '#081326', bg2: '#162442' },
       map: [
         '###############',
@@ -443,9 +435,7 @@
     {
       name: 'Taman Sinar Kembar',
       goal: 'Sinkronkan langkah dengan gerbang cahaya di sayap utara dan selatan.',
-      ghosts: 4,
-      ghostSpeed: 4.32,
-      laserCycle: 5.0,
+      act: 2, ghosts: 4, ghostSpeed: 4.3, laserCycle: 5.0,
       theme: { wall: '#35e8d0', accent: '#ffad5c', bg1: '#071225', bg2: '#132544' },
       map: [
         '###############',
@@ -470,9 +460,7 @@
     {
       name: 'Benteng Garis Cahaya',
       goal: 'Empat penjaga berkoordinasi di balik gerbang laser dan bantalan kilat.',
-      ghosts: 4,
-      ghostSpeed: 4.38,
-      laserCycle: 4.9,
+      act: 2, ghosts: 4, ghostSpeed: 4.34, laserCycle: 4.9,
       theme: { wall: '#40f5be', accent: '#ff8577', bg1: '#071122', bg2: '#16213d' },
       map: [
         '###############',
@@ -497,9 +485,7 @@
     {
       name: 'Menara Lentera Penjaga',
       goal: 'Terobos pertahanan laser berlapis dan buru penjaga saat rapuh.',
-      ghosts: 4,
-      ghostSpeed: 4.44,
-      laserCycle: 4.8,
+      act: 2, ghosts: 4, ghostSpeed: 4.38, laserCycle: 4.8,
       theme: { wall: '#33efc8', accent: '#ffd15c', bg1: '#061124', bg2: '#142645' },
       map: [
         '###############',
@@ -521,14 +507,10 @@
         '###############',
       ],
     },
-
-    /* Lv 16–20: Labirin Berlapis + Relik Bonus (R) + 4 Penjaga Agresif */
     {
       name: 'Ruang Relik Pertama',
       goal: 'Ambil Relik Bonus yang muncul di pusat labirin untuk poin emas!',
-      ghosts: 4,
-      ghostSpeed: 4.48,
-      laserCycle: 4.8,
+      act: 2, ghosts: 4, ghostSpeed: 4.4, laserCycle: 4.8,
       theme: { wall: '#46f7c2', accent: '#ffd666', bg1: '#071224', bg2: '#152544' },
       map: [
         '###############',
@@ -553,9 +535,7 @@
     {
       name: 'Taman Kristal Berlapis',
       goal: 'Raih Relik Bonus di tengah kepungan laser dan terowongan warp.',
-      ghosts: 4,
-      ghostSpeed: 4.55,
-      laserCycle: 4.7,
+      act: 2, ghosts: 4, ghostSpeed: 4.44, laserCycle: 4.7,
       theme: { wall: '#3cf2da', accent: '#ffe07a', bg1: '#071326', bg2: '#16284a' },
       map: [
         '###############',
@@ -580,9 +560,7 @@
     {
       name: 'Istana Bayangan Neon',
       goal: 'Padukan Lompat Kilat dan Lentera Super di labirin tiga lapis.',
-      ghosts: 4,
-      ghostSpeed: 4.42,
-      laserCycle: 4.6,
+      act: 2, ghosts: 4, ghostSpeed: 4.4, laserCycle: 4.6,
       theme: { wall: '#36ebb4', accent: '#ffcf5c', bg1: '#061020', bg2: '#162342' },
       map: [
         '###############',
@@ -607,9 +585,7 @@
     {
       name: 'Koridor Penjaga Abadi',
       goal: 'Empat penjaga agresif mengawal relik; atur waktu di tiap gerbang.',
-      ghosts: 4,
-      ghostSpeed: 4.48,
-      laserCycle: 4.5,
+      act: 2, ghosts: 4, ghostSpeed: 4.44, laserCycle: 4.5,
       theme: { wall: '#42f5cc', accent: '#ff9666', bg1: '#071124', bg2: '#182446' },
       map: [
         '###############',
@@ -633,10 +609,8 @@
     },
     {
       name: 'Kuil Cahaya Abadi',
-      goal: 'Tantangan puncak! Taklukkan kuil terakhir dan kumpulkan semua cahaya.',
-      ghosts: 4,
-      ghostSpeed: 4.55,
-      laserCycle: 4.4,
+      goal: 'UJIAN BABAK 2: Taklukkan Kuil Cahaya dan rebut relik dari Raja Penjaga!',
+      act: 2, boss: true, ghosts: 4, ghostSpeed: 4.32, laserCycle: 4.4,
       theme: { wall: '#4ff7c8', accent: '#ffe066', bg1: '#071226', bg2: '#192a4d' },
       map: [
         '###############',
@@ -658,6 +632,762 @@
         '###############',
       ],
     },
+
+    /* ================= BABAK 3 (Lv 21–30): TAMAN PRISMA WARP ================= */
+    {
+      name: 'Teras Prisma Biru',
+      goal: 'Gunakan tiga koridor warp dan jaga Demam Neon 2× tetap menyala.',
+      act: 3, ghosts: 4, ghostSpeed: 4.35, laserCycle: 5.0,
+      theme: { wall: '#38e6ff', accent: '#ffd666', bg1: '#061128', bg2: '#0f244c' },
+      map: [
+        '###############',
+        '#o.....#.....o#',
+        '#.###..#..###.#',
+        'W......L......W',
+        '#.###.###.###.#',
+        '#..>.......<..#',
+        '###.#.###.#.###',
+        'W....GG.GG....W',
+        '###.#..R..#.###',
+        '#..>.......<..#',
+        '#.###.###.###.#',
+        'W......L......W',
+        '#.###..#..###.#',
+        '#......P......#',
+        '#.##.#####.##.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Simpang Bintang Lima',
+      goal: 'Susuri persimpangan bintang neon sambil melesat lewat bantalan kilat.',
+      act: 3, ghosts: 4, ghostSpeed: 4.38, laserCycle: 4.9,
+      theme: { wall: '#40f0ff', accent: '#ff96e6', bg1: '#081026', bg2: '#142048' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.#.#.#.##.#',
+        '#..^.......^..#',
+        '#.###.#L#.###.#',
+        '#.#.........#.#',
+        'W.#.##...##.#.W',
+        '#....GG.GG....#',
+        '###.#..R..#.###',
+        '#.#...###...#.#',
+        'W.#.##...##.#.W',
+        '#.#.........#.#',
+        '#.###.#L#.###.#',
+        '#..v...P...v..#',
+        '#.##.#.#.#.##.#',
+        '#o...#...#...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Kanal Siber Kembar',
+      goal: 'Manfaatkan kanal kilat paralel untuk mempercepat isi ulang Lompat Kilat.',
+      act: 3, ghosts: 4, ghostSpeed: 4.4, laserCycle: 4.8,
+      theme: { wall: '#2ce8ff', accent: '#78ffa8', bg1: '#061326', bg2: '#0f2948' },
+      map: [
+        '###############',
+        '#o...........o#',
+        '#.###.L.L.###.#',
+        '#.#...>....<..#',
+        '#.#.#######.#.#',
+        'W...#.....#...W',
+        '###.#.###.#.###',
+        '#.#..GG.GG..#.#',
+        '#...#..R..#...#',
+        '###.#.###.#.###',
+        'W...#.....#...W',
+        '#.#.#######.#.#',
+        '#..>...P...<..#',
+        '#.###..#..###.#',
+        '#.#....#....#.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Panggung Kunang Perak',
+      goal: 'Tembus panggung tengah bercahaya perak tanpa memutus rantai butir.',
+      act: 3, ghosts: 4, ghostSpeed: 4.42, laserCycle: 4.7,
+      theme: { wall: '#66f0ff', accent: '#ffe07a', bg1: '#071224', bg2: '#162848' },
+      map: [
+        '###############',
+        '#o....###....o#',
+        '#.##..#.#..##.#',
+        '#.#....L....#.#',
+        'W.#.##...##.#.W',
+        '#....#...#....#',
+        '#.###.#.#.###.#',
+        '#.#..GG.GG..#.#',
+        '#......R......#',
+        '#.###.#.#.###.#',
+        '#..>.#...#.<..#',
+        'W.#.##...##.#.W',
+        '#.#....L....#.#',
+        '#.##...P...##.#',
+        '#.....###.....#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Menara Kaca Pelangi',
+      goal: 'Pecahkan kepungan di menara kaca dengan lompatan warp bertingkat.',
+      act: 3, ghosts: 4, ghostSpeed: 4.44, laserCycle: 4.7,
+      theme: { wall: '#52f7da', accent: '#ff8cd8', bg1: '#091126', bg2: '#1a2048' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.###..#..###.#',
+        '#.#..L...L..#.#',
+        '#.#.###.###.#.#',
+        'W.............W',
+        '###.#.###.#.###',
+        '#...#GG.GG#...#',
+        '#.#....R....#.#',
+        '###.#.###.#.###',
+        'W.............W',
+        '#.#.###.###.#.#',
+        '#.#..L...L..#.#',
+        '#.###..P..###.#',
+        '#......#......#',
+        '#o...>.#.<...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Taman Vortex Biru',
+      goal: 'Putari pusaran koridor biru dan jebak penjaga dengan Lentera Super.',
+      act: 3, ghosts: 4, ghostSpeed: 4.46, laserCycle: 4.6,
+      theme: { wall: '#30d8ff', accent: '#ffd452', bg1: '#061124', bg2: '#102446' },
+      map: [
+        '###############',
+        '#o.....#.....o#',
+        '#.#.##.#.##.#.#',
+        '#.^....L....^.#',
+        '#.#.###.###.#.#',
+        '#.#.........#.#',
+        'W..##.###.##..W',
+        '#.#..GG.GG..#.#',
+        '#....#.R.#....#',
+        'W..##.###.##..W',
+        '#.#.........#.#',
+        '#.#.###.###.#.#',
+        '#.v....L....v.#',
+        '#.#.##.P.##.#.#',
+        '#......#......#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Gerbang Cermin Ganda',
+      goal: 'Dua sisi cermin simetris; pilih waktu yang pas melewati laser tengah.',
+      act: 3, ghosts: 4, ghostSpeed: 4.48, laserCycle: 4.5,
+      theme: { wall: '#46f2e8', accent: '#ffad5c', bg1: '#071226', bg2: '#13284a' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.###.#.#.###.#',
+        '#......>......#',
+        'W.##.#.L.#.##.W',
+        '#....#...#....#',
+        '#.L.###.###.L.#',
+        '#.#..GG.GG..#.#',
+        '#....#.R.#....#',
+        '#.L.###.###.L.#',
+        '#....#...#....#',
+        'W.##.#.L.#.##.W',
+        '#......<......#',
+        '#.###..P..###.#',
+        '#.##.#.#.#.##.#',
+        '#o...#...#...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Lembah Kunang Emas',
+      goal: 'Kumpulkan panen butir rapat di lembah emas untuk memicu Demam Neon cepat.',
+      act: 3, ghosts: 4, ghostSpeed: 4.5, laserCycle: 4.5,
+      theme: { wall: '#ffd452', accent: '#4bf7c8', bg1: '#0c1222', bg2: '#1c243c' },
+      map: [
+        '###############',
+        '#o...........o#',
+        '#.##.##.##.##.#',
+        '#..>..#L#..<..#',
+        '#.##.#...#.##.#',
+        'W....#.#.#....W',
+        '#.###.....###.#',
+        '#.#..GG.GG..#.#',
+        '#......R......#',
+        '#.###.#.#.###.#',
+        'W....#...#....W',
+        '#.##.#.#.#.##.#',
+        '#..>..#L#..<..#',
+        '#.##...P...##.#',
+        '#.....###.....#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Serambi Kristal Angin',
+      goal: 'Melesat di empat jalur angin dan rebut Relik Bonus sebelum menghilang.',
+      act: 3, ghosts: 4, ghostSpeed: 4.52, laserCycle: 4.4,
+      theme: { wall: '#4cf7d0', accent: '#75e8ff', bg1: '#061224', bg2: '#122646' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.#.##.#.##.#.#',
+        '#.#....L....#.#',
+        'W..###...###..W',
+        '#.^..#.#.#..^.#',
+        '###.L.....L.###',
+        '#...#GG.GG#...#',
+        '#.#..#.R.#..#.#',
+        '###.L.....L.###',
+        '#.v..#.#.#..v.#',
+        'W..###...###..W',
+        '#.#....L....#.#',
+        '#.#.##.P.##.#.#',
+        '#......#......#',
+        '#o...>....<..o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Gerbang Prisma Utama',
+      goal: 'UJIAN BABAK 3: Tembus Gerbang Prisma bermahkota dan kalahkan kepungan empat penjaga!',
+      act: 3, boss: true, ghosts: 4, ghostSpeed: 4.38, laserCycle: 4.3,
+      theme: { wall: '#58f7ff', accent: '#ffe066', bg1: '#071128', bg2: '#172852' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.#.L.#.##.#',
+        'W..>..#.#..<..W',
+        '#.#.........#.#',
+        '#.#.##.#.##.#.#',
+        '#.L...###...L.#',
+        'W....GG.GG....W',
+        '#.L...#R#...L.#',
+        '#.#.##...##.#.#',
+        '#.#....#....#.#',
+        'W..>..#.#..<..W',
+        '#.##.#.L.#.##.#',
+        '#......P......#',
+        '#.###..#..###.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+
+    /* ================= BABAK 4 (Lv 31–40): BENTENG SINAR & LABIRIN SIBER ================= */
+    {
+      name: 'Benteng Siber Utara',
+      goal: 'Masuki benteng neon berlapis dengan gerbang laser silang di tiap sudut.',
+      act: 4, ghosts: 4, ghostSpeed: 4.34, laserCycle: 4.6,
+      theme: { wall: '#ff70a6', accent: '#58f7ff', bg1: '#100c24', bg2: '#201742' },
+      map: [
+        '###############',
+        '#o.....#.....o#',
+        '#.###.L.L.###.#',
+        '#.#....#....#.#',
+        '#.#.#######.#.#',
+        'W..>.......<..W',
+        '###.#.###.#.###',
+        '#...#GG.GG#...#',
+        '#.#....R....#.#',
+        '###.#.###.#.###',
+        'W..>.......<..W',
+        '#.#.#######.#.#',
+        '#.#....L....#.#',
+        '#.###..P..###.#',
+        '#.##.#.#.#.##.#',
+        '#o...#...#...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Koridor Gema Ungu',
+      goal: 'Hindari penyergap cerdas di lorong sempit ungu dengan Lompat Kilat.',
+      act: 4, ghosts: 4, ghostSpeed: 4.46, laserCycle: 4.5,
+      theme: { wall: '#c77dff', accent: '#72f7ff', bg1: '#0e0b24', bg2: '#1f1844' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.#.#.#.##.#',
+        '#.^..#L.L#..^.#',
+        '#.##.......##.#',
+        'W....#####....W',
+        '#.###.....###.#',
+        '#.#..GG.GG..#.#',
+        '#...#..R..#...#',
+        '#.###.###.###.#',
+        'W....#...#....W',
+        '#.##.#.#.#.##.#',
+        '#.v..#L.L#..v.#',
+        '#.##...P...##.#',
+        '#.#..#####..#.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Cincin Plasma Ganda',
+      goal: 'Lari mengelilingi dua cincin plasma sambil menabung skor Demam Neon.',
+      act: 4, ghosts: 4, ghostSpeed: 4.48, laserCycle: 4.5,
+      theme: { wall: '#ff85b3', accent: '#ffd666', bg1: '#120c22', bg2: '#24183e' },
+      map: [
+        '###############',
+        '#o...........o#',
+        '#.#.#######.#.#',
+        '#.#..>.L.<..#.#',
+        'W.#.#.###.#.#.W',
+        '#...#..#..#...#',
+        '###.L.....L.###',
+        '#.#..GG.GG..#.#',
+        '#...#..R..#...#',
+        '###.L.....L.###',
+        '#...#..#..#...#',
+        'W.#.#.###.#.#.W',
+        '#.#..>.L.<..#.#',
+        '#.#.###P###.#.#',
+        '#.#.........#.#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Taman Sirkuit Kilat',
+      goal: 'Ikuti jalur sirkuit kilat satu arah untuk mengungguli kecepatan penjaga.',
+      act: 4, ghosts: 4, ghostSpeed: 4.5, laserCycle: 4.4,
+      theme: { wall: '#3cf2c8', accent: '#ff70a6', bg1: '#081224', bg2: '#181c44' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.###.#.#.###.#',
+        '#.#.........#.#',
+        'W.#.##.L.##.#.W',
+        '#.^..#...#..^.#',
+        '#.###.###.###.#',
+        '#....GG.GG....#',
+        '#.###.#R#.###.#',
+        '#.v..#...#..v.#',
+        'W.#.##.L.##.#.W',
+        '#.#.........#.#',
+        '#.###.#.#.###.#',
+        '#..>...P...<..#',
+        '#.##.#####.##.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Menara Foton Emas',
+      goal: 'Buka empat kamar sudut foton dan sergap penjaga dengan Lentera Super.',
+      act: 4, ghosts: 4, ghostSpeed: 4.52, laserCycle: 4.4,
+      theme: { wall: '#ffc857', accent: '#ff70a6', bg1: '#120e22', bg2: '#241c3c' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.L.#.L.##.#',
+        '#......#......#',
+        '#.####...####.#',
+        'W.#..>.#.<..#.W',
+        '#.#.##...##.#.#',
+        '#....GG.GG....#',
+        '###.#..R..#.###',
+        '#.#.##...##.#.#',
+        'W.#..>.#.<..#.W',
+        '#.####...####.#',
+        '#......#......#',
+        '#.##.L.P.L.##.#',
+        '#....#####....#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Lorong Catur Neon',
+      goal: 'Pilar-pilar catur terbuka memaksa manuver belok cepat di tiap persimpangan.',
+      act: 4, ghosts: 4, ghostSpeed: 4.54, laserCycle: 4.3,
+      theme: { wall: '#4cf7e4', accent: '#c77dff', bg1: '#0a1026', bg2: '#1a1f48' },
+      map: [
+        '###############',
+        '#o.....#.....o#',
+        '#.#.##.#.##.#.#',
+        '#..>..#L#..<..#',
+        '#.##.#...#.##.#',
+        'W....#.#.#....W',
+        '#.#.##...##.#.#',
+        '#....GG.GG....#',
+        '#.#.#..R..#.#.#',
+        '#....##.##....#',
+        'W.#.##...##.#.W',
+        '#.##.#...#.##.#',
+        '#..>..#L#..<..#',
+        '#.#....P....#.#',
+        '#......#......#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Gerbang Nebula',
+      goal: 'Gunakan tiga baris warp nebula untuk lolos dari pengepungan empat penjaga.',
+      act: 4, ghosts: 4, ghostSpeed: 4.56, laserCycle: 4.3,
+      theme: { wall: '#a882ff', accent: '#4cf7c8', bg1: '#0c0b28', bg2: '#1e194c' },
+      map: [
+        '###############',
+        '#o....#.#....o#',
+        '#.###.#.#.###.#',
+        'W..>..#L#..<..W',
+        '#.#.###.###.#.#',
+        '#.#.........#.#',
+        '#.L.###.###.L.#',
+        'W....GG.GG....W',
+        '#.L...#R#...L.#',
+        '#.#.........#.#',
+        '#.#.###.###.#.#',
+        'W..>..#L#..<..W',
+        '#.###.#.#.###.#',
+        '#......P......#',
+        '#.##.#####.##.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Benteng Kubah Laser',
+      goal: 'Atur ritme keluar-masuk kubah laser pusat untuk menyapu Relik Bonus.',
+      act: 4, ghosts: 4, ghostSpeed: 4.58, laserCycle: 4.2,
+      theme: { wall: '#ff6b9d', accent: '#ffe066', bg1: '#120a22', bg2: '#261640' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.###.#.#.###.#',
+        '#.#.........#.#',
+        'W.#.###L###.#.W',
+        '#..^.......^..#',
+        '###.L.###.L.###',
+        '#...#GG.GG#...#',
+        '#.#.L..R..L.#.#',
+        '###.#.###.#.###',
+        '#..v.......v..#',
+        'W.#.###L###.#.W',
+        '#.#....#....#.#',
+        '#.###..P..###.#',
+        '#.##.......##.#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Kastil Arus Siber',
+      goal: 'Gabungkan dorongan bantalan kilat dan Lompat Kilat di koridor kastil.',
+      act: 4, ghosts: 4, ghostSpeed: 4.6, laserCycle: 4.2,
+      theme: { wall: '#3df2ff', accent: '#ff70a6', bg1: '#081028', bg2: '#181e4e' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.##.#.#.#.##.#',
+        '#....#L.L#....#',
+        'W.##.#####.##.W',
+        '#.#..>....<.#.#',
+        '#.#.##...##.#.#',
+        '#....GG.GG....#',
+        '#.###.#R#.###.#',
+        '#.#.##...##.#.#',
+        '#.#..>....<.#.#',
+        'W.##.#####.##.W',
+        '#....#L.L#....#',
+        '#.##...P...##.#',
+        '#.###..#..###.#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Benteng Cahaya Agung',
+      goal: 'UJIAN BABAK 4: Tembus Benteng Cahaya Agung dan rebut seluruh cahaya di bawah laser cepat!',
+      act: 4, boss: true, ghosts: 4, ghostSpeed: 4.44, laserCycle: 4.1,
+      theme: { wall: '#ff85c0', accent: '#ffe066', bg1: '#140b26', bg2: '#28174a' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.#.L.#.##.#',
+        'W..>...#...<..W',
+        '#.#.##.#.##.#.#',
+        '#.^....L....^.#',
+        '###.L.###.L.###',
+        'W....GG.GG....W',
+        '###.#..R..#.###',
+        '#.v....L....v.#',
+        '#.#.##.#.##.#.#',
+        'W..>...#...<..W',
+        '#.##.#.L.#.##.#',
+        '#......P......#',
+        '#.##.#####.##.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+
+    /* ================= BABAK 5 (Lv 41–50): KUIL CAHAYA AGUNG ================= */
+    {
+      name: 'Pelataran Surya Neon',
+      goal: 'Masuki Kuil Agung; gunakan warp dan Demam Neon 2× untuk melesat di pelataran.',
+      act: 5, ghosts: 4, ghostSpeed: 4.4, laserCycle: 4.3,
+      theme: { wall: '#ffe066', accent: '#4bf7c8', bg1: '#0e1126', bg2: '#222148' },
+      map: [
+        '###############',
+        '#o.....#.....o#',
+        '#.###.#L#.###.#',
+        '#..>.......<..#',
+        'W.##.#####.##.W',
+        '#.#....#....#.#',
+        '#.L.##...##.L.#',
+        '#....GG.GG....#',
+        '#.L.##.R.##.L.#',
+        '#.#....#....#.#',
+        'W.##.#####.##.W',
+        '#..>.......<..#',
+        '#.###.#L#.###.#',
+        '#......P......#',
+        '#.##.#.#.#.##.#',
+        '#o...#...#...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Koridor Naga Cahaya',
+      goal: 'Susuri koridor berliku naga cahaya dengan presisi belokan tanpa henti.',
+      act: 5, ghosts: 4, ghostSpeed: 4.57, laserCycle: 4.3,
+      theme: { wall: '#ffbe4f', accent: '#ff5d8f', bg1: '#120e24', bg2: '#261b42' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.#.#######.#.#',
+        '#.#....L....#.#',
+        'W..###.#.###..W',
+        '#.^....#....^.#',
+        '#.###.L.L.###.#',
+        '#.#..GG.GG..#.#',
+        '#...#..R..#...#',
+        '#.###.L.L.###.#',
+        '#.v....#....v.#',
+        'W..###.#.###..W',
+        '#.#....L....#.#',
+        '#.#.###P###.#.#',
+        '#......#......#',
+        '#o...>....<..o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Taman Bintang Abadi',
+      goal: 'Tiga koridor warp saling terhubung; pecah formasi penjaga di tengah taman.',
+      act: 5, ghosts: 4, ghostSpeed: 4.59, laserCycle: 4.2,
+      theme: { wall: '#4bf7ff', accent: '#ffe066', bg1: '#071228', bg2: '#162854' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.#.#.#.##.#',
+        'W....#.L.#....W',
+        '#.##.###.###.##',
+        '#..>.......<..#',
+        '###.L.###.L.###',
+        'W....GG.GG....W',
+        '###.#..R..#.###',
+        '#..>.......<..#',
+        '#.##.###.###.##',
+        'W....#.L.#....W',
+        '#.##.#.#.#.##.#',
+        '#......P......#',
+        '#.###..#..###.#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Labirin Guntur Emas',
+      goal: 'Melesat di empat jalur kilat vertikal dan buru penjaga saat Lentera Super menyala.',
+      act: 5, ghosts: 4, ghostSpeed: 4.61, laserCycle: 4.2,
+      theme: { wall: '#ffd452', accent: '#58f7ff', bg1: '#0d1126', bg2: '#1f234a' },
+      map: [
+        '###############',
+        '#o...........o#',
+        '#.###.#L#.###.#',
+        '#.^.#..#..#.^.#',
+        '#.#.##...##.#.#',
+        'W.#...###...#.W',
+        '###.L.....L.###',
+        '#...#GG.GG#...#',
+        '#.#....R....#.#',
+        '###.L.....L.###',
+        'W.#...###...#.W',
+        '#.#.##...##.#.#',
+        '#.v.#..P..#.v.#',
+        '#.###.#L#.###.#',
+        '#.##.......##.#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Balai Cermin Surgawi',
+      goal: 'Ruang cermin penuh laser berkedip; manfaatkan Lompat Kilat untuk menerobos.',
+      act: 5, ghosts: 4, ghostSpeed: 4.42, laserCycle: 4.1,
+      theme: { wall: '#66ffe0', accent: '#ff85c0', bg1: '#081228', bg2: '#18244e' },
+      map: [
+        '###############',
+        '#o....###....o#',
+        '#.###.#.#.###.#',
+        '#..>..#L#..<..#',
+        'W.#.###.###.#.W',
+        '#.#.........#.#',
+        '#.L.##...##.L.#',
+        '#.#..GG.GG..#.#',
+        '#....#.R.#....#',
+        '#.L.##...##.L.#',
+        '#.#....#....#.#',
+        'W.#.###.###.#.W',
+        '#..>..#L#..<..#',
+        '#.###..P..###.#',
+        '#.##.#.#.#.##.#',
+        '#o...#...#...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Menara Aurora',
+      goal: 'Raih Relik Bonus di puncak menara aurora sambil menjaga nyawa tetap utuh.',
+      act: 5, ghosts: 4, ghostSpeed: 4.65, laserCycle: 4.1,
+      theme: { wall: '#5cf2b8', accent: '#c77dff', bg1: '#081326', bg2: '#16284c' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.L.#.L.##.#',
+        '#.#....#....#.#',
+        'W.#.##.#.##.#.W',
+        '#..>...#...<..#',
+        '#.###.###.###.#',
+        '#.#..GG.GG..#.#',
+        '#...#..R..#...#',
+        '#.###.###.###.#',
+        '#..>...#...<..#',
+        'W.#.##.#.##.#.W',
+        '#.#....#....#.#',
+        '#.##.L.P.L.##.#',
+        '#......#......#',
+        '#o...>.#.<...o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Benteng Pijar Langit',
+      goal: 'Empat penjaga kini sangat cerdas; kuasai persimpangan laser dan warp ganda.',
+      act: 5, ghosts: 4, ghostSpeed: 4.67, laserCycle: 4.0,
+      theme: { wall: '#ff9e5c', accent: '#58f7ff', bg1: '#120e26', bg2: '#261d48' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.###..#..###.#',
+        'W.#..L...L..#.W',
+        '#.#.###.###.#.#',
+        '#.^.........^.#',
+        '###.#.###.#.###',
+        'W....GG.GG....W',
+        '###.#..R..#.###',
+        '#.v.........v.#',
+        '#.#.###.###.#.#',
+        'W.#..L...L..#.W',
+        '#.###..#..###.#',
+        '#......P......#',
+        '#.##.#####.##.#',
+        '#o...........o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Gerbang Eklips Neon',
+      goal: 'Menari di antara gerbang eklips berkedip dan sapu semua butir tanpa ragu.',
+      act: 5, ghosts: 4, ghostSpeed: 4.68, laserCycle: 4.0,
+      theme: { wall: '#c77dff', accent: '#ffe066', bg1: '#0d0a24', bg2: '#22184a' },
+      map: [
+        '###############',
+        '#o.....#.....o#',
+        '#.#.##.#.##.#.#',
+        '#.#..L...L..#.#',
+        'W..###.#.###..W',
+        '#..>...#...<..#',
+        '#.L.###.###.L.#',
+        '#.#..GG.GG..#.#',
+        '#...#..R..#...#',
+        '#.L.###.###.L.#',
+        '#..>...#...<..#',
+        'W..###.#.###..W',
+        '#.#..L...L..#.#',
+        '#.#.##.P.##.#.#',
+        '#......#......#',
+        '#o.....#.....o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Serambi Terakhir Cahaya',
+      goal: 'Ujian terakhir sebelum Takhta; gunakan seluruh teknik warp, dash, dan Demam Neon.',
+      act: 5, ghosts: 4, ghostSpeed: 4.7, laserCycle: 4.0,
+      theme: { wall: '#4cf7e4', accent: '#ffe066', bg1: '#071128', bg2: '#182856' },
+      map: [
+        '###############',
+        '#o...#...#...o#',
+        '#.##.#.L.#.##.#',
+        'W..>..#.#..<..W',
+        '#.#.........#.#',
+        '#.^.##.#.##.^.#',
+        '###.L.....L.###',
+        'W....GG.GG....W',
+        '###.L..R..L.###',
+        '#.v.##.#.##.v.#',
+        '#.#....#....#.#',
+        'W..>..#.#..<..W',
+        '#.##.#.L.#.##.#',
+        '#......P......#',
+        '#.###..#..###.#',
+        '#o...>....<..o#',
+        '###############',
+      ],
+    },
+    {
+      name: 'Takhta Cahaya Abadi',
+      goal: 'BOSS AKHIR BABAK 5: Taklukkan Takhta Cahaya Abadi dan jadilah Penguasa Labirin Neon!',
+      act: 5, boss: true, ghosts: 4, ghostSpeed: 4.5, laserCycle: 3.9,
+      theme: { wall: '#ffe066', accent: '#4bf7ff', bg1: '#100c28', bg2: '#261e56' },
+      map: [
+        '###############',
+        '#o...>.#.<...o#',
+        '#.##.#.L.#.##.#',
+        'W..>...#...<..W',
+        '#.#.#######.#.#',
+        '#.^....#....^.#',
+        '#.L.###.###.L.#',
+        'W....GG.GG....W',
+        '#.L.#..R..#.L.#',
+        '#.v....#....v.#',
+        '#.#.#######.#.#',
+        'W..>...#...<..W',
+        '#.##.#.L.#.##.#',
+        '#......P......#',
+        '#.##.#####.##.#',
+        '#o...>....<..o#',
+        '###############',
+      ],
+    },
   ];
 
   /* ---------- Mount Shell SUPIS ---------- */
@@ -672,7 +1402,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Labirin Cahaya',
-      text: 'Kumpulkan seluruh butir cahaya dan Lentera Super di 20 taman neon sambil menghindari empat penjaga.',
+      text: 'Kumpulkan butir cahaya tanpa jeda untuk memicu Demam Neon 2×, gunakan Lompat Kilat & Lentera Super, dan kuasai 50 taman neon!',
     },
     options: [
       {
@@ -706,22 +1436,26 @@
   let ghostsEaten = 0;
   let relicsCollected = 0;
 
-  let grid = [];        // karakter dasar peta ('#', ' ', 'W', '>', '<', '^', 'v', 'L', 'R')
-  let dots = [];        // 0 = kosong, 1 = butir biasa, 2 = Lentera Super
+  let grid = [];
+  let dots = [];
   let totalDots = 0;
   let dotsRemaining = 0;
   let warpRows = new Set();
   let laserCells = [];
   let relicCell = null;
-  let relic = null;     // { c, r, timer, maxTimer } atau null
+  let relic = null;
   let relicSpawned = false;
 
   let levelTime = 0;
-  let laserState = 'open'; // 'open' | 'warn' | 'closed'
+  let laserState = 'open';
   let superTimer = 0;
   let superMax = 6.5;
   let eatCombo = 0;
   let dotPitchFlip = false;
+  let rushStreak = 0;
+  let rushTimer = 0;
+  let feverActive = false;
+  let feverGlow = 0;
   let readyFreeze = 0;
   let hitstop = 0;
   let shakeTimer = 0;
@@ -765,7 +1499,6 @@
     const ch = grid[r][c];
     if (ch === '#') return false;
     if (ch === 'L' && laserState === 'closed' && !ignoreLaser) {
-      // Boleh tetap keluar jika sudah berada di dalam sel laser; blokir masuk dari luar
       if (fromC === c && fromR === r) return true;
       return false;
     }
@@ -785,20 +1518,42 @@
   }
 
   function addScore(pts, fx, fy, color) {
-    const gained = Math.max(0, Math.round(pts * diff.scoreMult));
+    const feverMul = feverActive ? 2 : 1;
+    const gained = Math.max(0, Math.round(pts * feverMul * diff.scoreMult));
     score += gained;
     shell.setHud('score', score);
     if (fx !== undefined && fy !== undefined) {
       floatTexts.push({
         x: fx,
         y: fy,
-        text: '+' + gained,
-        color: color || '#ffe07a',
+        text: (feverMul > 1 ? '+' + gained + ' ×2' : '+' + gained),
+        color: color || (feverMul > 1 ? '#72f7ff' : '#ffe07a'),
         life: 0.85,
         maxLife: 0.85,
       });
     }
     return gained;
+  }
+
+  function bumpLightRush(px, py) {
+    const wasFever = feverActive;
+    rushStreak++;
+    rushTimer = RUSH_WINDOW;
+    if (rushStreak >= RUSH_FEVER_THRESHOLD) {
+      feverActive = true;
+      if (!wasFever) {
+        playCue('labirin-fever');
+        spawnParticles(px, py, 16, ['#72f7ff', '#ffe066', '#ff70c0', '#ffffff'], 135);
+        floatTexts.push({
+          x: Math.max(76, Math.min(W - 76, px)),
+          y: Math.max(60, py - 14),
+          text: 'DEMAM NEON 2×!',
+          color: '#72f7ff',
+          life: 1.15,
+          maxLife: 1.15,
+        });
+      }
+    }
   }
 
   function spawnParticles(px, py, count, colors, speed) {
@@ -893,6 +1648,10 @@
     laserState = 'open';
     superTimer = 0;
     eatCombo = 0;
+    rushStreak = 0;
+    rushTimer = 0;
+    feverActive = false;
+    feverGlow = 0;
     hitstop = 0;
     shakeTimer = 0;
     particles = [];
@@ -946,13 +1705,14 @@
         accent: spec.accent,
         shape: spec.shape,
         corner: spec.corner,
+        bossGuard: Boolean(lv.boss && i === 0),
         homeC: sp.c,
         homeR: sp.r,
         x: sp.c + 0.5,
         y: sp.r + 0.5,
         dx: initDir.dx,
         dy: initDir.dy,
-        state: 'active', // 'active' | 'frightened' | 'eaten'
+        state: 'active',
         releaseTimer: i * 0.45,
         lastDecisionCell: '',
       });
@@ -994,7 +1754,6 @@
     pressedBtn = 'dash';
     pressedBtnTimer = 0.22;
 
-    // Jika sedang diam, dorong ke arah hadap terakhir atau arah buffer
     if (player.dx === 0 && player.dy === 0) {
       const cand = player.nextDir || { dx: player.faceX, dy: player.faceY };
       const c = Math.floor(player.x);
@@ -1094,10 +1853,13 @@
   canvas.addEventListener('pointerup', endSwipe);
   canvas.addEventListener('pointercancel', endSwipe);
 
-  /* ---------- Pergerakan Pemain (dengan Turn Buffering Halus) ---------- */
+  /* ---------- Pergerakan Pemain (dengan Turn Buffering Halus + Demam Neon) ---------- */
   function updatePlayer(dt) {
     if (player.dashTimer > 0) player.dashTimer = Math.max(0, player.dashTimer - dt);
-    if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+    if (player.dashCd > 0) {
+      // Selama Demam Neon, cooldown Phase Dash pulih 1.75× lebih cepat!
+      player.dashCd = Math.max(0, player.dashCd - dt * (feverActive ? 1.75 : 1));
+    }
     if (player.boostTimer > 0) player.boostTimer = Math.max(0, player.boostTimer - dt);
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     if (player.chompTimer > 0) player.chompTimer = Math.max(0, player.chompTimer - dt);
@@ -1108,7 +1870,7 @@
     const cx = c + 0.5;
     const cy = r + 0.5;
 
-    // 1. Cek Turn Buffering (belok seketika jika balik 180°, atau belok mulus dekat pusat sel)
+    // 1. Turn Buffering
     if (player.nextDir) {
       const nd = player.nextDir;
       const isReverse = player.dx !== 0 && nd.dx === -player.dx || player.dy !== 0 && nd.dy === -player.dy;
@@ -1121,7 +1883,6 @@
         const distToCenter = Math.hypot(player.x - cx, player.y - cy);
         const turnWindow = player.dx === 0 && player.dy === 0 ? 0.5 : 0.34;
         if (distToCenter <= turnWindow && canEnterCell(c + nd.dx, r + nd.dy, c, r, true, ignoreLaser)) {
-          // Rapatkan ke sumbu jalur baru supaya belokan presisi & tidak nyangkut
           if (nd.dx !== 0) player.y = cy;
           if (nd.dy !== 0) player.x = cx;
           player.dx = nd.dx;
@@ -1132,8 +1893,9 @@
       }
     }
 
-    // 2. Hitung kecepatan & majukan posisi
+    // 2. Kecepatan (termasuk lonjakan Demam Neon +12%, Bantalan Kilat, & Phase Dash)
     let speed = PLAYER_BASE_SPEED;
+    if (feverActive) speed *= 1.12;
     if (player.boostTimer > 0) speed *= 1.48;
     if (player.dashTimer > 0) speed *= 1.92;
     const step = speed * dt;
@@ -1142,11 +1904,10 @@
       let nx = player.x + player.dx * step;
       let ny = player.y + player.dy * step;
 
-      // Rapatkan halus pada sumbu tegak lurus
       if (player.dx !== 0) ny += (cy - ny) * Math.min(1, dt * 22);
       if (player.dy !== 0) nx += (cx - nx) * Math.min(1, dt * 22);
 
-      // Cek Terowongan Warp kiri-kanan
+      // Terowongan Warp kiri-kanan
       if (warpRows.has(r)) {
         if (nx < 0.08 && player.dx < 0) {
           nx = COLS - 0.12;
@@ -1172,7 +1933,6 @@
         }
       }
 
-      // Cek tabrakan dinding atau laser tertutup di depan pusat sel
       const aheadC = c + player.dx;
       const aheadR = r + player.dy;
       const blockedAhead = !canEnterCell(aheadC, aheadR, c, r, true, ignoreLaser);
@@ -1183,7 +1943,6 @@
         if (player.dy > 0 && ny > cy) ny = cy;
         if (player.dy < 0 && ny < cy) ny = cy;
 
-        // Jika mentok tepat di pusat dan ada arah belok cadangan yang valid, langsung belok
         if (Math.abs(nx - cx) < 0.01 && Math.abs(ny - cy) < 0.01 && player.nextDir) {
           const nd = player.nextDir;
           if (canEnterCell(c + nd.dx, r + nd.dy, c, r, true, ignoreLaser)) {
@@ -1199,29 +1958,31 @@
       player.y = Math.max(0.5, Math.min(ROWS - 0.5, ny));
     }
 
-    // Catat jejak posisi untuk animasi skin
+    // Jejak ekor cahaya (lebih panjang & bercahaya saat Demam Neon!)
     const px = cellToPx(player.x, player.y);
+    const maxTrail = feverActive ? 14 : 9;
     const lastT = player.trail[player.trail.length - 1];
-    if (!lastT || Math.hypot(px.x - lastT.x, px.y - lastT.y) >= 4.5) {
+    if (!lastT || Math.hypot(px.x - lastT.x, px.y - lastT.y) >= 4.2) {
       player.trail.push({ x: px.x, y: px.y });
-      if (player.trail.length > 9) player.trail.shift();
+      while (player.trail.length > maxTrail) player.trail.shift();
+      if (feverActive && Math.random() < 0.45) {
+        spawnParticles(px.x, px.y, 1, ['#72f7ff', '#ffe066', '#ff70c0'], 42);
+      }
     }
 
-    // 3. Cek interaksi pada sel saat ini (Butir, Lentera Super, Bantalan Kilat, Relik)
+    // 3. Interaksi sel (Butir, Lentera Super, Bantalan Kilat, Relik)
     const curC = Math.max(0, Math.min(COLS - 1, Math.floor(player.x)));
     const curR = Math.max(0, Math.min(ROWS - 1, Math.floor(player.y)));
     const distC = Math.hypot(player.x - (curC + 0.5), player.y - (curR + 0.5));
 
     if (distC < 0.42) {
       const tile = grid[curR][curC];
-      // Bantalan Kilat
       if (tile === '>' || tile === '<' || tile === '^' || tile === 'v') {
         const key = curC + ',' + curR;
         if (player.lastBoostCell !== key) {
           player.lastBoostCell = key;
           player.boostTimer = BOOST_DURATION;
           const bDir = tile === '>' ? DIRS.right : tile === '<' ? DIRS.left : tile === '^' ? DIRS.up : DIRS.down;
-          // Jika pemain bergerak searah atau diam, percepat searah panah
           if ((player.dx === 0 && player.dy === 0) || (player.dx === bDir.dx && player.dy === bDir.dy)) {
             player.dx = bDir.dx;
             player.dy = bDir.dy;
@@ -1236,19 +1997,20 @@
         player.lastBoostCell = '';
       }
 
-      // Makan Butir Cahaya / Lentera Super
       const dotVal = dots[curR][curC];
       if (dotVal > 0) {
         dots[curR][curC] = 0;
         dotsRemaining--;
         player.chompTimer = 0.22;
         const dPos = cellToPx(curC + 0.5, curR + 0.5);
+        bumpLightRush(dPos.x, dPos.y);
 
         if (dotVal === 1) {
           addScore(10);
           dotPitchFlip = !dotPitchFlip;
-          playCue('labirin-dot', dotPitchFlip ? 1.0 : 1.12);
-          spawnParticles(dPos.x, dPos.y, 4, activeSkin ? activeSkin.sparkColors : ['#4bf7c8', '#ffd666'], 55);
+          const pitchBase = feverActive ? 1.15 : 1.0;
+          playCue('labirin-dot', dotPitchFlip ? pitchBase : pitchBase + 0.12);
+          spawnParticles(dPos.x, dPos.y, feverActive ? 6 : 4, activeSkin ? activeSkin.sparkColors : ['#4bf7c8', '#ffd666'], 58);
         } else if (dotVal === 2) {
           addScore(50, dPos.x, dPos.y - 6, '#ffe07a');
           activateSuper();
@@ -1257,7 +2019,6 @@
           if (Supis.sound && Supis.sound.buzz) Supis.sound.buzz(28);
         }
 
-        // Munculkan Relik Bonus di Lv 16–20 setelah ~35% butir terkumpul
         if (relicCell && !relicSpawned && totalDots > 0 && (totalDots - dotsRemaining) >= Math.ceil(totalDots * 0.35)) {
           relicSpawned = true;
           relic = { c: relicCell.c, r: relicCell.r, timer: 18.0, maxTimer: 18.0 };
@@ -1265,17 +2026,16 @@
           spawnParticles(rPos.x, rPos.y, 14, ['#ffd666', '#fff5b8', '#4bf7c8'], 110);
         }
 
-        // Cek Menang!
         if (dotsRemaining <= 0) {
           handleWin();
         }
       }
 
-      // Ambil Relik Bonus
       if (relic && relic.c === curC && relic.r === curR) {
         const rPos = cellToPx(relic.c + 0.5, relic.r + 0.5);
         relic = null;
         relicsCollected++;
+        bumpLightRush(rPos.x, rPos.y);
         addScore(300, rPos.x, rPos.y - 8, '#ffe066');
         spawnParticles(rPos.x, rPos.y, 18, ['#ffd666', '#ffffff', '#4bf7c8'], 140);
         playCue('labirin-relic');
@@ -1290,7 +2050,6 @@
     for (const g of ghosts) {
       if (g.state !== 'eaten') {
         g.state = 'frightened';
-        // Balik arah segera agar memberi ruang napas
         g.dx = -g.dx;
         g.dy = -g.dy;
         g.lastDecisionCell = '';
@@ -1298,13 +2057,15 @@
     }
   }
 
-  /* ---------- AI 4 Penjaga Geometris ---------- */
+  /* ---------- AI 4 Penjaga Geometris (Makin Cerdas di Babak 3–5) ---------- */
   function chooseGhostTarget(g) {
     if (g.state === 'eaten') return { c: g.homeC, r: g.homeR };
 
-    // Siklus Scatter / Chase: 4.5d menyebar, 15.5d mengejar
+    const lv = LEVELS[currentLevelIdx];
+    const act = lv.act || 1;
     const cyclePos = levelTime % 20;
-    const isScatter = cyclePos < 4.5 && currentLevelIdx < 16;
+    const scatterLen = lv.boss ? 2.6 : act >= 5 ? 3.0 : act >= 3 ? 3.8 : 4.5;
+    const isScatter = cyclePos < scatterLen;
     if (isScatter) return g.corner;
 
     const pc = Math.floor(player.x);
@@ -1314,13 +2075,13 @@
       return { c: pc, r: pr };
     }
     if (g.role === 'ambusher') {
+      const leadSteps = act >= 3 ? 3 : 4;
       return {
-        c: Math.max(1, Math.min(COLS - 2, pc + player.faceX * 4)),
-        r: Math.max(1, Math.min(ROWS - 2, pr + player.faceY * 4)),
+        c: Math.max(1, Math.min(COLS - 2, pc + player.faceX * leadSteps)),
+        r: Math.max(1, Math.min(ROWS - 2, pr + player.faceY * leadSteps)),
       };
     }
     if (g.role === 'patroller') {
-      // Kombinasi posisi Pengejar & pemain untuk mengapit dari samping
       const lead = ghosts[0] || g;
       const aheadC = pc + player.faceX * 2;
       const aheadR = pr + player.faceY * 2;
@@ -1331,13 +2092,12 @@
         r: Math.max(1, Math.min(ROWS - 2, tr)),
       };
     }
-    // Penjaga Relik: kawal relik saat muncul, atau kejar dari jarak jauh lalu menyebar saat dekat
     if (relic) {
       const dRelic = Math.hypot(g.x - (relic.c + 0.5), g.y - (relic.r + 0.5));
       if (dRelic > 3.5) return { c: relic.c, r: relic.r };
     }
     const dist = Math.hypot(g.x - player.x, g.y - player.y);
-    return dist > 4.5 ? { c: pc, r: pr } : g.corner;
+    return dist > (act >= 4 ? 3.5 : 4.5) ? { c: pc, r: pr } : g.corner;
   }
 
   function updateGhosts(dt) {
@@ -1356,11 +2116,10 @@
       const cy = r + 0.5;
       const ignoreLaser = g.state === 'eaten';
 
-      let speed = baseSpeed;
+      let speed = baseSpeed * (g.bossGuard ? 1.02 : 1);
       if (g.state === 'frightened') speed *= 0.58;
       else if (g.state === 'eaten') speed *= 1.85;
 
-      // Cek tiba di sarang setelah dimakan
       if (g.state === 'eaten' && Math.hypot(g.x - (g.homeC + 0.5), g.y - (g.homeR + 0.5)) < 0.35) {
         g.state = 'active';
         g.x = g.homeC + 0.5;
@@ -1370,7 +2129,6 @@
         continue;
       }
 
-      // Ambil keputusan arah di pusat sel
       const cellKey = c + ',' + r;
       const distCenter = Math.hypot(g.x - cx, g.y - cy);
       const blockedAhead = !canEnterCell(c + g.dx, r + g.dy, c, r, false, ignoreLaser);
@@ -1385,7 +2143,6 @@
         const choices = [];
         for (const d of DIR_LIST) {
           if (!canEnterCell(c + d.dx, r + d.dy, c, r, false, ignoreLaser)) continue;
-          // Hindari langsung balik 180° kecuali jalan buntu
           if (d.dx === -g.dx && d.dy === -g.dy) continue;
           choices.push(d);
         }
@@ -1403,7 +2160,6 @@
         if (choices.length > 0) {
           let chosen = choices[0];
           if (g.state === 'frightened') {
-            // Pilih arah yang menjauhi pemain dengan sedikit acak deterministik
             let bestScore = -1e9;
             for (const d of choices) {
               const nc = c + d.dx + 0.5;
@@ -1432,7 +2188,6 @@
         }
       }
 
-      // Majukan penjaga
       const step = speed * dt;
       let nx = g.x + g.dx * step;
       let ny = g.y + g.dy * step;
@@ -1440,7 +2195,6 @@
       if (g.dx !== 0) ny += (cy - ny) * Math.min(1, dt * 18);
       if (g.dy !== 0) nx += (cx - nx) * Math.min(1, dt * 18);
 
-      // Warp kiri-kanan untuk penjaga
       if (warpRows.has(r)) {
         if (nx < 0.08 && g.dx < 0) {
           g.x = COLS - 0.12;
@@ -1466,7 +2220,6 @@
       g.x = Math.max(0.05, Math.min(COLS - 0.05, nx));
       g.y = Math.max(0.5, Math.min(ROWS - 0.5, ny));
 
-      // Cek tabrakan pemain <-> penjaga
       const hitDist = Math.hypot(g.x - player.x, g.y - player.y);
       if (hitDist < 0.62 && g.state !== 'eaten') {
         if (g.state === 'frightened') {
@@ -1474,8 +2227,9 @@
           g.lastDecisionCell = '';
           eatCombo = Math.min(4, eatCombo + 1);
           ghostsEaten++;
-          const pts = 200 * Math.pow(2, eatCombo - 1);
+          const pts = 200 * Math.pow(2, eatCombo - 1) + (g.bossGuard ? 200 : 0);
           const gp = cellToPx(g.x, g.y);
+          bumpLightRush(gp.x, gp.y);
           addScore(pts, gp.x, gp.y - 8, '#78ffe0');
           spawnParticles(gp.x, gp.y, 16, ['#48a0ff', '#78ffe0', '#ffffff'], 135);
           playCue('labirin-eat', 0.92 + eatCombo * 0.16);
@@ -1495,6 +2249,9 @@
   function handlePlayerHit() {
     lives--;
     livesLost++;
+    rushStreak = 0;
+    rushTimer = 0;
+    feverActive = false;
     shell.setHud('lives', lives);
     const pos = cellToPx(player.x, player.y);
     spawnParticles(pos.x, pos.y, 20, ['#ff4d6d', '#ffd666', '#ffffff'], 150);
@@ -1520,13 +2277,11 @@
 
   function handleWin() {
     const lv = LEVELS[currentLevelIdx];
-    const clearBonus = 120 + (currentLevelIdx + 1) * 20 + lives * 80;
-    addScore(clearBonus);
+    const bossBonus = lv.boss ? 250 : 0;
+    const clearBonus = 120 + (currentLevelIdx + 1) * 18 + lives * 80 + bossBonus;
+    score += Math.max(0, Math.round(clearBonus * diff.scoreMult));
+    shell.setHud('score', score);
 
-    // Aturan Bintang:
-    // 1★ tuntas
-    // 2★ sisa nyawa >= 2 (atau >= 1 di Hantu Kilat / hard)
-    // 3★ tanpa kehilangan nyawa ATAU menangkap minimal 2 penjaga/relik bonus
     let stars = 1;
     const isHard = shell.options.diff === 'hard';
     if ((isHard && lives >= 1) || (!isHard && lives >= 2)) {
@@ -1540,7 +2295,7 @@
       result: 'win',
       score: Math.max(0, Math.round(score)),
       stars,
-      title: currentLevelIdx === LEVELS.length - 1 ? 'Kuil Cahaya Takluk!' : 'Labirin Tuntas!',
+      title: currentLevelIdx === LEVELS.length - 1 ? 'Takhta Cahaya Takluk!' : lv.boss ? 'Boss Labirin Takluk!' : 'Labirin Tuntas!',
       message: lv.name + ' bersinar penuh! Skor akhir ' + Supis.formatNumber(Math.round(score)) + '.',
     });
   }
@@ -1552,7 +2307,6 @@
       if (pressedBtnTimer === 0) pressedBtn = null;
     }
 
-    // Update partikel & teks melayang tetap berjalan
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -1576,6 +2330,15 @@
       }
       ft.y -= 28 * dt;
     }
+
+    if (rushTimer > 0) {
+      rushTimer = Math.max(0, rushTimer - dt);
+      if (rushTimer === 0) {
+        rushStreak = 0;
+        feverActive = false;
+      }
+    }
+    feverGlow += ((feverActive ? 1 : 0) - feverGlow) * Math.min(1, dt * 6);
 
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (hitstop > 0) {
@@ -1631,7 +2394,6 @@
   function drawWalls(time, theme) {
     const pulse = 0.78 + Math.sin(time * 2.4) * 0.22;
 
-    // 1. Dasar dinding blok gelap membulat
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (grid[r][c] !== '#') continue;
@@ -1656,7 +2418,6 @@
         ctx.fillStyle = '#0d223c';
         ctx.fill();
 
-        // Pipa cahaya neon hijau-mint hanya pada tepi yang menghadap lorong
         ctx.strokeStyle = theme.wall;
         ctx.lineWidth = 2.1;
         ctx.globalAlpha = pulse;
@@ -1679,7 +2440,6 @@
         }
         ctx.stroke();
 
-        // Pipa dalam tipis emas lembut untuk kesan cyber-garden
         ctx.globalAlpha = 0.24 + pulse * 0.14;
         ctx.strokeStyle = theme.accent;
         ctx.lineWidth = 1.2;
@@ -1692,7 +2452,6 @@
         if (rt) { ctx.moveTo(midX, midY); ctx.lineTo(x + CELL, midY); }
         ctx.stroke();
 
-        // Titik lentera emas kecil di sudut dinding terisolasi atau ujung lorong
         if ((up ? 1 : 0) + (dn ? 1 : 0) + (lt ? 1 : 0) + (rt ? 1 : 0) <= 1) {
           ctx.globalAlpha = 0.65 * pulse;
           ctx.fillStyle = theme.accent;
@@ -1713,7 +2472,6 @@
         const cy = MAP_Y + (r + 0.5) * CELL;
 
         if (ch === 'W') {
-          // Terowongan Warp berputar
           ctx.save();
           ctx.translate(cx, cy);
           const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 14);
@@ -1737,7 +2495,6 @@
           ctx.stroke();
           ctx.restore();
         } else if (ch === '>' || ch === '<' || ch === '^' || ch === 'v') {
-          // Bantalan Kilat berpanah
           const angle = ch === '>' ? 0 : ch === 'v' ? Math.PI / 2 : ch === '<' ? Math.PI : -Math.PI / 2;
           ctx.save();
           ctx.translate(cx, cy);
@@ -1764,13 +2521,11 @@
           }
           ctx.restore();
         } else if (ch === 'L') {
-          // Gerbang Laser Berkedip
           const horiz = (c > 0 && grid[r][c - 1] === '#') && (c < COLS - 1 && grid[r][c + 1] === '#');
           ctx.save();
           ctx.translate(cx, cy);
           if (!horiz) ctx.rotate(Math.PI / 2);
 
-          // Dua pemancar laser di sisi dinding
           ctx.fillStyle = '#ffd666';
           for (const side of [-1, 1]) {
             ctx.beginPath();
@@ -1811,7 +2566,6 @@
               ctx.setLineDash([]);
             }
           } else {
-            // Terbuka: titik hijau-mint tenang
             ctx.strokeStyle = 'rgba(75, 247, 200, 0.25)';
             ctx.lineWidth = 1.2;
             ctx.setLineDash([2, 4]);
@@ -1837,17 +2591,18 @@
 
         if (d === 1) {
           const glow = 0.72 + Math.sin(time * 4 + c * 0.7 + r * 0.5) * 0.28;
-          ctx.fillStyle = 'rgba(120, 255, 224, ' + (0.24 * glow).toFixed(2) + ')';
+          ctx.fillStyle = feverActive
+            ? 'rgba(114, 247, 255, ' + (0.35 * glow).toFixed(2) + ')'
+            : 'rgba(120, 255, 224, ' + (0.24 * glow).toFixed(2) + ')';
           ctx.beginPath();
-          ctx.arc(cx, cy, 5.2, 0, TAU);
+          ctx.arc(cx, cy, feverActive ? 6.0 : 5.2, 0, TAU);
           ctx.fill();
 
-          ctx.fillStyle = '#e8fff7';
+          ctx.fillStyle = feverActive ? '#fff7c2' : '#e8fff7';
           ctx.beginPath();
           ctx.arc(cx, cy, 2.7, 0, TAU);
           ctx.fill();
         } else if (d === 2) {
-          // Lentera Super berkilau emas-mint
           const pulse = 1 + Math.sin(time * 6.5) * 0.16;
           const aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, 13 * pulse);
           aura.addColorStop(0, 'rgba(255, 232, 128, 0.95)');
@@ -1858,7 +2613,6 @@
           ctx.arc(cx, cy, 13 * pulse, 0, TAU);
           ctx.fill();
 
-          // Bentuk berlian lentera
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(time * 1.4);
@@ -1878,7 +2632,6 @@
       }
     }
 
-    // Relik Bonus berdenyut di tengah labirin
     if (relic) {
       if (relic.timer < 3 && Math.floor(time * 12) % 2 === 0) return;
       const rx = MAP_X + (relic.c + 0.5) * CELL;
@@ -1892,7 +2645,6 @@
       ctx.arc(rx, ry, 18, 0, TAU);
       ctx.fill();
 
-      // Bintang relik 8 sudut
       ctx.beginPath();
       for (let i = 0; i < 16; i++) {
         const a = time * 2.2 + (i * Math.PI) / 8;
@@ -1927,7 +2679,6 @@
     ctx.translate(x, y);
 
     if (g.state === 'eaten') {
-      // Hanya mata bercahaya meluncur cepat kembali ke sarang
       drawGhostEyes(r, g.dx, g.dy, false);
       ctx.restore();
       return;
@@ -1938,7 +2689,6 @@
     const bodyCol = fright ? (warnBlink ? '#e8f4ff' : '#256bff') : g.color;
     const strokeCol = fright ? (warnBlink ? '#4895ff' : '#80c8ff') : g.accent;
 
-    // Aura penjaga
     const aura = ctx.createRadialGradient(0, 0, 3, 0, 0, r * 1.7);
     aura.addColorStop(0, bodyCol + '66');
     aura.addColorStop(1, bodyCol + '00');
@@ -1947,10 +2697,8 @@
     ctx.arc(0, 0, r * 1.7, 0, TAU);
     ctx.fill();
 
-    // Bentuk geometris unik tiap kepribadian penjaga
     ctx.beginPath();
     if (g.shape === 'diamond') {
-      // Penyergap: berlian elegan berujung bergelombang
       ctx.moveTo(0, -r * 1.15);
       ctx.lineTo(r * 1.02, -r * 0.05);
       ctx.lineTo(r * 0.78, r * 0.96);
@@ -1958,7 +2706,6 @@
       ctx.lineTo(-r * 0.78, r * 0.96);
       ctx.lineTo(-r * 1.02, -r * 0.05);
     } else if (g.shape === 'hex') {
-      // Peronda: heksagon prisma
       for (let i = 0; i < 6; i++) {
         const a = -Math.PI / 2 + (i * TAU) / 6;
         const px = Math.cos(a) * r * 1.06;
@@ -1967,7 +2714,6 @@
         else ctx.lineTo(px, py);
       }
     } else if (g.shape === 'oct') {
-      // Penjaga Relik: oktagon bermahkota
       for (let i = 0; i < 8; i++) {
         const a = Math.PI / 8 + (i * TAU) / 8;
         const px = Math.cos(a) * r * 1.06;
@@ -1976,7 +2722,6 @@
         else ctx.lineTo(px, py);
       }
     } else {
-      // Pengejar: kubah klasik tajam modern
       ctx.arc(0, -r * 0.12, r * 0.96, Math.PI, 0);
       ctx.lineTo(r * 0.96, r * 0.96);
       ctx.lineTo(r * 0.45, r * 0.66);
@@ -1991,7 +2736,19 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Kilau geometris tipis di bagian atas
+    // Mahkota emas untuk Penjaga Boss di Lv 10, 20, 30, 40, 50
+    if (g.bossGuard && !fright) {
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.moveTo(-6, -r - 1);
+      ctx.lineTo(-4, -r - 6);
+      ctx.lineTo(0, -r - 3);
+      ctx.lineTo(4, -r - 6);
+      ctx.lineTo(6, -r - 1);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
     ctx.beginPath();
     ctx.arc(0, -r * 0.35, r * 0.45, Math.PI, 0);
@@ -1999,7 +2756,6 @@
 
     drawGhostEyes(r, g.dx, g.dy, fright, warnBlink);
 
-    // Mulut cemas bergelombang saat rapuh
     if (fright) {
       ctx.strokeStyle = warnBlink ? '#1d4ed8' : '#e0f4ff';
       ctx.lineWidth = 1.5;
@@ -2036,24 +2792,26 @@
   function drawTopBar(time) {
     const lv = LEVELS[currentLevelIdx];
     roundedRect(14, 6, W - 28, 26, 8);
-    ctx.fillStyle = 'rgba(9, 24, 44, 0.88)';
+    ctx.fillStyle = 'rgba(9, 24, 44, 0.9)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(75, 247, 200, 0.34)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = feverActive ? '#72f7ff' : lv.boss ? '#ffe066' : 'rgba(75, 247, 200, 0.34)';
+    ctx.lineWidth = feverActive || lv.boss ? 1.8 : 1.2;
     ctx.stroke();
 
-    // Nama level di kiri
     ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#e8fff7';
-    ctx.fillText((currentLevelIdx + 1) + '. ' + lv.name, 24, 19);
+    ctx.fillStyle = lv.boss ? '#ffe066' : '#e8fff7';
+    const prefix = lv.boss ? 'BOSS ' + (currentLevelIdx + 1) + '. ' : (currentLevelIdx + 1) + '. ';
+    ctx.fillText(prefix + lv.name, 24, 19);
 
-    // Status kanan: Lentera Super / Relik / Sisa Butir
     ctx.textAlign = 'right';
     if (superTimer > 0) {
       ctx.fillStyle = '#ffe07a';
       ctx.fillText('LENTERA SUPER ' + superTimer.toFixed(1) + 'd', W - 24, 19);
+    } else if (feverActive) {
+      ctx.fillStyle = '#72f7ff';
+      ctx.fillText('DEMAM NEON 2× (' + rushStreak + ')', W - 24, 19);
     } else if (relic) {
       ctx.fillStyle = '#ffd666';
       ctx.fillText('RELIK BONUS ' + Math.ceil(relic.timer) + 'd!', W - 24, 19);
@@ -2064,15 +2822,14 @@
   }
 
   function drawControlDeck(time) {
-    // Panel dasar bawah (y = 554..672)
     roundedRect(14, 554, W - 28, 118, 14);
     ctx.fillStyle = 'rgba(8, 21, 40, 0.92)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(75, 247, 200, 0.32)';
+    ctx.strokeStyle = feverActive ? 'rgba(114, 247, 255, 0.65)' : 'rgba(75, 247, 200, 0.32)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // 1. D-Pad sentuh 4 arah di kiri
+    // 1. D-Pad
     for (const key of Object.keys(DPAD)) {
       const b = DPAD[key];
       const active = pressedBtn === b.dir || (player && player.nextDir && player.nextDir.dx === DIRS[b.dir].dx && player.nextDir.dy === DIRS[b.dir].dy);
@@ -2090,23 +2847,22 @@
       ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
     }
 
-    // Titik dekoratif tengah D-Pad
     ctx.beginPath();
     ctx.arc(115, 614, 11, 0, TAU);
     ctx.fillStyle = 'rgba(75, 247, 200, 0.14)';
     ctx.fill();
     ctx.beginPath();
     ctx.arc(115, 614, 4, 0, TAU);
-    ctx.fillStyle = '#4bf7c8';
+    ctx.fillStyle = feverActive ? '#72f7ff' : '#4bf7c8';
     ctx.fill();
 
-    // 2. Panel status tengah (Progres Cahaya + Info Lentera Super / Laser)
+    // 2. Panel status tengah (Progres + Demam Neon / Laser)
     const mx = 222;
     const mw = 114;
     roundedRect(mx, 566, mw, 94, 10);
     ctx.fillStyle = 'rgba(13, 31, 56, 0.85)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 214, 102, 0.26)';
+    ctx.strokeStyle = feverActive ? 'rgba(114, 247, 255, 0.65)' : 'rgba(255, 214, 102, 0.26)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
@@ -2114,31 +2870,32 @@
     ctx.font = '600 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#b4dcd3';
-    ctx.fillText('PROGRES', mx + mw / 2, 582);
+    ctx.fillStyle = feverActive ? '#72f7ff' : '#b4dcd3';
+    ctx.fillText(feverActive ? 'DEMAM 2×' : 'PROGRES', mx + mw / 2, 582);
 
     ctx.font = 'bold 15px system-ui, sans-serif';
-    ctx.fillStyle = '#70ffda';
+    ctx.fillStyle = feverActive ? '#ffe066' : '#70ffda';
     ctx.fillText(Math.round(pct * 100) + '%', mx + mw / 2, 601);
 
-    // Bilah progres neon
     roundedRect(mx + 12, 614, mw - 24, 9, 4.5);
     ctx.fillStyle = 'rgba(7, 18, 34, 0.9)';
     ctx.fill();
     if (pct > 0) {
       roundedRect(mx + 12, 614, Math.max(8, (mw - 24) * pct), 9, 4.5);
       const pg = ctx.createLinearGradient(mx + 12, 0, mx + mw - 12, 0);
-      pg.addColorStop(0, '#2ce6b5');
+      pg.addColorStop(0, feverActive ? '#72f7ff' : '#2ce6b5');
       pg.addColorStop(1, '#ffd666');
       ctx.fillStyle = pg;
       ctx.fill();
     }
 
-    // Status sekunder (Lentera Super / Laser / Kombo)
     ctx.font = '600 10px system-ui, sans-serif';
     if (superTimer > 0) {
       ctx.fillStyle = '#ffe07a';
       ctx.fillText('BURU PENJAGA!', mx + mw / 2, 642);
+    } else if (feverActive) {
+      ctx.fillStyle = '#72f7ff';
+      ctx.fillText('KILAT CEPAT ×1.75', mx + mw / 2, 642);
     } else if (laserCells.length > 0) {
       ctx.fillStyle = laserState === 'closed' ? '#ff6b86' : laserState === 'warn' ? '#ffd666' : '#4bf7c8';
       ctx.fillText(laserState === 'closed' ? 'LASER TUTUP' : laserState === 'warn' ? 'LASER SIAGA' : 'LASER AMAN', mx + mw / 2, 642);
@@ -2147,7 +2904,7 @@
       ctx.fillText('USAP / WASD', mx + mw / 2, 642);
     }
 
-    // 3. Tombol Phase Dash (KILAT) di kanan
+    // 3. Tombol Phase Dash (KILAT)
     const dashReady = player && player.dashCd <= 0 && player.dashTimer <= 0;
     const dashActive = player && player.dashTimer > 0;
     const cdRatio = player ? Math.max(0, Math.min(1, 1 - player.dashCd / diff.dashCooldown)) : 1;
@@ -2155,7 +2912,6 @@
     ctx.save();
     ctx.translate(DASH_BTN.cx, DASH_BTN.cy);
 
-    // Aura saat siap atau aktif
     if (dashReady || dashActive) {
       const pulse = 1 + Math.sin(time * 6) * 0.08;
       const g = ctx.createRadialGradient(0, 0, 14, 0, 0, DASH_BTN.r * 1.25 * pulse);
@@ -2167,7 +2923,6 @@
       ctx.fill();
     }
 
-    // Lingkaran tombol utama
     ctx.beginPath();
     ctx.arc(0, 0, DASH_BTN.r - 4, 0, TAU);
     ctx.fillStyle = dashActive ? '#17758a' : dashReady ? '#113c54' : '#0b1e36';
@@ -2176,14 +2931,12 @@
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // Cincin progres cooldown
-    ctx.strokeStyle = dashActive ? '#ffe07a' : dashReady ? '#ffd666' : '#3cc8b0';
+    ctx.strokeStyle = dashActive ? '#ffe07a' : feverActive ? '#72f7ff' : dashReady ? '#ffd666' : '#3cc8b0';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(0, 0, DASH_BTN.r, -Math.PI / 2, -Math.PI / 2 + TAU * cdRatio);
     ctx.stroke();
 
-    // Ikon petir + label KILAT
     ctx.fillStyle = dashReady || dashActive ? '#ffe07a' : '#789bb0';
     ctx.beginPath();
     ctx.moveTo(2, -24);
@@ -2219,7 +2972,6 @@
       ctx.translate(sx, sy);
     }
 
-    // Latar biru-nila taman malam
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, theme.bg1);
     bg.addColorStop(0.65, theme.bg2);
@@ -2227,7 +2979,17 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Lantai area peta dengan grid taman lembut
+    // Aura tepi peta saat Demam Neon menyala!
+    if (feverGlow > 0.04) {
+      ctx.save();
+      ctx.globalAlpha = feverGlow * (0.45 + 0.25 * Math.sin(time * 8));
+      roundedRect(MAP_X - 5, MAP_Y - 5, COLS * CELL + 10, ROWS * CELL + 10, 12);
+      ctx.strokeStyle = '#72f7ff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     roundedRect(MAP_X - 2, MAP_Y - 2, COLS * CELL + 4, ROWS * CELL + 4, 10);
     ctx.fillStyle = 'rgba(5, 14, 28, 0.72)';
     ctx.fill();
@@ -2247,7 +3009,6 @@
     }
     ctx.stroke();
 
-    // Kunang-kunang ambient
     for (const f of fireflies) {
       const fx = f.x + Math.sin(time * f.speed + f.phase) * 10;
       const fy = f.y + Math.cos(time * f.speed * 0.8 + f.phase) * 8;
@@ -2262,7 +3023,6 @@
     drawSpecialTiles(time);
     drawDotsAndRelic(time);
 
-    // Partikel
     for (const p of particles) {
       if (activeSkin && activeSkin.drawSpark) {
         activeSkin.drawSpark(ctx, p);
@@ -2277,20 +3037,33 @@
       }
     }
 
-    // Penjaga Hantu Geometris
     for (const g of ghosts) {
       drawGhost(g, time);
     }
 
-    // Pahlawan Roh Lentera (via Skin)
     if (player) {
       const pos = cellToPx(player.x, player.y);
       const opts = {
         dash: player.dashTimer > 0,
         super: superTimer > 0,
+        fever: feverActive,
         invuln: player.invulnTimer > 0,
         chomp: player.chompTimer > 0 ? player.chompTimer / 0.22 : 0,
       };
+      // Ekor cahaya ekstra menyala saat Demam Neon aktif
+      if (feverGlow > 0.05 && player.trail.length > 1) {
+        ctx.save();
+        for (let i = 0; i < player.trail.length; i++) {
+          const tp = player.trail[i];
+          const frac = (i + 1) / player.trail.length;
+          ctx.globalAlpha = frac * 0.42 * feverGlow;
+          ctx.fillStyle = i % 2 === 0 ? '#72f7ff' : '#ffe066';
+          ctx.beginPath();
+          ctx.arc(tp.x, tp.y, 3 + frac * 7, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
       if (activeSkin && activeSkin.drawTrail) {
         activeSkin.drawTrail(ctx, player.trail, 11.5, time, opts);
       }
@@ -2304,7 +3077,6 @@
       }
     }
 
-    // Teks poin melayang
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -2352,7 +3124,7 @@
       const r = Math.floor(i / COLS);
       for (const d of DIR_LIST) {
         if (!canEnterCell(c + d.dx, r + d.dy, c, r, true, false)) continue;
-        const next = (r + d.dy) * COLS + ((c + d.dx + COLS) % COLS); // terowongan menyambung kiri dan kanan
+        const next = (r + d.dy) * COLS + ((c + d.dx + COLS) % COLS);
         if (steps[next] >= 0 || (allow && !allow(next, steps[i] + 1))) continue;
         steps[next] = steps[i] + 1;
         from[next] = i;
@@ -2425,7 +3197,6 @@
     const map = spread([c, r], safe);
     let to = chooseCell(map, mind);
     if (to === undefined) {
-      // Tidak ada butir yang aman: lari ke kotak yang paling lama aman.
       to = map.line.reduce((best, i) => (times[i] - map.steps[i] * 0.05 > times[best] - map.steps[best] * 0.05 ? i : best), map.line[0]);
       if (guards.length && map.line.length < 6 && player.invulnTimer <= 0 && ai.rand() < mind.dash) ai.press('Space');
     }

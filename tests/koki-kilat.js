@@ -1,7 +1,8 @@
 /* Jalankan dengan node tests/koki-kilat.js.
-   Menguji kontrak Supis.mount, 15 level (name & goal unik), 3 kesulitan,
-   simulasi memasak (Nasi/Sate/Telur/Sambal/Es Teh), menyajikan sampai menang (1..3★),
-   kondisi kalah (kabur marah & waktu habis), Lonceng Kilat, Web Audio cues, dan 4 skin tanpa Path2D. */
+   Menguji kontrak Supis.mount, 50 level (5 Babak, name & goal unik), 3 kesulitan,
+   Demam Dapur (Rush Fever), Kritikus Kuliner & Rombongan Festival, simulasi memasak
+   & menyajikan sampai menang 50/50 (1..3★), kondisi kalah (kabur marah & waktu habis),
+   Lonceng Kilat, 9 Web Audio cues, dan 4 skin tanpa Path2D. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -60,7 +61,7 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'koki-kilat');
 assert(gameCfg, 'Entri koki-kilat harus ada di config.js');
-assert.equal(gameCfg.levels, 15, 'Jumlah level di config.js harus 15');
+assert.equal(gameCfg.levels, 50, 'Jumlah level di config.js harus 50');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['warung', 'neon', 'keraton', 'bintang']);
 
@@ -160,7 +161,7 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSigs.size, 4, 'Keempat preview skin harus unik satu sama lain');
 
-// 4. Verifikasi 8 Web Audio cues
+// 4. Verifikasi 9 Web Audio cues (termasuk Demam Dapur)
 const requiredCues = [
   'koki-sizzle',
   'koki-ready',
@@ -170,15 +171,21 @@ const requiredCues = [
   'koki-burn',
   'koki-bell',
   'koki-angry',
+  'koki-fever',
 ];
 for (const cue of requiredCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi 15 level (name & goal unik), 3 kesulitan, touchAction
-assert.equal(config.campaign.length, 15, 'Harus ada 15 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 15, 'Semua nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 15, 'Semua goal level harus unik');
+// 5. Verifikasi 50 level (5 Babak, Boss di 10/20/30/40/50, name & goal unik), 3 kesulitan, touchAction
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert.equal(config.campaign[bossLv - 1].boss, true, 'Level ' + bossLv + ' harus bertanda boss');
+}
+assert(config.campaign.some((l) => (l.criticChance || 0) > 0), 'Harus ada Kritikus Kuliner di Babak 3–5');
+assert(config.campaign.some((l) => (l.festivalChance || 0) > 0), 'Harus ada Rombongan Festival di Babak 4–5');
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
 const diffOption = config.options.find((o) => o.id === 'diff');
@@ -212,11 +219,13 @@ function inspectScreen(t) {
     { x1: 322, x2: 466 },
   ];
   const seats = seatBounds.map((b) => {
-    const items = { nasi: false, sate: false, telur: false, sambal: false, tea: false, empty: false, vip: false };
+    const items = { nasi: false, sate: false, telur: false, sambal: false, tea: false, empty: false, vip: false, critic: false, festival: false };
     for (const entry of frameTexts) {
       if (entry.x >= b.x1 && entry.x <= b.x2 && entry.y >= 64 && entry.y <= 210) {
         if (entry.text === 'Menunggu tamu...') items.empty = true;
         if (entry.text === 'VIP 2×') items.vip = true;
+        if (entry.text === 'KRITIK 2.5×') items.critic = true;
+        if (entry.text === 'FEST 2.2×') items.festival = true;
         if (entry.text === 'Nasi') items.nasi = true;
         if (entry.text === 'Sate') items.sate = true;
         if (entry.text === 'Telur') items.telur = true;
@@ -224,6 +233,7 @@ function inspectScreen(t) {
         if (entry.text === 'EsTeh') items.tea = true;
       }
     }
+    items.special = items.vip || items.critic || items.festival;
     items.hasFood = items.nasi || items.sate || items.telur || items.sambal;
     return items;
   });
@@ -268,7 +278,7 @@ function pressKey(code) {
 
 // 6. Uji Kalah karena 4 Pelanggan Kabur Marah + Wajan Gosong & Buang Sampah
 startRound(1, 'hard');
-assert.equal(hud.level, '1/15');
+assert.equal(hud.level, '1/50');
 // Masak sate lalu biarkan gosong untuk menguji koki-sizzle, koki-ready, koki-burn
 pressKey('Digit2');
 stepSeconds(2.35);
@@ -351,11 +361,11 @@ function simulateChefWin(level, diffKey, testBell) {
       }
     }
 
-    // Pilih pelanggan pertama yang butuh makanan (utamakan VIP)
+    // Pilih pelanggan pertama yang butuh makanan (utamakan VIP / Kritikus / Festival)
     let targetIdx = -1;
     for (let i = 0; i < 3; i++) {
       if (!st.seats[i].empty && st.seats[i].hasFood) {
-        if (targetIdx === -1 || st.seats[i].vip) targetIdx = i;
+        if (targetIdx === -1 || st.seats[i].special) targetIdx = i;
       }
     }
 
@@ -400,11 +410,16 @@ function simulateChefWin(level, diffKey, testBell) {
     if (order.nasi) pressKey('Digit1');
     if (order.sambal) pressKey('Digit4');
 
-    // Tunggu makanan matang (~2.3 detik) jika ada yang dimasak
+    // Tunggu makanan matang (lebih cepat saat Demam Dapur aktif!)
     if (needSate || needTelur) {
-      // Selama menunggu, jika ada yang butuh Es Teh langsung sajikan
-      stepSeconds(2.35);
-      t += 2.35;
+      for (let wStep = 0; wStep < 14 && !lastFinish; wStep++) {
+        stepSeconds(0.2);
+        t += 0.2;
+        const pSt = inspectScreen(t);
+        const sReady = satePan === -1 || pSt.pans[satePan] === 'ready';
+        const tReady = telurPan === -1 || pSt.pans[telurPan] === 'ready';
+        if (sReady && tReady) break;
+      }
       if (lastFinish) break;
       if (satePan !== -1) pressKey(satePan === 0 ? 'KeyQ' : 'KeyW');
       if (telurPan !== -1) pressKey(telurPan === 0 ? 'KeyQ' : 'KeyW');
@@ -424,27 +439,32 @@ function simulateChefWin(level, diffKey, testBell) {
   return lastFinish;
 }
 
-// Uji Menang pada SELURUH 15 level dengan rotasi ketiga tingkat kesulitan!
+// Uji Menang pada SELURUH 50 level dengan rotasi ketiga tingkat kesulitan!
 const diffsToRotate = ['easy', 'normal', 'hard'];
 let sawThreeStars = false;
-for (let lv = 1; lv <= 15; lv++) {
+let sawCritic = false;
+let sawFestival = false;
+for (let lv = 1; lv <= 50; lv++) {
   const diffKey = diffsToRotate[(lv - 1) % 3];
   const res = simulateChefWin(lv, diffKey, lv === 1);
+  if (lv >= 21 && lv <= 30) sawCritic = true;
+  if (lv >= 31 && lv <= 50) sawFestival = true;
   assert.equal(
     res?.result,
     'win',
-    'Level ' + lv + ' (' + diffKey + ') harus menang, dapat: ' + JSON.stringify(res)
+    'Level ' + lv + ' (' + diffKey + ' - ' + config.campaign[lv - 1].name + ') harus menang, dapat: ' + JSON.stringify(res)
   );
   assert(res.stars >= 1 && res.stars <= 3, 'Level ' + lv + ' bintang harus 1..3, dapat ' + res.stars);
   if (res.stars === 3) sawThreeStars = true;
   assert(Number.isInteger(res.score) && res.score > 0, 'Level ' + lv + ' skor harus integer > 0');
-  assert.equal(hud.level, lv + '/15');
+  assert.equal(hud.level, lv + '/50');
 }
 assert.equal(sawThreeStars, true, 'Simulasi koki cepat harus mampu meraih 3 bintang');
+assert.equal(sawCritic && sawFestival, true, 'Babak 3–5 Kritikus & Festival harus teruji');
 
 assert.equal(bellVerified, true, 'Lonceng Kilat (instan matang + beku 4d) harus terverifikasi');
 
-// 9. Pastikan SEMUA 8 cue suara benar-benar terpicu selama rangkaian simulasi
+// 9. Pastikan SEMUA 9 cue suara (termasuk Demam Dapur) benar-benar terpicu selama rangkaian simulasi
 for (const cue of requiredCues) {
   assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu selama pengujian');
 }
@@ -454,5 +474,5 @@ config.onPause();
 config.onResume();
 
 console.log(
-  'Koki Kilat: 15 level (name & goal unik), 3 kesulitan, menang (1..3★) & kalah, Lonceng Kilat, 8 suara, dan 4 skin tanpa Path2D LULUS!'
+  'Koki Kilat: 50/50 level (5 Babak, name & goal unik), 3 kesulitan, Demam Dapur + Kritikus + Festival, menang (1..3★) & kalah, Lonceng Kilat, 9 suara, dan 4 skin tanpa Path2D LULUS!'
 );

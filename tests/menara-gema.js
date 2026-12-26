@@ -1,5 +1,6 @@
 /* node tests/menara-gema.js
-   Verifikasi logika Menara Gema: 15 peta, keseimbangan gelombang, 3 kesulitan,
+   Verifikasi logika Menara Gema: 50 peta (5 Babak + Bos Raksasa Lv 10/20/30/40/50),
+   Gelombang Gema (Resonance Overdrive), keseimbangan gelombang, 3 kesulitan,
    aksi menara/upgrade/jual/Badai Gema, kalah tanpa menara, menang dengan strategi,
    serta validasi 4 skin & preview Canvas 2D. */
 'use strict';
@@ -15,12 +16,14 @@ const logicPart = gameSource.split('  /* ---------- Antarmuka ---------- */')[0]
 
 const api = vm.runInNewContext(
   logicPart +
-    'return { W, MAP_H, H, PAD_RADIUS, DIFFICULTIES, TOWER_KEYS, TOWERS, ENEMIES, campaign, compilePath, distToSegment, createSession }; })();'
+    'return { W, MAP_H, H, PAD_RADIUS, RESONANCE_MAX, RESONANCE_MIN_MANUAL, DIFFICULTIES, TOWER_KEYS, TOWERS, ENEMIES, campaign, compilePath, distToSegment, createSession }; })();'
 );
 
 const {
   W,
   MAP_H,
+  RESONANCE_MAX,
+  RESONANCE_MIN_MANUAL,
   DIFFICULTIES,
   TOWER_KEYS,
   TOWERS,
@@ -31,10 +34,17 @@ const {
   createSession,
 } = api;
 
-/* 1. Validasi 15 level, keunikan nama & misi, serta batas geometri peta */
-assert.equal(campaign.length, 15, 'Harus ada tepat 15 level');
-assert.equal(new Set(campaign.map((l) => l.name)).size, 15, 'Semua nama level harus unik');
-assert.equal(new Set(campaign.map((l) => l.goal)).size, 15, 'Semua goal level harus unik');
+/* 1. Validasi 50 level (5 Babak), keunikan nama & misi, Bos Raksasa, serta batas geometri peta */
+assert.equal(campaign.length, 50, 'Harus ada tepat 50 level');
+assert.equal(new Set(campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+assert(ENEMIES.titan, 'Musuh Bos Raksasa titan harus terdefinisi');
+
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  const lv = campaign[bossLv - 1];
+  const hasTitan = lv.waves.some((w) => w.some((g) => g.type === 'titan'));
+  assert(hasTitan, `Level ${bossLv} harus memiliki gelombang Bos Raksasa Titan`);
+}
 
 for (const lv of campaign) {
   assert(lv.paths.length >= 1, `Level ${lv.level} harus punya minimal 1 jalur`);
@@ -153,6 +163,17 @@ assert(sHard.enemies[0].speed > sNorm.enemies[0].speed, 'Kecepatan hard harus > 
   assert.equal(s.activateStorm(), false, 'Badai Gema tidak bisa dipakai saat cooldown');
   assert(target.dead || target.hp < hpBefore, 'Badai Gema harus melukai musuh');
   if (!target.dead) assert(target.slowTimer > 0, 'Badai Gema harus memperlambat musuh');
+
+  // Uji Gelombang Gema (Resonance Overdrive): manual trigger >= 60%, aura kecepatan serang +38%, & bonus Mana
+  const baseRate = s.towerStats('seed', 1).rate;
+  s.resonance = RESONANCE_MIN_MANUAL - 10;
+  assert.equal(s.activateResonance(false), false, 'Resonance < 60% tidak boleh bisa dipicu manual');
+  s.resonance = RESONANCE_MIN_MANUAL;
+  const manaBeforeRes = s.mana;
+  assert.equal(s.activateResonance(false), true, 'Resonance >= 60% harus bisa dipicu manual');
+  assert(s.resonanceTimer > 0, 'Timer Gelombang Gema harus aktif');
+  assert(s.mana > manaBeforeRes, 'Aktivasi Gelombang Gema harus memberi bonus Mana');
+  assert(s.towerStats('seed', 1).rate > baseRate * 1.3, 'Gelombang Gema harus meningkatkan kecepatan serang menara');
 }
 
 /* 4. Kalah saat tanpa menara */
@@ -260,9 +281,12 @@ function playWithBot(levelNum, diffId) {
         }
       }
 
-      // Aktifkan Badai Gema bila banyak musuh atau ada bos/musuh dekat gerbang
+      // Aktifkan Gelombang Gema atau Badai Gema saat gelombang padat / bos
+      if (s.resonanceTimer <= 0 && s.resonance >= RESONANCE_MIN_MANUAL && s.enemies.length >= 4) {
+        s.activateResonance(false);
+      }
       if (s.stormCooldown <= 0 && s.enemies.length > 0) {
-        const danger = s.enemies.some((e) => e.progress > 0.55 || e.type === 'boss');
+        const danger = s.enemies.some((e) => e.progress > 0.55 || e.type === 'boss' || e.type === 'titan');
         if (danger || s.enemies.length >= 6) s.activateStorm();
       }
     }
@@ -277,22 +301,27 @@ function playWithBot(levelNum, diffId) {
 }
 
 const summary = [];
-for (let lv = 1; lv <= 15; lv++) {
+let totalResonanceTriggers = 0;
+for (let lv = 1; lv <= 50; lv++) {
   const res = playWithBot(lv, 'normal');
-  assert.equal(res.result, 'win', `Level ${lv} gagal dimenangkan bot pada normal!`);
+  assert.equal(res.result, 'win', `Level ${lv} (${campaign[lv - 1].name}) gagal dimenangkan bot pada normal!`);
   assert(res.stars >= 1 && res.stars <= 3, `Bintang level ${lv} tidak valid: ${res.stars}`);
   assert(res.score > 0, `Skor level ${lv} harus > 0`);
   summary.push({ level: lv, name: campaign[lv - 1].name, stars: res.stars, lives: res.lives, score: res.score });
 }
 
-// Verifikasi kemenangan juga di easy dan hard
-const easyWin = playWithBot(1, 'easy');
+// Verifikasi kemenangan juga di easy dan hard (termasuk level Bos Raksasa)
+const easyWin = playWithBot(10, 'easy');
 assert.equal(easyWin.result, 'win');
 assert(easyWin.stars >= 1 && easyWin.stars <= 3);
 
 const hardWin = playWithBot(1, 'hard');
 assert.equal(hardWin.result, 'win');
 assert(hardWin.stars >= 1 && hardWin.stars <= 3);
+
+const hardBossWin = playWithBot(20, 'hard');
+assert.equal(hardBossWin.result, 'win');
+assert(hardBossWin.stars >= 1 && hardBossWin.stars <= 3);
 
 /* 6. Validasi 4 Skin di js/skins/menara-gema.js cocok dengan config.js & bebas Path2D */
 const configSource = fs.readFileSync(path.join(root, 'js/config.js'), 'utf8');
@@ -442,10 +471,10 @@ for (const id of expectedSkinIds) {
   vm.runInNewContext(gameSource, uiSandbox);
 
   assert(mountConfig && mountConfig.id === 'menara-gema');
-  assert.equal(mountConfig.campaign.length, 15);
+  assert.equal(mountConfig.campaign.length, 50);
   assert.equal(mockCanvas.style.touchAction, 'none');
 
-  // Pastikan 9 cue suara wajib terdefinisi
+  // Pastikan 10 cue suara wajib (termasuk gema-resonance) terdefinisi
   for (const cue of [
     'gema-build',
     'gema-up',
@@ -455,6 +484,7 @@ for (const id of expectedSkinIds) {
     'gema-boom',
     'gema-beam',
     'gema-storm',
+    'gema-resonance',
     'gema-leak',
   ]) {
     assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, `Cue suara ${cue} belum terdefinisi`);
@@ -463,13 +493,14 @@ for (const id of expectedSkinIds) {
   // Mulai permainan, uji keyboard & pointer, serta render frame
   shellState = 'playing';
   mountConfig.onStart({ reason: 'start', options: { diff: 'normal' }, level: 1 });
-  assert.equal(hudValues.level, '1/15');
+  assert.equal(hudValues.level, '1/50');
 
-  // Keyboard: pindah tapak, bangun, upgrade, panggil gelombang, aktifkan Badai Gema, toggle 2x
+  // Keyboard: pindah tapak, bangun, upgrade, panggil gelombang, aktifkan Badai Gema, Gelombang Gema, toggle 2x
   assert.equal(keyHandler('ArrowRight', { repeat: false }), true);
   assert.equal(keyHandler('Digit1', { repeat: false }), true);
   assert.equal(keyHandler('KeyF', { repeat: false }), true);
   assert.equal(keyHandler('KeyN', { repeat: false }), true);
+  assert.equal(keyHandler('KeyG', { repeat: false }), true);
   assert.equal(keyHandler('Space', { repeat: false }), true);
 
   // Pointer: ketuk tapak pertama & render 3 frame
@@ -484,5 +515,5 @@ if (process.argv.includes('--details')) {
   console.table(summary);
 }
 console.log(
-  'Menara Gema: semua 15 level lolos validasi & tuntas oleh bot (easy/normal/hard OK), UI/suara/4 skin OK!'
+  'Menara Gema: semua 50 level (5 Babak + 5 Bos Raksasa) lolos validasi & tuntas oleh bot (easy/normal/hard OK), Gelombang Gema, UI/suara/4 skin OK!'
 );

@@ -1,4 +1,4 @@
-/* Pusaran Permata — Match-3 Swap & Cascade Gem Puzzle (20 Ruang Bazar, 3 Kesulitan).
+/* Pusaran Permata — Match-3 Swap & Cascade Gem Puzzle (50 Ruang Bazar, 5 Babak, Mode Pusaran Demam, 3 Kesulitan).
    Vanilla JS IIFE, 'use strict', tanpa framework/Path2D. */
 (function () {
   'use strict';
@@ -54,6 +54,12 @@
         ['triangle', 880, 880, 0.09, 0.22, 0.08],
         ['sine', 1319, 1760, 0.26, 0.24, 0.16],
       ],
+      'permata-fever': [
+        ['triangle', 523, 784, 0.1, 0.22, 0],
+        ['triangle', 659, 1047, 0.11, 0.22, 0.07],
+        ['sine', 1047, 1568, 0.18, 0.24, 0.14],
+        ['sine', 1568, 2093, 0.26, 0.2, 0.22],
+      ],
     });
   }
 
@@ -101,9 +107,42 @@
     ];
   }
 
-  /* ---------- 20 Ruang Bazar Unik ---------- */
+  function hourglassHoles() {
+    return [
+      [2, 0], [3, 0], [4, 0], [5, 0],
+      [2, 7], [3, 7], [4, 7], [5, 7],
+      [3, 1], [4, 1], [3, 6], [4, 6],
+    ];
+  }
+
+  function centerPillarHoles() {
+    return [[3, 3], [3, 4], [4, 3], [4, 4]];
+  }
+
+  function gateHoles() {
+    return [
+      [0, 0], [0, 7], [3, 0], [4, 0],
+      [3, 7], [4, 7], [7, 0], [7, 7],
+    ];
+  }
+
+  function twinAlleyHoles() {
+    return [
+      [1, 2], [2, 2], [5, 2], [6, 2],
+      [1, 5], [2, 5], [5, 5], [6, 5],
+    ];
+  }
+
+  function archHoles() {
+    return [
+      [0, 0], [0, 1], [0, 6], [0, 7],
+      [1, 0], [1, 7], [7, 3], [7, 4],
+    ];
+  }
+
+  /* ---------- 50 Ruang Bazar Unik (5 Babak, Boss di Lv 10, 20, 30, 40, 50) ---------- */
   const LEVELS = [
-    // Lv 1–5: Target skor & kumpulkan permata warna (pengenalan Garis, Bom, Pelangi)
+    // ===== BABAK 1 (Lv 1–10): Pasar Lentera & Embun Beku =====
     {
       name: 'Gerbang Lentera',
       goal: 'Raih 1.200 poin untuk membuka tirai bazar malam.',
@@ -146,7 +185,6 @@
       targetScore: 2800,
       collect: { 4: 15, 5: 15 },
     },
-    // Lv 6–10: Lapisan Es Beku
     {
       name: 'Paviliun Embun Beku',
       goal: 'Cairkan 12 ubin Es Beku yang menyelimuti pusat paviliun.',
@@ -183,14 +221,16 @@
     },
     {
       name: 'Istana Musim Dingin',
-      goal: 'Cairkan seluruh 24 ubin Es Beku penjaga aula tengah bazar.',
+      goal: 'Ujian Babak 1: Cairkan seluruh 24 ubin Es Beku penjaga aula tengah bazar.',
+      boss: true,
       moves: 25,
       colors: 6,
       targetScore: 3400,
       ice: rectCells(2, 1, 5, 6),
       iceDouble: [[3, 2], [3, 5], [4, 2], [4, 5]],
     },
-    // Lv 11–15: Rantai Besi + Papan Berlubang (berlian / salib)
+
+    // ===== BABAK 2 (Lv 11–20): Gudang Rantai & Jalur Relik =====
     {
       name: 'Gudang Rantai Kuningan',
       goal: 'Bebaskan 10 permata terantai besi di gudang pusaka.',
@@ -257,7 +297,6 @@
         [4, 1], [4, 6], [5, 1], [5, 6], [6, 3], [6, 4],
       ],
     },
-    // Lv 16–20: Turunkan Relik Emas + Es & Rantai sampai Mahkota Bazar Bintang
     {
       name: 'Ruang Relik Pertama',
       goal: 'Turunkan 2 Relik Emas sampai ke dasar papan bazar.',
@@ -303,7 +342,8 @@
     },
     {
       name: 'Mahkota Bazar Bintang',
-      goal: 'Turunkan 3 Relik Emas, cairkan 16 Es Beku, dan bebaskan 10 Rantai Besi demi mahkota bazar!',
+      goal: 'Ujian Babak 2: Turunkan 3 Relik Emas, cairkan 16 Es Beku, dan bebaskan 10 Rantai Besi demi mahkota bazar!',
+      boss: true,
       moves: 28,
       colors: 6,
       targetScore: 4800,
@@ -316,13 +356,417 @@
         [4, 6], [5, 1], [5, 6], [2, 3], [2, 4],
       ],
     },
+
+    // ===== BABAK 3 (Lv 21–30): Koridor Jam Pasir & Es Berlapis =====
+    {
+      name: 'Jam Pasir Rembulan',
+      goal: 'Kumpulkan 18 Zamrud dan 18 Topas di arena jam pasir bersudut sempit.',
+      moves: 24,
+      colors: 5,
+      targetScore: 3400,
+      holes: hourglassHoles(),
+      collect: { 1: 18, 3: 18 },
+    },
+    {
+      name: 'Lentera Pilar Tengah',
+      goal: 'Cairkan 16 Es Beku mengelilingi pilar batu di jantung bazar.',
+      moves: 25,
+      colors: 5,
+      targetScore: 3600,
+      holes: centerPillarHoles(),
+      ice: [
+        [2, 2], [2, 3], [2, 4], [2, 5],
+        [3, 2], [3, 5], [4, 2], [4, 5],
+        [5, 2], [5, 3], [5, 4], [5, 5],
+        [1, 3], [1, 4], [6, 3], [6, 4],
+      ],
+      iceDouble: [[2, 3], [2, 4], [5, 3], [5, 4]],
+    },
+    {
+      name: 'Koridor Ganda Kecubung',
+      goal: 'Bebaskan 10 Rantai Besi dan kumpulkan 16 Kecubung di dua lorong batu.',
+      moves: 25,
+      colors: 6,
+      targetScore: 3900,
+      holes: twinAlleyHoles(),
+      chains: [
+        [2, 1], [3, 2], [4, 2], [5, 1], [2, 6],
+        [3, 5], [4, 5], [5, 6], [3, 3], [4, 4],
+      ],
+      collect: { 4: 16 },
+    },
+    {
+      name: 'Cermin Gletser Kembar',
+      goal: 'Cairkan 18 Es Beku berlapis ganda di sisi kanan dan kiri gerbang.',
+      moves: 26,
+      colors: 6,
+      targetScore: 4200,
+      holes: gateHoles(),
+      ice: rectCells(1, 2, 3, 5).concat(rectCells(5, 2, 6, 4)),
+      iceDouble: [[2, 2], [2, 3], [2, 4], [2, 5], [5, 3]],
+    },
+    {
+      name: 'Jalur Relik Jam Pasir',
+      goal: 'Turunkan 2 Relik Emas menembus pinggang sempit jam pasir yang beku.',
+      moves: 26,
+      colors: 5,
+      targetScore: 4400,
+      holes: hourglassHoles(),
+      relics: { count: 2, cols: [3, 4] },
+      ice: rectCells(3, 2, 5, 5),
+    },
+    {
+      name: 'Peti Mutiara Terantai',
+      goal: 'Kumpulkan 20 Mutiara sambil memutuskan 12 Rantai Besi di sekitar pilar.',
+      moves: 26,
+      colors: 6,
+      targetScore: 4500,
+      holes: centerPillarHoles(),
+      chains: [
+        [1, 2], [1, 5], [2, 2], [2, 5], [3, 1], [3, 6],
+        [4, 1], [4, 6], [5, 2], [5, 5], [6, 2], [6, 5],
+      ],
+      collect: { 5: 20 },
+    },
+    {
+      name: 'Kios Berlian Salju',
+      goal: 'Cairkan 16 ubin Es Ganda dan raih 4.600 poin di kios berlian.',
+      moves: 27,
+      colors: 6,
+      targetScore: 4600,
+      requireScore: true,
+      holes: cornersDiamond(),
+      ice: rectCells(2, 2, 5, 5),
+      iceDouble: [[2, 3], [2, 4], [3, 2], [3, 5], [4, 2], [4, 5], [5, 3], [5, 4]],
+    },
+    {
+      name: 'Gerbang Karavan Kembar',
+      goal: 'Turunkan 3 Relik Emas melewati lengkung gerbang dan 8 Rantai Besi.',
+      moves: 27,
+      colors: 6,
+      targetScore: 4800,
+      holes: archHoles(),
+      relics: { count: 3, cols: [2, 5, 6] },
+      chains: [
+        [2, 2], [2, 5], [3, 2], [3, 5],
+        [4, 2], [4, 5], [5, 2], [5, 5],
+      ],
+    },
+    {
+      name: 'Balkon Rubi & Es',
+      goal: 'Cairkan 14 Es Beku, putuskan 10 Rantai, dan kumpulkan 16 Rubi.',
+      moves: 28,
+      colors: 6,
+      targetScore: 5000,
+      holes: twinAlleyHoles(),
+      ice: rectCells(2, 3, 5, 4).concat([[3, 1], [4, 1], [3, 6], [4, 6], [1, 3], [6, 4]]),
+      chains: [
+        [1, 1], [1, 6], [2, 3], [2, 4], [5, 3],
+        [5, 4], [6, 1], [6, 6], [3, 0], [4, 7],
+      ],
+      collect: { 0: 16 },
+    },
+    {
+      name: 'Kubah Gletser Sultan',
+      goal: 'Ujian Babak 3: Turunkan 3 Relik Emas, cairkan Es Ganda di jam pasir, dan putuskan 10 Rantai!',
+      boss: true,
+      moves: 29,
+      colors: 6,
+      targetScore: 5400,
+      holes: hourglassHoles(),
+      relics: { count: 3, cols: [2, 4, 5] },
+      ice: rectCells(2, 2, 5, 5),
+      iceDouble: [[3, 3], [3, 4], [4, 3], [4, 4]],
+      chains: [
+        [1, 2], [1, 5], [2, 2], [2, 5], [5, 2],
+        [5, 5], [6, 2], [6, 5], [3, 2], [4, 5],
+      ],
+    },
+
+    // ===== BABAK 4 (Lv 31–40): Brankas Pusaka & Labirin Cermin =====
+    {
+      name: 'Brankas Catur Kristal',
+      goal: 'Cairkan 18 ubin Es Ganda berpola catur di ruang bazar tertutup.',
+      moves: 26,
+      colors: 6,
+      targetScore: 4800,
+      holes: [[0, 0], [0, 7], [7, 0], [7, 7]],
+      ice: checkerCells(1, 1, 6, 6, 1),
+      iceDouble: checkerCells(2, 2, 5, 5, 1),
+    },
+    {
+      name: 'Lorong Safir Berantai',
+      goal: 'Kumpulkan 20 Safir dan bebaskan 12 Rantai Besi di salib perak.',
+      moves: 27,
+      colors: 6,
+      targetScore: 5000,
+      holes: cornersCross(),
+      chains: [
+        [1, 3], [1, 4], [2, 2], [2, 5], [3, 2], [3, 5],
+        [4, 2], [4, 5], [5, 2], [5, 5], [6, 3], [6, 4],
+      ],
+      collect: { 2: 20 },
+    },
+    {
+      name: 'Terowongan Relik Kembar',
+      goal: 'Turunkan 3 Relik Emas mengitari pilar tengah yang dikelilingi Es Beku.',
+      moves: 27,
+      colors: 6,
+      targetScore: 5200,
+      holes: centerPillarHoles(),
+      relics: { count: 3, cols: [1, 2, 6] },
+      ice: [
+        [2, 1], [2, 2], [2, 5], [2, 6],
+        [5, 1], [5, 2], [5, 5], [5, 6],
+        [3, 1], [3, 6], [4, 1], [4, 6],
+      ],
+      iceDouble: [[2, 2], [2, 5], [5, 2], [5, 5]],
+    },
+    {
+      name: 'Teras Topas & Zamrud',
+      goal: 'Kumpulkan 18 Topas dan 18 Zamrud sambil memecah 12 Es Beku.',
+      moves: 28,
+      colors: 6,
+      targetScore: 5400,
+      holes: gateHoles(),
+      ice: rectCells(2, 2, 5, 5).slice(0, 12),
+      collect: { 1: 18, 3: 18 },
+    },
+    {
+      name: 'Benteng Rantai Kembar',
+      goal: 'Putuskan 14 Rantai Besi dan cairkan 12 Es Beku di dua lorong sempit.',
+      moves: 28,
+      colors: 6,
+      targetScore: 5600,
+      holes: twinAlleyHoles(),
+      ice: rectCells(2, 3, 5, 4).concat([[3, 2], [4, 2], [3, 5], [4, 5]]),
+      chains: [
+        [0, 2], [0, 5], [2, 0], [2, 7], [3, 1], [3, 6],
+        [4, 1], [4, 6], [5, 0], [5, 7], [7, 2], [7, 5],
+        [3, 3], [4, 4],
+      ],
+    },
+    {
+      name: 'Kubah Mutiara Beku',
+      goal: 'Raih 5.800 poin dan cairkan 16 ubin Es Ganda di lengkung istana.',
+      moves: 28,
+      colors: 6,
+      targetScore: 5800,
+      requireScore: true,
+      holes: archHoles(),
+      ice: rectCells(2, 2, 5, 5),
+      iceDouble: rectCells(3, 2, 4, 5),
+    },
+    {
+      name: 'Peti Relik Berlian',
+      goal: 'Turunkan 3 Relik Emas menembus 12 Es Beku dan 10 Rantai di papan berlian.',
+      moves: 29,
+      colors: 6,
+      targetScore: 6000,
+      holes: cornersDiamond(),
+      relics: { count: 3, cols: [2, 3, 5] },
+      ice: rectCells(3, 2, 5, 5),
+      chains: [
+        [2, 2], [2, 3], [2, 4], [2, 5],
+        [3, 1], [3, 6], [4, 1], [4, 6], [5, 3], [5, 4],
+      ],
+    },
+    {
+      name: 'Aula Cermin Kecubung',
+      goal: 'Kumpulkan 22 Kecubung, cairkan 14 Es Beku, dan bebaskan 8 Rantai.',
+      moves: 29,
+      colors: 6,
+      targetScore: 6200,
+      holes: gateHoles(),
+      ice: [
+        [1, 2], [1, 5], [2, 2], [2, 3], [2, 4], [2, 5],
+        [5, 2], [5, 3], [5, 4], [5, 5], [6, 2], [6, 5],
+        [3, 3], [4, 4],
+      ],
+      chains: [
+        [2, 1], [2, 6], [3, 2], [3, 5],
+        [4, 2], [4, 5], [5, 1], [5, 6],
+      ],
+      collect: { 4: 22 },
+    },
+    {
+      name: 'Menara Empat Relik',
+      goal: 'Turunkan 4 Relik Emas melalui jembatan batu berselimut es tebal.',
+      moves: 30,
+      colors: 6,
+      targetScore: 6500,
+      holes: [[0, 0], [0, 7], [3, 0], [4, 0], [3, 7], [4, 7]],
+      relics: { count: 4, cols: [1, 3, 4, 6] },
+      ice: rectCells(4, 1, 5, 6),
+      iceDouble: [[4, 3], [4, 4], [5, 3], [5, 4]],
+    },
+    {
+      name: 'Gerbang Naga Safir',
+      goal: 'Ujian Babak 4: Turunkan 3 Relik Emas, kumpulkan 16 Safir, dan hancurkan Es Ganda + Rantai!',
+      boss: true,
+      moves: 31,
+      colors: 6,
+      targetScore: 6800,
+      holes: cornersDiamond(),
+      relics: { count: 3, cols: [2, 4, 5] },
+      ice: rectCells(2, 2, 5, 5),
+      iceDouble: [[3, 2], [3, 3], [3, 4], [3, 5], [4, 3], [4, 4]],
+      chains: [
+        [2, 1], [2, 6], [3, 1], [3, 6],
+        [4, 1], [4, 6], [5, 1], [5, 6],
+      ],
+      collect: { 2: 16 },
+    },
+
+    // ===== BABAK 5 (Lv 41–50): Istana Astral & Puncak Bazar =====
+    {
+      name: 'Taman Bintang Astral',
+      goal: 'Raih 6.800 poin dan kumpulkan 20 Rubi dengan ledakan Mode Pusaran Demam.',
+      moves: 28,
+      colors: 6,
+      targetScore: 6800,
+      requireScore: true,
+      holes: centerPillarHoles(),
+      collect: { 0: 20 },
+      chains: [
+        [2, 2], [2, 3], [2, 4], [2, 5],
+        [5, 2], [5, 3], [5, 4], [5, 5],
+      ],
+    },
+    {
+      name: 'Katedral Kristal Ganda',
+      goal: 'Cairkan 20 ubin Es Ganda yang mengunci aula katedral salib.',
+      moves: 29,
+      colors: 6,
+      targetScore: 7000,
+      holes: cornersCross(),
+      ice: rectCells(2, 2, 5, 5).concat([[1, 3], [1, 4], [6, 3], [6, 4]]),
+      iceDouble: rectCells(2, 2, 5, 5),
+    },
+    {
+      name: 'Jembatan Relik Astral',
+      goal: 'Turunkan 4 Relik Emas melewati pinggang jam pasir berantai besi.',
+      moves: 30,
+      colors: 6,
+      targetScore: 7200,
+      holes: hourglassHoles(),
+      relics: { count: 4, cols: [2, 3, 4, 5] },
+      chains: [
+        [2, 2], [2, 5], [3, 2], [3, 5],
+        [4, 2], [4, 5], [5, 2], [5, 5],
+      ],
+    },
+    {
+      name: 'Brankas Empat Warna',
+      goal: 'Kumpulkan 14 Rubi, 14 Zamrud, dan 14 Topas sambil memutus 12 Rantai.',
+      moves: 30,
+      colors: 6,
+      targetScore: 7400,
+      holes: gateHoles(),
+      chains: [
+        [1, 2], [1, 5], [2, 1], [2, 6], [3, 3], [3, 4],
+        [4, 3], [4, 4], [5, 1], [5, 6], [6, 2], [6, 5],
+      ],
+      collect: { 0: 14, 1: 14, 3: 14 },
+    },
+    {
+      name: 'Cincin Es & Besi',
+      goal: 'Cairkan 18 Es Ganda dan putuskan 14 Rantai Besi mengelilingi pilar pusat.',
+      moves: 30,
+      colors: 6,
+      targetScore: 7600,
+      holes: centerPillarHoles(),
+      ice: [
+        [1, 2], [1, 3], [1, 4], [1, 5],
+        [2, 1], [2, 2], [2, 5], [2, 6],
+        [5, 1], [5, 2], [5, 5], [5, 6],
+        [6, 2], [6, 3], [6, 4], [6, 5],
+        [3, 2], [4, 5],
+      ],
+      iceDouble: [[2, 2], [2, 5], [5, 2], [5, 5], [3, 2], [4, 5]],
+      chains: [
+        [2, 3], [2, 4], [3, 1], [3, 5], [3, 6],
+        [4, 1], [4, 2], [4, 6], [5, 3], [5, 4],
+        [1, 1], [1, 6], [6, 1], [6, 6],
+      ],
+    },
+    {
+      name: 'Karavan Langit Malam',
+      goal: 'Turunkan 4 Relik Emas dan cairkan 16 Es Beku di lorong kembar.',
+      moves: 31,
+      colors: 6,
+      targetScore: 7800,
+      holes: twinAlleyHoles(),
+      relics: { count: 4, cols: [1, 3, 4, 6] },
+      ice: rectCells(3, 1, 4, 6).concat([[5, 3], [5, 4], [6, 3], [6, 4]]),
+      iceDouble: [[3, 3], [3, 4], [4, 3], [4, 4]],
+    },
+    {
+      name: 'Kubah Mutiara Agung',
+      goal: 'Kumpulkan 24 Mutiara dan cairkan 16 Es Ganda di lengkung gerbang.',
+      moves: 31,
+      colors: 6,
+      targetScore: 8000,
+      holes: archHoles(),
+      ice: rectCells(2, 2, 5, 5),
+      iceDouble: [[2, 2], [2, 5], [3, 3], [3, 4], [4, 3], [4, 4], [5, 2], [5, 5]],
+      chains: [[1, 3], [1, 4], [3, 1], [3, 6], [4, 1], [4, 6]],
+      collect: { 5: 24 },
+    },
+    {
+      name: 'Benteng Pusaran Emas',
+      goal: 'Raih 8.200 poin, cairkan 16 Es Beku, dan bebaskan 12 Rantai di papan berlian.',
+      moves: 31,
+      colors: 6,
+      targetScore: 8200,
+      requireScore: true,
+      holes: cornersDiamond(),
+      ice: rectCells(2, 2, 5, 5),
+      iceDouble: rectCells(3, 3, 4, 4),
+      chains: [
+        [1, 2], [1, 5], [2, 1], [2, 6], [3, 1], [3, 6],
+        [4, 1], [4, 6], [5, 1], [5, 6], [6, 2], [6, 5],
+      ],
+    },
+    {
+      name: 'Gerbang Bintang Terakhir',
+      goal: 'Turunkan 4 Relik Emas, cairkan 16 Es Ganda, dan putuskan 12 Rantai Besi.',
+      moves: 32,
+      colors: 6,
+      targetScore: 8600,
+      holes: gateHoles(),
+      relics: { count: 4, cols: [2, 3, 4, 5] },
+      ice: rectCells(3, 2, 6, 5),
+      iceDouble: [[4, 2], [4, 3], [4, 4], [4, 5], [5, 3], [5, 4]],
+      chains: [
+        [2, 1], [2, 2], [2, 5], [2, 6],
+        [3, 1], [3, 6], [4, 1], [4, 6],
+        [5, 1], [5, 6], [1, 3], [1, 4],
+      ],
+    },
+    {
+      name: 'Singgasana Pusaran Abadi',
+      goal: 'Ujian Babak 5: Turunkan 4 Relik Emas, cairkan 18 Es Ganda, dan bebaskan 12 Rantai demi Mahkota Abadi!',
+      boss: true,
+      moves: 34,
+      colors: 6,
+      targetScore: 9500,
+      holes: [[0, 0], [0, 7], [7, 0], [7, 7]],
+      relics: { count: 4, cols: [2, 3, 4, 5] },
+      ice: rectCells(3, 2, 6, 5).concat([[2, 3], [2, 4]]),
+      iceDouble: [[3, 3], [3, 4], [4, 2], [4, 3], [4, 4], [4, 5], [5, 3], [5, 4]],
+      chains: [
+        [1, 2], [1, 5], [2, 1], [2, 6], [3, 1], [3, 6],
+        [4, 1], [4, 6], [5, 1], [5, 6], [6, 1], [6, 6],
+      ],
+    },
   ];
 
   /* ---------- Mount Shell & Canvas ---------- */
   const shell = Supis.mount({
     id: 'pusaran-permata',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'moves', label: 'Langkah', value: 20 },
     ],
@@ -330,7 +774,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Pusaran Permata',
-      text: 'Tukar permata berfaset, rangkai kombo spesial, dan taklukkan 20 ruang bazar malam.',
+      text: 'Tukar permata berfaset, picu Mode Pusaran Demam 2×, dan taklukkan 50 ruang bazar malam.',
     },
     options: [
       {
@@ -385,6 +829,13 @@
   let pendingClear = null; // { cells: Map, spawns: Array }
   let lastSwapCells = [];
   let combo = 0;
+
+  // Mode Pusaran Demam (Gem Fever): terisi oleh kaskade/kombo & spesial
+  let feverCharge = 0; // 0..100
+  let feverActive = false;
+  let feverTurns = 0;
+  let feverPendingBlast = false;
+  let feverJustTriggered = false;
 
   let selected = null; // { r, c }
   let cursor = { r: 3, c: 3, visible: false };
@@ -645,6 +1096,11 @@
     pendingClear = null;
     lastSwapCells = [];
     combo = 0;
+    feverCharge = 0;
+    feverActive = false;
+    feverTurns = 0;
+    feverPendingBlast = false;
+    feverJustTriggered = false;
     selected = null;
     dragStart = null;
     idleTimer = 0;
@@ -1301,18 +1757,98 @@
     // Jalankan reaksi berantai untuk spesial yang ikut terkena match (bukan yang baru lahir)
     const finalCells = expandSpecialChain(initialMap, null);
 
-    // Nada meningkat merdu sesuai cascade kombo!
+    // Nada meningkat merdu sesuai cascade kombo + banner & micro-shake!
     const pitch = 1 + Math.min(combo - 1, 8) * 0.1;
     Supis.sound.play('permata-pop', pitch);
-    if (combo >= 2) {
-      showBanner('KOMBO ×' + combo + '!', 'Runtuhan berantai!', 0.9);
-      addShake(Math.min(6, combo + 1), 0.12);
+    if (combo >= 4) {
+      showBanner('LEGENDARIS! KOMBO ×' + combo + '!', 'Pusaran permata tak terbendung!', 1.15);
+      addPopup(W / 2, BOARD_Y + BOARD_H * 0.42, 'LEGENDARIS! ×' + combo, '#fde047');
+      addShake(6.5, 0.22);
+    } else if (combo === 3) {
+      showBanner('DAHSYAT! KOMBO ×3!', 'Ledakan berantai membara!', 1.0);
+      addPopup(W / 2, BOARD_Y + BOARD_H * 0.44, 'DAHSYAT! ×3', '#fb923c');
+      addShake(4.5, 0.16);
+    } else if (combo === 2) {
+      showBanner('HEBAT! KOMBO ×2!', 'Runtuhan berantai!', 0.88);
+      addPopup(W / 2, BOARD_Y + BOARD_H * 0.46, 'HEBAT! ×2', '#7ee8ff');
+      addShake(2.8, 0.11);
     }
 
     pendingClear = { cells: finalCells, spawns, bonusScore: 0 };
     lastSwapCells = [];
     phase = 'clearing';
     phaseTimer = 0;
+  }
+
+  function addFeverCharge(amount) {
+    if (feverActive) return;
+    feverCharge = Math.min(100, feverCharge + amount);
+    if (feverCharge >= 100) {
+      feverActive = true;
+      feverTurns = 3;
+      feverPendingBlast = true;
+      feverJustTriggered = true;
+      Supis.sound.play('permata-fever');
+      showBanner('PUSARAN DEMAM 2×!', 'Skor 2× & Ledakan Spesial Gratis!', 1.35);
+      addPopup(W / 2, BOARD_Y + 64, 'PUSARAN DEMAM 2×!', '#fde047');
+      spawnSparks(BOARD_X + BOARD_W * 0.25, BOARD_Y + 40, 14, '#fde047');
+      spawnSparks(BOARD_X + BOARD_W * 0.75, BOARD_Y + 40, 14, '#f0abfc');
+      addShake(6, 0.22);
+    }
+  }
+
+  function triggerFeverFreeBlast() {
+    feverPendingBlast = false;
+    // Pilih sel bernilai tinggi (es / rantai / bawah relik / tengah papan) untuk ledakan spesial gratis
+    let best = null;
+    let bestVal = -Infinity;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = grid[r][c];
+        if (cell.hole || !cell.gem || cell.gem.isRelic) continue;
+        let val = 10 - Math.abs(r - 3.5) - Math.abs(c - 3.5);
+        if (cell.ice > 0) val += 14 + cell.ice * 6;
+        if (cell.chain) val += 16;
+        if (cell.gem.color >= 0 && cell.gem.color in collectTargets && (collectProgress[cell.gem.color] || 0) < collectTargets[cell.gem.color]) {
+          val += 10;
+        }
+        if (relicsTotal > 0 && grid.some((row, above) => above < r && row[c].gem && row[c].gem.isRelic)) {
+          val += 12;
+        }
+        if (val > bestVal) {
+          bestVal = val;
+          best = { r, c };
+        }
+      }
+    }
+    if (!best) return false;
+
+    const clearMap = new Map();
+    const addTarget = (r, c) => {
+      if (!inBounds(r, c) || grid[r][c].hole) return;
+      const gg = grid[r][c].gem;
+      if (gg && !gg.isRelic) clearMap.set(keyOf(r, c), { r, c });
+    };
+
+    // Ledakan spesial gratis: Bom 3×3 + pancaran cahaya silang
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) addTarget(best.r + dr, best.c + dc);
+    }
+    for (let c = 0; c < COLS; c++) addTarget(best.r, c);
+    const finalCells = expandSpecialChain(clearMap, null);
+    if (!finalCells.size) return false;
+
+    spawnRing(cellCenterX(best.c), cellCenterY(best.r), CELL * 2.4, '#fde047');
+    spawnBeam('beamH', best.r, '#f0abfc');
+    Supis.sound.play('permata-bomb', 1.12);
+    Supis.sound.play('permata-line', 1.15);
+    addPopup(cellCenterX(best.c), cellCenterY(best.r) - 18, 'LEDAKAN DEMAM!', '#fde047');
+    addShake(6.5, 0.22);
+
+    pendingClear = { cells: finalCells, spawns: [], bonusScore: 180, isFeverBlast: true };
+    phase = 'clearing';
+    phaseTimer = 0;
+    return true;
   }
 
   function commitPendingClear() {
@@ -1378,11 +1914,19 @@
 
     if (hitIce) Supis.sound.play('permata-ice');
 
-    const totalPoints = Math.round(gained * comboMult * currentDiff.scoreMult);
+    // Isi meteran Mode Pusaran Demam dari match, kaskade kombo, dan ledakan spesial
+    if (!pendingClear.isFeverBlast && clearedCount > 0) {
+      const chargeGain = 14 + Math.max(0, combo - 1) * 22 + (spawns.length > 0 ? 16 : 0) + (clearedCount >= 5 ? 12 : 0);
+      addFeverCharge(chargeGain);
+    }
+
+    const feverMult = feverActive ? 2 : 1;
+    const totalPoints = Math.round(gained * comboMult * currentDiff.scoreMult * feverMult);
     if (totalPoints > 0) {
       score += totalPoints;
       if (clearedCount > 0) {
-        addPopup(sumX / clearedCount, sumY / clearedCount, '+' + totalPoints, combo >= 2 ? '#fde047' : '#ffffff');
+        const txt = feverActive ? '+' + totalPoints + ' (2×)' : '+' + totalPoints;
+        addPopup(sumX / clearedCount, sumY / clearedCount, txt, feverActive || combo >= 2 ? '#fde047' : '#ffffff');
       }
     }
 
@@ -1402,7 +1946,7 @@
         const cy = cellCenterY(br);
         cell.gem = null;
         relicsCollected++;
-        const pts = Math.round(500 * currentDiff.scoreMult);
+        const pts = Math.round(500 * currentDiff.scoreMult * (feverActive ? 2 : 1));
         score += pts;
         Supis.sound.play('permata-relic');
         spawnSparks(cx, cy, 20, '#fde047');
@@ -1490,6 +2034,11 @@
       return;
     }
 
+    // Jika Mode Pusaran Demam baru menyala, picu 1 ledakan permata spesial gratis!
+    if (feverPendingBlast && !isMissionComplete()) {
+      if (triggerFeverFreeBlast()) return;
+    }
+
     // Papan benar-benar tenang
     onBoardSettled();
   }
@@ -1540,6 +2089,19 @@
         message: 'Misi ruang bazar belum tuntas. Coba lagi dengan kombo spesial!',
       });
       return;
+    }
+
+    // Kurangi durasi langkah Mode Pusaran Demam (tidak mengurangi di langkah pemicunya)
+    if (feverActive) {
+      if (feverJustTriggered) {
+        feverJustTriggered = false;
+      } else {
+        feverTurns--;
+        if (feverTurns <= 0) {
+          feverActive = false;
+          feverCharge = 0;
+        }
+      }
     }
 
     phase = 'idle';
@@ -1977,12 +2539,14 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Baris atas: Nama Ruang Bazar + Badge Kesulitan
-    ctx.fillStyle = '#fff6dc';
-    ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+    // Baris atas: Nama Ruang Bazar + Badge Babak/Boss + Badge Kesulitan
+    ctx.fillStyle = lv.boss ? '#fde047' : '#fff6dc';
+    ctx.font = '700 15px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Ruang ' + (currentLevelIdx + 1) + ' • ' + lv.name, 28, 34);
+    const babak = Math.floor(currentLevelIdx / 10) + 1;
+    const prefix = lv.boss ? '★ BOSS B' + babak + ' • ' : 'B' + babak + ' R' + (currentLevelIdx + 1) + ' • ';
+    ctx.fillText(prefix + lv.name, 26, 34);
 
     // Badge kesulitan
     const badgeW = 72;
@@ -2146,15 +2710,45 @@
       ctx.fillText(mk.label, mx, barY + 6);
     }
 
-    // Tips bawah: peringatan langkah rendah atau panduan spesial
-    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    if (moves <= 5 && shell.state === 'playing') {
+    // Bilah Mode Pusaran Demam (Gem Fever) & tips bawah
+    const fBarX = 28;
+    const fBarY = 636;
+    const fBarW = 148;
+    const fBarH = 11;
+    roundedRectPath(fBarX, fBarY, fBarW, fBarH, 5.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fill();
+    const fPct = feverActive ? 1 : Math.max(0, Math.min(1, feverCharge / 100));
+    if (fPct > 0) {
+      const fGrad = ctx.createLinearGradient(fBarX, fBarY, fBarX + fBarW, fBarY);
+      fGrad.addColorStop(0, feverActive ? '#f43f5e' : '#a855f7');
+      fGrad.addColorStop(0.55, '#f59e0b');
+      fGrad.addColorStop(1, '#fde047');
+      roundedRectPath(fBarX, fBarY, Math.max(8, fBarW * fPct), fBarH, 5.5);
+      ctx.fillStyle = fGrad;
+      ctx.fill();
+    }
+    ctx.font = '700 10.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = feverActive ? '#fde047' : '#e9d5ff';
+    ctx.fillText(
+      feverActive ? 'DEMAM 2× (' + feverTurns + ' lgk)' : 'DEMAM ' + Math.round(feverCharge) + '%',
+      fBarX,
+      657
+    );
+
+    // Tips kanan: peringatan langkah rendah atau panduan spesial
+    ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    if (feverActive) {
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('Aura Pusaran Demam Aktif • Skor 2×!', W - 26, 648);
+    } else if (moves <= 5 && shell.state === 'playing') {
       ctx.fillStyle = '#fda4af';
-      ctx.fillText('Sisa ' + moves + ' langkah! Rangkai permata spesial untuk menang!', W / 2, 649);
+      ctx.fillText('Sisa ' + moves + ' langkah! Rangkai permata spesial!', W - 26, 648);
     } else {
       ctx.fillStyle = '#dcd2f7';
-      ctx.fillText('4=Garis  •  L/T=Bom 3×3  •  5=Pelangi  •  Tukar 2 Spesial=Kombo!', W / 2, 649);
+      ctx.fillText('4=Garis • L/T=Bom • 5=Pelangi • Kombo=Demam', W - 26, 648);
     }
   }
 
@@ -2186,9 +2780,37 @@
     // 2. Panel header misi
     drawMissionHeader(skin, time);
 
-    // 3. Bingkai papan 8x8
+    // 3. Bingkai papan 8x8 + Aura Bazar Berkilau saat Mode Pusaran Demam
     if (skin && skin.drawBoardFrame) {
       skin.drawBoardFrame(ctx, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, time);
+    }
+    if (feverActive) {
+      const pulse = Supis.reducedMotion ? 0.85 : 0.65 + 0.35 * Math.sin(time * 8);
+      ctx.save();
+      roundedRectPath(BOARD_X - 5, BOARD_Y - 5, BOARD_W + 10, BOARD_H + 10, 14);
+      ctx.strokeStyle = 'rgba(253, 224, 71, ' + pulse.toFixed(2) + ')';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      roundedRectPath(BOARD_X - 9, BOARD_Y - 9, BOARD_W + 18, BOARD_H + 18, 17);
+      ctx.strokeStyle = 'rgba(240, 171, 252, ' + (pulse * 0.55).toFixed(2) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      if (!Supis.reducedMotion) {
+        for (let i = 0; i < 8; i++) {
+          const perim = ((time * 0.22 + i / 8) % 1) * 4;
+          let sx = BOARD_X;
+          let sy = BOARD_Y;
+          if (perim < 1) { sx = BOARD_X + perim * BOARD_W; sy = BOARD_Y - 5; }
+          else if (perim < 2) { sx = BOARD_X + BOARD_W + 5; sy = BOARD_Y + (perim - 1) * BOARD_H; }
+          else if (perim < 3) { sx = BOARD_X + (3 - perim) * BOARD_W; sy = BOARD_Y + BOARD_H + 5; }
+          else { sx = BOARD_X - 5; sy = BOARD_Y + (4 - perim) * BOARD_H; }
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f0abfc';
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     // 4. Ubin papan & lapisan Es Beku (di belakang permata)

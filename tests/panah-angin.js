@@ -1,8 +1,8 @@
 /* Jalankan dengan node tests/panah-angin.js.
-   Menguji kontrak Supis.mount, 20 level (name & goal unik), 3 kesulitan,
-   fisika panah (gravitasi, angin, pantul gong, lampion ledak, perisai kayu, apel),
-   kondisi menang (1..3★) & kalah saat panah habis, kontrol pointer & keyboard,
-   7 cue suara Web Audio, dan 4 skin animatif tanpa Path2D. */
+   Menguji kontrak Supis.mount, 50 level (5 Babak, name & goal unik), 3 kesulitan,
+   Fokus Badai (Fever Panah), Target Emas Bonus, Angin Bergelombang, fisika panah
+   (gravitasi, angin, pantul gong, lampion ledak, perisai kayu, apel), simulasi menang 50/50 (1..3★)
+   & kalah saat panah habis, kontrol pointer & keyboard, 9 cue suara Web Audio, dan 4 skin tanpa Path2D. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -56,7 +56,7 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'panah-angin');
 assert(gameCfg, 'Entri panah-angin harus ada di config.js');
-assert.equal(gameCfg.levels, 20, 'Jumlah level di config.js harus 20');
+assert.equal(gameCfg.levels, 50, 'Jumlah level di config.js harus 50');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['bambu', 'daun', 'petir', 'phoenix']);
 
@@ -166,17 +166,33 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSignatures.size, 4, 'Keempat preview skin harus unik satu sama lain');
 
-// 4. Verifikasi 7 cue suara Web Audio
-const expectedCues = ['panah-draw', 'panah-release', 'panah-hit', 'panah-bull', 'panah-wood', 'panah-gong', 'panah-boom'];
+// 4. Verifikasi 9 cue suara Web Audio (termasuk Fokus Badai & Target Emas)
+const expectedCues = [
+  'panah-draw',
+  'panah-release',
+  'panah-hit',
+  'panah-bull',
+  'panah-wood',
+  'panah-gong',
+  'panah-boom',
+  'panah-fever',
+  'panah-gold',
+];
 for (const cue of expectedCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi 20 level (`name` & `goal` unik) & 3 kesulitan
-assert.equal(config.campaign.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 20, 'Semua 20 nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 20, 'Semua 20 goal level harus unik');
+// 5. Verifikasi 50 level (`name` & `goal` unik, 5 Babak, Boss di 10/20/30/40/50) & 3 kesulitan
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert.equal(config.campaign[bossLv - 1].boss, true, 'Level ' + bossLv + ' harus bertanda boss');
+}
 assert.equal(config.campaign[19].name, 'Ujian Pendekar Angin', 'Level 20 harus bernama Ujian Pendekar Angin');
+assert.equal(config.campaign[49].name, 'Mahkota Dewa Angin', 'Level 50 harus bernama Mahkota Dewa Angin');
+assert(config.campaign.some((l) => (l.targets || []).some((t) => t.gold)), 'Harus ada Target Emas Bonus di Babak 3–5');
+assert(config.campaign.some((l) => l.gustWave), 'Harus ada Angin Bergelombang di Babak 4–5');
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
 const diffOption = config.options.find((o) => o.id === 'diff');
@@ -196,7 +212,7 @@ function startRound(level, diffKey) {
 // Cek jumlah panah awal di 3 kesulitan
 startRound(1, 'easy');
 assert.equal(hud.arrows, 11, 'Lv 1 easy harus 8 + 3 = 11 panah');
-assert.equal(hud.level, '1/20');
+assert.equal(hud.level, '1/50');
 
 startRound(1, 'normal');
 assert.equal(hud.arrows, 8, 'Lv 1 normal harus 8 panah');
@@ -407,7 +423,230 @@ stepFrames(60);
 assert.equal(lastFinish?.result, 'win', 'Lv 10 (lampion ledak) harus bisa dimenangkan hanya dengan 2 tembakan');
 assert(lastFinish.stars >= 2, 'Lv 10 menang cepat harus mendapat minimal 2 bintang');
 
-// 14. Uji Kontrol Keyboard (ArrowUp/Down/Left/Right + Space + KeyE Panah Belah) & Pause/Resume
+// 14. Uji Kontrol Keyboard (ArrowUp/Down/Left/Right + Space + KeyE Panah Belah) & Fokus Badai + Bonus Panah
+startRound(2, 'normal');
+const lv2Fever = config.campaign[1];
+const arrowsAtStartLv2 = hud.arrows;
+for (const t of lv2Fever.targets) {
+  const s = solveShot(t.x, t.y, 0, false);
+  dragShoot(s.angle, s.power);
+  stepFrames(65);
+}
+stepFrames(60);
+assert.equal(lastFinish?.result, 'win', 'Lv 2 harus menang');
+assert(playedCues.includes('panah-fever'), '3 tembakan kena beruntun harus memicu Fokus Badai (panah-fever)');
+assert.equal(hud.arrows, arrowsAtStartLv2 - 3 + 1, '3 Bullseye beruntun harus memberi +1 panah ekstra!');
+
+// 15. Uji Simulasi Menang untuk SEMUA 50 level di 3 kesulitan menggunakan simulasi balistik akurat!
+const WIND_MULTS = { easy: 0.5, normal: 1.0, hard: 1.4 };
+
+function simulateLevelBallistic(level, diffKey) {
+  startRound(level, diffKey);
+  const def = config.campaign[level - 1];
+  const windMult = WIND_MULTS[diffKey];
+  const dt = 1 / 60;
+  let simT = 0;
+
+  function windAt(t) {
+    let raw = def.wind || 0;
+    if (def.gust) {
+      const gs = def.gustSpeed || 0.75;
+      raw += Math.sin(t * gs) * def.gust;
+      if (def.gustWave) raw += Math.sin(t * gs * 2.1 + 1.1) * def.gust * 0.32;
+    }
+    return raw * windMult;
+  }
+
+  function simTrace(angle, power, t0, hitTargets, hitApples, explodedLanterns) {
+    const speed = 360 + (940 - 360) * power;
+    let x = 76 + Math.cos(angle) * 26;
+    let y = 532 + Math.sin(angle) * 26;
+    let vx = Math.cos(angle) * speed;
+    let vy = Math.sin(angle) * speed;
+    let bounces = 0;
+    let gongCd = 0;
+    const sdt = 1 / 120;
+    const hitT = [];
+    const hitA = [];
+    const hitL = [];
+    for (let i = 0; i < 240; i++) {
+      const t = t0 + i * sdt;
+      const w = windAt(t);
+      const px = x;
+      const py = y;
+      vx += w * 22 * sdt;
+      vy += 560 * sdt;
+      x += vx * sdt;
+      y += vy * sdt;
+      if (gongCd > 0) gongCd -= sdt;
+
+      // Gong bounce
+      if (gongCd <= 0 && bounces < 3) {
+        for (const g of (def.gongs || [])) {
+          const half = (g.len || 96) * 0.5;
+          const x1 = g.x - Math.cos(g.angle) * half;
+          const y1 = g.y - Math.sin(g.angle) * half;
+          const x2 = g.x + Math.cos(g.angle) * half;
+          const y2 = g.y + Math.sin(g.angle) * half;
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const u = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+          const cx = x1 + dx * u;
+          const cy = y1 + dy * u;
+          if (Math.hypot(x - cx, y - cy) <= 10.5) {
+            let nx = -Math.sin(g.angle);
+            let ny = Math.cos(g.angle);
+            if (vx * nx + vy * ny > 0) { nx = -nx; ny = -ny; }
+            const dot = vx * nx + vy * ny;
+            vx = (vx - 2 * dot * nx) * 0.94;
+            vy = (vy - 2 * dot * ny) * 0.94;
+            x = cx + nx * 12;
+            y = cy + ny * 12;
+            bounces++;
+            gongCd = 0.055;
+            break;
+          }
+        }
+      }
+
+      // Lanterns
+      const lanterns = def.lanterns || [];
+      for (let li = 0; li < lanterns.length; li++) {
+        if (explodedLanterns.has(li)) continue;
+        const l = lanterns[li];
+        const lx = l.x + Math.sin(t * 1.8 + (l.phase || 0)) * 5 + w * 0.9;
+        const ly = l.y + (l.my ? Math.sin(t * (l.speed || 0) + (l.phase || 0)) * l.my : 0);
+        if (Math.hypot(x - lx, y - ly) <= (l.r || 20) + 1) {
+          hitL.push(li);
+          const blast = l.blast || 110;
+          for (let ti = 0; ti < (def.targets || []).length; ti++) {
+            if (hitTargets.has(ti)) continue;
+            const tg = def.targets[ti];
+            const tx = tg.x + (tg.mx ? Math.sin(t * (tg.speed || 0) + (tg.phase || 0)) * tg.mx : 0);
+            const ty = tg.y + (tg.my ? Math.sin(t * (tg.speed || 0) + (tg.phase || 0)) * tg.my : 0);
+            if (Math.hypot(tx - lx, ty - ly) <= blast + (tg.r || 26)) hitT.push(ti);
+          }
+          for (let ai = 0; ai < (def.apples || []).length; ai++) {
+            if (hitApples.has(ai)) continue;
+            const ap = def.apples[ai];
+            const theta = Math.sin(t * (ap.speed || 2) + (ap.phase || 0)) * (ap.swing || 0.4) + w * 0.015;
+            const ax = ap.px + Math.sin(theta) * (ap.rope || 95);
+            const ay = ap.py + Math.cos(theta) * (ap.rope || 95);
+            if (Math.hypot(ax - lx, ay - ly) <= blast + 15) hitA.push(ai);
+          }
+          return { val: hitT.length * 160 + hitA.length * 220 + 20, hitT, hitA, hitL };
+        }
+      }
+
+      // Apples
+      const apples = def.apples || [];
+      for (let ai = 0; ai < apples.length; ai++) {
+        if (hitApples.has(ai) || hitA.includes(ai)) continue;
+        const ap = apples[ai];
+        const theta = Math.sin(t * (ap.speed || 2) + (ap.phase || 0)) * (ap.swing || 0.4) + w * 0.015;
+        const ax = ap.px + Math.sin(theta) * (ap.rope || 95);
+        const ay = ap.py + Math.cos(theta) * (ap.rope || 95);
+        if (Math.hypot(x - ax, y - ay) <= 14) hitA.push(ai);
+      }
+
+      // Targets
+      const targets = def.targets || [];
+      for (let ti = 0; ti < targets.length; ti++) {
+        const tg = targets[ti];
+        const tx = tg.x + (tg.mx ? Math.sin(t * (tg.speed || 0) + (tg.phase || 0)) * tg.mx : 0);
+        const ty = tg.y + (tg.my ? Math.sin(t * (tg.speed || 0) + (tg.phase || 0)) * tg.my : 0);
+        const r = tg.r || 26;
+        let d = Infinity;
+        if ((px - tx) * (x - tx) <= 0) d = Math.abs(y - ty);
+        else if ((py - ty) * (y - ty) <= 0) d = Math.abs(x - tx);
+        if (d <= r - 1) {
+          if (!hitTargets.has(ti)) hitT.push(ti);
+          return { val: (hitTargets.has(ti) ? 0 : (tg.gold ? 300 : 180) - d * 2) + hitA.length * 220, hitT, hitA, hitL };
+        }
+      }
+
+      // Shields
+      for (const s of (def.shields || [])) {
+        const sx = s.x + (s.mx ? Math.sin(t * (s.speed || 0) + (s.phase || 0)) * s.mx : 0);
+        const sy = s.y + (s.my ? Math.sin(t * (s.speed || 0) + (s.phase || 0)) * s.my : 0);
+        if (Math.abs(x - sx) <= (s.w || 18) * 0.5 + 3 && Math.abs(y - sy) <= (s.h || 140) * 0.5 + 3) {
+          return { val: hitA.length * 220, hitT, hitA, hitL };
+        }
+      }
+      if (y >= 626 || x > 575 || x < -95) break;
+    }
+    return { val: hitA.length * 220, hitT, hitA, hitL };
+  }
+
+  const hitTargets = new Set();
+  const hitApples = new Set();
+  const explodedLanterns = new Set();
+
+  for (let shot = 0; shot < 26 && !lastFinish && hud.arrows > 0; shot++) {
+    let best = { val: 0, angle: -0.5, power: 0.7, hitT: [], hitA: [], hitL: [] };
+    // Cari sudut & power terbaik secara grid cepat
+    for (let ang = -1.38; ang <= 0.24; ang += 0.04) {
+      for (let pwr = 0.24; pwr <= 1.0; pwr += 0.06) {
+        const res = simTrace(ang, pwr, simT, hitTargets, hitApples, explodedLanterns);
+        if (res.val > best.val) best = { ...res, angle: ang, power: pwr };
+      }
+    }
+    // Fine-tune di sekitar kandidat terbaik
+    if (best.val > 0) {
+      const ba = best.angle;
+      const bp = best.power;
+      for (let da = -0.035; da <= 0.035; da += 0.008) {
+        for (let dp = -0.045; dp <= 0.045; dp += 0.012) {
+          const a = Math.max(-1.42, Math.min(0.36, ba + da));
+          const p = Math.max(0.18, Math.min(1, bp + dp));
+          const res = simTrace(a, p, simT, hitTargets, hitApples, explodedLanterns);
+          if (res.val > best.val) best = { ...res, angle: a, power: p };
+        }
+      }
+    }
+
+    if (best.val <= 0) {
+      // Jika semua perkiraan target ditandai selesai padahal ronde belum selesai, reset perkiraan & tunggu sebentar
+      if (hitTargets.size >= (def.targets || []).length && hitApples.size >= (def.apples || []).length) {
+        hitTargets.clear();
+        hitApples.clear();
+        explodedLanterns.clear();
+      }
+      for (let f = 0; f < 18 && !lastFinish; f++) { updateFn(dt); simT += dt; }
+      continue;
+    }
+
+    const scoreBefore = hud.score;
+    dragShoot(best.angle, best.power);
+    for (let f = 0; f < 120 && !lastFinish; f++) {
+      updateFn(dt);
+      simT += dt;
+    }
+    // Hanya tandai kena bila tembakan benar-benar mencetak skor (bukan meleset/terhalang)
+    if (hud.score > scoreBefore) {
+      for (const ti of best.hitT) hitTargets.add(ti);
+      for (const ai of best.hitA) hitApples.add(ai);
+      for (const li of best.hitL) explodedLanterns.add(li);
+    }
+  }
+  for (let f = 0; f < 90 && !lastFinish; f++) { updateFn(dt); simT += dt; }
+  return lastFinish;
+}
+
+const diffsCycle = ['easy', 'normal', 'hard'];
+let sawGoldCue = false;
+for (let lv = 1; lv <= 50; lv++) {
+  const dk = diffsCycle[(lv - 1) % 3];
+  const res = simulateLevelBallistic(lv, dk);
+  if (playedCues.includes('panah-gold')) sawGoldCue = true;
+  assert.equal(res?.result, 'win', 'Level ' + lv + ' (' + dk + ' - ' + config.campaign[lv - 1].name + ') harus bisa dimenangkan, dapat: ' + JSON.stringify(res));
+  assert(res.stars >= 1 && res.stars <= 3, 'Level ' + lv + ' bintang harus 1..3');
+  assert(Number.isInteger(res.score) && res.score > 0, 'Level ' + lv + ' skor harus integer > 0');
+  assert.equal(hud.level, lv + '/50');
+}
+assert(sawGoldCue, 'Target Emas Bonus (panah-gold) harus terpicu selama pengujian Babak 3–5');
+
+// Uji Keyboard + Panah Belah + Pause/Resume
 startRound(1, 'normal');
 renderFn(0);
 const angleBefore = observedBow.angle;
@@ -431,7 +670,6 @@ for (let i = 0; i < 2; i++) {
   dragShoot(s.angle, s.power);
   stepFrames(65);
 }
-// Panah Belah kini siap & aktif; toggle dengan KeyE dua kali untuk menguji tombol E
 keyHandler('KeyE', { repeat: false });
 keyHandler('KeyE', { repeat: false });
 const arrowsBeforeSplit = hud.arrows;
@@ -440,11 +678,10 @@ assert.equal(hud.arrows, arrowsBeforeSplit - 1, 'Panah Belah hanya mengurangi 1 
 stepFrames(5);
 observedArrows = [];
 renderFn(2.5);
-// 2 panah menancap + 3 panah terbang = 5 panah
 assert(observedArrows.length >= 5, 'Panah Belah harus meluncurkan 3 panah kipas sekaligus (total >= 5 panah tergambar)');
 
 // Uji pause / resume
 config.onPause();
 config.onResume();
 
-console.log('Panah Angin: 20 level unik, 3 kesulitan, fisika gravitasi+angin+gong+lampion+perisai, menang (1-3★) & kalah, 4 skin & 7 suara LULUS!');
+console.log('Panah Angin: 50/50 level unik (5 Babak), 3 kesulitan, Fokus Badai + Target Emas + Angin Bergelombang, menang (1-3★) & kalah, 4 skin & 9 suara LULUS!');

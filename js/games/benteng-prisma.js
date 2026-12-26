@@ -1,4 +1,4 @@
-/* Benteng Prisma — Neon Stained-Glass Brick Breaker (20 Level, 3 Kesulitan).
+/* Benteng Prisma — Neon Stained-Glass Brick Breaker (50 Level, 5 Babak, 3 Kesulitan).
    Vanilla JS murni, tanpa dependensi eksternal dan tanpa Path2D. */
 (function () {
   'use strict';
@@ -14,6 +14,8 @@
   const PADDLE_H = 16;
   const BALL_R = 8.5;
   const MAX_BALLS = 6;
+  const OVERDRIVE_THRESHOLD = 8;
+  const OVERDRIVE_DURATION = 7.5;
 
   const GRID_COLS = 10;
   const GRID_X = 18;
@@ -55,6 +57,16 @@
       'prisma-portal': [
         ['sine', 420, 1280, 0.14, 0.2, 0],
         ['triangle', 840, 520, 0.14, 0.16, 0.05],
+      ],
+      'prisma-fever': [
+        ['triangle', 523, 784, 0.08, 0.24, 0],
+        ['triangle', 784, 1047, 0.09, 0.24, 0.07],
+        ['sine', 1047, 1568, 0.14, 0.24, 0.14],
+        ['sine', 1568, 2093, 0.22, 0.2, 0.22],
+      ],
+      'prisma-prism': [
+        ['sine', 1047, 1760, 0.09, 0.2, 0],
+        ['triangle', 1319, 2093, 0.11, 0.16, 0.03],
       ],
     });
   }
@@ -112,7 +124,7 @@
     ['#34d399', '#059669'],
   ];
 
-  /* ---------- 20 Level Buatan Tangan ----------
+  /* ---------- 50 Level Buatan Tangan dalam 5 Babak ----------
      Simbol peta (10 karakter per baris):
        '.' kosong
        '1' kaca patri normal (1 HP)
@@ -121,8 +133,11 @@
        'T' bata TNT (ledakan berantai 3x3)
        'S' dinding kaca baja (tak pecah)
        'P' bata pelangi (1 HP, pasti menjatuhkan power-up)
+       'R' prisma pemantul (2 HP, memancarkan sinar silang ke bata sekitar)
+     Boss / Ujian Babak: Lv 10, 20, 30, 40, 50.
   */
   const LEVELS = [
+    /* ===== BABAK 1: KATEDRAL AWAL (Lv 1–10) ===== */
     {
       name: 'Gerbang Kaca',
       goal: 'Pelajari pantulan presisi dan pecahkan barisan kaca patri perdana.',
@@ -240,9 +255,28 @@
       ],
     },
     {
+      name: 'Ujian Inti Ametis',
+      goal: 'BOSS BABAK 1: Hancurkan Inti Ametis yang dijaga palang bergerak dan kaca pengawal!',
+      starScore: 5400,
+      boss: { name: 'Inti Ametis', hp: 14, r: 28, y: 112, vx: 82, color: '#c278ff', core: '#32f5ff' },
+      movers: [
+        { x: 240, y: 368, w: 86, h: 12, vx: 110, minX: 54, maxX: 426 },
+      ],
+      map: [
+        '..........',
+        '..........',
+        '..........',
+        '.221PP122.',
+        '112T22T211',
+        '.11122111.',
+      ],
+    },
+
+    /* ===== BABAK 2: LORONG DIMENSI (Lv 11–20) ===== */
+    {
       name: 'Pendulum Cahaya',
       goal: 'Lewati pelindung bergerak di tengah arena dan pecahkan inti kaca.',
-      starScore: 4500,
+      starScore: 4600,
       movers: [
         { x: 240, y: 356, w: 96, h: 12, vx: 115, minX: 46, maxX: 434 },
       ],
@@ -257,7 +291,7 @@
     {
       name: 'Lorong Dimensi',
       goal: 'Gunakan dua pasang portal untuk membanjiri ruang kaca bertingkat.',
-      starScore: 4700,
+      starScore: 4800,
       portals: [
         { a: { x: 56, y: 382 }, b: { x: 240, y: 84 }, color: '#32f5ff' },
         { a: { x: 424, y: 382 }, b: { x: 240, y: 204 }, color: '#ff4fd8' },
@@ -274,7 +308,7 @@
     {
       name: 'Penjaga Cermin',
       goal: 'Taklukkan dua palang pelindung bergerak yang menjaga kaca bertingkat.',
-      starScore: 4900,
+      starScore: 5000,
       movers: [
         { x: 160, y: 342, w: 84, h: 12, vx: 120, minX: 42, maxX: 438 },
         { x: 320, y: 392, w: 84, h: 12, vx: -135, minX: 42, maxX: 438 },
@@ -343,23 +377,41 @@
       ],
     },
     {
-      name: 'Inti Pertama',
-      goal: 'Hancurkan Inti Kristal bergerak beserta seluruh barisan pengawal kacanya.',
-      starScore: 6200,
-      boss: { name: 'Inti Ametis', hp: 14, r: 28, y: 112, vx: 82, color: '#c278ff', core: '#32f5ff' },
+      name: 'Altar Gema Neon',
+      goal: 'Pantulkan bola melalui portal samping untuk meledakkan salib TNT di altar.',
+      starScore: 6100,
+      portals: [
+        { a: { x: 54, y: 368 }, b: { x: 240, y: 80 }, color: '#32f5ff' },
+      ],
       map: [
-        '..........',
-        '..........',
-        '..........',
-        '.221PP122.',
-        '112T22T211',
-        '.11122111.',
+        '22......22',
+        '2113TT3112',
+        '11T2PP2T11',
+        '.SS2222SS.',
+        '.21133112.',
+        '..11..11..',
       ],
     },
     {
-      name: 'Benteng Kembar',
-      goal: 'Manfaatkan portal dan lewati palang bergerak untuk menaklukkan Inti Obsidian.',
-      starScore: 6600,
+      name: 'Kubah Sinar Kembar',
+      goal: 'Lewati dua pelindung kembar dan bongkar kubah kaca berlapis tiga.',
+      starScore: 6300,
+      movers: [
+        { x: 145, y: 356, w: 78, h: 12, vx: 118, minX: 42, maxX: 438 },
+        { x: 335, y: 400, w: 78, h: 12, vx: -128, minX: 42, maxX: 438 },
+      ],
+      map: [
+        '..33PP33..',
+        '.321TT123.',
+        '2213223122',
+        '11T1PP1T11',
+        '.11222211.',
+      ],
+    },
+    {
+      name: 'Benteng Inti Obsidian',
+      goal: 'BOSS BABAK 2: Manfaatkan portal kembar untuk melumpuhkan Inti Obsidian!',
+      starScore: 6800,
       boss: { name: 'Inti Obsidian', hp: 18, r: 30, y: 112, vx: 98, color: '#ff4fd8', core: '#ffe44d' },
       portals: [
         { a: { x: 54, y: 394 }, b: { x: 54, y: 112 }, color: '#32f5ff' },
@@ -377,40 +429,474 @@
         '..113311..',
       ],
     },
+
+    /* ===== BABAK 3: ARSITEKTUR PRISMA (Lv 21–30) ===== */
     {
-      name: 'Kubah Halilintar',
-      goal: 'Ledakkan pengawal TNT dan runtuhkan perisai Inti Petir raksasa.',
-      starScore: 7000,
-      boss: { name: 'Inti Halilintar', hp: 22, r: 31, y: 112, vx: 115, color: '#38c8ff', core: '#ffe44d' },
+      name: 'Lensa Pertama',
+      goal: 'Hantam Prisma Pemantul (◈) untuk memancarkan sinar pemecah kaca sekitar!',
+      starScore: 5600,
+      map: [
+        '..22RR22..',
+        '.21R11R12.',
+        '1121PP1211',
+        '.11R22R11.',
+        '..111111..',
+      ],
+    },
+    {
+      name: 'Pilar Refraksi',
+      goal: 'Gunakan dua pilar Prisma Pemantul untuk merontokkan menara pelindung.',
+      starScore: 5900,
+      map: [
+        '2R2....2R2',
+        '212.PP.212',
+        '3R312213R3',
+        '2121TT1212',
+        '1R122221R1',
+        '.11....11.',
+      ],
+    },
+    {
+      name: 'Jembatan Kristal',
+      goal: 'Tembus lengkungan baja arsitektural dan picu rantai Prisma-TNT di tengahnya.',
+      starScore: 6100,
+      map: [
+        '.22RRRR22.',
+        '21T1PP1T12',
+        'SS21TT12SS',
+        '.2R2222R2.',
+        '..112211..',
+        '..1P..P1..',
+      ],
+    },
+    {
+      name: 'Cermin Berlapis',
+      goal: 'Kuasai pantulan cepat melewati palang bergerak menuju deretan prisma.',
+      starScore: 6300,
+      movers: [
+        { x: 240, y: 360, w: 92, h: 12, vx: 132, minX: 48, maxX: 432 },
+      ],
+      map: [
+        '32R1PP1R23',
+        '2R122221R2',
+        '112R22R211',
+        '.21T11T12.',
+        '..11PP11..',
+      ],
+    },
+    {
+      name: 'Katedral Simetri',
+      goal: 'Pecahkan jendela mawar katedral dengan rangkaian prisma dan TNT di intinya.',
+      starScore: 6500,
+      map: [
+        '...3RR3...',
+        '..2RPP2R..',
+        '.21T33T12.',
+        '1R23TT32R1',
+        '.212PP212.',
+        '..12RR21..',
+      ],
+    },
+    {
+      name: 'Lorong Faset',
+      goal: 'Kirim bola ke puncak katedral lewat portal untuk menyapu barisan prisma.',
+      starScore: 6700,
+      portals: [
+        { a: { x: 56, y: 374 }, b: { x: 424, y: 98 }, color: '#32f5ff' },
+      ],
+      map: [
+        '2R22PP22R2',
+        '213R22R312',
+        'SS21TT12SS',
+        '.2R1221R2.',
+        '1121PP1211',
+      ],
+    },
+    {
+      name: 'Sayap Serafim',
+      goal: 'Runtuhkan bentangan sayap kristal berlapis tiga dengan kombo Overdrive!',
+      starScore: 6900,
+      map: [
+        '3R2....2R3',
+        '32R1..1R23',
+        '2T2RPP2RT2',
+        '.21322312.',
+        '..12RR21..',
+        '.11.11.11.',
+      ],
+    },
+    {
+      name: 'Menara Pembias',
+      goal: 'Bidik celah di antara dinding baja untuk memicu reaksi prisma-ledak berantai.',
+      starScore: 7100,
+      map: [
+        '22R3PP3R22',
+        '2T1R22R1T2',
+        '1S22TT22S1',
+        '1S2R11R2S1',
+        '21.1PP1.12',
+        '.11.22.11.',
+      ],
+    },
+    {
+      name: 'Serambi Pelangi',
+      goal: 'Lewati penjaga ganda di serambi kaca dan kumpulkan badai power-up!',
+      starScore: 7300,
+      movers: [
+        { x: 150, y: 350, w: 80, h: 12, vx: 136, minX: 44, maxX: 436 },
+        { x: 330, y: 396, w: 80, h: 12, vx: -136, minX: 44, maxX: 436 },
+      ],
+      map: [
+        '3R1P22P1R3',
+        '22R2TT2R22',
+        '1P23RR32P1',
+        '.212PP212.',
+        '..112211..',
+      ],
+    },
+    {
+      name: 'Kubah Inti Safir',
+      goal: 'BOSS BABAK 3: Tembus cincin Prisma Pemantul untuk meruntuhkan Inti Safir!',
+      starScore: 7800,
+      boss: { name: 'Inti Safir', hp: 22, r: 31, y: 112, vx: 112, color: '#38bdf8', core: '#fef08a' },
+      portals: [
+        { a: { x: 54, y: 386 }, b: { x: 426, y: 112 }, color: '#32f5ff' },
+      ],
       map: [
         '..........',
         '..........',
         '..........',
-        '3211PP1123',
+        '2R21PP12R2',
+        '21T3RR3T12',
+        '.122PP221.',
+      ],
+    },
+
+    /* ===== BABAK 4: BENTENG BAJA & RANTAI LEDAK (Lv 31–40) ===== */
+    {
+      name: 'Gerbang Besi Neon',
+      goal: 'Arahkan bola melewati pintu gerbang baja menuju ruang TNT di belakangnya.',
+      starScore: 7000,
+      map: [
+        '32T2PP2T23',
+        '2R232232R2',
+        '1121TT1211',
+        'SS.2RR2.SS',
+        '21.1PP1.12',
+        '.11222211.',
+      ],
+    },
+    {
+      name: 'Kunci Dinamit',
+      goal: 'Buka kunci benteng kaca dengan meledakkan lima sumbu TNT terhubung.',
+      starScore: 7200,
+      map: [
+        '33T2222T33',
+        '2R21PP12R2',
+        '22T2RR2T22',
+        '.212TT212.',
+        '..11PP11..',
+        '.21.11.12.',
+      ],
+    },
+    {
+      name: 'Balkon Ganda',
+      goal: 'Manfaatkan portal kembar untuk mengebom sisi atas balkon baja berlapis.',
+      starScore: 7400,
+      portals: [
+        { a: { x: 52, y: 380 }, b: { x: 240, y: 78 }, color: '#32f5ff' },
+        { a: { x: 428, y: 380 }, b: { x: 240, y: 248 }, color: '#ff4fd8' },
+      ],
+      map: [
+        '2R......R2',
+        '2T22RR22T2',
+        'SS21TT12SS',
+        '.213PP312.',
+        '1121221211',
+      ],
+    },
+    {
+      name: 'Rantai Halilintar',
+      goal: 'Picu ledakan zig-zag dari bawah ke atas melewati palang pelindung kilat.',
+      starScore: 7600,
+      movers: [
+        { x: 240, y: 368, w: 94, h: 12, vx: 145, minX: 48, maxX: 432 },
+      ],
+      map: [
+        '32R3PP3R23',
+        '2T223322T2',
+        '12R1TT1R21',
+        '21T2PP2T12',
+        '.112RR211.',
+      ],
+    },
+    {
+      name: 'Benteng Catur Kaca',
+      goal: 'Bongkar pola papan catur baja dan perisai 3 HP dengan sudut miring tajam.',
+      starScore: 7700,
+      map: [
+        '3R32PP23R3',
+        '2S21TT12S2',
+        '32R3223R23',
+        '21S2PP2S12',
+        '1221RR1221',
+        '.11....11.',
+      ],
+    },
+    {
+      name: 'Portal Spiral',
+      goal: 'Kirim bola berputar lewat portal atas-bawah untuk menghujani inti prisma.',
+      starScore: 7900,
+      portals: [
+        { a: { x: 54, y: 368 }, b: { x: 240, y: 80 }, color: '#c278ff' },
+        { a: { x: 426, y: 368 }, b: { x: 240, y: 158 }, color: '#32f5ff' },
+      ],
+      map: [
+        '321....123',
+        '2R2T..T2R2',
+        '2132PP2312',
+        'SS2R..R2SS',
+        '12T2222T21',
+        '.112PP211.',
+      ],
+    },
+    {
+      name: 'Kubah Pengawal',
+      goal: 'Hadapi dua palang penjaga cepat di bawah kubah kaca perisai tinggi.',
+      starScore: 8100,
+      movers: [
+        { x: 148, y: 356, w: 82, h: 12, vx: 142, minX: 44, maxX: 436 },
+        { x: 332, y: 404, w: 82, h: 12, vx: -150, minX: 44, maxX: 436 },
+      ],
+      map: [
+        '.33RRRR33.',
+        '32T1PP1T23',
+        '2R32TT23R2',
+        '1223223221',
+        '.112PP211.',
+      ],
+    },
+    {
+      name: 'Menara Obsidian',
+      goal: 'Runtuhkan dua menara obsidian berzirah dengan prisma penghubung di tengah.',
+      starScore: 8200,
+      map: [
+        '332.PP.233',
+        '3T3RRRR3T3',
+        '2S23TT32S2',
+        '212R22R212',
+        '1121PP1211',
+        '.21....12.',
+      ],
+    },
+    {
+      name: 'Gerbang Badai Kaca',
+      goal: 'Aktifkan Prisma Overdrive untuk menembus lapisan perisai badai sebelum bos.',
+      starScore: 8400,
+      portals: [
+        { a: { x: 54, y: 382 }, b: { x: 426, y: 382 }, color: '#ff4fd8' },
+      ],
+      movers: [
+        { x: 240, y: 352, w: 88, h: 12, vx: 148, minX: 50, maxX: 430 },
+      ],
+      map: [
+        '33R2PP2R33',
+        '2T33TT33T2',
+        '2R2R22R2R2',
+        '1231PP1321',
+        '.11222211.',
+      ],
+    },
+    {
+      name: 'Benteng Inti Halilintar',
+      goal: 'BOSS BABAK 4: Ledakkan pengawal TNT dan hancurkan perisai Inti Halilintar!',
+      starScore: 8800,
+      boss: { name: 'Inti Halilintar', hp: 26, r: 31, y: 112, vx: 122, color: '#38c8ff', core: '#ffe44d' },
+      movers: [
+        { x: 160, y: 372, w: 78, h: 12, vx: 138, minX: 46, maxX: 434 },
+        { x: 320, y: 412, w: 78, h: 12, vx: -145, minX: 46, maxX: 434 },
+      ],
+      map: [
+        '..........',
+        '..........',
+        '..........',
+        '32R1PP1R23',
         '2T32TT23T2',
-        '1123333211',
+        '1123RR3211',
+        '..11..11..',
+      ],
+    },
+
+    /* ===== BABAK 5: MAHKOTA KATEDRAL AGUNG (Lv 41–50) ===== */
+    {
+      name: 'Teras Bintang',
+      goal: 'Pecahkan formasi bintang agung yang memadukan prisma, TNT, dan perisai.',
+      starScore: 8400,
+      map: [
+        '....33....',
+        '...3PP3...',
+        '.2R2TT2R2.',
+        '32T3RR3T23',
+        '.2R2PP2R2.',
+        '..123321..',
+        '...1221...',
+      ],
+    },
+    {
+      name: 'Labirin Refraksi',
+      goal: 'Pantulkan bola ke dalam labirin baja untuk meledakkan inti prisma.',
+      starScore: 8600,
+      portals: [
+        { a: { x: 54, y: 376 }, b: { x: 240, y: 80 }, color: '#32f5ff' },
+      ],
+      map: [
+        '32R....R23',
+        '2T32RR23T2',
+        '1S33TT33S1',
+        '2S2RPP2RS2',
+        '11.2222.11',
+        '.21.PP.12.',
+      ],
+    },
+    {
+      name: 'Singgasana Cermin',
+      goal: 'Lewati penjaga kembar berkecepatan tinggi di depan singgasana kaca.',
+      starScore: 8800,
+      movers: [
+        { x: 150, y: 356, w: 84, h: 12, vx: 152, minX: 44, maxX: 436 },
+        { x: 330, y: 404, w: 84, h: 12, vx: -158, minX: 44, maxX: 436 },
+      ],
+      map: [
+        '33R3PP3R33',
+        '32T2RR2T23',
+        '2R32TT23R2',
+        '122RPP2R21',
+        '.11233211.',
+      ],
+    },
+    {
+      name: 'Pilar Aurora',
+      goal: 'Gunakan portal ganda untuk menembus tiga pilar aurora berlapis baja.',
+      starScore: 9000,
+      portals: [
+        { a: { x: 52, y: 386 }, b: { x: 240, y: 80 }, color: '#32f5ff' },
+        { a: { x: 428, y: 386 }, b: { x: 240, y: 248 }, color: '#ff4fd8' },
+      ],
+      map: [
+        '2R3....3R2',
+        '3T23RR32T3',
+        '2S22TT22S2',
+        '2R31PP13R2',
+        '1122332211',
+        '.21.PP.12.',
+      ],
+    },
+    {
+      name: 'Jantung Ledakan',
+      goal: 'Rantai enam titik TNT di pusat katedral untuk hujan skor Overdrive!',
+      starScore: 9200,
+      map: [
+        '332T33T233',
+        '2R32PP23R2',
+        '2T2R33R2T2',
+        '2R32TT23R2',
+        '1223PP3221',
+        '.112RR211.',
+      ],
+    },
+    {
+      name: 'Katedral Kembar',
+      goal: 'Hancurkan dua menara katedral berlapis perisai dengan dukungan palang pantul.',
+      starScore: 9300,
+      movers: [
+        { x: 240, y: 374, w: 96, h: 12, vx: 155, minX: 46, maxX: 434 },
+      ],
+      map: [
+        '3R32..23R3',
+        '3T3P..P3T3',
+        '232RRRR232',
+        '2S23TT32S2',
+        '12R2PP2R21',
+        '.11222211.',
+      ],
+    },
+    {
+      name: 'Perisai Abadi',
+      goal: 'Runtuhkan barisan kaca perisai 3 HP sebelum sempat memulihkan retakannya.',
+      starScore: 9500,
+      portals: [
+        { a: { x: 56, y: 368 }, b: { x: 424, y: 274 }, color: '#c278ff' },
+      ],
+      map: [
+        '333RPP3R33',
+        '3T33RR33T3',
+        '23R2TT2R32',
+        '2233PP3322',
+        '112R22R211',
         '..11..11..',
       ],
     },
     {
-      name: 'Takhta Prisma',
-      goal: 'Taklukkan Raja Prisma di puncak katedral neon dan raih mahkota kemenangan!',
-      starScore: 7800,
-      boss: { name: 'Raja Prisma', hp: 26, r: 33, y: 114, vx: 128, color: '#ffd152', core: '#ff4fd8' },
+      name: 'Pusaran Dimensi',
+      goal: 'Kendalikan badai multi-bola melalui dua pasang portal dan dua palang penjaga.',
+      starScore: 9700,
       portals: [
-        { a: { x: 52, y: 392 }, b: { x: 428, y: 114 }, color: '#32f5ff' },
+        { a: { x: 52, y: 392 }, b: { x: 240, y: 80 }, color: '#32f5ff' },
+        { a: { x: 428, y: 392 }, b: { x: 240, y: 158 }, color: '#ff4fd8' },
       ],
       movers: [
-        { x: 240, y: 372, w: 92, h: 12, vx: 140, minX: 82, maxX: 398 },
+        { x: 150, y: 354, w: 78, h: 12, vx: 148, minX: 46, maxX: 434 },
+        { x: 330, y: 406, w: 78, h: 12, vx: -156, minX: 46, maxX: 434 },
+      ],
+      map: [
+        '3R2....2R3',
+        '3T32PP23T3',
+        '2R33TT33R2',
+        'SS2R..R2SS',
+        '1232PP2321',
+        '.112RR211.',
+      ],
+    },
+    {
+      name: 'Gerbang Takhta',
+      goal: 'Ujian terakhir sebelum Raja Prisma: bongkar seluruh lapis benteng mahkota!',
+      starScore: 10000,
+      portals: [
+        { a: { x: 52, y: 382 }, b: { x: 428, y: 274 }, color: '#ffd452' },
+      ],
+      movers: [
+        { x: 240, y: 364, w: 94, h: 12, vx: 162, minX: 48, maxX: 432 },
+      ],
+      map: [
+        '33R3PP3R33',
+        '3T3RRRR3T3',
+        '2S33TT33S2',
+        '2R23PP32R2',
+        '12T2RR2T21',
+        '.11233211.',
+      ],
+    },
+    {
+      name: 'Takhta Raja Prisma',
+      goal: 'BOSS AKHIR BABAK 5: Taklukkan Raja Prisma di puncak katedral neon dan raih mahkota!',
+      starScore: 11200,
+      boss: { name: 'Raja Prisma', hp: 32, r: 34, y: 114, vx: 136, color: '#ffd152', core: '#ff4fd8' },
+      portals: [
+        { a: { x: 52, y: 396 }, b: { x: 428, y: 114 }, color: '#32f5ff' },
+        { a: { x: 428, y: 396 }, b: { x: 52, y: 114 }, color: '#ff4fd8' },
+      ],
+      movers: [
+        { x: 165, y: 374, w: 80, h: 12, vx: 145, minX: 52, maxX: 428 },
+        { x: 315, y: 414, w: 80, h: 12, vx: -152, minX: 52, maxX: 428 },
       ],
       map: [
         '..........',
         '..........',
         '..........',
-        '3321PP1233',
+        '33R1PP1R33',
         '2T32TT23T2',
-        '1233PP3321',
-        '.11222211.',
+        '12R3PP3R21',
+        '.112RR211.',
       ],
     },
   ];
@@ -460,6 +946,9 @@
   let startLives = 3;
   let combo = 0;
   let maxCombo = 0;
+  let overdriveTimer = 0;
+  let overdriveCount = 0;
+  let overdriveSparkCd = 0;
   let elapsed = 0;
   let shakeTime = 0;
   let shakeAmp = 0;
@@ -500,6 +989,7 @@
     if (type === 'S') return ['#64748b', '#1e293b'];
     if (type === 'T') return ['#ff5238', '#991b1b'];
     if (type === 'P') return ['#32f5ff', '#ff4fd8'];
+    if (type === 'R') return ['#38f9d7', '#8b5cf6'];
     if (type === '3') return ['#f59e0b', '#7e22ce'];
     if (type === '2') return ['#67e8f9', '#1d4ed8'];
     return ROW_PALETTE[(row + (col % 2 ? 0 : 1)) % ROW_PALETTE.length];
@@ -550,7 +1040,7 @@
       for (let c = 0; c < GRID_COLS && c < rowStr.length; c++) {
         const ch = rowStr[c];
         if (ch === '.' || ch === ' ') continue;
-        const hp = ch === '3' ? 3 : ch === '2' ? 2 : ch === 'S' ? 999 : 1;
+        const hp = ch === '3' ? 3 : ch === '2' || ch === 'R' ? 2 : ch === 'S' ? 999 : 1;
         const colors = getBrickColor(ch, r, c);
         bricks.push({
           row: r,
@@ -768,17 +1258,63 @@
     return n;
   }
 
+  function activateOverdrive(x, y) {
+    overdriveTimer = OVERDRIVE_DURATION;
+    overdriveCount++;
+    playCue('prisma-fever', 1);
+    addShake(4.8, 0.25);
+    addRing(W / 2, H * 0.42, 165, '#ffe44d');
+    addRing(x, y, 76, '#ff4fd8');
+    addFloat(W / 2, Math.max(126, y - 22), 'PRISMA OVERDRIVE! 2× SKOR', '#ffe44d');
+    spawnShards(x, y, '#ffe44d', '#32f5ff', 18);
+    for (const b of balls) {
+      addRing(b.x, b.y, 42, '#ffe44d');
+    }
+  }
+
   function addBreakScore(basePoints, x, y) {
     combo++;
     if (combo > maxCombo) maxCombo = combo;
-    const mult = (1 + Math.min(combo - 1, 12) * 0.25) * diff.scoreMult;
+    if (combo === OVERDRIVE_THRESHOLD && overdriveTimer <= 0) {
+      activateOverdrive(x, y);
+    } else if (overdriveTimer > 0 && combo > OVERDRIVE_THRESHOLD && combo % 4 === 0) {
+      overdriveTimer = Math.min(9.0, overdriveTimer + 1.1);
+    }
+    const feverMult = overdriveTimer > 0 ? 2 : 1;
+    const mult = (1 + Math.min(combo - 1, 12) * 0.25) * diff.scoreMult * feverMult;
     const gained = Math.round(basePoints * mult);
     score += gained;
     updateHud();
-    if (combo >= 3 && combo % 3 === 0) {
+    if (overdriveTimer > 0) {
+      addFloat(x, y - 10, '+' + gained + ' (2×)', '#ffe44d');
+    } else if (combo >= 3 && combo % 3 === 0) {
       addFloat(x, y - 16, 'KOMBO ×' + combo + '!', '#ffe44d');
     } else {
       addFloat(x, y - 6, '+' + gained, '#70f7ff');
+    }
+  }
+
+  function triggerPrismBurst(originBrick, shattered) {
+    const cx = originBrick.x + originBrick.w / 2;
+    const cy = originBrick.y + originBrick.h / 2;
+    playCue('prisma-prism', shattered ? 1.18 : 0.96);
+    addRing(cx, cy, shattered ? 68 : 44, '#38f9d7');
+    spawnShards(cx, cy, '#38f9d7', '#ff4fd8', shattered ? 14 : 7);
+
+    // Sinar refraksi menghantam bata tetangga (samping saat kena, salib 4 arah saat pecah)
+    const offsets = shattered
+      ? [[-1, 0], [1, 0], [0, -1], [0, 1]]
+      : [[-1, 0], [1, 0]];
+    for (const [dc, dr] of offsets) {
+      const targetRow = originBrick.row + dr;
+      const targetCol = originBrick.col + dc;
+      for (const other of bricks) {
+        if (!other.alive || other.type === 'S' || other === originBrick) continue;
+        if (other.row === targetRow && other.col === targetCol) {
+          damageBrick(other, 1, false, true);
+          break;
+        }
+      }
     }
   }
 
@@ -820,7 +1356,7 @@
     }
   }
 
-  function damageBrick(br, amount, fromFire) {
+  function damageBrick(br, amount, fromFire, fromPrism) {
     if (!br.alive) return;
     const cx = br.x + br.w / 2;
     const cy = br.y + br.h / 2;
@@ -832,26 +1368,37 @@
       return;
     }
 
-    br.hp -= fromFire ? br.hp : amount;
+    const effectiveDmg = fromFire ? br.hp : amount + (overdriveTimer > 0 && !fromPrism ? 1 : 0);
+    br.hp -= effectiveDmg;
     br.flash = 1;
     br.regenTimer = 0;
 
     if (br.hp <= 0) {
       br.alive = false;
-      const basePts = br.type === '3' ? 120 : br.type === '2' ? 80 : br.type === 'P' ? 90 : br.type === 'T' ? 75 : 50;
+      const basePts =
+        br.type === '3' ? 120 : br.type === 'R' ? 110 : br.type === '2' ? 80 : br.type === 'P' ? 90 : br.type === 'T' ? 75 : 50;
       addBreakScore(basePts, cx, cy);
       if (br.type === 'T') {
         triggerTnt(br);
+      } else if (br.type === 'R' && !fromPrism) {
+        triggerPrismBurst(br, true);
+        maybeDropPowerup(cx, cy, false);
+        addShake(2.8, 0.12);
       } else {
         const pitch = 1 + Math.min(combo, 12) * 0.065;
         playCue('prisma-break', pitch);
-        spawnShards(cx, cy, br.c1, br.c2, 10);
+        spawnShards(cx, cy, br.c1, br.c2, overdriveTimer > 0 ? 14 : 10);
         maybeDropPowerup(cx, cy, br.type === 'P');
-        if (combo >= 5) addShake(2.5, 0.1);
+        if (overdriveTimer > 0) addShake(2.0, 0.08);
+        else if (combo >= 5) addShake(2.5, 0.1);
       }
     } else {
-      playCue('prisma-hit', 1 + (br.maxHp - br.hp) * 0.14);
-      spawnShards(cx, cy, br.c1, '#ffffff', 5);
+      if (br.type === 'R' && !fromPrism) {
+        triggerPrismBurst(br, false);
+      } else {
+        playCue('prisma-hit', 1 + (br.maxHp - br.hp) * 0.14);
+        spawnShards(cx, cy, br.c1, '#ffffff', 5);
+      }
     }
   }
 
@@ -1092,7 +1639,8 @@
           }
           enforceBallAngles(b, speed);
           b.idleBounces = 0;
-          damageBoss(timers.fire > 0 ? 2 : 1, b.x - nx * b.r, b.y - ny * b.r);
+          const bossDmg = (timers.fire > 0 ? 2 : 1) + (overdriveTimer > 0 ? 1 : 0);
+          damageBoss(bossDmg, b.x - nx * b.r, b.y - ny * b.r);
           checkVictory();
           if (finishPending) return true;
         }
@@ -1100,13 +1648,14 @@
 
       // Tumbukan Bata
       const isFire = timers.fire > 0;
+      const isOverdrive = overdriveTimer > 0;
       for (let i = 0; i < bricks.length; i++) {
         const br = bricks[i];
         if (!br.alive) continue;
         const hit = collideCircleRect(b.x, b.y, b.r, br.x, br.y, br.w, br.h);
         if (!hit) continue;
 
-        const pierce = isFire && br.type !== 'S';
+        const pierce = (isFire && br.type !== 'S') || (isOverdrive && br.type !== 'S' && br.hp <= 2);
         if (!pierce) {
           b.x += hit.nx * (hit.overlap + 0.4);
           b.y += hit.ny * (hit.overlap + 0.4);
@@ -1121,7 +1670,7 @@
         if (br.type !== 'S') b.idleBounces = 0;
         else b.idleBounces++;
 
-        damageBrick(br, 1, pierce);
+        damageBrick(br, 1, isFire && br.type !== 'S', false);
         checkVictory();
         if (finishPending) return true;
         if (!pierce) break;
@@ -1137,11 +1686,37 @@
   function update(dt) {
     elapsed += dt;
 
-    // Timer power-up
+    // Timer power-up & Mode Prisma Overdrive
     for (const k of ['wide', 'fire', 'laser', 'magnet']) {
       if (timers[k] > 0) timers[k] = Math.max(0, timers[k] - dt);
     }
     if (timers.laserCd > 0) timers.laserCd = Math.max(0, timers.laserCd - dt);
+    if (overdriveTimer > 0) {
+      overdriveTimer = Math.max(0, overdriveTimer - dt);
+      if (!Supis.reducedMotion) {
+        overdriveSparkCd -= dt;
+        if (overdriveSparkCd <= 0) {
+          overdriveSparkCd = 0.09;
+          for (const b of balls) {
+            if (!b.stuck) {
+              particles.push({
+                x: b.x + (rand() - 0.5) * 8,
+                y: b.y + (rand() - 0.5) * 8,
+                vx: (rand() - 0.5) * 65,
+                vy: -20 - rand() * 45,
+                size: 2.2 + rand() * 2.4,
+                rot: rand() * TAU,
+                vrot: (rand() - 0.5) * 8,
+                color: rand() < 0.5 ? '#ffe44d' : '#ff4fd8',
+                life: 0.28 + rand() * 0.2,
+                maxLife: 0.48,
+                alpha: 1,
+              });
+            }
+          }
+        }
+      }
+    }
 
     // Transisi mulus lebar pelontar
     const desiredW = timers.wide > 0 ? Math.min(186, paddle.baseW * 1.46) : paddle.baseW;
@@ -1225,6 +1800,7 @@
     if (balls.length === 0) {
       lives--;
       combo = 0;
+      overdriveTimer = 0;
       timers.wide = 0;
       timers.fire = 0;
       timers.laser = 0;
@@ -1406,10 +1982,16 @@
     }
     ctx.restore();
 
-    // Bingkai dinding arena dalam
+    // Bingkai dinding arena dalam (berpijar emas-magenta saat Prisma Overdrive)
     ctx.save();
-    ctx.strokeStyle = 'rgba(78, 242, 255, 0.45)';
-    ctx.lineWidth = 2;
+    if (overdriveTimer > 0) {
+      const pulse = Supis.reducedMotion ? 0.85 : 0.65 + 0.35 * Math.sin(time * 12);
+      ctx.strokeStyle = 'rgba(255, 228, 77, ' + pulse + ')';
+      ctx.lineWidth = 3.5;
+    } else {
+      ctx.strokeStyle = 'rgba(78, 242, 255, 0.45)';
+      ctx.lineWidth = 2;
+    }
     ctx.beginPath();
     ctx.moveTo(WALL_L, H);
     ctx.lineTo(WALL_L, WALL_T);
@@ -1422,17 +2004,18 @@
   function drawTopBar(ctx) {
     const def = LEVELS[currentLevel - 1] || LEVELS[0];
     ctx.save();
-    ctx.fillStyle = 'rgba(13, 8, 31, 0.82)';
+    ctx.fillStyle = overdriveTimer > 0 ? 'rgba(42, 12, 58, 0.92)' : 'rgba(13, 8, 31, 0.82)';
     ctx.fillRect(0, 0, W, WALL_T - 1);
 
     ctx.font = '700 13px "Lexend", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#e8dcff';
+    ctx.fillStyle = overdriveTimer > 0 ? '#ffe44d' : '#e8dcff';
     ctx.fillText('LV ' + currentLevel + ' · ' + def.name, 16, 24);
 
-    // Indikator power-up aktif atau kombo di kanan
+    // Indikator Overdrive, power-up aktif, atau kombo di kanan
     const badges = [];
+    if (overdriveTimer > 0) badges.push({ label: '✦ 2× ' + Math.ceil(overdriveTimer) + 's', color: '#ffe44d' });
     if (timers.wide > 0) badges.push({ label: '↔ ' + Math.ceil(timers.wide) + 's', color: '#45ff9a' });
     if (timers.fire > 0) badges.push({ label: '★ ' + Math.ceil(timers.fire) + 's', color: '#ff6a2b' });
     if (timers.laser > 0) badges.push({ label: '⚡ ' + Math.ceil(timers.laser) + 's', color: '#ff4fd8' });
@@ -1455,9 +2038,9 @@
         rx -= tw + 6;
       }
     } else if (combo >= 2) {
-      ctx.font = '700 13px "Lexend", system-ui, sans-serif';
+      ctx.font = '700 12px "Lexend", system-ui, sans-serif';
       ctx.fillStyle = '#ffe44d';
-      ctx.fillText('KOMBO ×' + combo, rx, 24);
+      ctx.fillText('KOMBO ×' + combo + ' · OD ' + Math.min(combo, OVERDRIVE_THRESHOLD) + '/' + OVERDRIVE_THRESHOLD, rx, 24);
     } else {
       ctx.font = '600 12px "Lexend", system-ui, sans-serif';
       ctx.fillStyle = '#9ceeff';
@@ -1486,10 +2069,12 @@
       ctx.fill();
 
       // Bingkai kaca patri
-      ctx.lineWidth = br.type === '2' || br.type === '3' || br.type === 'S' ? 2 : 1.2;
+      ctx.lineWidth = br.type === '2' || br.type === '3' || br.type === 'S' || br.type === 'R' ? 2 : 1.2;
       ctx.strokeStyle =
         br.type === 'S'
           ? '#cbd5e1'
+          : br.type === 'R'
+          ? '#a7f3d0'
           : br.type === '3'
           ? '#ffe44d'
           : br.type === '2'
@@ -1523,6 +2108,13 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('★', cx, cy + 0.5);
+      } else if (br.type === 'R') {
+        const shimmer = 0.75 + Math.sin(time * 6 + br.row + br.col) * 0.25;
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + shimmer + ')';
+        ctx.font = '700 12px "Lexend", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('◈', cx, cy + 0.5);
       } else if (br.type === 'S') {
         ctx.strokeStyle = 'rgba(255,255,255,0.35)';
         ctx.lineWidth = 1.4;
@@ -1796,8 +2388,20 @@
     }
 
     // Jejak & Bola
-    const ballOpts = { fire: timers.fire > 0 };
+    const ballOpts = { fire: timers.fire > 0 || overdriveTimer > 0 };
     for (const b of balls) {
+      if (overdriveTimer > 0) {
+        ctx.save();
+        const aura = ctx.createRadialGradient(b.x, b.y, b.r * 0.3, b.x, b.y, b.r * 2.4);
+        aura.addColorStop(0, 'rgba(255, 228, 77, 0.72)');
+        aura.addColorStop(0.55, 'rgba(255, 79, 216, 0.35)');
+        aura.addColorStop(1, 'rgba(50, 245, 255, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 2.4, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
       if (skin && skin.drawTrail) skin.drawTrail(ctx, b.trail, b.r, time, ballOpts);
       if (skin && skin.drawBall) skin.drawBall(ctx, b.x, b.y, b.r, time, ballOpts);
       else drawFallbackBall(ctx, b);
@@ -1843,6 +2447,9 @@
     startLives = diff.lives;
     combo = 0;
     maxCombo = 0;
+    overdriveTimer = 0;
+    overdriveCount = 0;
+    overdriveSparkCd = 0;
     elapsed = 0;
     shakeTime = 0;
     shakeAmp = 0;
@@ -1866,7 +2473,7 @@
   const shell = Supis.mount({
     id: 'benteng-prisma',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'lives', label: 'Nyawa', value: 3 },
     ],
@@ -1874,7 +2481,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Benteng Prisma',
-      text: 'Pantulkan bola kristal, tangkap power-up, dan runtuhkan 20 katedral kaca patri neon!',
+      text: 'Pantulkan bola kristal, picu Prisma Overdrive, dan runtuhkan 50 katedral kaca patri neon!',
     },
     options: [
       {

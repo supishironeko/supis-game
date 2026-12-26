@@ -25,8 +25,8 @@
     {
       id: 'tambang-kilau',
       title: 'Tambang Kilau',
-      tagline: 'Ayunkan capit, tarik emas & kristal, dan taklukkan 15 lorong tambang.',
-      levels: 15,
+      tagline: 'Ayunkan capit, tarik emas & kristal, dan taklukkan 50 lorong tambang.',
+      levels: 50,
       scores: [{ key: 'tambang-kilau', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 220, max: 35 },
       skins: [
@@ -39,8 +39,8 @@
     {
       id: 'pusaran-permata',
       title: 'Pusaran Permata',
-      tagline: 'Tukar permata, picu ledakan berantai, dan tuntaskan 20 ruang bazar.',
-      levels: 20,
+      tagline: 'Tukar permata, picu ledakan berantai, dan tuntaskan 50 ruang bazar.',
+      levels: 50,
       scores: [{ key: 'pusaran-permata', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 250, max: 35 },
       skins: [
@@ -53,8 +53,8 @@
     {
       id: 'gelembung-sihir',
       title: 'Gelembung Sihir',
-      tagline: 'Bidik ramuan sewarna, runtuhkan gugus gelembung di 20 ruang alkimia.',
-      levels: 20,
+      tagline: 'Bidik ramuan sewarna, runtuhkan gugus gelembung di 50 ruang alkimia.',
+      levels: 50,
       scores: [{ key: 'gelembung-sihir', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 220, max: 35 },
       skins: [
@@ -67,8 +67,8 @@
     {
       id: 'panah-angin',
       title: 'Panah Angin',
-      tagline: 'Tarik busur, baca arah angin, dan bidik sasaran di 20 ujian panahan.',
-      levels: 20,
+      tagline: 'Tarik busur, baca arah angin, dan bidik sasaran di 50 ujian panahan.',
+      levels: 50,
       scores: [{ key: 'panah-angin', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
       skins: [
@@ -81,8 +81,8 @@
     {
       id: 'koki-kilat',
       title: 'Koki Kilat',
-      tagline: 'Racik pesanan pasar malam dengan cepat dan taklukkan 15 giliran sibuk.',
-      levels: 15,
+      tagline: 'Racik pesanan pasar malam dengan cepat dan taklukkan 50 giliran sibuk.',
+      levels: 50,
       scores: [{ key: 'koki-kilat', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 140, max: 35 },
       skins: [
@@ -95,8 +95,8 @@
     {
       id: 'taktik-ranjau',
       title: 'Taktik Ranjau',
-      tagline: 'Pindai peta sonar, tandai ranjau, dan bersihkan 20 sektor samudra.',
-      levels: 20,
+      tagline: 'Pindai peta sonar, tandai ranjau, dan bersihkan 50 sektor samudra.',
+      levels: 50,
       scores: [{ key: 'taktik-ranjau', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 140, max: 30 },
       skins: [
@@ -109,8 +109,8 @@
     {
       id: 'labirin-cahaya',
       title: 'Labirin Cahaya',
-      tagline: 'Kumpulkan butir cahaya, hindari penjaga, dan kuasai 20 labirin neon.',
-      levels: 20,
+      tagline: 'Kumpulkan butir cahaya, hindari penjaga, dan kuasai 50 labirin neon.',
+      levels: 50,
       scores: [{ key: 'labirin-cahaya', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 180, max: 35 },
       skins: [
@@ -123,8 +123,8 @@
     {
       id: 'golf-mini',
       title: 'Golf Mini',
-      tagline: 'Tarik, pantulkan di dinding pulau tropis, dan selesaikan 18 lubang.',
-      levels: 18,
+      tagline: 'Tarik, pantulkan di dinding pulau tropis, dan selesaikan 50 lubang.',
+      levels: 50,
       scores: [{ key: 'golf-mini', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 140, max: 30 },
       skins: [
@@ -137,8 +137,8 @@
     {
       id: 'jatuh-warna',
       title: 'Jatuh Warna',
-      tagline: 'Susun balok jatuh, pecahkan batu permata, dan selesaikan 20 misi.',
-      levels: 20,
+      tagline: 'Susun balok jatuh, pecahkan batu permata, dan selesaikan 50 misi.',
+      levels: 50,
       scores: [{ key: 'jatuh-warna', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 220, max: 35 },
       skins: [
@@ -151,8 +151,8 @@
     {
       id: 'serbu-bintang',
       title: 'Serbu Bintang',
-      tagline: 'Bertahan di arena 360°, naik level, pilih upgrade, dan kalahkan 15 bos.',
-      levels: 15,
+      tagline: 'Bertahan di arena 360°, naik level, pilih upgrade, dan kalahkan 50 sektor bos.',
+      levels: 50,
       scores: [{ key: 'serbu-bintang', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 200, max: 35 },
       skins: [
@@ -165,8 +165,8 @@
     {
       id: 'benteng-prisma',
       title: 'Benteng Prisma',
-      tagline: 'Pecahkan kaca kristal, tangkap power-up, dan taklukkan 20 benteng neon.',
-      levels: 20,
+      tagline: 'Pecahkan kaca kristal, tangkap power-up, dan taklukkan 50 benteng neon.',
+      levels: 50,
       scores: [{ key: 'benteng-prisma', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 220, max: 35 },
       skins: [
@@ -179,8 +179,8 @@
     {
       id: 'menara-gema',
       title: 'Menara Gema',
-      tagline: 'Bangun menara sihir dan tahan serbuan monster di 15 peta rimba.',
-      levels: 15,
+      tagline: 'Bangun menara sihir dan tahan serbuan monster di 50 peta rimba.',
+      levels: 50,
       scores: [{ key: 'menara-gema', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
       skins: [
@@ -193,8 +193,8 @@
     {
       id: 'laga-pantul',
       title: 'Laga Pantul',
-      tagline: 'Bidik sudut pantulan, gandakan bola, dan runtuhkan 20 ruang kuil.',
-      levels: 20,
+      tagline: 'Bidik sudut pantulan, gandakan bola, dan runtuhkan 50 ruang kuil.',
+      levels: 50,
       scores: [{ key: 'laga-pantul', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 200, max: 35 },
       skins: [
@@ -207,8 +207,8 @@
     {
       id: 'kilat-kartu',
       title: 'Kilat Kartu',
-      tagline: 'Cocokkan kartu simbol, jinakkan bom & gembok di 20 tantangan kilat.',
-      levels: 20,
+      tagline: 'Cocokkan kartu simbol, jinakkan bom & gembok di 50 tantangan kilat.',
+      levels: 50,
       scores: [{ key: 'kilat-kartu', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 160, max: 30 },
       skins: [
@@ -221,8 +221,8 @@
     {
       id: 'lompat-awan',
       title: 'Lompat Awan',
-      tagline: 'Lompati awan, aktifkan roket udara, dan taklukkan 20 puncak langit.',
-      levels: 20,
+      tagline: 'Lompati awan, aktifkan roket udara, dan taklukkan 50 puncak langit.',
+      levels: 50,
       scores: [{ key: 'lompat-awan', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 180, max: 35 },
       skins: [
@@ -262,8 +262,8 @@
     {
       id: 'embun-langit',
       title: 'Embun Langit',
-      tagline: 'Putuskan tali dan ayunkan embun ke bunga di 24 taman.',
-      levels: 24,
+      tagline: 'Putuskan tali dan ayunkan embun ke bunga di 50 taman.',
+      levels: 50,
       scores: [{ key: 'embun-langit', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 100, max: 9 },
       skins: [

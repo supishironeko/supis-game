@@ -1,5 +1,6 @@
 /* Jalankan dengan node tests/benteng-prisma.js.
-   Menguji kontrak Supis.mount, 20 level, 3 tingkat kesulitan, menang/kalah,
+   Menguji kontrak Supis.mount, 50 level (5 Babak + Bos Lv 10/20/30/40/50),
+   Prisma Overdrive & Prisma Pemantul, 3 tingkat kesulitan, menang/kalah,
    fisika pantulan, Web Audio cues, dan 4 skin tanpa dependensi eksternal. */
 'use strict';
 
@@ -156,16 +157,23 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSignatures.size, 4, 'Keempat preview skin harus berbeda satu sama lain');
 
-// 4. Verifikasi Web Audio cues
-for (const cue of ['prisma-hit', 'prisma-break', 'prisma-tnt', 'prisma-power', 'prisma-laser', 'prisma-paddle', 'prisma-portal']) {
+// 4. Verifikasi Web Audio cues (termasuk Prisma Overdrive & Prisma Pemantul)
+for (const cue of ['prisma-hit', 'prisma-break', 'prisma-tnt', 'prisma-power', 'prisma-laser', 'prisma-paddle', 'prisma-portal', 'prisma-fever', 'prisma-prism']) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi struktur campaign 20 level & 3 kesulitan
-assert.equal(config.campaign.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 20, 'Semua goal level harus unik');
+// 5. Verifikasi struktur campaign 50 level (5 Babak) & 3 kesulitan
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
+
+// Verifikasi level Boss di kelipatan 10 (Lv 10, 20, 30, 40, 50) & Prisma Pemantul di Babak 3-5
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert(config.campaign[bossLv - 1].boss, 'Level ' + bossLv + ' harus memiliki Benteng Bos');
+}
+const hasPrismInLateActs = config.campaign.slice(20).some((lv) => lv.map.join('').includes('R'));
+assert(hasPrismInLateActs, 'Babak 3-5 harus menggunakan formasi Prisma Pemantul (R)');
 
 const diffOption = config.options.find((o) => o.id === 'diff');
 assert(diffOption, 'Opsi kesulitan diff harus ada');
@@ -183,7 +191,7 @@ function startRound(level, diffKey) {
 // Cek jumlah nyawa awal ketiga tingkat kesulitan
 startRound(1, 'easy');
 assert.equal(hud.lives, 4, 'Kesulitan easy harus mulai dengan 4 nyawa');
-assert.equal(hud.level, '1/20');
+assert.equal(hud.level, '1/50');
 
 startRound(1, 'normal');
 assert.equal(hud.lives, 3, 'Kesulitan normal harus mulai dengan 3 nyawa');
@@ -244,14 +252,24 @@ function simulateWin(level, diffKey) {
 }
 
 const diffsToRotate = ['easy', 'normal', 'hard'];
-for (let lv = 1; lv <= 20; lv++) {
+for (let lv = 1; lv <= 50; lv++) {
   const diffKey = diffsToRotate[(lv - 1) % 3];
   const res = simulateWin(lv, diffKey);
   assert.equal(res?.result, 'win', 'Level ' + lv + ' (' + diffKey + ') harus bisa disimulasikan sampai menang');
   assert(res.stars >= 1 && res.stars <= 3, 'Level ' + lv + ' bintang harus 1..3, dapat ' + res.stars);
   assert(Number.isInteger(res.score) && res.score > 0, 'Level ' + lv + ' skor harus integer > 0, dapat ' + res.score);
-  assert.equal(hud.level, lv + '/20');
+  assert.equal(hud.level, lv + '/50');
 }
+
+// Uji reducedMotion tidak memicu error render / shake
+Supis.reducedMotion = true;
+startRound(21, 'normal');
+keyHandler('Space', { repeat: false });
+for (let f = 0; f < 120; f++) {
+  updateFn(1 / 60);
+  if (f % 10 === 0) renderFn(f / 60);
+}
+Supis.reducedMotion = false;
 
 // Uji pause / resume callbacks & kontrol keyboard gerak kiri/kanan
 config.onPause();
@@ -287,9 +305,9 @@ for (const id of expectedSkinIds) {
   s.drawSpark(ctx, { x: 212, y: 284, size: 4, rot: 0.5, color: '#ffffff', alpha: 0.8 });
 }
 
-// Verifikasi cue suara inti benar-benar terpicu selama permainan
-for (const cue of ['prisma-hit', 'prisma-break', 'prisma-paddle', 'prisma-tnt', 'prisma-portal']) {
-  assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu dalam simulasi 20 level');
+// Verifikasi cue suara inti + mekanik baru benar-benar terpicu selama permainan
+for (const cue of ['prisma-hit', 'prisma-break', 'prisma-paddle', 'prisma-tnt', 'prisma-portal', 'prisma-fever', 'prisma-prism']) {
+  assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu dalam simulasi 50 level');
 }
 
-console.log('Benteng Prisma: 20/20 level tuntas di 3 tingkat kesulitan, kalah terverifikasi, 4 skin & semua suara lulus!');
+console.log('Benteng Prisma: 50/50 level (5 Babak + 5 Bos) tuntas di 3 tingkat kesulitan, Prisma Overdrive & Prisma Pemantul OK, 4 skin & semua suara lulus!');

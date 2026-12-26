@@ -272,6 +272,7 @@
     let arena = null; // battle dan layar penuh, lihat js/battle.js
     let thinker = null; // otak AI milik game, lihat shell.bot
     let counted = true; // false: battle di level yang belum terbuka, tidak memberi bintang atau gold
+    let winStreak = 0; // rentetan menang di sesi solo/campaign saat ini
     const campaign = config.campaign ? Supis.campaign(game, config.campaign, toReady, () => state) : null;
     const owner = Supis.account && Supis.account.profile;
 
@@ -363,10 +364,31 @@
       return el('a', { class: 'overlay-skin', href: '../toko.html#' + config.id }, [el('span', {}, 'Skin: ' + skin.name), el('b', {}, 'Ganti')]);
     }
 
-    function showOverlay({ kind, title, message, badge, gold, primary, onPrimary, withOptions, withRestart, stars }) {
-      const card = el('div', { class: 'overlay-card' });
+    const CONFETTI_COLORS = ['#ffcf4d', '#ff5b77', '#4ce8ff', '#62f798', '#c98bff', '#ff9a44'];
+
+    /** Konfeti CSS ringan untuk merayakan kemenangan tanpa memakai loop JS. */
+    function confettiLayer() {
+      const wrap = el('div', { class: 'overlay-confetti', 'aria-hidden': 'true' });
+      for (let i = 0; i < 16; i++) {
+        const piece = el('i');
+        piece.style.setProperty('--x', ((i * 6.4 + (i % 3) * 1.7) % 96 + 2).toFixed(1) + '%');
+        piece.style.setProperty('--d', ((i % 6) * 0.08).toFixed(2) + 's');
+        piece.style.setProperty('--t', (1.15 + (i % 4) * 0.18).toFixed(2) + 's');
+        piece.style.setProperty('--r', ((i % 2 ? 1 : -1) * (140 + (i % 5) * 45)) + 'deg');
+        piece.style.setProperty('--c', CONFETTI_COLORS[i % CONFETTI_COLORS.length]);
+        wrap.append(piece);
+      }
+      return wrap;
+    }
+
+    function showOverlay({ kind, title, message, badge, hype, bossWin, gold, primary, onPrimary, withOptions, withRestart, stars }) {
+      const card = el('div', { class: 'overlay-card', 'data-boss-win': bossWin ? 'true' : false });
+      if (kind === 'win' && !Supis.reducedMotion) card.append(confettiLayer());
       if (badge) card.append(el('p', { class: 'overlay-badge' }, badge));
       card.append(el('h2', { class: 'overlay-title' }, title));
+      if (hype && hype.length) {
+        card.append(el('div', { class: 'overlay-hype' }, hype.map((item) => el('span', { class: 'hype-chip', 'data-tone': item.tone }, item.text))));
+      }
       if (campaign) card.append(campaign.panel(kind, stars));
       if (message) card.append(el('p', { class: 'overlay-text' }, message));
       if (arena && kind === 'ready') card.append(arena.picker());
@@ -518,6 +540,11 @@
       if (!samePlayer()) return false;
       const won = campaign && end.result === 'win';
       const stars = won ? Math.min(3, Math.max(1, Math.floor(end.stars) || 1)) : 0;
+      const inBattle = Boolean(arena && arena.active);
+      if (!inBattle) {
+        if (end.result === 'win') winStreak += 1;
+        else if (end.result === 'lose' || end.result === 'over') winStreak = 0;
+      }
       let gold = 0;
       if (end.track !== false && counted) {
         const detail = {
@@ -532,18 +559,35 @@
         gold = Supis.goldFor(detail);
         document.dispatchEvent(new CustomEvent('supis:finish', { detail })); // dicatat oleh account.js
       }
+      const isBossWin = Boolean(won && campaign.level % 10 === 0);
       const isRecord = counted && typeof end.score === 'number' && Supis.scores.submit(end.scoreKey || config.id, end.score);
-      sound.play(isRecord ? 'record' : { win: 'win', draw: 'draw' }[end.result] || 'lose');
-      if (arena && arena.active) {
+      const finishSound = isBossWin
+        ? 'boss'
+        : isRecord
+          ? 'record'
+          : !inBattle && won && stars === 3
+            ? 'boss'
+            : !inBattle && end.result === 'win' && winStreak >= 2
+              ? 'streak'
+              : { win: 'win', draw: 'draw' }[end.result] || 'lose';
+      sound.play(finishSound);
+      if (inBattle) {
         overlay.hidden = true;
         arena.finished({ result: end.result, title: end.title, message: end.message, score: end.score, seconds: typeof end.seconds === 'number' ? end.seconds : Math.round(playedMs / 1000), gold, stars, isRecord });
         return isRecord;
+      }
+      const hype = [];
+      if (end.result === 'win') {
+        if (isBossWin) hype.push({ tone: 'boss', text: '👑 Ujian Babak Tuntas!' });
+        if (winStreak >= 2) hype.push({ tone: 'streak', text: '🔥 Rentetan ' + winStreak + '× Menang!' });
       }
       showOverlay({
         kind: end.result,
         title: end.title,
         message: end.message,
         badge: isRecord ? 'Rekor baru!' : '',
+        hype,
+        bossWin: isBossWin,
         gold,
         stars,
         primary: won ? (campaign.last ? 'Pilih level' : 'Lanjut ke level ' + (campaign.level + 1)) : 'Main lagi',
@@ -721,6 +765,7 @@
       get state() { return state; },
       get canThink() { return Boolean(thinker); },
       get level() { return campaign ? campaign.level : 1; },
+      get streak() { return winStreak; },
     };
 
     const shell = {
@@ -740,6 +785,7 @@
         listen(fn) { if (arena) arena.listen(fn); },
       },
       get level() { return campaign ? campaign.level : 1; },
+      get streak() { return winStreak; },
       root,
       stage,
       controls,

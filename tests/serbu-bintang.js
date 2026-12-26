@@ -1,8 +1,9 @@
 /* Jalankan dengan node tests/serbu-bintang.js.
-   Menguji kontrak Supis.mount, 15 sektor kosmik, 3 tingkat kesulitan,
+   Menguji kontrak Supis.mount, 50 sektor kosmik (5 Babak, Mini-Bos tiap 5 & Bos Besar di 10/20/30/40/50),
+   3 tingkat kesulitan, Mode Overdrive Supernova, 8 upgrade roguelite (termasuk Ledakan Nova & Rudal Pelacak),
    kontrol keyboard & joystick 360°, auto-tembak, sedot XP, naik level & pilih upgrade (Digit1-3 & tap),
-   Dash kebal, bertahan & kalahkan Bos sampai menang (1..3★), kalah saat HP habis,
-   8 Web Audio cues, dan 4 skin animatif tanpa Path2D & tanpa dependensi eksternal. */
+   Dash kebal, bertahan & kalahkan Bos sampai menang 50/50 (1..3★), kalah saat HP habis,
+   10 Web Audio cues, dan 4 skin animatif tanpa Path2D & tanpa dependensi eksternal. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -60,7 +61,7 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'serbu-bintang');
 assert(gameCfg, 'Entri serbu-bintang harus ada di config.js');
-assert.equal(gameCfg.levels, 15, 'config.js harus mencantumkan 15 level');
+assert.equal(gameCfg.levels, 50, 'config.js harus mencantumkan 50 level');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['perintis', 'samurai', 'listrik', 'kaisar']);
 
@@ -69,6 +70,7 @@ let config = null;
 let keyHandler = null;
 let updateFn = null;
 let renderFn = null;
+let botFn = null;
 let lastFinish = null;
 const definedSounds = {};
 const playedCues = new Set();
@@ -89,6 +91,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
+  bot(fn) { botFn = fn; },
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';
@@ -110,6 +113,7 @@ const renderCtx = makeMockCtx(null, renderedTexts);
 
 const Supis = {
   reducedMotion: false,
+  bot: true,
   sound: {
     define(map) { Object.assign(definedSounds, map); },
     play(cue) { playedCues.add(cue); },
@@ -188,17 +192,34 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSignatures.size, 4, 'Keempat preview skin harus unik');
 
-// 4. Verifikasi 8 suara Web Audio kustom
-const requiredCues = ['serbu-fire', 'serbu-hit', 'serbu-xp', 'serbu-lvl', 'serbu-dash', 'serbu-zap', 'serbu-hurt', 'serbu-boss'];
+// 4. Verifikasi 10 suara Web Audio kustom (termasuk Overdrive Supernova & Ledakan Nova)
+const requiredCues = [
+  'serbu-fire',
+  'serbu-hit',
+  'serbu-xp',
+  'serbu-lvl',
+  'serbu-dash',
+  'serbu-zap',
+  'serbu-hurt',
+  'serbu-boss',
+  'serbu-overdrive',
+  'serbu-nova',
+];
 for (const cue of requiredCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi 15 sektor, nama & goal unik, 3 kesulitan, canvas touchAction
-assert.equal(config.campaign.length, 15, 'Harus ada 15 sektor');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 15, 'Semua nama sektor harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 15, 'Semua goal sektor harus unik');
-assert.equal(config.campaign[14].name, 'Singgasana Supernova', 'Sektor 15 harus bernama Singgasana Supernova');
+// 5. Verifikasi 50 sektor (5 Babak, Mini-Bos tiap kelipatan 5, Bos Besar di 10/20/30/40/50), nama & goal unik, 3 kesulitan
+assert.equal(config.campaign.length, 50, 'Harus ada 50 sektor');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama sektor harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal sektor harus unik');
+for (let lv = 5; lv <= 50; lv += 5) {
+  assert((config.campaign[lv - 1].miniBossAt || []).length >= 1, 'Sektor ' + lv + ' harus memiliki Mini-Bos');
+}
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert(config.campaign[bossLv - 1].boss, 'Sektor ' + bossLv + ' harus memiliki Bos Besar');
+}
+assert.equal(config.campaign[49].name, 'Singgasana Supernova', 'Sektor 50 harus bernama Singgasana Supernova');
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
 const diffOption = config.options.find((o) => o.id === 'diff');
@@ -261,7 +282,7 @@ assert(observedHero.dashing, 'Ketuk tombol DASH harus mengaktifkan Dash kebal');
 assert(playedCues.has('serbu-dash'), 'Cue serbu-dash harus terpicu saat Dash');
 
 // 8. Simulasi Kalah (diam saja tanpa menghindar sampai musuh menghabiskan HP Mecha)
-startRound(8, 'hard');
+startRound(28, 'hard');
 for (let f = 0; f < 9000 && !lastFinish; f++) {
   updateFn(1 / 60);
   if (f % 15 === 0) {
@@ -283,28 +304,41 @@ let pickedByTap = 0;
 let sawAutoFire = false;
 let sawOrbitBlade = false;
 
+const smartAi = {
+  level: 'hard',
+  skill: 0.95,
+  rand: seededRandom,
+  hold(code, down) { if (down) keys.add(code); else keys.delete(code); },
+  press(code) { keyHandler(code, { repeat: false }); },
+};
+
 function simulateWin(level, diffKey) {
   startRound(level, diffKey);
   const dt = 1 / 60;
   let upgradeWait = 0;
 
   for (let frame = 0; frame < 18000 && !lastFinish; frame++) {
-    // Gerak kiting oval searah jarum jam mengelilingi arena (menyeret gerombolan di belakang mecha)
     const t = frame * dt;
-    const targetX = 240 + Math.cos(t * 1.5) * 155;
-    const targetY = 366 + Math.sin(t * 1.5) * 215;
+    if ((diffKey === 'hard' || level === 50) && botFn) {
+      // Gunakan AI penghindar peluru (shell.bot) untuk sektor Huru-Hara & Final Bos agar turut menguji AI tempur!
+      botFn(dt, smartAi);
+    } else {
+      // Gerak kiting oval searah jarum jam mengelilingi arena (menyeret gerombolan di belakang mecha)
+      const targetX = 240 + Math.cos(t * 1.65) * 158;
+      const targetY = 366 + Math.sin(t * 1.65) * 218;
 
-    const dx = targetX - observedHero.x;
-    const dy = targetY - observedHero.y;
-    keys.clear();
-    if (dx < -8) keys.add('ArrowLeft');
-    else if (dx > 8) keys.add('ArrowRight');
-    if (dy < -8) keys.add('ArrowUp');
-    else if (dy > 8) keys.add('ArrowDown');
+      const dx = targetX - observedHero.x;
+      const dy = targetY - observedHero.y;
+      keys.clear();
+      if (dx < -8) keys.add('ArrowLeft');
+      else if (dx > 8) keys.add('ArrowRight');
+      if (dy < -8) keys.add('ArrowUp');
+      else if (dy > 8) keys.add('ArrowDown');
 
-    // Dash berkala dengan Space saat cooldown siap (~3.3 detik)
-    if (frame > 0 && frame % 205 === 0) {
-      keyHandler('Space', { repeat: false });
+      // Dash berkala dengan Space saat cooldown siap (~3.3 detik)
+      if (frame > 0 && frame % 205 === 0) {
+        keyHandler('Space', { repeat: false });
+      }
     }
 
     updateFn(dt);
@@ -320,13 +354,15 @@ function simulateWin(level, diffKey) {
       if (upgradeActive) {
         const hpText = texts.find((txt) => txt.startsWith('HP ')) || 'HP 100/100';
         const hpParts = hpText.slice(3).split('/').map(Number);
-        const lowHp = hpParts.length === 2 && hpParts[0] < hpParts[1] * 0.7;
+        const lowHp = hpParts.length === 2 && hpParts[0] < hpParts[1] * 0.85;
 
         const cardNames = texts.filter((txt) =>
           txt === 'Meriam Ganda' ||
           txt === 'Pedang Orbit' ||
           txt === 'Rantai Petir' ||
           txt === 'Tembakan Cepat' ||
+          txt === 'Ledakan Nova' ||
+          txt === 'Rudal Pelacak' ||
           txt === 'Magnet & Laju' ||
           txt === 'Pulih & Perisai'
         );
@@ -336,10 +372,12 @@ function simulateWin(level, diffKey) {
           chosenIdx = cardNames.indexOf('Pulih & Perisai');
         } else if (!playedCues.has('serbu-zap') && cardNames.indexOf('Rantai Petir') >= 0) {
           chosenIdx = cardNames.indexOf('Rantai Petir');
+        } else if (!playedCues.has('serbu-nova') && cardNames.indexOf('Ledakan Nova') >= 0) {
+          chosenIdx = cardNames.indexOf('Ledakan Nova');
         } else if (!sawOrbitBlade && cardNames.indexOf('Pedang Orbit') >= 0) {
           chosenIdx = cardNames.indexOf('Pedang Orbit');
         } else {
-          for (const pref of ['Meriam Ganda', 'Rantai Petir', 'Pedang Orbit', 'Tembakan Cepat', 'Magnet & Laju']) {
+          for (const pref of ['Ledakan Nova', 'Meriam Ganda', 'Rudal Pelacak', 'Rantai Petir', 'Pedang Orbit', 'Tembakan Cepat', 'Magnet & Laju']) {
             const idx = cardNames.indexOf(pref);
             if (idx >= 0) {
               chosenIdx = idx;
@@ -366,24 +404,39 @@ function simulateWin(level, diffKey) {
 }
 
 const diffCycle = ['easy', 'normal', 'hard'];
-for (let lv = 1; lv <= 15; lv++) {
-  // Uji sektor 13, 14, 15 di normal/easy/hard termasuk sektor 15
-  const diffKey = lv === 15 ? 'normal' : diffCycle[(lv - 1) % 3];
+for (let lv = 1; lv <= 50; lv++) {
+  // Uji semua 50 sektor di rotasi easy/normal/hard (termasuk Bos Besar 10/20/30/40/50!)
+  const diffKey = lv === 50 ? 'normal' : diffCycle[(lv - 1) % 3];
   const res = simulateWin(lv, diffKey);
-  assert.equal(res?.result, 'win', 'Sektor ' + lv + ' (' + diffKey + ') harus bisa disimulasikan sampai menang');
+  assert.equal(res?.result, 'win', 'Sektor ' + lv + ' (' + diffKey + ' - ' + config.campaign[lv - 1].name + ') harus bisa disimulasikan sampai menang');
   assert(res.stars >= 1 && res.stars <= 3, 'Sektor ' + lv + ' bintang harus 1..3, dapat ' + res.stars);
   assert(Number.isInteger(res.score) && res.score > 0, 'Sektor ' + lv + ' skor harus integer > 0, dapat ' + res.score);
-  assert.equal(hud.level, lv + '/15');
+  assert.equal(hud.level, lv + '/50');
 }
 
-assert(totalUpgradesPicked >= 15, 'Harus banyak naik level & pilih upgrade selama 15 sektor, dapat ' + totalUpgradesPicked);
+assert(totalUpgradesPicked >= 50, 'Harus banyak naik level & pilih upgrade selama 50 sektor, dapat ' + totalUpgradesPicked);
 assert(pickedByKeyboard > 0 && pickedByTap > 0, 'Pilihan upgrade via Digit1-3 dan tap kartu harus keduanya teruji');
 assert(sawAutoFire, 'Auto-fire meriam kembar harus menembakkan peluru');
 assert(sawOrbitBlade, 'Pedang Orbit harus tergambar saat dipilih');
 
-// Verifikasi seluruh 8 suara kustom benar-benar terpicu selama permainan
+// Verifikasi seluruh 10 suara kustom (termasuk Overdrive Supernova & Ledakan Nova) benar-benar terpicu selama permainan
 for (const cue of requiredCues) {
-  assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu dalam simulasi 15 sektor');
+  assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu dalam simulasi 50 sektor');
+}
+
+// Uji bot AI (shell.bot) berjalan mulus tanpa error
+assert.equal(typeof botFn, 'function', 'shell.bot harus mendaftarkan fungsi AI');
+startRound(1, 'normal');
+const mockAi = {
+  level: 'hard',
+  skill: 0.9,
+  rand: seededRandom,
+  hold(code, down) { if (down) keys.add(code); else keys.delete(code); },
+  press(code) { keyHandler(code, { repeat: false }); },
+};
+for (let f = 0; f < 60 && !lastFinish; f++) {
+  botFn(1 / 60, mockAi);
+  updateFn(1 / 60);
 }
 
 // Uji pause / resume
@@ -391,7 +444,7 @@ config.onPause();
 config.onResume();
 
 console.log(
-  'Serbu Bintang: 15/15 sektor tuntas di 3 kesulitan (' +
+  'Serbu Bintang: 50/50 sektor tuntas (5 Babak + 5 Bos Besar) di 3 kesulitan (' +
   totalUpgradesPicked +
-  ' upgrade dipilih), Bos Sektor kalah, kondisi kalah terverifikasi, 4 skin & 8 suara lulus!'
+  ' upgrade dipilih), Overdrive Supernova + Nova + Rudal Pelacak, kondisi kalah terverifikasi, 4 skin & 10 suara lulus!'
 );

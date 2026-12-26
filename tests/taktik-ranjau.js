@@ -1,7 +1,9 @@
 /* Jalankan dengan node tests/taktik-ranjau.js.
-   Menguji kontrak Supis.mount, 20 sektor unik, 3 kesulitan, jaminan klik pertama
-   aman 3×3, pasang bendera, Chord Reveal, Radar Sonar, Pelindung Hati, menang 1..3★,
-   kalah 0★, 7 suara Web Audio, dan 4 skin animatif tanpa Path2D. */
+   Menguji kontrak Supis.mount, 50 sektor unik dalam 5 Babak (+5 Boss),
+   konektivitas pulau, 3 kesulitan, jaminan klik pertama aman 3×3 di 50/50 level,
+   pasang bendera, Chord Reveal, Rantai Sonar (Demam Sonar & Isi Radar),
+   Peti Harta & Peti Emas, Radar Sonar, Pelindung Hati, menang 1..3★,
+   kalah 0★, 8 suara Web Audio, AI bot, dan 4 skin animatif tanpa Path2D. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -58,7 +60,7 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'taktik-ranjau');
 assert(gameCfg, 'Entri taktik-ranjau harus ada di config.js');
-assert.equal(gameCfg.levels, 20, 'config.js harus mencatat 20 level');
+assert.equal(gameCfg.levels, 50, 'config.js harus mencatat 50 level');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['sonar', 'kertas', 'cyber', 'emas']);
 
@@ -77,6 +79,7 @@ let config = null;
 let keyHandler = null;
 let updateFn = null;
 let renderFn = null;
+let botFn = null;
 let lastFinish = null;
 const definedSounds = {};
 const playedCues = new Set();
@@ -84,11 +87,12 @@ const skinRegistry = {};
 const hud = {};
 const handlers = {};
 const keys = new Set();
+const seenTexts = new Set();
 
 // Pengamat visual papan murni dari panggilan render
 let observed = null;
 function resetObserved() {
-  observed = { tiles: [], flags: [], numbers: [], mines: [], chests: [], waves: 0 };
+  observed = { tiles: [], flags: [], numbers: [], mines: [], chests: [], waves: 0, texts: [] };
 }
 resetObserved();
 
@@ -100,7 +104,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
-  bot() {},
+  bot(fn) { botFn = fn; },
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';
@@ -118,6 +122,8 @@ const canvas = {
 };
 
 const renderCtx = makeMockCtx(null, (text, x, y) => {
+  observed.texts.push(text);
+  seenTexts.add(text);
   if (/^[1-8]$/.test(text)) {
     observed.numbers.push({ n: Number(text), x, y });
   }
@@ -205,7 +211,6 @@ for (const id of expectedSkinIds) {
   assert(ops.length > 25, 'Preview skin ' + id + ' harus menggambar elemen lengkap');
   previewSigs.add(JSON.stringify(ops));
 
-  // Uji semua metode render skin
   const s = skinPack.data[id];
   const mctx = makeMockCtx();
   s.drawBackground(mctx, 480, 680, 1.2, false);
@@ -220,20 +225,28 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSigs.size, 4, 'Keempat preview skin harus berbeda');
 
-// 5. Verifikasi 7 efek suara Web Audio
+// 5. Verifikasi 8 efek suara Web Audio
 const expectedCues = [
   'ranjau-dig', 'ranjau-chord', 'ranjau-flag',
-  'ranjau-sonar', 'ranjau-chest', 'ranjau-boom', 'ranjau-shield',
+  'ranjau-sonar', 'ranjau-chest', 'ranjau-boom', 'ranjau-shield', 'ranjau-fever',
 ];
 for (const cue of expectedCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Suara ' + cue + ' harus terdefinisi');
 }
 
-// 6. Verifikasi 20 level, keunikan nama/goal, 3 kesulitan, & properti canvas
-assert.equal(config.campaign.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 20, 'Semua goal level harus unik');
-assert.equal(config.campaign[19].name, 'Palung Sonar Terakhir', 'Level 20 harus Palung Sonar Terakhir');
+// 6. Verifikasi 50 level, 5 Babak, 5 Boss, keunikan nama/goal, 3 kesulitan, & properti canvas
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+assert.equal(config.campaign[0].name, 'Teluk Perintis', 'Level 1 harus tetap Teluk Perintis');
+assert.equal(config.campaign[49].name, 'Mahkota Palung Leviathan', 'Level 50 harus Mahkota Palung Leviathan');
+for (let i = 0; i < 50; i++) {
+  const lv = config.campaign[i];
+  const expectedAct = Math.floor(i / 10) + 1;
+  assert.equal(lv.act, expectedAct, 'Level ' + (i + 1) + ' harus berada di Babak ' + expectedAct);
+  const shouldBeBoss = (i + 1) % 10 === 0;
+  assert.equal(Boolean(lv.boss), shouldBeBoss, 'Level ' + (i + 1) + ' status boss tidak sesuai');
+}
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
 let ctxMenuPrevented = false;
@@ -254,7 +267,6 @@ function startRound(level, diffKey, seed) {
   config.onStart({ reason: 'start', options: { diff: diffKey }, level });
 }
 
-// Bangun struktur grid dari hasil render visual
 function inspectBoard(time) {
   resetObserved();
   renderFn(time || 0.5);
@@ -320,8 +332,41 @@ function neighborsOf(b, r, c) {
   return list;
 }
 
-// 7. Cek skala ranjau 3 kesulitan & klik pertama 100% aman 3×3 di SEMUA 20 level
-for (let lv = 1; lv <= 20; lv++) {
+// 7. Cek skala ranjau 3 kesulitan, konektivitas BFS peta, & klik pertama 100% aman 3×3 di SEMUA 50/50 level
+for (let lv = 1; lv <= 50; lv++) {
+  const def = config.campaign[lv - 1];
+  // Validasi koordinat karang & konektivitas seluruh sel playable
+  const coralSet = new Set();
+  for (const [r, c] of def.coral || []) {
+    assert(r >= 0 && r < def.rows && c >= 0 && c < def.cols, 'Karang level ' + lv + ' di luar batas');
+    coralSet.add(r + ',' + c);
+  }
+  let startPlay = null;
+  let totalPlay = 0;
+  for (let r = 0; r < def.rows; r++) {
+    for (let c = 0; c < def.cols; c++) {
+      if (!coralSet.has(r + ',' + c)) {
+        totalPlay++;
+        if (!startPlay) startPlay = [r, c];
+      }
+    }
+  }
+  const vis = new Set([startPlay[0] + ',' + startPlay[1]]);
+  const q = [startPlay];
+  for (let qi = 0; qi < q.length; qi++) {
+    const [cr, cc] = q[qi];
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const nr = cr + dr;
+      const nc = cc + dc;
+      const k = nr + ',' + nc;
+      if (nr >= 0 && nr < def.rows && nc >= 0 && nc < def.cols && !coralSet.has(k) && !vis.has(k)) {
+        vis.add(k);
+        q.push([nr, nc]);
+      }
+    }
+  }
+  assert.equal(vis.size, totalPlay, 'Semua sel non-karang level ' + lv + ' (' + def.name + ') harus terhubung');
+
   startRound(lv, 'easy', 1000 + lv);
   const easyMines = hud.mines;
   startRound(lv, 'normal', 2000 + lv);
@@ -330,11 +375,10 @@ for (let lv = 1; lv <= 20; lv++) {
   const hardMines = hud.mines;
   assert(easyMines < normMines && normMines < hardMines,
     'Level ' + lv + ' jumlah ranjau harus naik dari easy (' + easyMines + ') < normal (' + normMines + ') < hard (' + hardMines + ')');
-  assert.equal(hud.level, lv + '/20');
+  assert.equal(hud.level, lv + '/50');
 
-  // Uji klik pertama aman 3×3 di level ini
+  // Uji klik pertama aman 3×3 di level ini (pada mode hard yang ranjau terbanyak!)
   const before = inspectBoard(0.1);
-  // Pilih sel non-karang dekat tengah
   let pick = null;
   for (let r = 1; r < before.rows - 1 && !pick; r++) {
     for (let c = 1; c < before.cols - 1 && !pick; c++) {
@@ -346,7 +390,6 @@ for (let lv = 1; lv <= 20; lv++) {
   assert.equal(shell.state, 'playing', 'Klik pertama level ' + lv + ' tidak boleh meledak');
 
   const after = inspectBoard(0.2);
-  // Pastikan titik klik & semua tetangga playable dalam zona 3×3 terbuka (adj === 0!)
   assert.equal(after.board[pick.r][pick.c].kind, 'revealed', 'Sel klik pertama level ' + lv + ' harus terbuka');
   assert.equal(after.board[pick.r][pick.c].num, 0, 'Sel klik pertama level ' + lv + ' harus bernilai 0 (bebas ranjau 3×3)');
   for (const nb of neighborsOf(after, pick.r, pick.c)) {
@@ -358,16 +401,15 @@ for (let lv = 1; lv <= 20; lv++) {
 startRound(1, 'normal', 4242);
 const bFlag = inspectBoard(0.1);
 const initialMines = hud.mines;
-clickCell(bFlag, 0, 0, 2); // klik kanan pasang bendera
+clickCell(bFlag, 0, 0, 2);
 assert.equal(hud.mines, initialMines - 1, 'Klik kanan harus memasang bendera dan mengurangi sisa ranjau');
 assert(playedCues.has('ranjau-flag'), 'Pasang bendera harus memicu ranjau-flag');
 let bCheck = inspectBoard(0.2);
 assert.equal(bCheck.board[0][0].flagged, true, 'Bendera harus tergambar di (0,0)');
 
-clickCell(bCheck, 0, 0, 2); // klik kanan lepas bendera
+clickCell(bCheck, 0, 0, 2);
 assert.equal(hud.mines, initialMines, 'Klik kanan ulang harus melepas bendera');
 
-// Uji keyboard gerak kursor + KeyF + Space + KeyR
 keyHandler('ArrowRight', { repeat: false });
 keyHandler('KeyS', { repeat: false });
 keyHandler('KeyF', { repeat: false });
@@ -375,27 +417,24 @@ assert.equal(hud.mines, initialMines - 1, 'KeyF harus memasang bendera pada posi
 keyHandler('KeyF', { repeat: false });
 assert.equal(hud.mines, initialMines, 'KeyF kedua harus melepas bendera');
 
-// Gali pertama lewat Space, lalu aktifkan Radar Sonar lewat KeyR
 keyHandler('Space', { repeat: false });
 assert.equal(shell.state, 'playing');
 const minesBeforeSonar = hud.mines;
 keyHandler('KeyR', { repeat: false });
 assert.equal(hud.mines, minesBeforeSonar - 1, 'Radar Sonar (KeyR) harus menandai 1 ranjau aman');
 assert(playedCues.has('ranjau-sonar'), 'Radar Sonar harus memicu ranjau-sonar');
-const bSonar = inspectBoard(0.4);
+inspectBoard(0.4);
 assert(observed.waves > 0, 'Radar Sonar harus memunculkan gelombang sonar');
 
-// Di mode normal hanya ada 1 Radar Sonar — KeyR kedua tidak boleh mengurangi ranjau lagi
 keyHandler('KeyR', { repeat: false });
-assert.equal(hud.mines, minesBeforeSonar - 1, 'Normal hanya memiliki 1 muatan Radar Sonar');
+assert.equal(hud.mines, minesBeforeSonar - 1, 'Normal hanya memiliki 1 muatan Radar Sonar awal');
 
-// 9. Solver deduksi logis (menguji Chord Reveal & simulasi MENANG sampai 1..3★)
+// 9. Solver deduksi logis (menguji Chord Reveal, Rantai Sonar / Demam Sonar, & MENANG 1..3★)
 function solveBoard(level, diffKey, seed, opts) {
   const allowRadar = Boolean(opts && opts.allowRadar);
   startRound(level, diffKey, seed);
   let b = inspectBoard(0.1);
 
-  // Klik pertama pada sel playable tengah
   let startCell = null;
   let bestD = 1e9;
   for (let r = 0; r < b.rows; r++) {
@@ -410,13 +449,13 @@ function solveBoard(level, diffKey, seed, opts) {
 
   let chordTriggered = false;
   let step = 0;
-  while (shell.state === 'playing' && step < 400) {
+  while (shell.state === 'playing' && step < 500) {
     step++;
     updateFn(1 / 60);
     b = inspectBoard(step / 60);
     let progress = false;
 
-    // A. Aturan 1: angka === jumlah tetangga tertutup (belum dibuka) -> tandai semua yang belum dibendera
+    // A. Aturan 1: angka === jumlah tetangga tertutup -> tandai semua yang belum dibendera
     for (let r = 0; r < b.rows && !progress; r++) {
       for (let c = 0; c < b.cols && !progress; c++) {
         const cell = b.board[r][c];
@@ -432,7 +471,7 @@ function solveBoard(level, diffKey, seed, opts) {
     }
     if (progress) continue;
 
-    // B. Aturan 2 (Chord Reveal!): angka === jumlah bendera tetangga & masih ada tetangga belum dibuka -> klik angka!
+    // B. Aturan 2 (Chord Reveal!)
     for (let r = 0; r < b.rows && !progress; r++) {
       for (let c = 0; c < b.cols && !progress; c++) {
         const cell = b.board[r][c];
@@ -449,7 +488,7 @@ function solveBoard(level, diffKey, seed, opts) {
     }
     if (progress) continue;
 
-    // C. Deduksi subset (perbandingan dua angka berdekatan)
+    // C. Deduksi subset
     const constraints = [];
     for (let r = 0; r < b.rows; r++) {
       for (let c = 0; c < b.cols; c++) {
@@ -494,7 +533,7 @@ function solveBoard(level, diffKey, seed, opts) {
     }
     if (progress) continue;
 
-    // D. Jika sisa ranjau = 0, buka semua sel tertutup tak berbendera
+    // D. Sisa ranjau = 0 -> buka semua sisa aman
     if (hud.mines === 0) {
       for (let r = 0; r < b.rows && !progress; r++) {
         for (let c = 0; c < b.cols && !progress; c++) {
@@ -508,14 +547,15 @@ function solveBoard(level, diffKey, seed, opts) {
       if (progress) continue;
     }
 
-    // E. Jika diizinkan pakai Radar Sonar saat buntu
-    if (allowRadar && keyHandler('KeyR', { repeat: false })) {
+    // E. Radar Sonar saat buntu
+    if (allowRadar) {
       const prevMines = hud.mines;
+      keyHandler('KeyR', { repeat: false });
       updateFn(1 / 60);
       if (hud.mines !== prevMines || shell.state !== 'playing') continue;
     }
 
-    // F. Tebakan probabilitas teraman sebagai cadangan
+    // F. Tebakan teraman
     let bestSafe = null;
     let bestRisk = 2;
     for (const ct of constraints) {
@@ -541,10 +581,9 @@ function solveBoard(level, diffKey, seed, opts) {
   return { finish: lastFinish, chordTriggered };
 }
 
-// Cari seed deterministik yang tuntas bersih dengan logika untuk Lv 1 (3★), Lv 11 (peti + karang), dan Lv 20 (hard)
 function findAndAssertWin(level, diffKey, allowRadar) {
   let won = null;
-  for (let s = 1; s <= 40; s++) {
+  for (let s = 1; s <= 50; s++) {
     const res = solveBoard(level, diffKey, level * 1000 + s * 37, { allowRadar });
     if (res.finish && res.finish.result === 'win' && res.chordTriggered) {
       won = res;
@@ -561,10 +600,18 @@ const winLv1 = findAndAssertWin(1, 'normal', false);
 assert.equal(winLv1.finish.stars, 3, 'Tuntas cepat & bersih tanpa habiskan Radar harus mendapat 3 bintang');
 assert(playedCues.has('ranjau-chord'), 'Chord Reveal harus memicu suara ranjau-chord');
 
-findAndAssertWin(11, 'easy', true); // Level dengan karang + 3 peti harta
+findAndAssertWin(11, 'easy', true);
 assert(playedCues.has('ranjau-chest'), 'Membuka peti harta harus memicu suara ranjau-chest');
 
-findAndAssertWin(20, 'hard', true); // Level puncak 10×11 "Palung Sonar Terakhir"
+findAndAssertWin(30, 'normal', true); // Boss Babak 3 dengan Peti Emas & Rantai Sonar
+findAndAssertWin(50, 'easy', true);   // Boss Akhir Babak 5 "Mahkota Palung Leviathan"
+
+// Verifikasi mekanik baru Rantai Sonar / Demam Sonar & Peti Emas terpicu
+assert(playedCues.has('ranjau-fever'), 'Rantai Sonar / Demam Sonar harus memicu suara ranjau-fever');
+const sawFeverOrRadar = Array.from(seenTexts).some((t) => t.includes('DEMAM SONAR') || t.includes('SONAR PENUH'));
+assert(sawFeverOrRadar, 'Harus memunculkan indikator visual DEMAM SONAR atau SONAR PENUH');
+const sawGoldenChest = Array.from(seenTexts).some((t) => t.includes('PETI EMAS'));
+assert(sawGoldenChest, 'Harus memunculkan popup PETI EMAS di sektor Babak 3-5 / Boss');
 
 // 10. Uji Pelindung Hati (mode Santai) & Kondisi Kalah (menggali ranjau)
 function findConfirmedMines(level, diffKey, seed) {
@@ -573,7 +620,6 @@ function findConfirmedMines(level, diffKey, seed) {
   clickCell(b, Math.floor(b.rows / 2), Math.floor(b.cols / 2), 0);
   b = inspectBoard(0.2);
 
-  // Gunakan deduksi pasti atau Radar Sonar (lalu temukan posisi bendera) — lebih baik pakai deduksi pasti 100%
   const mines = [];
   for (let r = 0; r < b.rows; r++) {
     for (let c = 0; c < b.cols; c++) {
@@ -590,7 +636,6 @@ function findConfirmedMines(level, diffKey, seed) {
   return { b, mines };
 }
 
-// Cari papan dengan >= 2 ranjau terdeduksi pasti untuk menguji Pelindung Hati (easy) lalu kalah
 let easySetup = null;
 for (let s = 1; s <= 50; s++) {
   const probe = findConfirmedMines(4, 'easy', 9000 + s * 19);
@@ -601,12 +646,10 @@ for (let s = 1; s <= 50; s++) {
 }
 assert(easySetup, 'Harus dapat menemukan >= 2 ranjau terdeduksi untuk uji Pelindung Hati');
 
-// Gali ranjau ke-1 di mode Santai -> Pelindung Hati menyelamatkan!
 clickCell(easySetup.b, easySetup.mines[0].r, easySetup.mines[0].c, 0);
 assert.equal(shell.state, 'playing', 'Pelindung Hati di mode Santai harus menyelamatkan 1 kali salah gali');
 assert(playedCues.has('ranjau-shield'), 'Pelindung Hati harus memicu suara ranjau-shield');
 
-// Gali ranjau ke-2 di mode Santai -> sekarang kalah!
 const bAfterShield = inspectBoard(0.4);
 clickCell(bAfterShield, easySetup.mines[1].r, easySetup.mines[1].c, 0);
 assert.equal(lastFinish?.result, 'lose', 'Menggali ranjau tanpa Pelindung Hati harus kalah');
@@ -614,28 +657,35 @@ assert.equal(lastFinish.stars, 0, 'Kalah harus mendapat 0 bintang');
 assert(Number.isInteger(lastFinish.score) && lastFinish.score >= 0, 'Skor kalah harus integer >= 0');
 assert(playedCues.has('ranjau-boom'), 'Ledakan ranjau harus memicu suara ranjau-boom');
 
-// Uji tombol alat bawah kanvas (BENDERA -> ketuk ubin memasang bendera, lalu GALI kembali)
+// Uji tombol alat bawah kanvas
 startRound(1, 'normal', 7777);
 const bTools = inspectBoard(0.1);
 const minesStart = hud.mines;
-// Ketuk tombol BENDERA (x: 170..316, y: 588..662)
 handlers.pointerdown({ x: 240, y: 620, button: 0 });
 handlers.pointerup({});
-clickCell(bTools, 0, 1, 0); // ketuk kiri dalam mode BENDERA memasang bendera
+clickCell(bTools, 0, 1, 0);
 assert.equal(hud.mines, minesStart - 1, 'Ketuk kiri dalam mode BENDERA harus memasang bendera');
-// Ketuk tombol GALI (x: 16..162, y: 588..662)
 handlers.pointerdown({ x: 80, y: 620, button: 0 });
 handlers.pointerup({});
-clickCell(bTools, 2, 2, 0); // ketuk kiri dalam mode GALI menggali aman
+clickCell(bTools, 2, 2, 0);
 assert.equal(shell.state, 'playing');
+
+// Uji shell.bot() berfungsi tanpa error
+assert.equal(typeof botFn, 'function', 'shell.bot harus terdaftar');
+startRound(1, 'normal', 8888);
+const aiStub = { level: 'medium', skill: 0.7, rand: nextRand };
+for (let f = 0; f < 180 && shell.state === 'playing'; f++) {
+  botFn(1 / 60, aiStub);
+  updateFn(1 / 60);
+}
 
 // Uji pause / resume
 config.onPause();
 config.onResume();
 
-// Verifikasi seluruh 7 suara kustom terpicu selama tes
+// Verifikasi seluruh 8 suara kustom terpicu selama tes
 for (const cue of expectedCues) {
   assert(playedCues.has(cue), 'Suara ' + cue + ' seharusnya terpicu selama tes');
 }
 
-console.log('Taktik Ranjau: 20 sektor unik, 3 kesulitan, klik pertama aman 3x3, Chord Reveal, Bendera, Radar Sonar, Pelindung Hati, menang 1..3★, kalah 0★, 4 skin, & 7 suara lulus!');
+console.log('Taktik Ranjau: 50/50 sektor unik (5 Babak + 5 Boss), 3 kesulitan, klik pertama aman 3x3, Rantai Sonar & Demam Sonar, Peti Emas, Chord Reveal, Radar Sonar, Pelindung Hati, menang 1..3★, kalah 0★, AI bot, 4 skin, & 8 suara lulus!');

@@ -1,6 +1,6 @@
 /* Kilat Kartu • Puzzle memori taktis bergaya kolase kertas & stempel retro.
-   20 level (4 bab mekanik berevolusi), 3 tingkat kesulitan, kombo Mode Demam,
-   skill Intip Kilat, dan 18 ilustrasi vektor kustom tajam. */
+   50 level (5 babak mekanik berevolusi + 5 Ujian Babak), 3 tingkat kesulitan,
+   Mode Kilat Demam (Memory Fever), Kartu Liar, skill Intip Kilat, dan 18 ilustrasi vektor kustom tajam. */
 (function () {
   'use strict';
 
@@ -40,120 +40,273 @@
   ];
 
   const CHAPTERS = [
-    'Bab 1 · Kilat Klasik',
-    'Bab 2 · Kartu Gembok',
-    'Bab 3 · Kartu Geser',
-    'Bab 4 · Bom & Mahkota',
+    'Bab 1 · Kilat Klasik & Gembok',
+    'Bab 2 · Tarian Geser & Bom',
+    'Bab 3 · Kartu Liar & Kilat',
+    'Bab 4 · Brankas Badai',
+    'Bab 5 · Singgasana Maestro',
   ];
 
-  /* 20 level dengan nama & misi unik */
+  /* 50 level unik dalam 5 babak dengan Boss / Ujian Babak di Lv 10, 20, 30, 40, 50 */
   const LEVELS = [
-    // Bab 1 — Kilat Klasik (1–5)
+    // Bab 1 — Kilat Klasik & Gembok (1–10)
     {
-      level: 1, chapter: 0, cols: 3, rows: 4, time: 48, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 1, chapter: 0, cols: 3, rows: 4, time: 48, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Laci Pertama',
       goal: 'Cocokkan 6 pasang simbol klasik untuk memanaskan ingatanmu.',
     },
     {
-      level: 2, chapter: 0, cols: 3, rows: 4, time: 44, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 2, chapter: 0, cols: 3, rows: 4, time: 44, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Lipatan Cepat',
       goal: 'Rangkai kombo beruntun pada 6 pasang kartu kertas lipat.',
     },
     {
-      level: 3, chapter: 0, cols: 4, rows: 3, time: 42, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 3, chapter: 0, cols: 4, rows: 3, time: 42, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Meja Teh Pagi',
       goal: 'Susun ritme cepat pada papan mendatar berisi 6 pasang simbol.',
     },
     {
-      level: 4, chapter: 0, cols: 4, rows: 4, time: 58, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 4, chapter: 0, cols: 4, rows: 4, time: 58, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Delapan Pusaka',
       goal: 'Taklukkan papan 4×4 perdana dengan 8 pasang kartu pusaka.',
     },
     {
-      level: 5, chapter: 0, cols: 4, rows: 4, time: 52, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 5, chapter: 0, cols: 4, rows: 4, time: 52, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Irama Demam',
       goal: 'Kejar Mode Demam dan tuntaskan 8 pasang sebelum waktu menipis.',
     },
-
-    // Bab 2 — Kartu Gembok (6–10)
     {
-      level: 6, chapter: 1, cols: 3, rows: 4, time: 52, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 6, chapter: 0, cols: 3, rows: 4, time: 52, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Kunci Kuningan',
       goal: 'Temukan pasangan Kunci Kuningan dulu untuk melepas 2 pasang gembok.',
     },
     {
-      level: 7, chapter: 1, cols: 4, rows: 4, time: 60, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 7, chapter: 0, cols: 4, rows: 4, time: 60, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Rantai Emas',
       goal: 'Lepaskan gembok rantai emas di papan 4×4 sebelum kehabisan detik.',
     },
     {
-      level: 8, chapter: 1, cols: 4, rows: 4, time: 60, locks: 3, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 8, chapter: 0, cols: 4, rows: 4, time: 60, locks: 3, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Brankas Lampion',
       goal: 'Bebaskan 3 pasang kartu tersegel dengan memburu Kunci Kuningan secepatnya.',
     },
     {
-      level: 9, chapter: 1, cols: 4, rows: 4, time: 58, locks: 4, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 9, chapter: 0, cols: 4, rows: 4, time: 58, locks: 4, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Segel Kembar',
       goal: 'Separuh papan terkunci rapat — cocokkan kunci untuk membuka seluruh segel.',
     },
     {
-      level: 10, chapter: 1, cols: 4, rows: 5, time: 74, locks: 4, swapOnMiss: 0, swapEvery: 0, bombs: [],
+      level: 10, chapter: 0, boss: true, cols: 4, rows: 5, time: 74, locks: 4, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Penjaga Gerbang',
       goal: 'Hadapi papan 4×5 perdana dengan 4 pasang kartu bergembok.',
     },
 
-    // Bab 3 — Kartu Geser (11–15)
+    // Bab 2 — Tarian Geser & Bom (11–20)
     {
-      level: 11, chapter: 2, cols: 4, rows: 4, time: 60, locks: 0, swapOnMiss: 2, swapEvery: 0, bombs: [],
+      level: 11, chapter: 1, cols: 4, rows: 4, time: 60, locks: 0, swapOnMiss: 2, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Langkah Licin',
       goal: 'Salah 2 kali beruntun membuat 2 kartu tertutup saling bertukar tempat!',
     },
     {
-      level: 12, chapter: 2, cols: 4, rows: 4, time: 58, locks: 0, swapOnMiss: 2, swapEvery: 6, bombs: [],
+      level: 12, chapter: 1, cols: 4, rows: 4, time: 58, locks: 0, swapOnMiss: 2, swapEvery: 6, bombs: [], wilds: 0,
       name: 'Tarian Kertas',
       goal: 'Kartu ikut bergeser tiap 6 giliran — ikuti jalur luncurnya dengan teliti.',
     },
     {
-      level: 13, chapter: 2, cols: 4, rows: 4, time: 62, locks: 2, swapOnMiss: 2, swapEvery: 0, bombs: [],
+      level: 13, chapter: 1, cols: 4, rows: 4, time: 62, locks: 2, swapOnMiss: 2, swapEvery: 0, bombs: [], wilds: 0,
       name: 'Bayang Berganti',
       goal: 'Padukan taktik membuka gembok rantai emas sambil menahan kartu geser.',
     },
     {
-      level: 14, chapter: 2, cols: 4, rows: 5, time: 76, locks: 0, swapOnMiss: 2, swapEvery: 5, bombs: [],
+      level: 14, chapter: 1, cols: 4, rows: 5, time: 76, locks: 0, swapOnMiss: 2, swapEvery: 5, bombs: [], wilds: 0,
       name: 'Angin Pusaran',
       goal: 'Papan 4×5 bergeser tiap 5 giliran — simpan Intip Kilat untuk momen genting!',
     },
     {
-      level: 15, chapter: 2, cols: 4, rows: 5, time: 78, locks: 3, swapOnMiss: 2, swapEvery: 5, bombs: [],
+      level: 15, chapter: 1, cols: 4, rows: 5, time: 78, locks: 3, swapOnMiss: 2, swapEvery: 5, bombs: [], wilds: 0,
       name: 'Labirin Stempel',
       goal: 'Buka 3 pasang gembok sambil melacak 10 pasang kartu yang lincah bertukar.',
     },
-
-    // Bab 4 — Bom Waktu & Mahkota (16–20)
     {
-      level: 16, chapter: 3, cols: 4, rows: 4, time: 62, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [6],
+      level: 16, chapter: 1, cols: 4, rows: 4, time: 62, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [6], wilds: 0,
       name: 'Sumbu Membara',
       goal: 'Jinakkan pasangan Kartu Bom sebelum hitungan mundurnya mencapai nol!',
     },
     {
-      level: 17, chapter: 3, cols: 4, rows: 5, time: 76, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [6],
+      level: 17, chapter: 1, cols: 4, rows: 5, time: 76, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [6], wilds: 0,
       name: 'Detak Ganda',
       goal: 'Jinakkan bom waktu sekaligus lepaskan 2 pasang gembok di papan 4×5.',
     },
     {
-      level: 18, chapter: 3, cols: 4, rows: 5, time: 76, locks: 0, swapOnMiss: 2, swapEvery: 6, bombs: [5],
+      level: 18, chapter: 1, cols: 4, rows: 5, time: 76, locks: 0, swapOnMiss: 2, swapEvery: 6, bombs: [5], wilds: 0,
       name: 'Bara dan Geser',
       goal: 'Bom berdetak lebih cepat sementara kartu tertutup ikut bergeser tiap 6 giliran.',
     },
     {
-      level: 19, chapter: 3, cols: 4, rows: 5, time: 82, locks: 2, swapOnMiss: 2, swapEvery: 0, bombs: [6, 8],
+      level: 19, chapter: 1, cols: 4, rows: 5, time: 82, locks: 2, swapOnMiss: 2, swapEvery: 0, bombs: [6, 8], wilds: 0,
       name: 'Mahkota Kertas',
       goal: 'Dua pasang bom waktu dan rantai emas menguji ketenangan di gerbang akhir.',
     },
     {
-      level: 20, chapter: 3, cols: 4, rows: 6, time: 98, locks: 3, swapOnMiss: 2, swapEvery: 6, bombs: [6, 9],
+      level: 20, chapter: 1, boss: true, cols: 4, rows: 6, time: 98, locks: 3, swapOnMiss: 2, swapEvery: 6, bombs: [6, 9], wilds: 0,
       name: 'Ujian Sang Maestro',
       goal: 'Tantangan puncak 4×6 berisi 12 pasang lengkap: bom, gembok, dan kartu geser!',
+    },
+
+    // Bab 3 — Kartu Liar & Kilat (21–30)
+    {
+      level: 21, chapter: 2, cols: 4, rows: 4, time: 58, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 1,
+      name: 'Bintang Liar',
+      goal: 'Kenali Kartu Liar emas yang bisa berpasangan dengan kartu mana pun di papan!',
+    },
+    {
+      level: 22, chapter: 2, cols: 4, rows: 5, time: 72, locks: 2, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 1,
+      name: 'Kunci dan Kilau',
+      goal: 'Manfaatkan Kartu Liar untuk mempercepat buka gembok dan memicu Kilat Demam.',
+    },
+    {
+      level: 23, chapter: 2, cols: 4, rows: 5, time: 72, locks: 0, swapOnMiss: 2, swapEvery: 6, bombs: [], wilds: 1,
+      name: 'Kelopak Meluncur',
+      goal: 'Lacak kartu geser sambil menjaga kombo panjang dengan bantuan Kartu Liar.',
+    },
+    {
+      level: 24, chapter: 2, cols: 4, rows: 5, time: 74, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [5], wilds: 1,
+      name: 'Penjinak Ajaib',
+      goal: 'Pasangkan Kartu Liar dengan Kartu Bom untuk langsung menjinakkan sumbu singkat.',
+    },
+    {
+      level: 25, chapter: 2, cols: 4, rows: 5, time: 76, locks: 3, swapOnMiss: 2, swapEvery: 0, bombs: [6], wilds: 1,
+      name: 'Peti Lentera',
+      goal: 'Buka 3 pasang gembok, padamkan bom, dan tahan pergeseran akibat salah langkah.',
+    },
+    {
+      level: 26, chapter: 2, cols: 4, rows: 6, time: 92, locks: 2, swapOnMiss: 0, swapEvery: 6, bombs: [6], wilds: 1,
+      name: 'Meja Panjang Senja',
+      goal: 'Kuasai papan 4×6 dengan geser berkala dan satu pasang Kartu Liar penolong.',
+    },
+    {
+      level: 27, chapter: 2, cols: 4, rows: 6, time: 92, locks: 3, swapOnMiss: 2, swapEvery: 0, bombs: [6, 8], wilds: 1,
+      name: 'Sumbu Berlapis',
+      goal: 'Dua bom waktu menyala bersamaan di tengah 3 pasang kartu tersegel rantai.',
+    },
+    {
+      level: 28, chapter: 2, cols: 4, rows: 6, time: 94, locks: 2, swapOnMiss: 2, swapEvery: 5, bombs: [6], wilds: 2,
+      name: 'Dua Bintang Liar',
+      goal: 'Dua pasang Kartu Liar membuka peluang kombo dahsyat di papan cepat bergeser.',
+    },
+    {
+      level: 29, chapter: 2, cols: 4, rows: 6, time: 96, locks: 4, swapOnMiss: 2, swapEvery: 5, bombs: [5, 8], wilds: 1,
+      name: 'Lorong Stempel Api',
+      goal: 'Empat gembok dan dua bom cepat — jaga Kilat Demam agar waktu terus melambat!',
+    },
+    {
+      level: 30, chapter: 2, boss: true, cols: 4, rows: 6, time: 98, locks: 4, swapOnMiss: 2, swapEvery: 5, bombs: [5, 7], wilds: 2,
+      name: 'Ujian Kaisar Liar',
+      goal: 'Ujian Babak 3: taklukkan 12 pasang penuh bom, gembok, geser, dan dua Kartu Liar!',
+    },
+
+    // Bab 4 — Brankas Badai (31–40)
+    {
+      level: 31, chapter: 3, cols: 5, rows: 6, time: 112, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 1,
+      name: 'Aula Tiga Puluh',
+      goal: 'Masuki papan 5×6 perdana dengan 15 pasang simbol dan satu pasang Kartu Liar.',
+    },
+    {
+      level: 32, chapter: 3, cols: 5, rows: 6, time: 114, locks: 3, swapOnMiss: 0, swapEvery: 0, bombs: [7], wilds: 1,
+      name: 'Brankas Ningrat',
+      goal: 'Buru Kunci Kuningan dan jinakkan bom di hamparan 30 kartu lipat elegan.',
+    },
+    {
+      level: 33, chapter: 3, cols: 5, rows: 6, time: 114, locks: 2, swapOnMiss: 2, swapEvery: 6, bombs: [7], wilds: 1,
+      name: 'Pusaran Sutera',
+      goal: 'Papan 5×6 bergeser tiap 6 giliran — gunakan Intip Kilat di puncak kombo.',
+    },
+    {
+      level: 34, chapter: 3, cols: 5, rows: 6, time: 116, locks: 4, swapOnMiss: 2, swapEvery: 0, bombs: [6, 9], wilds: 1,
+      name: 'Rantai Bara',
+      goal: 'Empat pasang gembok dan dua bom waktu di brankas pusaka berukuran 5×6.',
+    },
+    {
+      level: 35, chapter: 3, cols: 5, rows: 6, time: 116, locks: 3, swapOnMiss: 2, swapEvery: 5, bombs: [6, 8], wilds: 2,
+      name: 'Badai Lampion',
+      goal: 'Dua Kartu Liar membantu memotong kepungan bom dan kartu geser cepat.',
+    },
+    {
+      level: 36, chapter: 3, cols: 5, rows: 6, time: 118, locks: 5, swapOnMiss: 2, swapEvery: 6, bombs: [7], wilds: 1,
+      name: 'Lima Segel Emas',
+      goal: 'Lima pasang kartu terkunci — temukan kunci atau Kartu Liar secepat kilat!',
+    },
+    {
+      level: 37, chapter: 3, cols: 5, rows: 6, time: 118, locks: 2, swapOnMiss: 2, swapEvery: 5, bombs: [5, 7, 10], wilds: 2,
+      name: 'Tiga Sumbu Kilat',
+      goal: 'Tiga bom berdetak bergantian — rancang urutan buka kartu dengan dingin.',
+    },
+    {
+      level: 38, chapter: 3, cols: 5, rows: 6, time: 116, locks: 4, swapOnMiss: 2, swapEvery: 5, bombs: [6, 8], wilds: 1,
+      name: 'Tarian Topeng',
+      goal: 'Ingat setiap posisi yang bertukar dan tahan kombo untuk memperlambat jam.',
+    },
+    {
+      level: 39, chapter: 3, cols: 5, rows: 6, time: 118, locks: 5, swapOnMiss: 2, swapEvery: 5, bombs: [5, 8], wilds: 2,
+      name: 'Gerbang Badai',
+      goal: 'Pemanasan terakhir sebelum ujian babak: 5 gembok, 2 bom, dan geser tiap 5 giliran.',
+    },
+    {
+      level: 40, chapter: 3, boss: true, cols: 5, rows: 6, time: 122, locks: 4, swapOnMiss: 2, swapEvery: 5, bombs: [6, 8, 10], wilds: 2,
+      name: 'Ujian Benteng Waktu',
+      goal: 'Ujian Babak 4: kuasai 30 kartu dengan 3 bom waktu, 4 gembok, dan badai geser!',
+    },
+
+    // Bab 5 — Singgasana Maestro (41–50)
+    {
+      level: 41, chapter: 4, cols: 6, rows: 6, time: 136, locks: 0, swapOnMiss: 0, swapEvery: 0, bombs: [], wilds: 1,
+      name: 'Galeri Delapan Belas',
+      goal: 'Seluruh 18 simbol pusaka hadir di papan 6×6! Rangkai kombo sepanjang papan.',
+    },
+    {
+      level: 42, chapter: 4, cols: 6, rows: 6, time: 138, locks: 3, swapOnMiss: 0, swapEvery: 0, bombs: [8], wilds: 1,
+      name: 'Singgasana Kunci',
+      goal: 'Lepaskan 3 pasang gembok dan jinakkan bom di arena kolosal 6×6.',
+    },
+    {
+      level: 43, chapter: 4, cols: 6, rows: 6, time: 138, locks: 2, swapOnMiss: 2, swapEvery: 6, bombs: [7, 10], wilds: 1,
+      name: 'Gelombang Kertas',
+      goal: 'Dua bom dan kartu bergeser di 36 petak — andalkan Kilat Demam untuk napas panjang.',
+    },
+    {
+      level: 44, chapter: 4, cols: 6, rows: 6, time: 138, locks: 4, swapOnMiss: 2, swapEvery: 6, bombs: [7, 9], wilds: 2,
+      name: 'Mahkota Bintang',
+      goal: 'Dua pasang Kartu Liar bersinar di tengah 4 gembok dan dua bom waktu.',
+    },
+    {
+      level: 45, chapter: 4, cols: 6, rows: 6, time: 140, locks: 5, swapOnMiss: 2, swapEvery: 5, bombs: [6, 9], wilds: 2,
+      name: 'Pustaka Agung',
+      goal: 'Lima segel emas menjaga 18 pasang pusaka yang terus bertukar tiap 5 giliran.',
+    },
+    {
+      level: 46, chapter: 4, cols: 6, rows: 6, time: 140, locks: 3, swapOnMiss: 2, swapEvery: 5, bombs: [6, 8, 11], wilds: 2,
+      name: 'Api Tiga Penjuru',
+      goal: 'Tiga bom menyala di tiga sudut papan 6×6 — prioritaskan sumbu terpendek!',
+    },
+    {
+      level: 47, chapter: 4, cols: 6, rows: 6, time: 138, locks: 5, swapOnMiss: 2, swapEvery: 5, bombs: [6, 8, 10], wilds: 2,
+      name: 'Segel Halilintar',
+      goal: 'Buka 5 gembok dan padamkan 3 bom dengan ketepatan Kilat Demam tanpa putus.',
+    },
+    {
+      level: 48, chapter: 4, cols: 6, rows: 6, time: 136, locks: 4, swapOnMiss: 2, swapEvery: 4, bombs: [6, 9], wilds: 2,
+      name: 'Pusaran Empat Detak',
+      goal: 'Kartu bergeser setiap 4 giliran di papan 6×6 — fokus tajam jadi senjata utama!',
+    },
+    {
+      level: 49, chapter: 4, cols: 6, rows: 6, time: 140, locks: 5, swapOnMiss: 2, swapEvery: 5, bombs: [6, 8, 10], wilds: 2,
+      name: 'Pintu Singgasana',
+      goal: 'Langkah terakhir sebelum mahkota tertinggi: taklukkan seluruh tantangan 6×6.',
+    },
+    {
+      level: 50, chapter: 4, boss: true, cols: 6, rows: 6, time: 145, locks: 5, swapOnMiss: 2, swapEvery: 5, bombs: [7, 9, 11], wilds: 2,
+      name: 'Ujian Agung Kilat Kartu',
+      goal: 'Ujian Babak 5: 36 kartu, 5 gembok, 3 bom waktu, kartu geser, dan 2 Kartu Liar!',
     },
   ];
 
@@ -176,9 +329,9 @@
   }
 
   function computeLayout(cols, rows) {
-    const gap = rows >= 6 ? 8 : cols >= 4 ? 10 : 12;
-    const padX = 12;
-    const padY = 12;
+    const gap = cols >= 6 ? 6 : rows >= 6 ? 8 : cols >= 4 ? 10 : 12;
+    const padX = cols >= 6 ? 9 : 12;
+    const padY = rows >= 6 ? 10 : 12;
     const availW = BOARD_RECT.w - padX * 2 - gap * (cols - 1);
     const availH = BOARD_RECT.h - padY * 2 - gap * (rows - 1);
     let cardW = availW / cols;
@@ -210,17 +363,17 @@
     const layout = computeLayout(def.cols, def.rows);
 
     // Pilih simbol unik untuk setiap pasangan
-    const pool = SYMBOLS.filter((s) => s.id !== 'kunci');
+    const pool = def.locks > 0 ? SYMBOLS.filter((s) => s.id !== 'kunci') : SYMBOLS.slice();
     shuffle(pool, rng);
     const pairDefs = [];
 
     if (def.locks > 0) {
       const keySym = SYMBOLS.find((s) => s.id === 'kunci');
-      pairDefs.push({ sym: keySym, isKey: true, locked: false, bomb: 0 });
+      pairDefs.push({ sym: keySym, isKey: true, isWild: false, locked: false, bomb: 0 });
     }
     const need = totalPairs - pairDefs.length;
     for (let i = 0; i < need; i++) {
-      pairDefs.push({ sym: pool[i], isKey: false, locked: false, bomb: 0 });
+      pairDefs.push({ sym: pool[i], isKey: false, isWild: false, locked: false, bomb: 0 });
     }
 
     // Tetapkan kartu bom (bukan kunci)
@@ -232,7 +385,14 @@
       cursor++;
     }
 
-    // Tetapkan kartu gembok (bukan kunci & bukan bom)
+    // Tetapkan Kartu Liar (bukan kunci & bukan bom)
+    const wildCount = def.wilds || 0;
+    for (let w = 0; w < wildCount; w++) {
+      pairDefs[cursor].isWild = true;
+      cursor++;
+    }
+
+    // Tetapkan kartu gembok (bukan kunci, bukan bom, bukan liar)
     for (let l = 0; l < def.locks; l++) {
       pairDefs[cursor].locked = true;
       cursor++;
@@ -251,6 +411,7 @@
           label: pd.sym.label,
           tint: pd.sym.tint,
           isKey: pd.isKey,
+          isWild: pd.isWild,
           locked: pd.locked,
           bomb: pd.bomb,
           bombMax: pd.bombMax || 0,
@@ -314,6 +475,8 @@
       cursorCol: 0,
       cursorRow: 0,
       screenShake: 0,
+      feverTimer: 0,
+      feverMax: 3.8,
       feverFlash: 0,
       peekFlash: 0,
       timeFlash: 0,
@@ -422,6 +585,7 @@
       const penalty = 10 * explodedPairs.size;
       round.timeLeft = Math.max(0, round.timeLeft - penalty);
       round.combo = 0;
+      round.feverTimer = 0;
       round.peekCharge = round.peekCharge >= round.peekMax ? round.peekMax : 0;
       round.screenShake = 0.45;
       round.timeFlash = 0.7;
@@ -537,8 +701,10 @@
 
     const a = round.first;
     const b = round.second;
+    const isWildPair = a.isWild && b.isWild;
+    const isWildAssist = !isWildPair && (a.isWild || b.isWild);
 
-    if (a.symbol === b.symbol) {
+    if (a.symbol === b.symbol || a.isWild || b.isWild) {
       // COCOK!
       a.matched = true;
       b.matched = true;
@@ -553,21 +719,78 @@
       if (round.peekCharge < round.peekMax) round.peekCharge += 1;
 
       const mult = Math.min(5, round.combo);
+      const feverActive = round.combo >= 3;
       let gained = Math.round(100 * mult * round.diff.scoreMult);
 
-      // Bonus Mode Demam (+2 detik mulai kombo >= 3)
-      if (round.combo >= 3) {
-        round.timeLeft = Math.min(round.timeLimit + 20, round.timeLeft + 2);
-        round.feverFlash = 0.6;
-        round.timeFlash = 0.6;
+      // Mode Kilat Demam (Memory Fever): kombo >= 3 memperlambat waktu sesaat, +waktu, kilau emas & skor besar
+      const midX = (a.x + b.x) * 0.5;
+      const midY = (a.y + b.y) * 0.5;
+      if (feverActive) {
+        const wasFever = round.feverTimer > 0;
+        round.feverTimer = round.feverMax;
+        const extraSec = round.combo >= 5 ? 3 : 2;
+        round.timeLeft = Math.min(round.timeLimit + 25, round.timeLeft + extraSec);
+        round.feverFlash = 0.72;
+        round.timeFlash = 0.65;
         round.timeFlashGood = true;
-        addFloat(round, (a.x + b.x) * 0.5, Math.min(a.y, b.y) - 26, 'DEMAM ×' + mult + ' · +2d!', '#c97e12', 1.1);
+        gained += Math.round(45 * round.diff.scoreMult);
+        const callout = round.combo >= 5 ? 'KILAT! ×' + mult : round.combo === 4 ? 'KILAT! ×4' : 'JENIUS! ×3';
+        addFloat(round, midX, Math.min(a.y, b.y) - 26, callout + ' · +' + extraSec + 'd!', '#c97e12', 1.15);
+        addParticles(round, a.x, a.y, 10, ['#ffd43b', '#fff3bf', '#f08c00', '#c92a2a']);
+        addParticles(round, b.x, b.y, 10, ['#ffd43b', '#fff3bf', '#f08c00', '#c92a2a']);
+        if (!wasFever) {
+          showBanner(round, 'MODE KILAT DEMAM! WAKTU MELAMBAT!', '#b8720c');
+          if (emit) emit('sound', 'kartu-fever');
+        }
+      } else if (round.combo === 2) {
+        addFloat(round, midX, midY - 14, 'TAJAM! +' + gained + ' ×2', '#1f7a4c', 1.08);
+        addParticles(round, a.x, a.y, 6, ['#ffe066', '#2d8a57', '#fff5d6']);
+        addParticles(round, b.x, b.y, 6, ['#ffe066', '#2d8a57', '#fff5d6']);
       } else {
-        addFloat(round, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 12, '+' + gained + (mult > 1 ? ' ×' + mult : ''), '#1f7a4c', 1.0);
+        addFloat(round, midX, midY - 12, '+' + gained, '#1f7a4c', 1.0);
+      }
+
+      // Bonus Kartu Liar (menjaga invarian pasangan papan 100% bebas buntu)
+      if (isWildPair) {
+        const wildBonus = Math.round(180 * round.diff.scoreMult);
+        gained += wildBonus;
+        round.timeLeft = Math.min(round.timeLimit + 25, round.timeLeft + 3);
+        if (round.peekCharge < round.peekMax) round.peekCharge += 1;
+        round.timeFlash = 0.65;
+        round.timeFlashGood = true;
+        showBanner(round, 'KILAT LIAR GANDA! +' + wildBonus + ' · +3d', '#7b2cbf');
+        addParticles(round, a.x, a.y, 14, ['#ffd43b', '#e599f7', '#7b2cbf', '#ffffff']);
+        addParticles(round, b.x, b.y, 14, ['#ffd43b', '#e599f7', '#7b2cbf', '#ffffff']);
+        if (emit) emit('sound', 'kartu-wild');
+      } else if (isWildAssist) {
+        const wildCard = a.isWild ? a : b;
+        const normCard = a.isWild ? b : a;
+        const wildTwin = round.cards.find((c) => !c.matched && c.id !== wildCard.id && c.pairId === wildCard.pairId);
+        const normTwin = round.cards.find((c) => !c.matched && c.id !== normCard.id && c.pairId === normCard.pairId);
+        if (wildTwin) {
+          wildTwin.symbol = normCard.symbol;
+          wildTwin.label = normCard.label;
+          wildTwin.tint = normCard.tint;
+          wildTwin.pairId = normCard.pairId;
+          wildTwin.isWild = false;
+          wildTwin.isKey = false;
+          wildTwin.bomb = 0;
+          wildTwin.unlockGlow = 0.85;
+          addParticles(round, wildTwin.x, wildTwin.y, 10, ['#e599f7', '#ffd43b', '#ffffff']);
+        }
+        if (normTwin) {
+          if (normCard.isKey) normTwin.isKey = false;
+          if (normCard.bomb > 0) normTwin.bomb = 0;
+        }
+        const wildBonus = Math.round(90 * round.diff.scoreMult);
+        gained += wildBonus;
+        showBanner(round, 'KARTU LIAR COCOK! +' + wildBonus, '#7b2cbf');
+        addParticles(round, wildCard.x, wildCard.y, 12, ['#ffd43b', '#e599f7', '#ffffff']);
+        if (emit) emit('sound', 'kartu-wild');
       }
 
       // Bonus & aksi Kunci Kuningan (buka semua gembok)
-      if (a.isKey) {
+      if (a.isKey || b.isKey) {
         let unlocked = 0;
         for (let i = 0; i < round.cards.length; i++) {
           const c = round.cards[i];
@@ -587,9 +810,11 @@
       }
 
       // Bonus Jinakkan Bom
-      if (a.bomb > 0) {
-        a.bomb = 0;
-        b.bomb = 0;
+      if (a.bomb > 0 || b.bomb > 0) {
+        const bombPairId = a.bomb > 0 ? a.pairId : b.pairId;
+        for (let i = 0; i < round.cards.length; i++) {
+          if (round.cards[i].pairId === bombPairId) round.cards[i].bomb = 0;
+        }
         const bombBonus = Math.round(120 * round.diff.scoreMult);
         gained += bombBonus;
         showBanner(round, 'BOM DIJINAKKAN! +' + bombBonus, '#1b7a58');
@@ -620,6 +845,7 @@
 
     // SALAH COCOK
     round.combo = 0;
+    round.feverTimer = 0;
     round.misses += 1;
     round.missStreak += 1;
     if (round.peekCharge < round.peekMax) round.peekCharge = 0;
@@ -643,8 +869,12 @@
       round.revealTimer = Math.max(0, round.revealTimer - dt);
       if (round.revealTimer === 0 && emit) emit('sound', 'kartu-flip');
     } else {
-      // Waktu utama berjalan setelah Intip Awal selesai
-      round.timeLeft = Math.max(0, round.timeLeft - dt);
+      // Waktu utama berjalan setelah Intip Awal selesai (melambat 0.55x saat Mode Kilat Demam aktif!)
+      const timeRate = round.feverTimer > 0 ? 0.55 : 1.0;
+      if (round.feverTimer > 0) {
+        round.feverTimer = Math.max(0, round.feverTimer - dt);
+      }
+      round.timeLeft = Math.max(0, round.timeLeft - dt * timeRate);
       if (round.timeLeft <= 0) {
         finishRound(round, false, emit);
         return;
@@ -779,6 +1009,8 @@
       'kartu-swap':   [['noise', 1800, 3400, 0.12, 0.22, 0], ['sine', 340, 620, 0.14, 0.18, 0], ['sine', 620, 420, 0.12, 0.14, 0.12]],
       'kartu-bomb':   [['noise', 1500, 110, 0.36, 0.55, 0], ['sawtooth', 180, 48, 0.34, 0.3, 0]],
       'kartu-peek':   [['sine', 784, 1568, 0.15, 0.22, 0], ['triangle', 1047, 2093, 0.22, 0.18, 0.07]],
+      'kartu-fever':  [['triangle', 659, 988, 0.12, 0.24, 0], ['sine', 988, 1319, 0.16, 0.22, 0.06], ['triangle', 1319, 1760, 0.22, 0.24, 0.12]],
+      'kartu-wild':   [['sine', 880, 1319, 0.11, 0.22, 0], ['triangle', 1175, 1760, 0.18, 0.22, 0.05]],
     });
   }
 
@@ -1743,7 +1975,7 @@
   const shell = Supis.mount({
     id: 'kilat-kartu',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'time', label: 'Waktu', value: '0:48' },
     ],
@@ -1751,7 +1983,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Kilat Kartu',
-      text: 'Hafalkan simbol di awal ronde, rangkai kombo Mode Demam, dan taklukkan gembok, kartu geser, hingga bom waktu!',
+      text: 'Hafalkan simbol di awal ronde, picu Mode Kilat Demam, manfaatkan Kartu Liar, dan taklukkan 50 tantangan!',
     },
     options: [
       {
@@ -1927,15 +2159,16 @@
     c.stroke();
 
     // Info bab & nama level (kiri)
-    c.fillStyle = '#f5d287';
-    c.font = '700 10.5px Lexend, sans-serif';
+    c.fillStyle = r.def.boss ? '#ffe066' : '#f5d287';
+    c.font = '700 10px Lexend, sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'top';
-    c.fillText(CHAPTERS[r.def.chapter].toUpperCase(), 28, 20);
+    const chapText = (r.def.boss ? '★ UJIAN BABAK · ' : '') + CHAPTERS[r.def.chapter].toUpperCase();
+    c.fillText(chapText, 28, 19);
 
     c.fillStyle = '#fff9ec';
-    c.font = '700 15.5px Lexend, sans-serif';
-    c.fillText(r.level + '. ' + r.def.name, 28, 35);
+    c.font = '700 14.5px Lexend, sans-serif';
+    c.fillText(r.level + '. ' + r.def.name, 28, 34);
 
     // Indikator pasangan selesai
     c.fillStyle = 'rgba(255, 245, 224, 0.85)';
@@ -1988,7 +2221,7 @@
 
     // Lencana Kombo & Pengali (kanan atas)
     const mult = Math.min(5, Math.max(1, r.combo));
-    const isFever = r.combo >= 3;
+    const isFever = r.combo >= 3 || r.feverTimer > 0;
     roundRect(c, 372, 18, 82, 26, 8);
     c.fillStyle = isFever ? '#e8a224' : '#581a24';
     c.fill();
@@ -1996,7 +2229,7 @@
     c.lineWidth = 1.6;
     c.stroke();
     c.fillStyle = isFever ? '#381506' : '#f8e6d4';
-    c.font = '700 12.5px Lexend, sans-serif';
+    c.font = '700 12px Lexend, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(isFever ? 'DEMAM ×' + mult : 'KOMBO ×' + mult, 413, 31.5);
@@ -2069,20 +2302,22 @@
       c.fill();
 
       // Bingkai muka kartu
-      c.lineWidth = card.bomb > 0 ? 2.6 : card.isKey ? 2.4 : 2;
+      c.lineWidth = card.bomb > 0 ? 2.6 : card.isWild ? 2.6 : card.isKey ? 2.4 : 2;
       c.strokeStyle = card.bomb > 0
         ? '#cf2b2b'
-        : card.isKey
-          ? '#d6961e'
-          : card.matched
-            ? '#8ab596'
-            : '#6b2832';
+        : card.isWild
+          ? '#8b2fc9'
+          : card.isKey
+            ? '#d6961e'
+            : card.matched
+              ? '#8ab596'
+              : '#6b2832';
       c.stroke();
 
       // Bidang warna lembut di belakang simbol
       const pad = Math.max(5, Math.min(w, h) * 0.08);
       roundRect(c, -hw + pad, -hh + pad, w - pad * 2, h - pad * 2, Math.max(4, radius - 3));
-      c.fillStyle = card.tint || '#faf1de';
+      c.fillStyle = card.isWild ? '#f6e8ff' : (card.tint || '#faf1de');
       c.fill();
 
       // Aksen skin pada muka kartu
@@ -2094,8 +2329,17 @@
       const symR = Math.min(w, h) * 0.34;
       drawSymbol(c, card.symbol, symR);
 
-      // Tag "KUNCI" kecil agar langsung terbaca saat Intip Awal
-      if (card.isKey && !card.matched) {
+      // Tag "LIAR ★" pada Kartu Liar
+      if (card.isWild && !card.matched) {
+        roundRect(c, -24, hh - 17, 48, 13, 6);
+        c.fillStyle = '#7b2cbf';
+        c.fill();
+        c.fillStyle = '#fff5cc';
+        c.font = '700 8px Lexend, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('LIAR ★', 0, hh - 10);
+      } else if (card.isKey && !card.matched) {
         roundRect(c, -22, hh - 17, 44, 13, 6);
         c.fillStyle = '#c98818';
         c.fill();
@@ -2128,11 +2372,17 @@
       c.restore();
     }
 
-    // Kilau emas singkat saat gembok baru terbuka
+    // Kilau emas singkat saat gembok baru terbuka atau Mode Kilat Demam aktif
     if (card.unlockGlow > 0) {
       roundRect(c, -hw - 2, -hh - 2, w + 4, h + 4, radius + 2);
       c.strokeStyle = 'rgba(245, 194, 73, ' + Math.min(1, card.unlockGlow * 1.5).toFixed(2) + ')';
       c.lineWidth = 4;
+      c.stroke();
+    } else if (!card.matched && round.feverTimer > 0) {
+      const shimmer = 0.35 + 0.35 * Math.sin(t * 9 + card.col * 0.8 + card.row * 0.6);
+      roundRect(c, -hw - 1.5, -hh - 1.5, w + 3, h + 3, radius + 1.5);
+      c.strokeStyle = 'rgba(245, 194, 73, ' + shimmer.toFixed(2) + ')';
+      c.lineWidth = 2.6;
       c.stroke();
     }
 
@@ -2427,7 +2677,7 @@
     const known = (card) => brain.seen.get(slotOf(card));
     const isSecond = round.first && !round.second;
     const mates = isSecond
-      ? closed.filter((card) => known(card) === round.first.symbol)
+      ? closed.filter((card) => known(card) === round.first.symbol || card.isWild || round.first.isWild)
       : closed.filter((card) => known(card) && closed.some((other) => other !== card && known(other) === known(card)));
     if (mates.length) return mates.find((card) => card.bomb > 0) || mates[0];
     const fresh = closed.filter((card) => !known(card));

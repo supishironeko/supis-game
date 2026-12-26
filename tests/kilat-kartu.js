@@ -1,9 +1,9 @@
 /* node tests/kilat-kartu.js
    Tes otomatis tanpa dependensi eksternal untuk Kilat Kartu:
-   - 20 level dengan name & goal unik
+   - 50 level (5 babak + 5 Ujian Babak) dengan name & goal unik
    - 3 tingkat kesulitan (easy, normal, hard)
-   - Invarian papan semua 20 level (jumlah genap, berpasangan, kunci tidak terkunci)
-   - Simulasi menang (1..3 bintang, skor integer > 0), kalah saat waktu habis, gembok, geser, bom, kombo, Intip Kilat
+   - Invarian papan semua 50 level (jumlah genap, berpasangan, kunci/bom/liar tidak terkunci)
+   - Simulasi menang (1..3 bintang, skor integer > 0), kalah saat waktu habis, gembok, geser, bom, Kartu Liar, Mode Kilat Demam, Intip Kilat
    - Kontrak Supis.mount, input mouse/keyboard, suara, render kanvas, dan 4 skin + preview() */
 'use strict';
 
@@ -66,7 +66,7 @@ const cfgWindow = { Supis: {} };
 vm.runInNewContext(configSource, { window: cfgWindow });
 const gameMeta = cfgWindow.Supis.games.find((g) => g.id === 'kilat-kartu');
 assert(gameMeta, 'kilat-kartu harus terdaftar di config.js');
-assert.equal(gameMeta.levels, 20);
+assert.equal(gameMeta.levels, 50);
 const expectedSkinIds = Array.from(gameMeta.skins, (s) => s.id);
 assert.deepEqual(expectedSkinIds, ['kertas', 'stempel', 'lentera', 'sutera']);
 
@@ -98,17 +98,23 @@ for (const id of expectedSkinIds) {
   skin.drawAmbient(mockCtx, 480, 680, 2.0);
 }
 
-/* ---------- 2. Uji Logika Murni: 20 Level, 3 Kesulitan, Semua Mekanik ---------- */
+/* ---------- 2. Uji Logika Murni: 50 Level, 3 Kesulitan, Semua Mekanik ---------- */
 const logicPart = gameSource.split('  /* ---------- Antarmuka')[0];
 const logic = vm.runInNewContext(
   logicPart +
-  'return { LEVELS, DIFFICULTIES, SYMBOLS, createRound, flipCard, updateRound, activatePeek, cardAtSlot }; })()'
+  'return { LEVELS, CHAPTERS, DIFFICULTIES, SYMBOLS, createRound, flipCard, updateRound, activatePeek, cardAtSlot }; })()'
 );
 
 assert.equal(logic.SYMBOLS.length, 18, 'Harus ada tepat 18 simbol vektor kustom');
-assert.equal(logic.LEVELS.length, 20, 'campaign harus memiliki tepat 20 level');
-assert.equal(new Set(logic.LEVELS.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(logic.LEVELS.map((l) => l.goal)).size, 20, 'Semua goal level harus unik');
+assert.equal(logic.CHAPTERS.length, 5, 'Harus ada 5 babak');
+assert.equal(logic.LEVELS.length, 50, 'campaign harus memiliki tepat 50 level');
+assert.equal(new Set(logic.LEVELS.map((l) => l.name)).size, 50, 'Semua nama level harus unik');
+assert.equal(new Set(logic.LEVELS.map((l) => l.goal)).size, 50, 'Semua goal level harus unik');
+assert.deepEqual(
+  Array.from(logic.LEVELS.filter((l) => l.boss), (l) => l.level),
+  [10, 20, 30, 40, 50],
+  'Ujian Babak / Boss harus ada di Lv 10, 20, 30, 40, dan 50'
+);
 
 // Uji 3 kesulitan: santai, normal, kilat
 const rEasy = logic.createRound(16, 'easy', 42);
@@ -126,17 +132,18 @@ const easyBomb = rEasy.cards.find((c) => c.bomb > 0);
 const normBomb = rNorm.cards.find((c) => c.bomb > 0);
 assert.equal(easyBomb.bomb, normBomb.bomb + 2);
 
-// Validasi invarian papan & simulasi menang untuk SEMUA 20 level × 3 kesulitan
+// Validasi invarian papan & simulasi menang untuk SEMUA 50 level × 3 kesulitan
 const playedSounds = new Set();
 const collectEmit = (type, data) => {
   if (type === 'sound') playedSounds.add(data);
 };
 
 for (const diffId of ['easy', 'normal', 'hard']) {
-  for (let lv = 1; lv <= 20; lv++) {
+  for (let lv = 1; lv <= 50; lv++) {
     const r = logic.createRound(lv, diffId, 1000 + lv * 31);
     assert.equal(r.cards.length % 2, 0, 'Jumlah kartu harus genap pada level ' + lv);
     assert.equal(r.cards.length, r.def.cols * r.def.rows);
+    assert.equal(r.def.chapter, Math.floor((lv - 1) / 10), 'Babak level ' + lv + ' harus tepat');
 
     // Cek setiap simbol tepat 2 kartu
     const counts = new Map();
@@ -145,7 +152,7 @@ for (const diffId of ['easy', 'normal', 'hard']) {
       assert.equal(cnt, 2, `Simbol ${sym} di level ${lv} harus muncul 2 kali`);
     }
 
-    // Cek invarian kunci & gembok
+    // Cek invarian kunci, liar & gembok
     const lockedCards = r.cards.filter((c) => c.locked);
     if (r.def.locks > 0) {
       assert.equal(lockedCards.length, r.def.locks * 2);
@@ -155,6 +162,10 @@ for (const diffId of ['easy', 'normal', 'hard']) {
     } else {
       assert.equal(lockedCards.length, 0);
     }
+
+    const wildCards = r.cards.filter((c) => c.isWild);
+    assert.equal(wildCards.length, (r.def.wilds || 0) * 2);
+    assert(wildCards.every((c) => !c.locked && c.bomb === 0 && !c.isKey), 'Kartu liar tidak boleh terkunci, bom, atau kunci');
 
     // Cek bom tidak pernah terkunci
     const bombCards = r.cards.filter((c) => c.bomb > 0);
@@ -169,7 +180,7 @@ for (const diffId of ['easy', 'normal', 'hard']) {
 
     // Simulasi penyelesaian: bom dulu, lalu kunci, lalu sisanya
     let guard = 0;
-    while (!r.done && guard < 200) {
+    while (!r.done && guard < 260) {
       guard++;
       // Pastikan animasi geser selesai bila ada
       while (r.swapTimer > 0) logic.updateRound(r, 1 / 60, collectEmit);
@@ -276,12 +287,44 @@ for (const diffId of ['easy', 'normal', 'hard']) {
   assert.equal(r.combo, 3);
   assert.equal(r.peekCharge, 3, '3 kecocokan beruntun harus mengisi penuh meter Intip Kilat');
   assert(r.timeLeft >= timeBeforeThird + 1.9, 'Kombo >= 3 harus menambah +2 detik');
+  assert(r.feverTimer > 3.0, 'Mode Kilat Demam harus aktif saat kombo >= 3');
+
+  // Saat Kilat Demam aktif, waktu berjalan melambat (0.55x)
+  const tBeforeSlow = r.timeLeft;
+  logic.updateRound(r, 1.0, collectEmit);
+  assert(tBeforeSlow - r.timeLeft < 0.65, 'Waktu harus melambat selama Mode Kilat Demam aktif');
 
   // Aktifkan Intip Kilat -> 1.1 detik tanpa memutus kombo
   assert.equal(logic.activatePeek(r, collectEmit), true);
   assert.equal(r.peekCharge, 0);
   assert.equal(r.flashPeekTimer, 1.1);
   assert.equal(r.combo, 3, 'Intip Kilat tidak boleh memutus kombo');
+}
+
+// Cek mekanik Kartu Liar (wild + kartu biasa harus tetap bebas buntu & menyelesaikan papan!)
+{
+  const r = logic.createRound(24, 'normal', 2026);
+  while (r.revealTimer > 0) logic.updateRound(r, 0.1, collectEmit);
+  const wild = r.cards.find((c) => c.isWild);
+  const bomb = r.cards.find((c) => c.bomb > 0);
+  assert(wild && bomb, 'Level 24 harus punya Kartu Liar dan Kartu Bom');
+  assert.equal(logic.flipCard(r, wild, collectEmit), true);
+  assert.equal(logic.flipCard(r, bomb, collectEmit), true);
+  assert.equal(wild.matched, true);
+  assert.equal(bomb.matched, true);
+  assert.equal(r.cards.some((c) => c.bomb > 0), false, 'Kartu Liar + Bom harus menjinakkan pasangan bom');
+  // Sisa papan tetap 100% berpasangan dan bisa diselesaikan sampai menang
+  let guard = 0;
+  while (!r.done && guard < 100) {
+    guard++;
+    const rem = r.cards.filter((c) => !c.matched);
+    const a = rem[0];
+    const b = rem.find((c) => c.id !== a.id && c.symbol === a.symbol);
+    assert(b, 'Sisa kartu setelah Kartu Liar harus selalu punya pasangan sah');
+    logic.flipCard(r, a, collectEmit);
+    logic.flipCard(r, b, collectEmit);
+  }
+  assert.equal(r.result?.result, 'win');
 }
 
 // Cek kondisi kalah saat waktu habis
@@ -350,19 +393,19 @@ vm.runInNewContext(gameSource, { window: { Supis: mountSupis }, Math });
 assert(mountConfig, 'Supis.mount harus dipanggil');
 assert.equal(mountConfig.id, 'kilat-kartu');
 assert.equal(mountConfig.pausable, true);
-assert.equal(mountConfig.campaign.length, 20);
+assert.equal(mountConfig.campaign.length, 50);
 assert.equal(mockCanvas.style.touchAction, 'none', 'canvas.style.touchAction harus none');
 
-// Cek seluruh 7 cue suara terdefinisi
-for (const cue of ['kartu-flip', 'kartu-match', 'kartu-miss', 'kartu-unlock', 'kartu-swap', 'kartu-bomb', 'kartu-peek']) {
+// Cek seluruh 9 cue suara terdefinisi
+for (const cue of ['kartu-flip', 'kartu-match', 'kartu-miss', 'kartu-unlock', 'kartu-swap', 'kartu-bomb', 'kartu-peek', 'kartu-fever', 'kartu-wild']) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Suara harus terdefinisi: ' + cue);
   assert(playedSounds.has(cue), 'Suara harus terpicu dalam simulasi: ' + cue);
 }
 
 // Mulai ronde via onStart, uji keyboard, sentuh, render, dan kalah waktu habis
 mockShell.state = 'playing';
-mountConfig.onStart({ reason: 'start', options: { diff: 'hard' }, level: 20 });
-assert.equal(hudState.level, '20/20');
+mountConfig.onStart({ reason: 'start', options: { diff: 'hard' }, level: 50 });
+assert.equal(hudState.level, '50/50');
 assert.equal(keyHandler('ArrowRight', { repeat: false }), true);
 assert.equal(keyHandler('KeyS', { repeat: false }), true);
 assert.equal(keyHandler('Space', { repeat: false }), true);
@@ -375,11 +418,11 @@ canvasHandlers.pointerdown({ button: 0, x: 240, y: 300, preventDefault() {} });
 loopRender(2.0, 1);
 
 // Biarkan waktu habis sampai shell.finish terpanggil dengan result: 'lose'
-for (let i = 0; i < 60 * 100 && !finishedEnd; i++) loopUpdate(1 / 60);
+for (let i = 0; i < 60 * 180 && !finishedEnd; i++) loopUpdate(1 / 60);
 assert(finishedEnd, 'shell.finish harus terpanggil saat waktu habis');
 assert.equal(finishedEnd.result, 'lose');
 assert.equal(finishedEnd.stars, 0);
 
 console.log(
-  'Kilat Kartu: SEMUA TES LOLOS! 20 level × 3 kesulitan menang (1..3★), invarian kunci/gembok/geser/bom/Intip Kilat valid, kalah waktu habis valid, 7 suara & 4 skin preview lulus.'
+  'Kilat Kartu: SEMUA TES LOLOS! 50 level × 3 kesulitan menang (1..3★), 5 babak & 5 Ujian Babak, Mode Kilat Demam, Kartu Liar, kunci/gembok/geser/bom/Intip Kilat valid, kalah waktu habis valid, 9 suara & 4 skin preview lulus.'
 );

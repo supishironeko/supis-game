@@ -1,10 +1,11 @@
 /* node tests/laga-pantul.js
    Pengujian otomatis tanpa dependensi eksternal untuk Laga Pantul:
-   - 20 level valid (nama & tujuan unik, tanpa sel bertumpuk, semua bisa diinisialisasi & dimenangkan)
+   - 50 level valid dalam 5 Babak (nama & tujuan unik, Bos Totem Lv 10/20/30/40/50, tanpa sel bertumpuk, semua bisa dimenangkan)
+   - Demam Pantul (Ricochet Fever 2x skor, bonus bola, ledakan kuil)
    - 3 tingkat kesulitan (easy, normal, hard)
    - Mekanik fisika: bidik & garis pantulan, tembak, pantul, pickup +1 Bola, guci ledak, laser, prisma, bumper, relik emas, percepat 3x, tarik bola
    - Kondisi menang (result === 'win', stars 1..3, score integer > 0) dan kalah (result === 'lose', stars === 0)
-   - 4 skin (giok, tembaga, pasir, fajar) cocok dengan config.js, tanpa Path2D, preview & draw berjalan tanpa error. */
+   - 4 skin (giok, tembaga, pasir, fajar) cocok dengan config.js, tanpa Path2D, suara & preview berjalan tanpa error. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -23,19 +24,30 @@ assert(logicPart.length < gameSource.length, 'Pemisah Antarmuka harus ditemukan 
 
 const sim = vm.runInNewContext(
   logicPart +
-    '\nreturn { W, H, LEFT, RIGHT, TOP, COLS, CELL_W, CELL_H, GRID_X, GRID_Y, DANGER_Y, LAUNCH_Y, FLOOR_Y, RELIC_MAX, DIFFICULTY, campaign, createRound, traceAim, isTargetType }; })()'
+    '\nreturn { W, H, LEFT, RIGHT, TOP, COLS, CELL_W, CELL_H, GRID_X, GRID_Y, DANGER_Y, LAUNCH_Y, FLOOR_Y, RELIC_MAX, FEVER_THRESHOLD, DIFFICULTY, campaign, createRound, traceAim, isTargetType }; })()'
 );
 
-const { campaign, createRound, DIFFICULTY, COLS, RELIC_MAX, LAUNCH_Y, isTargetType } = sim;
+const { campaign, createRound, DIFFICULTY, COLS, RELIC_MAX, FEVER_THRESHOLD, LAUNCH_Y, isTargetType } = sim;
 
-/* ---------- 2. Verifikasi 20 Level & Integritas Peta ---------- */
-assert.equal(campaign.length, 20, 'Campaign harus tepat 20 level');
-assert.equal(new Set(campaign.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(campaign.map((l) => l.goal)).size, 20, 'Semua tujuan (goal) level harus unik');
+/* ---------- 2. Verifikasi 50 Level (5 Babak) & Integritas Peta ---------- */
+assert.equal(campaign.length, 50, 'Campaign harus tepat 50 level');
+assert.equal(new Set(campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(campaign.map((l) => l.goal)).size, 50, 'Semua 50 tujuan (goal) level harus unik');
+
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert(
+    campaign[bossLv - 1].items.some((it) => it.type === 'boss'),
+    `Level ${bossLv} harus memiliki Bos Totem 2x2`
+  );
+}
+const lateItems = campaign.slice(20).flatMap((lv) => lv.items);
+assert(lateItems.some((it) => it.type === 'prism'), 'Babak 3-5 harus memakai Prisma Pembelah');
+assert(lateItems.some((it) => it.type === 'urn'), 'Babak 3-5 harus memakai Guci Ledak');
+assert(lateItems.some((it) => it.type.startsWith('tri_')), 'Babak 3-5 harus memakai Monolit Segitiga');
 
 for (let idx = 0; idx < campaign.length; idx++) {
   const lv = campaign[idx];
-  assert.equal(lv.level, idx + 1, 'Nomor level harus berurutan 1..20');
+  assert.equal(lv.level, idx + 1, 'Nomor level harus berurutan 1..50');
   assert(lv.name.trim().length > 0 && lv.goal.trim().length > 0);
   assert(lv.balls >= 3 && lv.turns >= 8);
   assert(lv.goldTarget > 0);
@@ -237,12 +249,14 @@ function playLevel(lv, diffId) {
   return { r, endEvent };
 }
 
-// Pastikan bot dapat menyelesaikan seluruh 20 level pada 'easy' dan minimal menang bersih dengan score > 0 & stars 1..3
+// Pastikan bot dapat menyelesaikan seluruh 50 level pada 'easy' dan mayoritas besar pada 'normal'
 let winsEasy = 0;
 let winsNormal = 0;
+let feverSeen = 0;
 for (const lv of campaign) {
   const resEasy = playLevel(lv, 'easy');
   assert(resEasy.endEvent, `Level ${lv.level} (${lv.name}) harus selesai`);
+  if (resEasy.r.feverCount > 0) feverSeen += resEasy.r.feverCount;
   if (resEasy.endEvent.result === 'win') {
     winsEasy++;
     assert(resEasy.endEvent.stars >= 1 && resEasy.endEvent.stars <= 3, `Stars harus 1..3 pada level ${lv.level}`);
@@ -250,14 +264,50 @@ for (const lv of campaign) {
   }
   const resNorm = playLevel(lv, 'normal');
   assert(resNorm.endEvent, `Level ${lv.level} normal harus selesai`);
+  if (resNorm.r.feverCount > 0) feverSeen += resNorm.r.feverCount;
   if (resNorm.endEvent.result === 'win') {
     winsNormal++;
     assert(resNorm.endEvent.stars >= 1 && resNorm.endEvent.stars <= 3);
     assert(Number.isSafeInteger(resNorm.endEvent.score) && resNorm.endEvent.score > 0);
   }
 }
-assert.equal(winsEasy, 20, `Semua 20 level harus bisa dimenangkan (easy menang ${winsEasy}/20)`);
-assert(winsNormal >= 18, `Bot sederhana harus menang mayoritas level normal (menang ${winsNormal}/20)`);
+assert.equal(winsEasy, 50, `Semua 50 level harus bisa dimenangkan (easy menang ${winsEasy}/50)`);
+assert(winsNormal >= 45, `Bot sederhana harus menang mayoritas besar level normal (menang ${winsNormal}/50)`);
+assert(feverSeen > 0, 'Demam Pantul (Ricochet Fever) harus terpicu dalam simulasi 50 level');
+
+// Uji khusus Demam Pantul (Ricochet Fever): ambang kombo dalam satu tembakan -> 2x skor + bonus bola + event fever
+{
+  const feverEvents = [];
+  const feverChamber = {
+    level: 97,
+    name: 'Uji Demam Pantul',
+    goal: 'Uji kombo pantulan tinggi dalam satu tembakan',
+    balls: 14,
+    turns: 8,
+    descend: false,
+    goldTarget: 5000,
+    items: [
+      { c: 1, r: 0, hp: 30, type: 'box' },
+      { c: 2, r: 0, hp: 30, type: 'box' },
+      { c: 3, r: 0, hp: 30, type: 'box' },
+      { c: 4, r: 0, hp: 30, type: 'box' },
+      { c: 5, r: 0, hp: 30, type: 'box' },
+      { c: 2, r: 1, type: 'bumper' },
+      { c: 3, r: 2, type: 'prism' },
+      { c: 4, r: 1, type: 'bumper' },
+    ],
+  };
+  const r = createRound(feverChamber, 'normal', (name, data) => {
+    if (name === 'fever') feverEvents.push(data);
+  });
+  const startBalls = r.ballCount;
+  r.fire(-Math.PI / 2);
+  r.toggleSpeed();
+  for (let s = 0; s < 60 * 12 && r.phase === 'shoot'; s++) r.update(1 / 60);
+  assert(r.bestCombo >= FEVER_THRESHOLD, 'Kombo tembakan uji harus menembus ambang Demam Pantul');
+  assert(feverEvents.length >= 1, 'Event fever harus terpanggil saat Demam Pantul aktif');
+  assert.equal(r.ballCount, startBalls + 1, 'Demam Pantul pertama harus memberi +1 bola permanen');
+}
 
 // Uji khusus Relik Emas terpicu penuh
 {
@@ -339,6 +389,58 @@ for (const id of expectedSkins) {
   assert(parts.length >= 6, `spawnHitFx skin ${id} harus menghasilkan partikel`);
 }
 
+/* ---------- 9. Verifikasi Integrasi UI, Suara (termasuk pantul-fever) & HUD 1/50 ---------- */
+{
+  const definedSounds = {};
+  const hud = {};
+  let mountDef = null;
+  let loopUpdate = null;
+  let loopRender = null;
+  const mockCanvas = { style: {}, addEventListener() {} };
+  const uiCtx = createMockCtx();
+  uiCtx.fillText = () => {};
+  uiCtx.strokeText = () => {};
+
+  const uiSandbox = {
+    performance: { now: () => 1000 },
+    window: {
+      Supis: {
+        reducedMotion: false,
+        formatNumber: (n) => String(n),
+        sound: {
+          define(map) { Object.assign(definedSounds, map); },
+          play() {},
+        },
+        skins: { data: () => registeredSkins.giok },
+        canvas() { return { canvas: mockCanvas, ctx: uiCtx, toLogical: (e) => e }; },
+        mount(def) {
+          mountDef = def;
+          return {
+            level: 1,
+            state: 'playing',
+            options: { diff: 'normal' },
+            keys: new Set(),
+            stage: {},
+            setHud(id, v) { hud[id] = v; },
+            onKey() {},
+            loop(u, r) { loopUpdate = u; loopRender = r; },
+            ready() { if (def.onReady) def.onReady(); },
+            finish() {},
+          };
+        },
+      },
+    },
+  };
+  vm.runInNewContext(gameSource, uiSandbox);
+  assert.equal(mountDef.campaign.length, 50);
+  assert.equal(hud.level, '1/50');
+  for (const cue of ['pantul-fire', 'pantul-hit', 'pantul-break', 'pantul-urn', 'pantul-laser', 'pantul-plus', 'pantul-bumper', 'pantul-gold', 'pantul-prism', 'pantul-fever']) {
+    assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, `Cue suara ${cue} harus terdefinisi`);
+  }
+  loopUpdate(1 / 60);
+  loopRender(1.0);
+}
+
 console.log(
-  `Laga Pantul OK: 20 level valid (easy ${winsEasy}/20 menang, normal ${winsNormal}/20 menang), 3 kesulitan, semua benda khusus & Relik Emas, serta 4 skin terverifikasi.`
+  `Laga Pantul OK: 50/50 level valid (easy ${winsEasy}/50 menang, normal ${winsNormal}/50 menang), Demam Pantul (${feverSeen}× terpicu), 3 kesulitan, 10 suara, & 4 skin terverifikasi.`
 );

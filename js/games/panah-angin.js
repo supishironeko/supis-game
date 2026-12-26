@@ -1,5 +1,5 @@
-/* Panah Angin • 2D Physics Archery dengan Gravitasi, Angin, Apel, Perisai, Lampion & Gong.
-   Vanilla JS (IIFE, 'use strict'), kanvas 480x680, 20 ujian panahan, 3 kesulitan, 4 skin. */
+/* Panah Angin • 2D Physics Archery dengan Gravitasi, Angin, Apel, Perisai, Lampion, Gong & Fokus Badai.
+   Vanilla JS (IIFE, 'use strict'), kanvas 480x680, 50 ujian panahan (5 Babak), 3 kesulitan, 4 skin. */
 (function () {
   'use strict';
 
@@ -53,6 +53,15 @@
         ['triangle', 170, 42, 0.34, 0.34, 0],
         ['sawtooth', 120, 48, 0.22, 0.14, 0.04],
       ],
+      'panah-fever': [
+        ['triangle', 660, 880, 0.1, 0.22, 0],
+        ['sine', 990, 1320, 0.14, 0.22, 0.06],
+        ['sine', 1320, 1760, 0.22, 0.2, 0.14],
+      ],
+      'panah-gold': [
+        ['sine', 1047, 1319, 0.1, 0.22, 0],
+        ['triangle', 1568, 2093, 0.2, 0.22, 0.06],
+      ],
     });
   }
 
@@ -80,13 +89,13 @@
     },
   };
 
-  /* 20 Ujian Panahan dengan nama & tujuan unik.
-     targets: { x, y, r, mx, my, speed, phase }
+  /* 50 Ujian Panahan (5 Babak, Boss di Lv 10, 20, 30, 40, 50) dengan nama & tujuan unik.
+     targets: { x, y, r, mx, my, speed, phase, gold }
      apples:  { px, py, rope, swing, speed, phase }
      shields: { x, y, w, h, mx, my, speed, phase }
      lanterns:{ x, y, r, blast, my, speed, phase }
      gongs:   { x, y, len, angle } — angle = sudut garis permukaan gong (rad) */
-  const LEVELS = [
+  const BASE_LEVELS = [
     {
       name: 'Halaman Bambu',
       goal: 'Kenali tarikan busur dan bidik pusat emas pada 2 sasaran diam.',
@@ -416,7 +425,7 @@
     },
     {
       name: 'Ujian Pendekar Angin',
-      goal: 'Luluskan ujian terakhir dengan memadukan angin, pantulan gong, lampion, dan Tepat Jantung.',
+      goal: 'UJIAN BABAK 2: Padukan angin, pantulan gong, lampion, dan Tepat Jantung untuk lulus Babak 2!',
       arrows: 12,
       wind: -2.6,
       gust: 2.8,
@@ -444,6 +453,179 @@
       ],
     },
   ];
+
+  // Babak 3–5 (Lv 21–50): Target Emas Bonus, Sasaran Ganda, Angin Bergelombang & Boss Babak 30/40/50
+  const EXTRA_LEVEL_SPECS = [
+    // === BABAK 3: LEMBAH EMAS & SASARAN GANDA (Lv 21–30) ===
+    { name: 'Sasaran Emas Pertama', goal: 'Kenali Target Emas bergerak cepat yang memberi poin 2× dan +1 panah ekstra!', act: 3, arrows: 10, wind: 1.4, gust: 0.8, gold: 1, twins: 1, staticT: 1 },
+    { name: 'Ayunan Kembar', goal: 'Tembak sepasang Sasaran Ganda yang bergerak berlawanan arah secara presisi.', act: 3, arrows: 10, wind: -1.8, gust: 1.0, twins: 2, apples: 1 },
+    { name: 'Taman Lampion Emas', goal: 'Pecahkan lampion senja untuk meruntuhkan sasaran ganda sekaligus target emas.', act: 3, arrows: 10, wind: 2.2, gust: 1.2, gold: 1, lanterns: 1, twins: 1, staticT: 1 },
+    { name: 'Bambu Kembar Timur', goal: 'Jaga Fokus Badai tiga tembakan beruntun demi menggandakan skor panahan!', act: 3, arrows: 11, wind: 2.6, gust: 1.4, gold: 1, twins: 1, apples: 2 },
+    { name: 'Gerbang Perisai Emas', goal: 'Tembak melambung melewati perisai kayu menuju target emas di balik benteng.', act: 3, arrows: 11, wind: -2.2, gust: 1.3, gold: 1, shields: 1, staticT: 2, apples: 1 },
+    { name: 'Gema Lembah Emas', goal: 'Pantulkan anak panah dari gong perunggu menuju gugusan sasaran bawah.', act: 3, arrows: 11, wind: 1.5, gust: 1.5, gold: 1, gongs: 1, shields: 1, staticT: 2, lanterns: 1 },
+    { name: 'Hujan Apel Emas', goal: 'Sambar dua apel berayun dan target emas cepat untuk mengisi Panah Belah instan.', act: 3, arrows: 11, wind: -2.8, gust: 1.4, gold: 1, apples: 2, twins: 1 },
+    { name: 'Pelataran Gong Kembar', goal: 'Gunakan dua gong pantul di sudut berlawanan untuk menjangkau sasaran tinggi.', act: 3, arrows: 12, wind: 2.0, gust: 1.6, gold: 1, gongs: 2, staticT: 2, twins: 1 },
+    { name: 'Benteng Lampion Kembar', goal: 'Picu ledakan berantai dua lampion saat celah perisai kayu sedang terbuka.', act: 3, arrows: 12, wind: -2.5, gust: 1.8, gold: 1, shields: 1, lanterns: 2, staticT: 2, apples: 1 },
+    { name: 'Ujian Menara Emas', goal: 'UJIAN BABAK 3: Taklukkan 2 Target Emas, sasaran ganda, perisai bergerak & gong!', act: 3, boss: true, arrows: 14, wind: 2.4, gust: 2.0, gold: 2, twins: 1, shields: 1, lanterns: 1, gongs: 1, apples: 1 },
+
+    // === BABAK 4: BADAI GELOMBANG & HALILINTAR (Lv 31–40) ===
+    { name: 'Gelombang Angin Pertama', goal: 'Waspadai Angin Bergelombang yang berubah irama di tengah penerbangan panah!', act: 4, arrows: 11, wind: 1.6, gust: 2.4, gustWave: true, gold: 1, twins: 1, staticT: 1 },
+    { name: 'Puncak Seruling Angin', goal: 'Selaraskan tarikan busur dengan puncak hembusan angin bergelombang.', act: 4, arrows: 11, wind: -2.4, gust: 2.5, gustWave: true, gold: 1, twins: 1, apples: 2 },
+    { name: 'Tebing Perisai Bergeser', goal: 'Lewati dua perisai naik-turun dan hancurkan sasaran ganda di baliknya.', act: 4, arrows: 12, wind: 2.0, gust: 2.2, gustWave: true, shields: 2, twins: 1, staticT: 1, gold: 1 },
+    { name: 'Lentera Badai Sore', goal: 'Arahkan Panah Belah ke lampion bergerak saat angin bergelombang bertiup.', act: 4, arrows: 12, wind: -2.6, gust: 2.4, gustWave: true, lanterns: 2, twins: 1, gold: 1, apples: 1 },
+    { name: 'Kuil Gema Halilintar', goal: 'Pantulkan panah dari gong perunggu menembus pusaran angin bergelombang.', act: 4, arrows: 12, wind: 1.8, gust: 2.6, gustWave: true, gongs: 2, shields: 1, staticT: 2, gold: 1 },
+    { name: 'Tarian Tiga Sasaran', goal: 'Cetak rentetan Tepat Jantung untuk bonus panah ekstra di arena bergerak cepat.', act: 4, arrows: 12, wind: -3.0, gust: 2.5, gustWave: true, twins: 2, gold: 1, apples: 1 },
+    { name: 'Jembatan Badai Daun', goal: 'Amati pusaran daun maple dan sambar target emas sebelum angin berbalik arah.', act: 4, arrows: 13, wind: 2.8, gust: 2.7, gustWave: true, shields: 1, lanterns: 1, gold: 2, staticT: 2, apples: 1 },
+    { name: 'Menara Gong Bergelombang', goal: 'Rangkai pantulan gong dan ledakan lampion untuk membersihkan benteng tinggi.', act: 4, arrows: 13, wind: -2.2, gust: 2.8, gustWave: true, gongs: 2, lanterns: 2, shields: 1, staticT: 2, gold: 1 },
+    { name: 'Lorong Halilintar', goal: 'Pertahankan Fokus Badai 2× melewati celah perisai ganda dan apel cepat.', act: 4, arrows: 13, wind: 3.1, gust: 2.6, gustWave: true, shields: 2, apples: 2, gold: 1, twins: 1 },
+    { name: 'Ujian Badai Halilintar', goal: 'UJIAN BABAK 4: Kuasai badai bergelombang dengan 2 Target Emas, 2 gong & 2 lampion!', act: 4, boss: true, arrows: 15, wind: -2.8, gust: 3.0, gustWave: true, gold: 2, twins: 1, shields: 1, lanterns: 2, gongs: 2, apples: 2 },
+
+    // === BABAK 5: PUNCAK DEWA PANAH (Lv 41–50) ===
+    { name: 'Gerbang Langit Senja', goal: 'Masuki Babak Akhir: taklukkan sasaran ganda gesit dan target emas melayang.', act: 5, arrows: 13, wind: 2.5, gust: 2.8, gustWave: true, gold: 2, twins: 1, staticT: 1, apples: 1 },
+    { name: 'Benteng Awan Berapi', goal: 'Ledakkan dua lampion di antara perisai bergerak dalam hembusan badai.', act: 5, arrows: 13, wind: -2.9, gust: 2.8, gustWave: true, shields: 2, lanterns: 2, staticT: 2, gold: 1, apples: 1 },
+    { name: 'Panggung Gema Naga', goal: 'Gunakan dua gong pantul di langit sore untuk menyambar target emas ganda.', act: 5, arrows: 13, wind: 2.2, gust: 3.0, gustWave: true, gongs: 2, gold: 2, twins: 1, shields: 1 },
+    { name: 'Kebun Dewa Musim Gugur', goal: 'Bidik dua apel cepat dan sasaran ganda tanpa memutus rentetan Fokus Badai.', act: 5, arrows: 14, wind: -3.2, gust: 2.9, gustWave: true, apples: 2, twins: 2, gold: 1 },
+    { name: 'Menara Angin Barat', goal: 'Tembus angin kencang bergelombang menuju tiga lapis pertahanan perisai.', act: 5, arrows: 14, wind: -3.4, gust: 3.0, gustWave: true, shields: 2, lanterns: 1, gold: 2, staticT: 2 },
+    { name: 'Kubah Lampion Emas', goal: 'Picu reaksi berantai lampion untuk menyapu sasaran ganda sekaligus apel.', act: 5, arrows: 14, wind: 2.8, gust: 3.1, gustWave: true, lanterns: 2, twins: 1, apples: 2, gold: 2 },
+    { name: 'Teras Pendekar Sejati', goal: 'Gabungkan Panah Belah, pantulan gong, dan tembakan melambung presisi tinggi.', act: 5, arrows: 15, wind: -2.6, gust: 3.2, gustWave: true, gongs: 2, shields: 2, lanterns: 1, gold: 2, staticT: 2 },
+    { name: 'Pusaran Angin Kembar', goal: 'Kunci ritme dua pasang sasaran ganda di puncak badai angin bergelombang.', act: 5, arrows: 15, wind: 3.3, gust: 3.2, gustWave: true, twins: 2, gold: 2, lanterns: 1, apples: 1 },
+    { name: 'Gerbang Mahkota Angin', goal: 'Ujian pra-final: bersihkan seluruh formasi benteng, apel & target emas!', act: 5, arrows: 15, wind: -3.1, gust: 3.3, gustWave: true, gongs: 2, shields: 2, lanterns: 2, gold: 2, twins: 1, apples: 2 },
+    { name: 'Mahkota Dewa Angin', goal: 'UJIAN BABAK 5 (FINAL): Taklukkan panggung puncak 3 Target Emas, 2 gong, 2 lampion & badai!', act: 5, boss: true, arrows: 17, wind: -2.8, gust: 3.4, gustWave: true, gongs: 2, shields: 1, lanterns: 2, gold: 3, twins: 1, apples: 2 },
+  ];
+
+  function buildExtraLevel(sp, idx) {
+    const n = 21 + idx;
+    const targets = [];
+    const apples = [];
+    const shields = [];
+    const lanterns = [];
+    const gongs = [];
+
+    // Perisai (tetap menyisakan ruang tembak melambung / celah bergerak)
+    if (sp.shields >= 1) {
+      shields.push({
+        x: 232 + (n % 3) * 8,
+        y: 435,
+        w: 18,
+        h: 120,
+        my: sp.act >= 4 || sp.boss ? 72 : 52,
+        speed: 1.55 + (n % 4) * 0.16,
+        phase: idx * 0.7,
+      });
+    }
+    if (sp.shields >= 2) {
+      shields.push({
+        x: 316,
+        y: 350,
+        w: 18,
+        h: 105,
+        my: 66,
+        speed: 1.85 + (n % 3) * 0.15,
+        phase: idx * 0.7 + Math.PI,
+      });
+    }
+
+    // Gong Pantul
+    if (sp.gongs >= 1) {
+      gongs.push({ x: 332 + (n % 3) * 10, y: 156, len: 104, angle: 0.24 });
+    }
+    if (sp.gongs >= 2) {
+      gongs.push({ x: 450, y: 335, len: 100, angle: Math.PI / 2 - 0.14 });
+    }
+
+    // Lampion Ledak
+    if (sp.lanterns >= 1) {
+      lanterns.push({
+        x: 378,
+        y: 448,
+        r: 20,
+        blast: 115,
+        my: sp.act >= 4 ? 36 : 0,
+        speed: 1.5,
+        phase: idx * 0.5,
+      });
+    }
+    if (sp.lanterns >= 2) {
+      lanterns.push({
+        x: 358,
+        y: 296,
+        r: 20,
+        blast: 108,
+        my: 28,
+        speed: 1.65,
+        phase: idx * 0.9 + 1.4,
+      });
+    }
+
+    // Sasaran diam / dasar
+    const staticSpots = [
+      { x: 342, y: 522, r: 24 },
+      { x: 420, y: 405, r: 24 },
+      { x: 398, y: 268, r: 23 },
+    ];
+    for (let i = 0; i < (sp.staticT || 0) && i < staticSpots.length; i++) {
+      targets.push(Object.assign({}, staticSpots[i]));
+    }
+
+    // Sasaran Ganda (pasangan bergerak sinkron berlawanan)
+    for (let p = 0; p < (sp.twins || 0); p++) {
+      const baseX = p === 0 ? 355 : 418;
+      const baseY = p === 0 ? 468 : 318;
+      const spd = 1.65 + (sp.act - 3) * 0.22 + p * 0.2;
+      targets.push({ x: baseX - 36, y: baseY, r: 24, my: 56, speed: spd, phase: p * 1.1 });
+      targets.push({ x: baseX + 36, y: baseY, r: 24, my: 56, speed: spd, phase: p * 1.1 + Math.PI });
+    }
+
+    // Target Emas Bonus bergerak cepat!
+    const goldSpots = [
+      { x: 375, y: 248, mx: 52, my: 22, speed: 2.25 },
+      { x: 416, y: 505, mx: 0, my: 58, speed: 2.4 },
+      { x: 315, y: 335, mx: 42, my: 32, speed: 2.5 },
+    ];
+    for (let g = 0; g < (sp.gold || 0) && g < goldSpots.length; g++) {
+      const gs = goldSpots[g];
+      targets.push({
+        x: gs.x,
+        y: gs.y,
+        r: 21,
+        mx: gs.mx,
+        my: gs.my,
+        speed: gs.speed + (sp.act - 3) * 0.15,
+        phase: idx * 0.8 + g * 2.0,
+        gold: true,
+      });
+    }
+
+    // Apel Berayun
+    const appleSpots = [
+      { px: 282, py: 158, rope: 88, swing: 0.42, speed: 2.1, phase: idx * 0.6 },
+      { px: 404, py: 146, rope: 84, swing: 0.44, speed: 2.25, phase: idx * 0.6 + 2.1 },
+    ];
+    for (let a = 0; a < (sp.apples || 0) && a < appleSpots.length; a++) {
+      apples.push(Object.assign({}, appleSpots[a]));
+    }
+
+    return {
+      name: sp.name,
+      goal: sp.goal,
+      act: sp.act,
+      boss: Boolean(sp.boss),
+      arrows: sp.arrows,
+      wind: sp.wind,
+      gust: sp.gust || 0,
+      gustSpeed: 0.8 + (sp.act - 3) * 0.15,
+      gustWave: Boolean(sp.gustWave),
+      targets,
+      apples,
+      shields,
+      lanterns,
+      gongs,
+    };
+  }
+
+  const LEVELS = BASE_LEVELS.map((lv, idx) =>
+    Object.assign({ act: idx < 10 ? 1 : 2, boss: idx === 9 || idx === 19 }, lv)
+  ).concat(EXTRA_LEVEL_SPECS.map(buildExtraLevel));
 
   // Utilitas matematika & geometri
   function clamp(v, lo, hi) {
@@ -508,6 +690,9 @@
   let bullseyes = 0;
   let combo = 1;
   let hitStreak = 0;
+  let perfectStreak = 0;
+  let feverActive = false;
+  let feverFlash = 0;
   let splitCharge = 0;
   let splitReady = false;
   let splitArmed = false;
@@ -515,6 +700,7 @@
   let baseWind = 0;
   let gustAmp = 0;
   let gustSpeed = 0.7;
+  let gustWave = false;
   let currentWind = 0;
   let shotSeq = 0;
   let shotCooldown = 0;
@@ -570,7 +756,7 @@
   const shell = Supis.mount({
     id: 'panah-angin',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'arrows', label: 'Panah', value: 8 },
     ],
@@ -578,7 +764,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Panah Angin',
-      text: 'Tarik busur, rasakan arah angin musim gugur, dan taklukkan 20 ujian panahan.',
+      text: 'Tarik busur, rasakan arah angin musim gugur, nyalakan Fokus Badai, dan taklukkan 50 ujian panahan (5 Babak)!',
     },
     options: [
       {
@@ -673,8 +859,42 @@
   }
 
   function computeWind(t) {
-    const raw = baseWind + (gustAmp ? Math.sin(t * gustSpeed) * gustAmp : 0);
+    let raw = baseWind;
+    if (gustAmp) {
+      raw += Math.sin(t * gustSpeed) * gustAmp;
+      if (gustWave) {
+        raw += Math.sin(t * gustSpeed * 2.1 + 1.1) * gustAmp * 0.32;
+      }
+    }
     return raw * diff.windMult;
+  }
+
+  function feverMultiplier() {
+    if (!feverActive) return 1;
+    return hitStreak >= 5 ? 2.0 : 1.5;
+  }
+
+  function onPerfectHit(x, y) {
+    perfectStreak++;
+    if (perfectStreak > 0 && perfectStreak % 3 === 0) {
+      arrowsLeft++;
+      addFloat(x, y - 48, '+1 PANAH SEMPURNA!', '#88ff9c', 1.05);
+      addShockwave(BOW_X, BOW_Y, 54, '#88ff9c');
+    }
+  }
+
+  function checkFeverActivate(x, y) {
+    if (hitStreak >= 3) {
+      const wasActive = feverActive;
+      feverActive = true;
+      if (!wasActive) {
+        feverFlash = 1.0;
+        playSound('panah-fever');
+        addShockwave(BOW_X, BOW_Y, 72, '#ffe052');
+        addFloat(W / 2, 130, 'FOKUS BADAI! ' + feverMultiplier() + '× SKOR!', '#ffe45c', 1.25);
+        shake = Math.max(shake, 5);
+      }
+    }
   }
 
   function setupLevel(lvNum, dk) {
@@ -688,6 +908,9 @@
     bullseyes = 0;
     combo = 1;
     hitStreak = 0;
+    perfectStreak = 0;
+    feverActive = false;
+    feverFlash = 0;
     splitCharge = 0;
     splitReady = false;
     splitArmed = false;
@@ -695,6 +918,7 @@
     baseWind = def.wind || 0;
     gustAmp = def.gust || 0;
     gustSpeed = def.gustSpeed || 0.75;
+    gustWave = Boolean(def.gustWave);
     currentWind = computeWind(0);
     shotSeq = 0;
     shotCooldown = 0;
@@ -718,6 +942,7 @@
       my: t.my || 0,
       speed: t.speed || 0,
       phase: t.phase || 0,
+      gold: Boolean(t.gold),
       hit: false,
       hitFlash: 0,
       sway: 0,
@@ -881,30 +1106,48 @@
       const isInner = distFromCenter <= target.r * 0.7;
 
       hitStreak++;
-      if (isBull) {
+      checkFeverActivate(target.x, target.y);
+
+      if (isBull || target.gold) {
         bullseyes++;
         combo = Math.min(5, combo + 1);
+        onPerfectHit(target.x, target.y);
+      } else {
+        perfectStreak = 0;
       }
-      const basePts = isBull ? 180 : isInner ? 110 : 70;
-      const pts = Math.round(basePts * combo * diff.scoreMult);
+
+      const fMult = feverMultiplier();
+      const basePts = (isBull ? 180 : isInner ? 110 : 70) * (target.gold ? 2 : 1);
+      const pts = Math.round(basePts * combo * fMult * diff.scoreMult);
       score += pts;
       if (arrow) shotHits[arrow.shotId] = true;
 
-      if (isBull) {
+      if (target.gold) {
+        arrowsLeft++;
         awardCharge(2);
-        playSound('panah-bull', 1 + (combo - 1) * 0.08);
+        playSound('panah-gold', 1 + Math.min(0.45, (hitStreak - 1) * 0.08));
+        addShockwave(target.x, target.y, target.r * 2.8, '#ffe85c');
+        addShockwave(target.x, target.y, target.r * 1.7, '#ffffff');
+        addFloat(target.x, target.y - target.r - 12, 'TARGET EMAS! +1 PANAH +' + pts, '#ffe85c', 1.15);
+        shake = Math.max(shake, 5.5);
+        spawnParticles(target.x, target.y, 22, ['#fff6b0', '#ffd23f', '#ff9b26', '#ffffff'], 220, { useSkin: true });
+      } else if (isBull) {
+        awardCharge(2);
+        playSound('panah-bull', 1 + Math.min(0.55, (combo - 1) * 0.08 + (feverActive ? 0.1 : 0)));
         addShockwave(target.x, target.y, target.r * 2.4, '#ffe169');
+        if (feverActive) addShockwave(target.x, target.y, target.r * 1.5, '#ff8e3c');
         addFloat(target.x, target.y - target.r - 12, 'TEPAT JANTUNG! +' + pts, '#ffe873', 1.12);
         if (combo > 1) {
           addFloat(target.x, target.y - target.r - 32, 'KOMBO ×' + combo, '#ff9c42', 0.95);
         }
-        shake = Math.max(shake, 4.5);
-        spawnParticles(target.x, target.y, 18, sparkCols, 190, { useSkin: true });
+        shake = Math.max(shake, feverActive ? 6 : 4.5);
+        spawnParticles(target.x, target.y, feverActive ? 24 : 18, sparkCols, 195, { useSkin: true });
       } else {
         awardCharge(1);
-        playSound('panah-hit');
-        addFloat(target.x, target.y - target.r - 10, '+' + pts, '#fff5dc', 0.96);
-        spawnParticles(target.x, target.y, 10, sparkCols, 130, { useSkin: true });
+        playSound('panah-hit', 1 + Math.min(0.4, (hitStreak - 1) * 0.07));
+        addFloat(target.x, target.y - target.r - 10, '+' + pts, feverActive ? '#ffe680' : '#fff5dc', 0.96);
+        if (feverActive) addShockwave(target.x, target.y, target.r * 1.5, '#ffe066');
+        spawnParticles(target.x, target.y, feverActive ? 14 : 10, sparkCols, 140, { useSkin: true });
       }
       updateHud();
     } else {
@@ -937,11 +1180,13 @@
     bullseyes++;
     hitStreak++;
     combo = Math.min(5, combo + 1);
-    const pts = Math.round(240 * combo * diff.scoreMult);
+    checkFeverActivate(apple.x, apple.y);
+    onPerfectHit(apple.x, apple.y);
+    const pts = Math.round(240 * combo * feverMultiplier() * diff.scoreMult);
     score += pts;
     if (arrow) shotHits[arrow.shotId] = true;
     awardCharge(2);
-    playSound('panah-bull', 1.15);
+    playSound('panah-bull', 1.15 + Math.min(0.4, (hitStreak - 1) * 0.06));
     addShockwave(apple.x, apple.y, 44, '#ff6b4a');
     addFloat(apple.x, apple.y - 24, 'APEL TEPAT! +' + pts, '#ffeb7a', 1.08);
     spawnParticles(apple.x, apple.y, 16, ['#d93326', '#ff704d', '#fff0c8', '#5c9c46'], 175, { useSkin: false });
@@ -1002,9 +1247,11 @@
     for (const a of arrows) {
       if (a.shotId === shotId && a.active) return;
     }
-    // Tembakan meleset total -> reset streak & kombo
+    // Tembakan meleset total -> reset streak, fokus badai & kombo
     combo = 1;
     hitStreak = 0;
+    perfectStreak = 0;
+    feverActive = false;
   }
 
   function updateMovingEntities(dt) {
@@ -1266,6 +1513,7 @@
     if (shake > 0) shake = Math.max(0, shake - dt * 22);
     if (recoil > 0) recoil = Math.max(0, recoil - dt * 5.5);
     if (drawSoundTimer > 0) drawSoundTimer = Math.max(0, drawSoundTimer - dt);
+    if (feverFlash > 0) feverFlash = Math.max(0, feverFlash - dt * 2.2);
 
     // Kontrol keyboard mulus untuk sudut & tenaga
     if (!drag && !endState) {
@@ -1602,12 +1850,25 @@
     ctx.lineTo(armX, armY);
     ctx.stroke();
 
+    // Aura Fokus Badai menyala di sekitar pemanah & busur
+    if (feverActive) {
+      const auraR = 46 + Math.sin(time * 8) * 5;
+      const aura = ctx.createRadialGradient(BOW_X, BOW_Y + 6, 8, BOW_X, BOW_Y + 6, auraR);
+      aura.addColorStop(0, 'rgba(255, 232, 110, 0.52)');
+      aura.addColorStop(0.6, 'rgba(255, 145, 42, 0.24)');
+      aura.addColorStop(1, 'rgba(255, 145, 42, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(BOW_X, BOW_Y + 6, auraR, 0, TAU);
+      ctx.fill();
+    }
+
     // Busur animatif dari skin aktif
     const readyArrow = arrowsLeft > 0 && !endState && shotCooldown <= 0.04;
     if (skin && skin.drawBow) {
       skin.drawBow(ctx, BOW_X, BOW_Y, aimAngle, drawPull, time, {
         readyArrow,
-        splitArmed: splitReady && splitArmed,
+        splitArmed: (splitReady && splitArmed) || feverActive,
       });
     }
 
@@ -1704,27 +1965,59 @@
       ctx.translate(t.x, t.y);
       ctx.rotate(t.sway);
 
-      // Bingkai jerami luar
-      ctx.fillStyle = '#c49654';
-      ctx.beginPath();
-      ctx.arc(0, 0, t.r + 3, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#6b4124';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Cincin sasaran merah-putih-emas klasik
-      const rings = [
-        [t.r, '#f8edd8'],
-        [t.r * 0.76, '#c93828'],
-        [t.r * 0.54, '#f8edd8'],
-        [t.r * 0.34, '#f2b82e'],
-      ];
-      for (const [rr, col] of rings) {
+      // Bingkai sasaran (emas berkilau bila Target Emas Bonus!)
+      if (t.gold) {
+        const gAura = ctx.createRadialGradient(0, 0, t.r * 0.4, 0, 0, t.r * 1.75);
+        gAura.addColorStop(0, 'rgba(255, 230, 96, 0.65)');
+        gAura.addColorStop(1, 'rgba(255, 196, 48, 0)');
+        ctx.fillStyle = gAura;
         ctx.beginPath();
-        ctx.arc(0, 0, rr, 0, TAU);
-        ctx.fillStyle = col;
+        ctx.arc(0, 0, t.r * 1.75, 0, TAU);
         ctx.fill();
+
+        ctx.fillStyle = '#ffd54a';
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r + 3.5, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = '#995c0c';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const goldRings = [
+          [t.r, '#fff7cc'],
+          [t.r * 0.76, '#f2a418'],
+          [t.r * 0.52, '#fff5b8'],
+          [t.r * 0.3, '#ff4d2e'],
+        ];
+        for (const [rr, col] of goldRings) {
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, 0, TAU);
+          ctx.fillStyle = col;
+          ctx.fill();
+        }
+      } else {
+        // Bingkai jerami luar
+        ctx.fillStyle = '#c49654';
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r + 3, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = '#6b4124';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Cincin sasaran merah-putih-emas klasik
+        const rings = [
+          [t.r, '#f8edd8'],
+          [t.r * 0.76, '#c93828'],
+          [t.r * 0.54, '#f8edd8'],
+          [t.r * 0.34, '#f2b82e'],
+        ];
+        for (const [rr, col] of rings) {
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, 0, TAU);
+          ctx.fillStyle = col;
+          ctx.fill();
+        }
       }
 
       // Titik kilau di pusat emas
@@ -2013,7 +2306,7 @@
     const absW = Math.abs(currentWind);
     const windLabel = absW < 0.2
       ? 'ANGIN TENANG'
-      : 'ANGIN ' + (currentWind > 0 ? '▶ ' : '◀ ') + absW.toFixed(1) + (gustAmp > 0 ? ' ~' : '');
+      : 'ANGIN ' + (currentWind > 0 ? '▶ ' : '◀ ') + absW.toFixed(1) + (gustWave ? ' ≈≈' : gustAmp > 0 ? ' ~' : '');
     ctx.fillStyle = '#ffe9b8';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
@@ -2071,20 +2364,24 @@
     ctx.textBaseline = 'middle';
     ctx.fillText((tot - rem) + '/' + tot, W - 68, 30);
 
-    // 3. Kombo & Bullseye badge di pojok kiri atas
-    if (combo > 1 || bullseyes > 0) {
-      ctx.fillStyle = 'rgba(46, 24, 15, 0.84)';
-      roundedRect(ctx, 14, 12, 98, 36, 10);
+    // 3. Fokus Badai / Kombo & Bullseye badge di pojok kiri atas
+    if (feverActive || combo > 1 || bullseyes > 0) {
+      ctx.fillStyle = feverActive ? 'rgba(138, 52, 12, 0.92)' : 'rgba(46, 24, 15, 0.84)';
+      roundedRect(ctx, 14, 12, 106, 36, 10);
       ctx.fill();
-      ctx.strokeStyle = combo > 1 ? '#ffd859' : '#d69952';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = feverActive ? '#ffe85c' : (combo > 1 ? '#ffd859' : '#d69952');
+      ctx.lineWidth = feverActive ? 2.2 : 1.6;
       ctx.stroke();
 
-      ctx.fillStyle = '#ffe173';
-      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = feverActive ? '#fff8b8' : '#ffe173';
+      ctx.font = 'bold 11.5px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(combo > 1 ? 'KOMBO ×' + combo : 'JANTUNG: ' + bullseyes, 63, 30);
+      ctx.fillText(
+        feverActive ? 'BADAI ' + feverMultiplier() + '×' : (combo > 1 ? 'KOMBO ×' + combo : 'JANTUNG: ' + bullseyes),
+        67,
+        30
+      );
     }
 
     // 4. Tombol & Meter Panah Belah (Split 3 Panah) di bawah kanan

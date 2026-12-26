@@ -1,4 +1,4 @@
-/* Koki Kilat — Fast-Paced Nusantara Street-Food Cooking & Order Rush (15 Level, 3 Kesulitan).
+/* Koki Kilat — Fast-Paced Nusantara Street-Food Cooking & Order Rush (50 Level / 5 Babak, 3 Kesulitan).
    Vanilla JS murni, IIFE, 'use strict', tanpa dependensi eksternal dan tanpa Path2D. */
 (function () {
   'use strict';
@@ -52,6 +52,12 @@
         ['sawtooth', 260, 140, 0.16, 0.2, 0],
         ['triangle', 180, 95, 0.24, 0.26, 0.12],
       ],
+      'koki-fever': [
+        ['triangle', 587, 880, 0.09, 0.24, 0],
+        ['triangle', 880, 1175, 0.11, 0.24, 0.07],
+        ['sine', 1175, 1760, 0.22, 0.24, 0.14],
+        ['sine', 1760, 2349, 0.24, 0.18, 0.22],
+      ],
     });
   }
 
@@ -83,98 +89,67 @@
     },
   };
 
-  /* ---------- 15 Giliran Pasar Malam Unik ---------- */
+  /* ---------- 50 Giliran Pasar Malam Unik (5 Babak, Boss di Lv 10, 20, 30, 40, 50) ---------- */
   const LEVELS = [
-    {
-      name: 'Buka Lapak Senja',
-      goal: 'Raih 650 poin dari pesanan Nasi, Sate, dan Es Teh hangat.',
-      duration: 65, target: 650, spawnEvery: 4.8, patience: 29,
-      telur: false, sambal: false, maxComp: 2, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Aroma Arang Pertama',
-      goal: 'Layani pelanggan malam perdana hingga menembus 850 poin.',
-      duration: 68, target: 850, spawnEvery: 4.3, patience: 27,
-      telur: false, sambal: false, maxComp: 2, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Laris Manis Sate Ayam',
-      goal: 'Jaga ritme panggangan sate dan kumpulkan 1.050 poin.',
-      duration: 70, target: 1050, spawnEvery: 3.9, patience: 25.5,
-      telur: false, sambal: false, maxComp: 3, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Wajan Telur & Cobek Sambal',
-      goal: 'Kenali Telur Dadar dan Sambal Pedas sambil meraih 1.200 poin.',
-      duration: 72, target: 1200, spawnEvery: 4.1, patience: 26.5,
-      telur: true, sambal: true, maxComp: 3, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Pedas Mantap Kaki Lima',
-      goal: 'Racik kombinasi Nasi, Telur, dan Sambal hingga 1.400 poin.',
-      duration: 72, target: 1400, spawnEvery: 3.8, patience: 25,
-      telur: true, sambal: true, maxComp: 3, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Dua Wajan Berdesis',
-      goal: 'Kuasai panggangan dan wajan sekaligus untuk mencapai 1.600 poin.',
-      duration: 75, target: 1600, spawnEvery: 3.55, patience: 24,
-      telur: true, sambal: true, maxComp: 3, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Antrean Malam Minggu',
-      goal: 'Tuntaskan pesanan tiga komponen beruntun sampai 1.850 poin.',
-      duration: 75, target: 1850, spawnEvery: 3.35, patience: 23.5,
-      telur: true, sambal: true, maxComp: 3, vipChance: 0, rushAt: null,
-    },
-    {
-      name: 'Tamu VIP Bermahkota',
-      goal: 'Prioritaskan pelanggan VIP poin ganda dan raih 2.050 poin.',
-      duration: 75, target: 2050, spawnEvery: 3.35, patience: 23,
-      telur: true, sambal: true, maxComp: 3, vipChance: 0.26, rushAt: null,
-    },
-    {
-      name: 'Gelombang Jam Ramai',
-      goal: 'Tahan gelombang Jam Ramai di tengah giliran dan tembus 2.250 poin.',
-      duration: 78, target: 2250, spawnEvery: 3.15, patience: 22.5,
-      telur: true, sambal: true, maxComp: 3, vipChance: 0.25, rushAt: 42,
-    },
-    {
-      name: 'Simfoni Lonceng Kilat',
-      goal: 'Manfaatkan Lonceng Kilat di puncak keramaian hingga 2.450 poin.',
-      duration: 78, target: 2450, spawnEvery: 3.0, patience: 22,
-      telur: true, sambal: true, maxComp: 4, vipChance: 0.30, rushAt: 44,
-    },
-    {
-      name: 'Rombongan Bangsawan Malam',
-      goal: 'Layani rombongan VIP yang tidak sabar dan kumpulkan 2.650 poin.',
-      duration: 80, target: 2650, spawnEvery: 2.85, patience: 21.5,
-      telur: true, sambal: true, maxComp: 4, vipChance: 0.38, rushAt: 46,
-    },
-    {
-      name: 'Paket Komplit Nusantara',
-      goal: 'Sajikan porsi komplit 4 komponen plus Es Teh hingga 2.850 poin.',
-      duration: 80, target: 2850, spawnEvery: 2.75, patience: 21.5,
-      telur: true, sambal: true, maxComp: 5, vipChance: 0.32, rushAt: 46,
-    },
-    {
-      name: 'Tiga Kursi Tanpa Henti',
-      goal: 'Pertahankan kombo di tiga kursi penuh terus-menerus hingga 3.100 poin.',
-      duration: 82, target: 3100, spawnEvery: 2.45, patience: 21,
-      telur: true, sambal: true, maxComp: 5, vipChance: 0.35, rushAt: 50,
-    },
-    {
-      name: 'Malam Puncak Pasar Rakyat',
-      goal: 'Hadapi dua gelombang sibuk dan pelanggan VIP sampai 3.350 poin.',
-      duration: 84, target: 3350, spawnEvery: 2.3, patience: 20.5,
-      telur: true, sambal: true, maxComp: 5, vipChance: 0.40, rushAt: 56,
-    },
-    {
-      name: 'Festival Kuliner Nusantara',
-      goal: 'Tunjukkan keahlian koki terbaik dan kuasai Festival Kuliner dengan 3.650 poin.',
-      duration: 85, target: 3650, spawnEvery: 2.15, patience: 20,
-      telur: true, sambal: true, maxComp: 5, vipChance: 0.45, rushAt: 58,
-    },
+    // === BABAK 1: WARUNG SENJA (Lv 1–10) ===
+    { name: 'Buka Lapak Senja', goal: 'Raih 650 poin dari pesanan Nasi, Sate, dan Es Teh hangat.', act: 1, duration: 65, target: 650, spawnEvery: 4.8, patience: 29, telur: false, sambal: false, maxComp: 2, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Aroma Arang Pertama', goal: 'Layani pelanggan malam perdana hingga menembus 850 poin.', act: 1, duration: 68, target: 850, spawnEvery: 4.3, patience: 27, telur: false, sambal: false, maxComp: 2, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Laris Manis Sate Ayam', goal: 'Jaga ritme panggangan sate dan kumpulkan 1.050 poin.', act: 1, duration: 70, target: 1050, spawnEvery: 3.9, patience: 25.5, telur: false, sambal: false, maxComp: 3, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Wajan Telur & Cobek Sambal', goal: 'Kenali Telur Dadar dan Sambal Pedas sambil meraih 1.200 poin.', act: 1, duration: 72, target: 1200, spawnEvery: 4.1, patience: 26.5, telur: true, sambal: true, maxComp: 3, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Pedas Mantap Kaki Lima', goal: 'Racik kombinasi Nasi, Telur, dan Sambal hingga 1.400 poin.', act: 1, duration: 72, target: 1400, spawnEvery: 3.8, patience: 25, telur: true, sambal: true, maxComp: 3, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Dua Wajan Berdesis', goal: 'Kuasai panggangan dan wajan sekaligus untuk mencapai 1.600 poin.', act: 1, duration: 75, target: 1600, spawnEvery: 3.55, patience: 24, telur: true, sambal: true, maxComp: 3, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Antrean Malam Minggu', goal: 'Tuntaskan pesanan tiga komponen beruntun sampai 1.850 poin.', act: 1, duration: 75, target: 1850, spawnEvery: 3.35, patience: 23.5, telur: true, sambal: true, maxComp: 3, vipChance: 0, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Tamu VIP Bermahkota', goal: 'Prioritaskan pelanggan VIP poin ganda dan raih 2.050 poin.', act: 1, duration: 75, target: 2050, spawnEvery: 3.35, patience: 23, telur: true, sambal: true, maxComp: 3, vipChance: 0.26, criticChance: 0, festivalChance: 0, rushAt: null },
+    { name: 'Gelombang Jam Ramai', goal: 'Tahan gelombang Jam Ramai di tengah giliran dan tembus 2.250 poin.', act: 1, duration: 78, target: 2250, spawnEvery: 3.15, patience: 22.5, telur: true, sambal: true, maxComp: 3, vipChance: 0.25, criticChance: 0, festivalChance: 0, rushAt: 42 },
+    { name: 'Simfoni Lonceng Kilat', goal: 'UJIAN BABAK 1: Manfaatkan Lonceng Kilat & Demam Dapur di puncak keramaian hingga 2.500 poin!', act: 1, boss: true, duration: 78, target: 2500, spawnEvery: 2.95, patience: 22, telur: true, sambal: true, maxComp: 4, vipChance: 0.32, criticChance: 0, festivalChance: 0, rushAt: 44 },
+
+    // === BABAK 2: PASAR MALAM RAMAI (Lv 11–20) ===
+    { name: 'Rombongan Bangsawan Malam', goal: 'Layani rombongan VIP yang tidak sabar dan kumpulkan 2.650 poin.', act: 2, duration: 80, target: 2650, spawnEvery: 2.85, patience: 22, telur: true, sambal: true, maxComp: 4, vipChance: 0.36, criticChance: 0, festivalChance: 0, rushAt: 46 },
+    { name: 'Paket Komplit Nusantara', goal: 'Sajikan porsi komplit 4 komponen plus Es Teh hingga 2.850 poin.', act: 2, duration: 80, target: 2850, spawnEvery: 2.75, patience: 22, telur: true, sambal: true, maxComp: 5, vipChance: 0.32, criticChance: 0, festivalChance: 0, rushAt: 46 },
+    { name: 'Tiga Kursi Tanpa Henti', goal: 'Pertahankan Demam Dapur di tiga kursi penuh terus-menerus hingga 3.050 poin.', act: 2, duration: 80, target: 3050, spawnEvery: 2.55, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.35, criticChance: 0, festivalChance: 0, rushAt: 48 },
+    { name: 'Bara Arang Membara', goal: 'Nyalakan api Demam Dapur untuk memasak sate lebih cepat dan tembus 3.200 poin.', act: 2, duration: 80, target: 3200, spawnEvery: 2.5, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.36, criticChance: 0, festivalChance: 0, rushAt: 50 },
+    { name: 'Lorong Lampion Kuliner', goal: 'Hadapi antrean panjang malam minggu dengan dua wajan penuh hingga 3.350 poin.', act: 2, duration: 82, target: 3350, spawnEvery: 2.45, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.38, criticChance: 0, festivalChance: 0, rushAt: 52 },
+    { name: 'Lapak Sambal Legendaris', goal: 'Racik puluhan paket sambal pedas & telur dadar tanpa gosong sampai 3.500 poin.', act: 2, duration: 82, target: 3500, spawnEvery: 2.4, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.38, criticChance: 0, festivalChance: 0, rushAt: 52 },
+    { name: 'Panggung Teh Tarik Malam', goal: 'Kombinasikan Es Teh instan dengan porsi komplit untuk mengejar 3.650 poin.', act: 2, duration: 82, target: 3650, spawnEvery: 2.35, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.4, criticChance: 0, festivalChance: 0, rushAt: 54 },
+    { name: 'Malam Gema Gamelan', goal: 'Jaga irama saji beruntun melewati dua gelombang ramai hingga 3.800 poin.', act: 2, duration: 84, target: 3800, spawnEvery: 2.3, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.42, criticChance: 0, festivalChance: 0, rushAt: 56, rushAt2: 26 },
+    { name: 'Alun-Alun Penuh Bintang', goal: 'Layani tamu VIP beruntun tanpa satu pun kabur demi menembus 3.950 poin.', act: 2, duration: 84, target: 3950, spawnEvery: 2.25, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.44, criticChance: 0, festivalChance: 0, rushAt: 56, rushAt2: 26 },
+    { name: 'Pesta Pasar Rakyat', goal: 'UJIAN BABAK 2: Kuasai puncak keramaian pasar rakyat dengan dua gelombang sibuk (4.200 poin)!', act: 2, boss: true, duration: 85, target: 4200, spawnEvery: 2.2, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.48, criticChance: 0, festivalChance: 0, rushAt: 58, rushAt2: 28 },
+
+    // === BABAK 3: KUNJUNGAN KRITIKUS KULINER (Lv 21–30) ===
+    { name: 'Kedatangan Kritikus Kuliner', goal: 'Sambut Kritikus Kuliner berbarek yang memberi 2,5× poin untuk sajian cepat!', act: 3, duration: 80, target: 3800, spawnEvery: 2.55, patience: 22, telur: true, sambal: true, maxComp: 4, vipChance: 0.22, criticChance: 0.24, festivalChance: 0, rushAt: 48 },
+    { name: 'Catatan Rasa Pedas', goal: 'Puaskan selera tajam para Kritikus Kuliner dengan paket komplit hingga 4.000 poin.', act: 3, duration: 80, target: 4000, spawnEvery: 2.5, patience: 21.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.22, criticChance: 0.28, festivalChance: 0, rushAt: 48 },
+    { name: 'Meja Ulasan Emas', goal: 'Gunakan Lonceng Kilat saat Kritikus Kuliner dan VIP hadir bersamaan (4.200 poin).', act: 3, duration: 82, target: 4200, spawnEvery: 2.45, patience: 21.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.3, festivalChance: 0, rushAt: 50 },
+    { name: 'Dapur Tanpa Celah', goal: 'Raih kombo Demam Dapur 2× dan ubah setiap ulasan kritikus jadi 4.400 poin.', act: 3, duration: 82, target: 4400, spawnEvery: 2.4, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.32, festivalChance: 0, rushAt: 52 },
+    { name: 'Sate Bintang Lima', goal: 'Panggang dua tusuk sate serentak untuk mengejar target 4.600 poin di jam sibuk.', act: 3, duration: 82, target: 4600, spawnEvery: 2.35, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.34, festivalChance: 0, rushAt: 52, rushAt2: 24 },
+    { name: 'Tantangan Sendok Perak', goal: 'Layani pesanan berlapis Kritikus tanpa salah piring hingga menembus 4.800 poin.', act: 3, duration: 84, target: 4800, spawnEvery: 2.3, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.36, festivalChance: 0, rushAt: 54, rushAt2: 26 },
+    { name: 'Malam Penilaian Rasa', goal: 'Jaga kesabaran Kritikus Kuliner tetap hijau demi tips raksasa sampai 5.000 poin.', act: 3, duration: 84, target: 5000, spawnEvery: 2.25, patience: 21.2, telur: true, sambal: true, maxComp: 5, vipChance: 0.26, criticChance: 0.38, festivalChance: 0, rushAt: 54, rushAt2: 26 },
+    { name: 'Gerobak Emas Kota', goal: 'Padukan dua piring rakit sekaligus agar tiga kursi mengalir mulus (5.200 poin).', act: 3, duration: 84, target: 5200, spawnEvery: 2.2, patience: 21.2, telur: true, sambal: true, maxComp: 5, vipChance: 0.26, criticChance: 0.4, festivalChance: 0, rushAt: 56, rushAt2: 26 },
+    { name: 'Sorotan Kamera Kuliner', goal: 'Tampilkan kecepatan memasak terbaik di hadapan rombongan kritikus (5.400 poin).', act: 3, duration: 85, target: 5400, spawnEvery: 2.15, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.26, criticChance: 0.42, festivalChance: 0, rushAt: 56, rushAt2: 28 },
+    { name: 'Ujian Kritikus Agung', goal: 'UJIAN BABAK 3: Buktikan kelas kokimu di hadapan Dewan Kritikus & VIP hingga 5.700 poin!', act: 3, boss: true, duration: 86, target: 5700, spawnEvery: 2.1, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.28, criticChance: 0.46, festivalChance: 0, rushAt: 58, rushAt2: 28 },
+
+    // === BABAK 4: KARNAVAL RASA NUSANTARA (Lv 31–40) ===
+    { name: 'Rombongan Festival Pertama', goal: 'Sambut Rombongan Festival yang memberi 2,2× poin & +2 isi Lonceng Kilat!', act: 4, duration: 82, target: 5200, spawnEvery: 2.4, patience: 22, telur: true, sambal: true, maxComp: 5, vipChance: 0.18, criticChance: 0.18, festivalChance: 0.28, rushAt: 52 },
+    { name: 'Pawai Obor Pasar Malam', goal: 'Manfaatkan lonceng ekstra dari Rombongan Festival untuk menembus 5.450 poin.', act: 4, duration: 82, target: 5450, spawnEvery: 2.35, patience: 21.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.18, criticChance: 0.2, festivalChance: 0.3, rushAt: 52, rushAt2: 24 },
+    { name: 'Tenda Rempah Wangi', goal: 'Jaga Demam Dapur terus menyala sepanjang pawai kuliner hingga 5.700 poin.', act: 4, duration: 84, target: 5700, spawnEvery: 2.3, patience: 21.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.2, criticChance: 0.22, festivalChance: 0.3, rushAt: 54, rushAt2: 26 },
+    { name: 'Gendang Jam Sibuk', goal: 'Tahan dua gelombang padat penuh pesanan 5 komponen dan raih 5.950 poin.', act: 4, duration: 84, target: 5950, spawnEvery: 2.25, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.2, criticChance: 0.24, festivalChance: 0.32, rushAt: 54, rushAt2: 26 },
+    { name: 'Pesta Sate Madura', goal: 'Putar panggangan tanpa henti untuk melayani tamu Festival & Kritikus (6.200 poin).', act: 4, duration: 84, target: 6200, spawnEvery: 2.2, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.2, criticChance: 0.25, festivalChance: 0.34, rushAt: 56, rushAt2: 26 },
+    { name: 'Kembang Api Lapak Malam', goal: 'Picu Lonceng Kilat berulang kali sambil membekukan kesabaran sampai 6.450 poin.', act: 4, duration: 85, target: 6450, spawnEvery: 2.15, patience: 21.5, telur: true, sambal: true, maxComp: 5, vipChance: 0.22, criticChance: 0.26, festivalChance: 0.34, rushAt: 56, rushAt2: 28 },
+    { name: 'Simpang Kuliner Raya', goal: 'Seimbangkan piring 1 dan 2 saat tiga tamu spesial memesan bersamaan (6.700 poin).', act: 4, duration: 85, target: 6700, spawnEvery: 2.12, patience: 21.2, telur: true, sambal: true, maxComp: 5, vipChance: 0.22, criticChance: 0.28, festivalChance: 0.34, rushAt: 58, rushAt2: 28 },
+    { name: 'Bazar Seribu Lentera', goal: 'Ubah keramaian bazar menjadi hujan tips 2× Demam Dapur hingga 6.950 poin.', act: 4, duration: 86, target: 6950, spawnEvery: 2.08, patience: 21.2, telur: true, sambal: true, maxComp: 5, vipChance: 0.22, criticChance: 0.3, festivalChance: 0.35, rushAt: 58, rushAt2: 28 },
+    { name: 'Panggung Koki Kilat', goal: 'Tuntaskan puluhan paket komplit Nusantara tanpa ada yang gosong (7.200 poin).', act: 4, duration: 86, target: 7200, spawnEvery: 2.05, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.3, festivalChance: 0.35, rushAt: 58, rushAt2: 30 },
+    { name: 'Malam Karnaval Nusantara', goal: 'UJIAN BABAK 4: Pimpin dapur karnaval menghadapi VIP, Kritikus & Festival (7.600 poin)!', act: 4, boss: true, duration: 88, target: 7600, spawnEvery: 2.0, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.32, festivalChance: 0.36, rushAt: 60, rushAt2: 30 },
+
+    // === BABAK 5: PUNCAK KULINER NUSANTARA (Lv 41–50) ===
+    { name: 'Gerbang Istana Rasa', goal: 'Masuki Babak Akhir: layani parade tamu bangsawan & kritikus hingga 7.400 poin.', act: 5, duration: 86, target: 7400, spawnEvery: 2.08, patience: 21.2, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.32, festivalChance: 0.32, rushAt: 58, rushAt2: 28 },
+    { name: 'Wajan Api Naga', goal: 'Nyalakan kombo Demam Dapur beruntun agar dua wajan memasak secepat kilat (7.650 poin).', act: 5, duration: 86, target: 7650, spawnEvery: 2.04, patience: 21.2, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.34, festivalChance: 0.32, rushAt: 58, rushAt2: 28 },
+    { name: 'Jamuan Agung Keraton', goal: 'Sajikan paket komplit istimewa di hadapan Kritikus & VIP sampai 7.900 poin.', act: 5, duration: 86, target: 7900, spawnEvery: 2.0, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.35, festivalChance: 0.32, rushAt: 60, rushAt2: 30 },
+    { name: 'Badai Pesanan Emas', goal: 'Kuasai ritme 1-tap piring & Es Teh menembus dua badai antrean hingga 8.150 poin.', act: 5, duration: 88, target: 8150, spawnEvery: 1.98, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.35, festivalChance: 0.34, rushAt: 60, rushAt2: 30 },
+    { name: 'Lonceng Seribu Bintang', goal: 'Rangkai Lonceng Kilat dari Rombongan Festival untuk menjaga kesabaran beku (8.400 poin).', act: 5, duration: 88, target: 8400, spawnEvery: 1.95, patience: 21, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.36, festivalChance: 0.36, rushAt: 60, rushAt2: 30 },
+    { name: 'Dapur Maestro Malam', goal: 'Tunjukkan ketangkasan tingkat maestro tanpa kehilangan satu tamu pun (8.650 poin).', act: 5, duration: 88, target: 8650, spawnEvery: 1.92, patience: 20.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.24, criticChance: 0.38, festivalChance: 0.34, rushAt: 62, rushAt2: 32 },
+    { name: 'Festival Kuliner Nusantara', goal: 'Kuasai festival terakbar penuh VIP, Kritikus & Rombongan Festival (8.900 poin)!', act: 5, duration: 88, target: 8900, spawnEvery: 1.9, patience: 20.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.38, festivalChance: 0.35, rushAt: 62, rushAt2: 32 },
+    { name: 'Puncak Aroma Rempah', goal: 'Pertahankan Demam Dapur 2× sepanjang giliran puncak untuk meraih 9.200 poin.', act: 5, duration: 90, target: 9200, spawnEvery: 1.88, patience: 20.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.4, festivalChance: 0.35, rushAt: 64, rushAt2: 32 },
+    { name: 'Malam Grand Final Koki', goal: 'Ujian pra-mahkota: taklukkan parade tamu spesial beruntun sampai 9.500 poin!', act: 5, duration: 90, target: 9500, spawnEvery: 1.85, patience: 20.6, telur: true, sambal: true, maxComp: 5, vipChance: 0.25, criticChance: 0.4, festivalChance: 0.35, rushAt: 64, rushAt2: 32 },
+    { name: 'Mahkota Koki Nusantara', goal: 'UJIAN BABAK 5 (FINAL): Raih gelar Koki Legendaris dengan 10.000 poin di puncak festival!', act: 5, boss: true, duration: 92, target: 10000, spawnEvery: 1.82, patience: 20.8, telur: true, sambal: true, maxComp: 5, vipChance: 0.26, criticChance: 0.42, festivalChance: 0.32, rushAt: 66, rushAt2: 34 },
   ];
 
   /* ---------- Hitbox Semua Elemen Interaktif (>= 56px) ---------- */
@@ -231,6 +206,8 @@
   let servedCount = 0;
   let bellCharge = 0;
   let freezeTimer = 0;
+  let feverTimer = 0;
+  let feverFlash = 0;
   let bellFlash = 0;
   let rushTimer = 0;
   let rushTriggered = false;
@@ -448,7 +425,24 @@
 
     customerSeq++;
     const order = buildOrder(levelCfg, customerSeq);
-    const vip = levelCfg.vipChance > 0 && Math.random() < levelCfg.vipChance;
+    const rollRole = Math.random();
+    let role = 'normal';
+    const cCh = levelCfg.criticChance || 0;
+    const fCh = levelCfg.festivalChance || 0;
+    const vCh = levelCfg.vipChance || 0;
+    if (cCh > 0 && rollRole < cCh) role = 'critic';
+    else if (fCh > 0 && rollRole < cCh + fCh) role = 'festival';
+    else if (vCh > 0 && rollRole < cCh + fCh + vCh) role = 'vip';
+    const vip = role === 'vip';
+    const specialMult = role === 'critic' ? 2.5 : role === 'festival' ? 2.2 : vip ? 2.0 : 1.0;
+
+    // Rombongan Festival selalu memesan lengkap makanan + Es Teh
+    if (role === 'festival') {
+      order.tea = true;
+      order.food.nasi = true;
+      order.food.sate = true;
+      order.hasFood = true;
+    }
 
     const compCount =
       (order.food.nasi ? 1 : 0) +
@@ -459,13 +453,16 @@
 
     // Tambah sedikit kesabaran untuk pesanan banyak komponen agar adil & memuaskan
     const extraTime = Math.max(0, compCount - 2) * 2.4;
-    const basePatience = (levelCfg.patience + extraTime) * diff.patienceMult * (vip ? 0.8 : 1.0);
+    const rolePatience = role === 'critic' ? 0.85 : role === 'festival' ? 1.12 : vip ? 0.8 : 1.0;
+    const basePatience = (levelCfg.patience + extraTime) * diff.patienceMult * rolePatience;
     const avatar = AVATARS[(customerSeq + idx) % AVATARS.length];
 
     seats[idx] = {
       id: customerSeq,
       seatIdx: idx,
       vip,
+      role,
+      specialMult,
       avatar,
       food: order.food,
       hasFood: order.hasFood,
@@ -480,10 +477,12 @@
       leaving: false,
     };
 
-    if (vip) {
+    if (role !== 'normal') {
       playSound('koki-vip');
       const r = RECTS.seats[idx];
-      addFloatText(r.x + r.w / 2, r.y + 34, 'TAMU VIP 2×!', '#ffd95e', 14);
+      const tag = role === 'critic' ? 'KRITIKUS 2.5×!' : role === 'festival' ? 'FESTIVAL 2.2×!' : 'TAMU VIP 2×!';
+      const col = role === 'critic' ? '#ff9cf5' : role === 'festival' ? '#7effb8' : '#ffd95e';
+      addFloatText(r.x + r.w / 2, r.y + 34, tag, col, 14);
     }
     return true;
   }
@@ -516,6 +515,27 @@
     streak++;
     servedCount++;
 
+    // Picu Demam Dapur (Rush Fever) saat Kombo Saji >= 4!
+    if (streak >= 4) {
+      const wasFever = feverTimer > 0;
+      feverTimer = Math.min(12.0, Math.max(feverTimer + 3.0, 10.0));
+      if (!wasFever) {
+        feverFlash = 1.0;
+        playSound('koki-fever');
+        addFloatText(W / 2, 165, 'DEMAM DAPUR! MASAK KILAT & TIPS 2×!', '#ffe45c', 16);
+        spawnSparks(W / 2, 175, 22, ['#ffe45c', '#ff7b36', '#ffffff']);
+        // Wajan yang sudah setengah matang langsung matang instan saat Demam Dapur menyala!
+        for (let i = 0; i < pans.length; i++) {
+          if (pans[i].state === 'cooking' && pans[i].cookTimer >= COOK_TIME * 0.45) {
+            pans[i].state = 'ready';
+            pans[i].cookTimer = COOK_TIME;
+            pans[i].burnTimer = 0;
+            pans[i].pulse = 0.35;
+          }
+        }
+      }
+    }
+
     const ratio = seat.patience / seat.patienceMax;
     const speedTip = ratio >= 0.6 ? 50 : ratio >= 0.3 ? 25 : 0;
     const compCount =
@@ -525,17 +545,29 @@
       (seat.food.sambal ? 1 : 0) +
       (seat.tea ? 1 : 0);
     const fullBonus = compCount >= 4 ? 95 : compCount >= 2 ? 45 : 15;
-    const vipMult = seat.vip ? 2 : 1;
+    const roleMult = seat.specialMult || (seat.vip ? 2 : 1);
+    const feverTipMult = feverTimer > 0 ? 2 : 1;
 
-    const totalBonus = (speedTip + fullBonus) * vipMult;
+    const totalBonus = Math.round((speedTip + fullBonus) * roleMult * feverTipMult);
     if (totalBonus > 0) {
-      grantScore(totalBonus, cx, cy - 22, seat.vip ? '#ffe066' : '#a8ffcb', '+');
+      grantScore(totalBonus, cx, cy - 22, feverTimer > 0 ? '#ffe85c' : (roleMult > 1 ? '#ffe066' : '#a8ffcb'), '+');
+    }
+    if (seat.role === 'festival') {
+      chargeBell();
+      chargeBell();
+      addFloatText(cx, cy - 60, 'FESTIVAL +2 LONCENG!', '#7effb8', 13);
     }
     if (streak >= 2) {
-      addFloatText(cx, cy - 42, 'KOMBO ×' + comboMultiplier() + '!', '#ffd059', 14);
+      addFloatText(
+        cx,
+        cy - 42,
+        feverTimer > 0 ? 'DEMAM ×' + comboMultiplier() + ' (TIPS 2×)!' : 'KOMBO ×' + comboMultiplier() + '!',
+        feverTimer > 0 ? '#ffe85c' : '#ffd059',
+        14
+      );
     }
 
-    spawnSparks(cx, cy, seat.vip ? 22 : 14);
+    spawnSparks(cx, cy, roleMult > 1 || feverTimer > 0 ? 22 : 14);
     seats[seatIdx] = null;
 
     // Jika pemain sudah menembus skor 3★ penuh dengan sempurna (0 kabur) dan cukup porsi, langsung menang gemilang
@@ -588,7 +620,7 @@
     if (plate.sate) base += 75;
     if (plate.telur) base += 70;
     if (plate.sambal) base += 45;
-    if (seat.vip) base *= 2;
+    base = Math.round(base * (seat.specialMult || (seat.vip ? 2 : 1)));
 
     plates[plateIdx] = emptyPlate();
     seat.foodDone = true;
@@ -598,7 +630,7 @@
     const r = RECTS.seats[seatIdx];
     grantScore(base, r.x + r.w / 2, r.y + 92, '#7bf5a2', '+');
     chargeBell();
-    playSound(seat.vip ? 'koki-vip' : 'koki-serve');
+    playSound(seat.role !== 'normal' ? 'koki-vip' : 'koki-serve');
     spawnSparks(r.x + r.w / 2, r.y + 118, 12);
 
     completeCustomerIfDone(seatIdx);
@@ -614,11 +646,11 @@
     seat.happyAnim = 0.5;
     seat.patience = Math.min(seat.patienceMax, seat.patience + seat.patienceMax * 0.22);
 
-    const base = seat.vip ? 120 : 60;
+    const base = Math.round(60 * (seat.specialMult || (seat.vip ? 2 : 1)));
     const r = RECTS.seats[seatIdx];
     grantScore(base, r.x + r.w / 2, r.y + 96, '#8ce8ff', '+');
     chargeBell();
-    playSound(seat.vip ? 'koki-vip' : 'koki-serve');
+    playSound(seat.role !== 'normal' ? 'koki-vip' : 'koki-serve');
     spawnSparks(r.x + r.w / 2, r.y + 115, 10, ['#8ce8ff', '#ffe28a', '#ffffff']);
 
     completeCustomerIfDone(seatIdx);
@@ -964,6 +996,8 @@
     servedCount = 0;
     bellCharge = 0;
     freezeTimer = 0;
+    feverTimer = 0;
+    feverFlash = 0;
     bellFlash = 0;
     rushTimer = 0;
     rushTriggered = false;
@@ -997,10 +1031,30 @@
     timeLeft = Math.max(0, timeLeft - dt);
 
     if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - dt);
+    if (feverTimer > 0) feverTimer = Math.max(0, feverTimer - dt);
+    if (feverFlash > 0) feverFlash = Math.max(0, feverFlash - dt * 2.2);
     if (bellFlash > 0) bellFlash = Math.max(0, bellFlash - dt * 2.2);
     if (trashOpen > 0) trashOpen = Math.max(0, trashOpen - dt);
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 3.5);
     if (rushTimer > 0) rushTimer = Math.max(0, rushTimer - dt);
+
+    // Bintang melayang saat Demam Dapur aktif
+    if (feverTimer > 0 && !Supis.reducedMotion && Math.random() < dt * 7) {
+      particles.push({
+        kind: 'spark',
+        x: 24 + Math.random() * (W - 48),
+        y: 340 + Math.random() * 60,
+        vx: (Math.random() - 0.5) * 32,
+        vy: -(85 + Math.random() * 55),
+        size: 3.5 + Math.random() * 3,
+        rot: Math.random() * TAU,
+        vrot: (Math.random() - 0.5) * 8,
+        color: Math.random() < 0.5 ? '#ffe85c' : '#ff9a3c',
+        life: 0.75,
+        maxLife: 0.75,
+        alpha: 1,
+      });
+    }
 
     for (const k in hitFlashes) {
       hitFlashes[k] -= dt;
@@ -1015,7 +1069,8 @@
       addFloatText(W / 2, 130, 'JAM RAMAI! ANTREAN PADAT!', '#ff9654', 17);
       spawnCustomer();
     }
-    if (levelIdx >= 13 && !rushTriggered2 && timeLeft <= 24) {
+    const rushAt2 = levelCfg.rushAt2 || (levelIdx >= 13 ? 24 : null);
+    if (rushAt2 && !rushTriggered2 && timeLeft <= rushAt2) {
       rushTriggered2 = true;
       rushTimer = 12;
       playSound('koki-vip');
@@ -1051,6 +1106,7 @@
         seats[i] = null;
         angryCount++;
         streak = 0;
+        feverTimer = 0;
         screenShake = 0.25;
         playSound('koki-angry');
         addFloatText(r.x + r.w / 2, r.y + 92, 'KABUR MARAH!', '#ff5c5c', 15);
@@ -1073,7 +1129,8 @@
       pan.smokeAcc += dt;
 
       if (pan.state === 'cooking') {
-        pan.cookTimer += dt;
+        const cookRate = feverTimer > 0 ? (streak >= 6 ? 2.4 : 1.85) : 1.0;
+        pan.cookTimer += dt * cookRate;
         if (pan.smokeAcc >= 0.28) {
           pan.smokeAcc = 0;
           spawnSmoke(r.x + r.w / 2, r.y + 24, false);
@@ -1088,7 +1145,7 @@
         }
       } else if (pan.state === 'ready') {
         if (freezeTimer <= 0) {
-          pan.burnTimer += dt;
+          pan.burnTimer += dt * (feverTimer > 0 ? 0.5 : 1.0);
         }
         if (pan.smokeAcc >= 0.42) {
           pan.smokeAcc = 0;
@@ -1425,6 +1482,16 @@
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('BEKU ' + freezeTimer.toFixed(1) + 'd', badgeX + 52, 49);
+    } else if (feverTimer > 0) {
+      ctx.fillStyle = '#993908';
+      ctx.fill();
+      ctx.strokeStyle = '#ffe85c';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#fff9c4';
+      ctx.font = 'bold 10.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DEMAM 2× ' + feverTimer.toFixed(0) + 'd', badgeX + 52, 49);
     } else if (rushTimer > 0) {
       ctx.fillStyle = '#8c2214';
       ctx.fill();
@@ -1530,8 +1597,35 @@
     ctx.closePath();
     ctx.fill();
 
-    // Topi / aksesoris Nusantara atau Mahkota VIP
-    if (seat.vip) {
+    // Topi / aksesoris Nusantara, Mahkota VIP, Baret Kritikus, atau Udeng Festival
+    if (seat.role === 'critic') {
+      ctx.fillStyle = '#2d1c3d';
+      ctx.strokeStyle = '#f5a6ff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(2, -18, 22, 9, -0.15, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffd86b';
+      ctx.beginPath();
+      ctx.arc(0, -26, 3, 0, TAU);
+      ctx.fill();
+    } else if (seat.role === 'festival') {
+      ctx.fillStyle = '#188a55';
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-19, -14);
+      ctx.lineTo(0, -28);
+      ctx.lineTo(19, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ff5c5c';
+      ctx.beginPath();
+      ctx.arc(0, -18, 3.2, 0, TAU);
+      ctx.fill();
+    } else if (seat.vip) {
       ctx.fillStyle = '#ffd447';
       ctx.strokeStyle = '#995c0c';
       ctx.lineWidth = 1.5;
@@ -1688,15 +1782,18 @@
     ctx.strokeStyle = readyToServe ? '#27b864' : seat.vip ? '#e5a419' : '#d6b48a';
     ctx.stroke();
 
-    // Badge VIP di pojok atas balon
-    if (seat.vip) {
-      roundRect(ctx, bx + bw - 48, by - 4, 46, 16, 6);
-      ctx.fillStyle = '#f5b82e';
+    // Badge VIP / Kritikus / Festival di pojok atas balon
+    if (seat.role && seat.role !== 'normal') {
+      const badgeW = seat.role === 'critic' ? 68 : seat.role === 'festival' ? 68 : 46;
+      const badgeTxt = seat.role === 'critic' ? 'KRITIK 2.5×' : seat.role === 'festival' ? 'FEST 2.2×' : 'VIP 2×';
+      const badgeBg = seat.role === 'critic' ? '#c95bff' : seat.role === 'festival' ? '#2ed47a' : '#f5b82e';
+      roundRect(ctx, bx + bw - badgeW - 2, by - 4, badgeW, 16, 6);
+      ctx.fillStyle = badgeBg;
       ctx.fill();
-      ctx.fillStyle = '#291206';
-      ctx.font = 'bold 9.5px system-ui, sans-serif';
+      ctx.fillStyle = '#1b0d06';
+      ctx.font = 'bold 9px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('VIP 2×', bx + bw - 25, by + 7);
+      ctx.fillText(badgeTxt, bx + bw - badgeW / 2 - 2, by + 7);
     }
 
     // Daftar item pesanan yang tersisa di dalam balon
@@ -1846,15 +1943,28 @@
     ctx.strokeStyle = borderCol;
     ctx.stroke();
 
-    // Bara api di bawah wajan saat menyala
-    if (pan.state !== 'empty') {
-      const ember = ctx.createRadialGradient(cx, cy + 4, 8, cx, cy + 4, 52);
-      ember.addColorStop(0, pan.state === 'burnt' ? 'rgba(90,25,20,0.55)' : 'rgba(255,112,32,0.55)');
+    // Bara api di bawah wajan saat menyala (lidah api membara saat Demam Dapur!)
+    if (pan.state !== 'empty' || feverTimer > 0) {
+      const ember = ctx.createRadialGradient(cx, cy + 4, 8, cx, cy + 4, feverTimer > 0 ? 60 : 52);
+      ember.addColorStop(0, pan.state === 'burnt' ? 'rgba(90,25,20,0.55)' : (feverTimer > 0 ? 'rgba(255,180,36,0.72)' : 'rgba(255,112,32,0.55)'));
       ember.addColorStop(1, 'rgba(255,90,20,0)');
       ctx.fillStyle = ember;
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 4, 52, 24, 0, 0, TAU);
+      ctx.ellipse(cx, cy + 4, feverTimer > 0 ? 58 : 52, 24, 0, 0, TAU);
       ctx.fill();
+      if (feverTimer > 0 && !Supis.reducedMotion) {
+        for (let f = -2; f <= 2; f++) {
+          const fx = cx - 4 + f * 16;
+          const fh = 9 + Math.sin(time * 22 + f * 1.9 + idx) * 4;
+          ctx.fillStyle = f % 2 === 0 ? '#ffe04d' : '#ff6b26';
+          ctx.beginPath();
+          ctx.moveTo(fx - 5, r.y + r.h - 8);
+          ctx.lineTo(fx, r.y + r.h - 8 - fh);
+          ctx.lineTo(fx + 5, r.y + r.h - 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
     }
 
     // Wajan besi cor oval + pegangan
@@ -2311,10 +2421,20 @@
       }
     }
 
-    // Kilatan halus saat Lonceng Kilat dipicu
+    // Kilatan halus saat Lonceng Kilat atau Demam Dapur dipicu
     if (bellFlash > 0) {
       ctx.fillStyle = 'rgba(130, 245, 255, ' + (bellFlash * 0.24).toFixed(2) + ')';
       ctx.fillRect(0, 0, W, H);
+    }
+    if (feverTimer > 0) {
+      const pulse = 0.45 + 0.3 * Math.sin(time * 8);
+      ctx.strokeStyle = 'rgba(255, 214, 64, ' + pulse.toFixed(2) + ')';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2.5, 2.5, W - 5, H - 5);
+      if (feverFlash > 0) {
+        ctx.fillStyle = 'rgba(255, 215, 80, ' + (feverFlash * 0.22).toFixed(2) + ')';
+        ctx.fillRect(0, 0, W, H);
+      }
     }
 
     // Teks skor / feedback mengambang
@@ -2372,7 +2492,7 @@
   const shell = Supis.mount({
     id: 'koki-kilat',
     hud: [
-      { id: 'level', label: 'Level', value: '1/15' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'time', label: 'Waktu', value: '1:05' },
     ],
@@ -2380,7 +2500,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Koki Kilat',
-      text: 'Racik Nasi, Sate, Telur, Sambal, dan Es Teh secepat kilat di pasar malam Nusantara! Jaga kombo saji, prioritaskan tamu VIP, dan gunakan Lonceng Kilat saat antrean membludak.',
+      text: 'Racik Nasi, Sate, Telur, Sambal, dan Es Teh di 50 giliran pasar malam Nusantara (5 Babak)! Nyalakan Demam Dapur 2×, layani VIP, Kritikus Kuliner & Rombongan Festival!',
       action: 'Mulai Masak',
     },
     options: [
@@ -2452,7 +2572,9 @@
 
   /** Pasangkan piring dengan pelanggan yang paling tidak sabar. Piring yang isinya tidak terpakai harus dibuang. */
   function takeOrders() {
-    const waiting = seats.filter((seat) => seat && !seat.foodDone).sort((a, b) => a.patience * (a.vip ? 0.6 : 1) - b.patience * (b.vip ? 0.6 : 1));
+    const waiting = seats
+      .filter((seat) => seat && !seat.foodDone)
+      .sort((a, b) => a.patience * (a.role !== 'normal' ? 0.58 : 1) - b.patience * (b.role !== 'normal' ? 0.58 : 1));
     const fits = (plate, seat) => FOODS.every((item) => !plate[item] || seat.food[item]);
     brain.orders = brain.orders.map((id, i) => (waiting.some((seat) => seat.id === id && fits(plates[i], seat)) ? id : 0));
     for (let i = 0; i < 2; i++) {

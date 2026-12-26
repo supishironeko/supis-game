@@ -1,4 +1,4 @@
-/* Tambang Kilau — Swinging Claw Gold & Crystal Miner di 15 lorong gua steampunk.
+/* Tambang Kilau — Swinging Claw Gold & Crystal Miner di 50 lorong gua steampunk (5 Babak).
    Vanilla JS (IIFE, 'use strict'), tanpa Path2D & tanpa dependensi eksternal. */
 (function () {
   'use strict';
@@ -50,6 +50,16 @@
         ['triangle', 880, 1175, 0.08, 0.22, 0],
         ['sine', 1319, 1760, 0.15, 0.2, 0.05],
       ],
+      'kilau-fever': [
+        ['triangle', 523, 784, 0.1, 0.24, 0],
+        ['triangle', 784, 1047, 0.12, 0.24, 0.08],
+        ['sine', 1047, 1568, 0.22, 0.24, 0.16],
+        ['sine', 1568, 2093, 0.24, 0.2, 0.24],
+      ],
+      'kilau-magnet': [
+        ['sine', 440, 880, 0.14, 0.22, 0],
+        ['triangle', 880, 1320, 0.16, 0.2, 0.08],
+      ],
     });
   }
 
@@ -86,15 +96,124 @@
     'gold-l': { r: 32, value: 540, weight: 3.9, valuable: true, kind: 'gold' },
     crystal: { r: 17, value: 440, weight: 0.9, valuable: true, kind: 'gem' },
     diamond: { r: 14, value: 680, weight: 0.7, valuable: true, kind: 'gem' },
+    rainbow: { r: 16, value: 920, weight: 0.65, valuable: true, kind: 'rainbow' },
+    chest: { r: 22, value: 780, weight: 2.2, valuable: true, kind: 'chest' },
+    'relic-mag': { r: 18, value: 420, weight: 0.95, valuable: true, kind: 'magnet' },
     'rock-s': { r: 20, value: 25, weight: 3.5, valuable: false, kind: 'rock' },
     'rock-l': { r: 29, value: 45, weight: 5.2, valuable: false, kind: 'rock' },
     bag: { r: 20, value: 240, weight: 1.5, valuable: true, kind: 'bag' },
     mouse: { r: 17, value: 480, weight: 0.85, valuable: true, kind: 'mouse' },
+    cmouse: { r: 17, value: 720, weight: 0.72, valuable: true, kind: 'mouse' },
     tnt: { r: 20, value: 0, weight: 1.0, valuable: false, kind: 'tnt' },
   };
 
-  // 15 Lorong Tambang unik (semua name & goal unik, tersusun rapi tanpa tumpang tindih)
-  const LEVELS = [
+  // Pembentuk tata letak deterministik tanpa tumpang tindih untuk lorong Babak 2–5
+  function makeRng(seed) {
+    let s = (seed * 2654435761) >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildProceduralItems(lvIdx, spec) {
+    const rng = makeRng(lvIdx * 7919 + 1337);
+    const placed = [];
+
+    function fits(x, y, r) {
+      if (x - r < 42 || x + r > W - 42 || y - r < 236 || y + r > H - 46) return false;
+      for (let i = 0; i < placed.length; i++) {
+        const o = placed[i];
+        const minD = r + o.r + 10;
+        if (Math.hypot(x - o.x, y - o.y) < minD) return false;
+      }
+      return true;
+    }
+
+    function addItem(t, x, y, extra) {
+      const sp = ITEM_SPECS[t];
+      const obj = Object.assign({ t, x: Math.round(x), y: Math.round(y) }, extra || {});
+      placed.push({ x: obj.x, y: obj.y, r: sp.r, item: obj });
+      return obj;
+    }
+
+    // 1. Jalur tikus bergerak (baris terpisah rapi)
+    const mouseLanes = [268, 430, 548];
+    const totalMice = (spec.mice || 0) + (spec.cmice || 0);
+    for (let m = 0; m < totalMice; m++) {
+      const isCrystal = m < (spec.cmice || 0);
+      const laneY = mouseLanes[m % mouseLanes.length] + (m >= 3 ? 28 : 0);
+      const dir = m % 2 === 0 ? 1 : -1;
+      const spd = (isCrystal ? 132 : 102) + Math.min(48, lvIdx * 1.1) + (m % 2) * 14;
+      const startX = dir > 0 ? 95 + rng() * 90 : 295 + rng() * 90;
+      addItem(isCrystal ? 'cmouse' : 'mouse', startX, laneY, {
+        minX: 56,
+        maxX: W - 56,
+        vx: Math.round(spd * dir),
+      });
+    }
+
+    // 2. Kluster TNT + permata + batu di sekitarnya (untuk sensasi ledakan berantai!)
+    const tntCount = spec.tnt || 0;
+    const tntAnchors = [
+      { x: 158, y: 355 },
+      { x: 322, y: 355 },
+      { x: 240, y: 418 },
+    ];
+    for (let k = 0; k < tntCount && k < tntAnchors.length; k++) {
+      const anc = tntAnchors[k];
+      const tx = anc.x + (rng() - 0.5) * 18;
+      const ty = anc.y + (rng() - 0.5) * 18;
+      if (fits(tx, ty, ITEM_SPECS.tnt.r)) {
+        addItem('tnt', tx, ty);
+        const nearGem = spec.rainbow && k === 0 ? 'rainbow' : 'diamond';
+        const offsets = [
+          { dx: -44, dy: 34, t: nearGem },
+          { dx: 44, dy: 34, t: 'crystal' },
+          { dx: 0, dy: -46, t: 'rock-s' },
+        ];
+        for (const off of offsets) {
+          if (fits(tx + off.dx, ty + off.dy, ITEM_SPECS[off.t].r)) {
+            addItem(off.t, tx + off.dx, ty + off.dy);
+          }
+        }
+      }
+    }
+
+    // 3. Tempatkan daftar barang utama pada zona kedalaman ideal
+    const queue = [];
+    for (let i = 0; i < (spec.rainbow || 0); i++) queue.push({ t: 'rainbow', yMin: 350, yMax: 615 });
+    for (let i = 0; i < (spec.chest || 0); i++) queue.push({ t: 'chest', yMin: 400, yMax: 610 });
+    for (let i = 0; i < (spec.magnet || 0); i++) queue.push({ t: 'relic-mag', yMin: 270, yMax: 470 });
+    for (let i = 0; i < (spec.diamond || 0); i++) queue.push({ t: 'diamond', yMin: 320, yMax: 620 });
+    for (let i = 0; i < (spec.crystal || 0); i++) queue.push({ t: 'crystal', yMin: 275, yMax: 590 });
+    for (let i = 0; i < (spec.bag || 0); i++) queue.push({ t: 'bag', yMin: 255, yMax: 520 });
+    for (let i = 0; i < (spec.goldL || 0); i++) queue.push({ t: 'gold-l', yMin: 455, yMax: 615 });
+    for (let i = 0; i < (spec.goldM || 0); i++) queue.push({ t: 'gold-m', yMin: 280, yMax: 540 });
+    for (let i = 0; i < (spec.goldS || 0); i++) queue.push({ t: 'gold-s', yMin: 255, yMax: 440 });
+    for (let i = 0; i < (spec.rockL || 0); i++) queue.push({ t: 'rock-l', yMin: 320, yMax: 510 });
+    for (let i = 0; i < (spec.rockS || 0); i++) queue.push({ t: 'rock-s', yMin: 285, yMax: 470 });
+
+    for (let q = 0; q < queue.length; q++) {
+      const entry = queue[q];
+      const sp = ITEM_SPECS[entry.t];
+      for (let attempt = 0; attempt < 55; attempt++) {
+        const x = 58 + rng() * (W - 116);
+        const y = entry.yMin + rng() * (entry.yMax - entry.yMin);
+        if (fits(x, y, sp.r)) {
+          addItem(entry.t, x, y);
+          break;
+        }
+      }
+    }
+
+    return placed.map((p) => p.item);
+  }
+
+  // 50 Lorong Tambang unik dalam 5 Babak (Boss/Ujian Babak di Lv 10, 20, 30, 40, 50)
+  const HANDCRAFTED_LEVELS = [
     {
       name: 'Pintu Tambang Lama',
       goal: 'Tarik bongkahan emas berkilau di lorong pembuka hingga tembus target skor.',
@@ -275,7 +394,9 @@
     },
     {
       name: 'Rantai Ledakan Batu',
-      goal: 'Picu ledakan Tong TNT berantai untuk membuka gugusan emas & berlian terkubur.',
+      goal: 'UJIAN BABAK 1: Picu ledakan Tong TNT berantai untuk membuka gugusan emas & berlian terkubur!',
+      act: 1,
+      boss: true,
       time: 64,
       target: 3100,
       dynamite: 2,
@@ -296,132 +417,74 @@
         { t: 'crystal', x: 325, y: 595 },
       ],
     },
-    {
-      name: 'Kamar Kristal Berlapis',
-      goal: 'Tembus lapisan batu granit dengan TNT dan panen barisan kristal murni.',
-      time: 65,
-      target: 3350,
-      dynamite: 2,
-      items: [
-        { t: 'rock-s', x: 100, y: 325 },
-        { t: 'rock-s', x: 202, y: 325 },
-        { t: 'rock-s', x: 278, y: 325 },
-        { t: 'rock-s', x: 380, y: 325 },
-        { t: 'tnt', x: 150, y: 342 },
-        { t: 'tnt', x: 330, y: 342 },
-        { t: 'diamond', x: 112, y: 405 },
-        { t: 'crystal', x: 195, y: 405 },
-        { t: 'crystal', x: 285, y: 405 },
-        { t: 'diamond', x: 368, y: 405 },
-        { t: 'mouse', x: 240, y: 485, minX: 65, maxX: 415, vx: 115 },
-        { t: 'gold-l', x: 130, y: 575 },
-        { t: 'gold-l', x: 350, y: 575 },
-        { t: 'diamond', x: 240, y: 585 },
-      ],
-    },
-    {
-      name: 'Tambang Bawah Rel',
-      goal: 'Kuasai lorong padat berisi tikus gesit, kantong misteri, dan Tong TNT pusat.',
-      time: 66,
-      target: 3600,
-      dynamite: 3,
-      items: [
-        { t: 'mouse', x: 110, y: 275, minX: 55, maxX: 425, vx: 118 },
-        { t: 'bag', x: 95, y: 350 },
-        { t: 'bag', x: 385, y: 350 },
-        { t: 'tnt', x: 240, y: 368 },
-        { t: 'rock-l', x: 178, y: 378 },
-        { t: 'rock-l', x: 302, y: 378 },
-        { t: 'diamond', x: 205, y: 435 },
-        { t: 'diamond', x: 275, y: 435 },
-        { t: 'mouse', x: 360, y: 500, minX: 60, maxX: 420, vx: -124 },
-        { t: 'gold-l', x: 100, y: 565 },
-        { t: 'gold-l', x: 380, y: 565 },
-        { t: 'crystal', x: 190, y: 590 },
-        { t: 'crystal', x: 290, y: 590 },
-        { t: 'diamond', x: 240, y: 625 },
-      ],
-    },
-    {
-      name: 'Sarang Naga Kristal',
-      goal: 'Masuki Gua Naga Kristal: panen berlian besar di balik kawalan batu & tikus cepat.',
-      time: 68,
-      target: 3900,
-      dynamite: 3,
-      items: [
-        { t: 'mouse', x: 150, y: 275, minX: 55, maxX: 425, vx: 130 },
-        { t: 'rock-l', x: 104, y: 365 },
-        { t: 'rock-l', x: 376, y: 365 },
-        { t: 'tnt', x: 162, y: 390 },
-        { t: 'tnt', x: 318, y: 390 },
-        { t: 'diamond', x: 105, y: 445 },
-        { t: 'diamond', x: 240, y: 370 },
-        { t: 'diamond', x: 375, y: 445 },
-        { t: 'crystal', x: 200, y: 455 },
-        { t: 'crystal', x: 280, y: 455 },
-        { t: 'mouse', x: 330, y: 525, minX: 60, maxX: 420, vx: -135 },
-        { t: 'bag', x: 240, y: 575 },
-        { t: 'gold-l', x: 105, y: 590 },
-        { t: 'gold-l', x: 375, y: 590 },
-        { t: 'diamond', x: 185, y: 620 },
-        { t: 'diamond', x: 295, y: 620 },
-      ],
-    },
-    {
-      name: 'Teras Permata Purba',
-      goal: 'Runtuhkan benteng granit purba lewat TNT berantai dan sambar semua berlian.',
-      time: 70,
-      target: 4250,
-      dynamite: 3,
-      items: [
-        { t: 'bag', x: 115, y: 265 },
-        { t: 'bag', x: 365, y: 265 },
-        { t: 'mouse', x: 240, y: 300, minX: 60, maxX: 420, vx: 138 },
-        { t: 'rock-s', x: 95, y: 365 },
-        { t: 'rock-l', x: 240, y: 365 },
-        { t: 'rock-s', x: 385, y: 365 },
-        { t: 'tnt', x: 168, y: 385 },
-        { t: 'tnt', x: 312, y: 385 },
-        { t: 'diamond', x: 135, y: 450 },
-        { t: 'diamond', x: 240, y: 445 },
-        { t: 'diamond', x: 345, y: 450 },
-        { t: 'mouse', x: 120, y: 515, minX: 55, maxX: 425, vx: -145 },
-        { t: 'crystal', x: 75, y: 570 },
-        { t: 'crystal', x: 405, y: 570 },
-        { t: 'gold-l', x: 165, y: 590 },
-        { t: 'gold-l', x: 315, y: 590 },
-        { t: 'diamond', x: 240, y: 615 },
-      ],
-    },
-    {
-      name: 'Jantung Tambang Kilau',
-      goal: 'Taklukkan lorong puncak penuh berlian purba, 3 tikus cepat, dan TNT berantai!',
-      time: 72,
-      target: 4700,
-      dynamite: 3,
-      items: [
-        { t: 'mouse', x: 100, y: 260, minX: 55, maxX: 425, vx: 145 },
-        { t: 'bag', x: 240, y: 255 },
-        { t: 'rock-l', x: 118, y: 345 },
-        { t: 'rock-l', x: 362, y: 345 },
-        { t: 'tnt', x: 185, y: 370 },
-        { t: 'tnt', x: 295, y: 370 },
-        { t: 'tnt', x: 240, y: 425 },
-        { t: 'diamond', x: 100, y: 415 },
-        { t: 'diamond', x: 240, y: 350 },
-        { t: 'diamond', x: 380, y: 415 },
-        { t: 'crystal', x: 165, y: 455 },
-        { t: 'crystal', x: 315, y: 455 },
-        { t: 'mouse', x: 370, y: 505, minX: 60, maxX: 420, vx: -152 },
-        { t: 'mouse', x: 140, y: 560, minX: 60, maxX: 420, vx: 142 },
-        { t: 'diamond', x: 80, y: 610 },
-        { t: 'diamond', x: 240, y: 615 },
-        { t: 'diamond', x: 400, y: 610 },
-        { t: 'gold-l', x: 160, y: 618 },
-        { t: 'gold-l', x: 320, y: 618 },
-      ],
-    },
   ];
+
+  // Babak 2–5 (Lv 11–50): 40 lorong baru dengan item Relik Magnet, Peti Harta, Kristal Pelangi, Tikus Kristal & Boss Babak
+  const EXTRA_SPECS = [
+    // === BABAK 2: LEMBAH KRISTAL & REL (Lv 11–20) ===
+    { name: 'Kamar Kristal Berlapis', goal: 'Tembus lapisan batu granit dengan TNT dan panen barisan kristal murni.', act: 2, time: 64, target: 3200, dynamite: 2, tnt: 2, diamond: 3, crystal: 3, goldL: 2, goldM: 1, mice: 1, rockS: 2 },
+    { name: 'Tambang Bawah Rel', goal: 'Kuasai lorong padat berisi tikus gesit, kantong misteri, dan Tong TNT pusat.', act: 2, time: 65, target: 3400, dynamite: 3, tnt: 1, diamond: 3, crystal: 3, bag: 2, goldL: 2, mice: 2, rockL: 1 },
+    { name: 'Sarang Naga Kristal', goal: 'Masuki Gua Naga Kristal dan panen berlian biru di balik kawalan batu.', act: 2, time: 66, target: 3600, dynamite: 3, tnt: 2, diamond: 4, crystal: 3, bag: 1, goldL: 2, mice: 2, rockL: 1 },
+    { name: 'Teras Permata Purba', goal: 'Runtuhkan benteng granit purba lewat TNT berantai dan sambar semua berlian.', act: 2, time: 66, target: 3800, dynamite: 3, tnt: 2, diamond: 4, crystal: 3, bag: 2, goldL: 2, mice: 2, rockS: 2 },
+    { name: 'Sumur Gema Amethyst', goal: 'Nyala Demam Emas tiga kali beruntun untuk menyapu kristal ungu bernilai tinggi.', act: 2, time: 66, target: 4000, dynamite: 3, tnt: 1, diamond: 4, crystal: 5, bag: 1, goldM: 2, mice: 2, rockS: 2 },
+    { name: 'Persimpangan Lori Tua', goal: 'Bidik celah rel sempit untuk menangkap dua tikus berlian tanpa mengenai batu.', act: 2, time: 67, target: 4200, dynamite: 3, tnt: 2, diamond: 4, crystal: 4, bag: 2, goldL: 2, mice: 2, rockL: 1 },
+    { name: 'Lubang Kuarsa Biru', goal: 'Utamakan permata ringan agar kombo Demam Emas menyala sejak awal ronde.', act: 2, time: 67, target: 4400, dynamite: 3, tnt: 1, diamond: 5, crystal: 4, bag: 2, goldL: 2, mice: 2, rockS: 2 },
+    { name: 'Galeri Cahaya Lentera', goal: 'Padukan Ramuan Kuat dari kantong misteri dengan tarikan emas raksasa.', act: 2, time: 68, target: 4600, dynamite: 3, tnt: 2, diamond: 5, crystal: 3, bag: 3, goldL: 3, mice: 2, rockL: 1 },
+    { name: 'Bilik Urat Emas', goal: 'Bersihkan batu penghalang dengan Dinamit Saku demi membuka urat berlian.', act: 2, time: 68, target: 4800, dynamite: 3, tnt: 2, diamond: 5, crystal: 4, bag: 2, goldL: 3, mice: 2, rockL: 2 },
+    { name: 'Penjaga Gua Kristal', goal: 'UJIAN BABAK 2: Taklukkan lorong bos kristal berisi tiga tikus berlian & TNT ganda!', act: 2, boss: true, time: 70, target: 5200, dynamite: 3, tnt: 3, diamond: 6, crystal: 4, bag: 2, goldL: 2, mice: 3, rockL: 1 },
+
+    // === BABAK 3: KHAZANAH RELIK & PETI HARTA (Lv 21–30) ===
+    { name: 'Ruang Peti Harta', goal: 'Kenali Peti Harta Relik berisi emas melimpah serta kejutan Ramuan atau Dinamit!', act: 3, time: 68, target: 5000, dynamite: 3, tnt: 1, chest: 2, diamond: 4, crystal: 3, goldL: 2, mice: 1, rockS: 2 },
+    { name: 'Lorong Magnet Relik', goal: 'Tarik Magnet Relik untuk menyedot seketika permata & emas di sekelilingnya!', act: 3, time: 68, target: 5200, dynamite: 3, tnt: 1, magnet: 2, chest: 1, diamond: 4, crystal: 4, goldM: 2, mice: 1, rockS: 2 },
+    { name: 'Gudang Kapal Uap', goal: 'Gunakan Magnet Relik di dekat gugusan kristal untuk mendongkrak kombo kilau.', act: 3, time: 69, target: 5400, dynamite: 3, tnt: 2, magnet: 2, chest: 2, diamond: 4, crystal: 4, goldL: 2, mice: 2, rockL: 1 },
+    { name: 'Kolam Emas Kuno', goal: 'Angkat peti harta raksasa saat Demam Emas aktif untuk skor berlipat ganda.', act: 3, time: 69, target: 5600, dynamite: 3, tnt: 1, chest: 3, magnet: 1, diamond: 4, crystal: 3, bag: 2, goldL: 2, mice: 2, rockS: 2 },
+    { name: 'Kubah Roda Tembaga', goal: 'Rangkai ledakan Tong TNT dan sedotan Magnet Relik di jantung kubah tembaga.', act: 3, time: 70, target: 5800, dynamite: 3, tnt: 2, magnet: 2, chest: 2, diamond: 5, crystal: 3, goldL: 2, mice: 2, rockL: 1 },
+    { name: 'Balkon Harta Karun', goal: 'Jaga ritme capit tanpa meleset ke batu granit demi menjaga Demam Emas 2×.', act: 3, time: 70, target: 6000, dynamite: 3, tnt: 2, chest: 3, magnet: 2, diamond: 4, crystal: 4, goldL: 2, mice: 2, rockL: 1 },
+    { name: 'Brankas Saudagar Gua', goal: 'Buka tiga peti harta tersembunyi di balik pertahanan batu dan tikus cepat.', act: 3, time: 70, target: 6200, dynamite: 3, tnt: 2, chest: 3, magnet: 2, diamond: 5, crystal: 3, bag: 1, goldL: 2, mice: 2, rockS: 2 },
+    { name: 'Stasiun Relik Barat', goal: 'Padukan tarik cepat Magnet Relik dengan panen berlian biru beruntun.', act: 3, time: 71, target: 6400, dynamite: 3, tnt: 2, magnet: 3, chest: 2, diamond: 5, crystal: 4, goldM: 2, mice: 2, rockL: 1 },
+    { name: 'Tebing Kunang Emas', goal: 'Bidik celah sempit di antara granit untuk meraih peti harta dan berlian dasar.', act: 3, time: 71, target: 6600, dynamite: 3, tnt: 2, chest: 3, magnet: 2, diamond: 5, crystal: 4, bag: 2, goldL: 2, mice: 2, rockL: 2 },
+    { name: 'Benteng Relik Purba', goal: 'UJIAN BABAK 3: Bongkar brankas bos berisi 3 Peti Harta, Magnet Relik & 3 TNT!', act: 3, boss: true, time: 73, target: 7000, dynamite: 3, tnt: 3, chest: 3, magnet: 2, diamond: 5, crystal: 4, goldL: 2, mice: 2, rockL: 1 },
+
+    // === BABAK 4: LORONG PELANGI & TIKUS KRISTAL (Lv 31–40) ===
+    { name: 'Gua Kristal Pelangi', goal: 'Temukan Kristal Pelangi super ringan bernilai tinggi yang langsung memicu kilau!', act: 4, time: 70, target: 6600, dynamite: 3, tnt: 1, rainbow: 2, chest: 2, magnet: 1, diamond: 4, crystal: 3, mice: 1, rockS: 2 },
+    { name: 'Lintasan Tikus Kristal', goal: 'Tangkap Tikus Kristal ungu yang melesat lebih lincah dengan permata besar.', act: 4, time: 70, target: 6900, dynamite: 3, tnt: 1, rainbow: 2, cmice: 2, chest: 2, magnet: 1, diamond: 4, crystal: 3, rockS: 2 },
+    { name: 'Prisma Bawah Tanah', goal: 'Gabungkan Kristal Pelangi dan Demam Emas 2× untuk memecahkan rekor skor.', act: 4, time: 71, target: 7200, dynamite: 3, tnt: 2, rainbow: 3, cmice: 1, chest: 2, magnet: 2, diamond: 4, crystal: 3, rockL: 1 },
+    { name: 'Jembatan Spektrum', goal: 'Waspadai batu besar dan fokus menyambar Kristal Pelangi serta Tikus Kristal.', act: 4, time: 71, target: 7400, dynamite: 3, tnt: 2, rainbow: 3, cmice: 2, chest: 2, magnet: 1, diamond: 4, crystal: 4, rockL: 1 },
+    { name: 'Menara Faset Cahaya', goal: 'Picu Tong TNT untuk memanen kluster pelangi secara instan dan menjaga kombo.', act: 4, time: 72, target: 7600, dynamite: 3, tnt: 2, rainbow: 3, cmice: 2, chest: 2, magnet: 2, diamond: 4, crystal: 3, rockS: 2 },
+    { name: 'Tambang Aurora Dalam', goal: 'Tarik Magnet Relik terlebih dulu lalu kejar dua Tikus Kristal super cepat.', act: 4, time: 72, target: 7900, dynamite: 3, tnt: 2, rainbow: 3, cmice: 2, chest: 3, magnet: 2, diamond: 4, crystal: 3, rockL: 1 },
+    { name: 'Lembah Opal Berkilau', goal: 'Manfaatkan Dinamit Saku jika salah jepit batu agar Demam Emas tidak padam.', act: 4, time: 72, target: 8100, dynamite: 4, tnt: 2, rainbow: 4, cmice: 2, chest: 2, magnet: 2, diamond: 4, crystal: 3, rockL: 1 },
+    { name: 'Gardu Kuarsa Raksasa', goal: 'Sapu lorong penuh permata warna-warni sebelum lonceng tambang berbunyi.', act: 4, time: 73, target: 8400, dynamite: 4, tnt: 2, rainbow: 4, cmice: 2, chest: 3, magnet: 2, diamond: 4, crystal: 3, rockS: 2 },
+    { name: 'Katedral Kristal Kuno', goal: 'Kuasai kecepatan ayunan tinggi untuk menyambar 4 Kristal Pelangi murni.', act: 4, time: 73, target: 8700, dynamite: 4, tnt: 2, rainbow: 4, cmice: 3, chest: 2, magnet: 2, diamond: 4, crystal: 3, rockL: 1 },
+    { name: 'Naga Kristal Pelangi', goal: 'UJIAN BABAK 4: Hadapi lorong bos penuh 5 Kristal Pelangi, 3 Tikus Kristal & TNT!', act: 4, boss: true, time: 75, target: 9200, dynamite: 4, tnt: 3, rainbow: 5, cmice: 3, chest: 2, magnet: 2, diamond: 4, crystal: 3, rockL: 1 },
+
+    // === BABAK 5: JANTUNG MAGMA & MAHKOTA TAMBANG (Lv 41–50) ===
+    { name: 'Gerbang Inti Magma', goal: 'Masuki Babak Akhir: panen relik legendaris di kedalaman gua magma berkilau.', act: 5, time: 72, target: 9000, dynamite: 4, tnt: 2, rainbow: 4, cmice: 2, chest: 3, magnet: 2, diamond: 5, crystal: 3, rockL: 1 },
+    { name: 'Dapur Emas Vulkanik', goal: 'Pertahankan rentetan Kombo Kilau di lorong terpadat penuh peti & pelangi.', act: 5, time: 73, target: 9300, dynamite: 4, tnt: 2, rainbow: 5, cmice: 2, chest: 3, magnet: 2, diamond: 4, crystal: 3, rockL: 1 },
+    { name: 'Terowongan Bara Berlian', goal: 'Ledakkan rantai TNT untuk membersihkan batu sekaligus menyalakan Demam Emas.', act: 5, time: 73, target: 9600, dynamite: 4, tnt: 3, rainbow: 5, cmice: 2, chest: 3, magnet: 2, diamond: 4, crystal: 3, rockS: 2 },
+    { name: 'Kubah Intan Abadi', goal: 'Kumpulkan berlian biru dan kristal pelangi dalam kecepatan ayun tingkat ahli.', act: 5, time: 74, target: 9900, dynamite: 4, tnt: 2, rainbow: 5, cmice: 3, chest: 3, magnet: 2, diamond: 5, crystal: 3, rockL: 1 },
+    { name: 'Singgasana Relik Emas', goal: 'Borong empat Peti Harta Relik dan sedot kristal sekitar dengan Magnet Relik.', act: 5, time: 74, target: 10200, dynamite: 4, tnt: 2, rainbow: 5, cmice: 2, chest: 4, magnet: 3, diamond: 4, crystal: 3, rockL: 1 },
+    { name: 'Lorong Meteor Kristal', goal: 'Kejar tiga Tikus Kristal super gesit di antara kluster berlian dan pelangi.', act: 5, time: 75, target: 10600, dynamite: 4, tnt: 3, rainbow: 5, cmice: 3, chest: 3, magnet: 2, diamond: 5, crystal: 3, rockL: 1 },
+    { name: 'Jantung Tambang Kilau', goal: 'Taklukkan lorong legendaris penuh berlian purba, peti harta & rantai ledakan!', act: 5, time: 75, target: 11000, dynamite: 4, tnt: 3, rainbow: 6, cmice: 3, chest: 3, magnet: 2, diamond: 5, crystal: 3, rockL: 1 },
+    { name: 'Kawah Permata Abadi', goal: 'Jaga Demam Emas 2× tanpa putus demi menembus target skor puluhan ribu!', act: 5, time: 76, target: 11400, dynamite: 4, tnt: 3, rainbow: 6, cmice: 3, chest: 3, magnet: 3, diamond: 5, crystal: 3, rockS: 2 },
+    { name: 'Pintu Mahkota Gua', goal: 'Uji ketajaman bidikan di lorong pra-puncak dengan harta karun terkaya.', act: 5, time: 76, target: 11800, dynamite: 4, tnt: 3, rainbow: 6, cmice: 3, chest: 4, magnet: 3, diamond: 5, crystal: 3, rockL: 1 },
+    { name: 'Mahkota Tambang Kilau', goal: 'UJIAN BABAK 5 (FINAL): Sapu bersih Mahkota Gua penuh Kristal Pelangi, Peti Relik & 3 TNT!', act: 5, boss: true, time: 80, target: 12500, dynamite: 5, tnt: 3, rainbow: 7, cmice: 3, chest: 4, magnet: 3, diamond: 5, crystal: 3, rockL: 1 },
+  ];
+
+  const LEVELS = HANDCRAFTED_LEVELS.map((lv, idx) => Object.assign({ act: 1, boss: idx === 9 }, lv)).concat(
+    EXTRA_SPECS.map((sp, i) => {
+      const lvNum = 11 + i;
+      return {
+        name: sp.name,
+        goal: sp.goal,
+        act: sp.act,
+        boss: Boolean(sp.boss),
+        time: sp.time,
+        target: sp.target,
+        dynamite: sp.dynamite,
+        items: buildProceduralItems(lvNum, sp),
+      };
+    })
+  );
 
   // Pembantu gambar (tanpa Path2D)
   function roundedRect(ctx, x, y, w, h, r) {
@@ -522,6 +585,8 @@
   let totalTime = 55;
   let dynamite = 1;
   let strongTimer = 0;
+  let feverTimer = 0;
+  let feverFlash = 0;
   let comboStreak = 0;
   let bagSeq = 0;
   let roundTime = 0;
@@ -536,6 +601,7 @@
   let particles = [];
   let shocks = [];
   let popups = [];
+  let magBeams = [];
 
   const claw = {
     state: 'idle', // 'idle' | 'extend' | 'retract'
@@ -623,6 +689,8 @@
     timeLeft = totalTime;
     dynamite = levelDef.dynamite + diff.extraDynamite;
     strongTimer = 0;
+    feverTimer = 0;
+    feverFlash = 0;
     comboStreak = 0;
     bagSeq = levelNum % 3;
     roundTime = 0;
@@ -641,6 +709,7 @@
     particles = [];
     shocks = [];
     popups = [];
+    magBeams = [];
 
     items = levelDef.items.map((def, idx) => {
       const spec = ITEM_SPECS[def.t];
@@ -723,12 +792,55 @@
     }
   }
 
+  function feverMultiplier() {
+    if (feverTimer <= 0) return 1;
+    return comboStreak >= 5 ? 2.0 : 1.5;
+  }
+
+  function triggerFever(px, py) {
+    const wasActive = feverTimer > 0;
+    feverTimer = Math.min(10.5, Math.max(feverTimer + 2.5, 8.5));
+    if (!wasActive) {
+      feverFlash = 1.0;
+      if (Supis.sound) Supis.sound.play('kilau-fever');
+      triggerShake(0.22, 5);
+      shocks.push({ x: ANCHOR_X, y: ANCHOR_Y + 26, r: 12, maxR: 150, life: 0.45, maxLife: 0.45, color: '#ffe052' });
+      addPopup(W / 2, 168, 'DEMAM EMAS! ' + feverMultiplier() + '× SKOR!', '#ffe45c', 1.32);
+      spawnParticles(px, py, 22, ['#fff8b0', '#ffd23f', '#ff9b26', '#ffffff'], {
+        speedMin: 70,
+        speedMax: 240,
+        coin: true,
+        upBoost: 60,
+      });
+    }
+  }
+
+  function triggerMagnetHarvest(magItem, origX, origY) {
+    if (Supis.sound) Supis.sound.play('kilau-magnet');
+    triggerShake(0.18, 4.5);
+    shocks.push({ x: origX, y: origY, r: 10, maxR: 120, life: 0.4, maxLife: 0.4, color: '#6ef2ff' });
+    addPopup(origX, origY - 14, 'MAGNET RELIK!', '#7df5ff', 1.2);
+    let pulled = 0;
+    for (let i = 0; i < items.length; i++) {
+      const other = items[i];
+      if (!other.alive || other === magItem || !other.valuable) continue;
+      if (Math.hypot(other.x - origX, other.y - origY) <= 125 + other.r) {
+        other.alive = false;
+        magBeams.push({ x1: origX, y1: origY, x2: other.x, y2: other.y, life: 0.45, maxLife: 0.45 });
+        awardItem(other, other.x, other.y, true);
+        pulled++;
+        if (pulled >= 3) break;
+      }
+    }
+  }
+
   function awardItem(item, px, py, fromTnt) {
     const skin = activeSkin();
     const sparkCols = (skin && skin.sparkColors) || ['#ffe596', '#ffae3b', '#ffffff'];
 
     if (item.kind === 'rock') {
       comboStreak = 0;
+      feverTimer = 0;
       const pts = Math.max(1, Math.round(item.value * diff.scoreMult));
       score += pts;
       if (Supis.sound) Supis.sound.play('kilau-rock');
@@ -740,7 +852,12 @@
 
     // Semua barang berharga menaikkan Kombo Kilau!
     comboStreak++;
+    if (comboStreak >= 3) {
+      triggerFever(px, py);
+    }
     const mult = comboMultiplier(comboStreak);
+    const fMult = feverMultiplier();
+    const totalMult = mult * fMult;
 
     if (item.kind === 'bag') {
       // Kantong Misteri: rotasi adil antara Ramuan Kuat 12d, Emas Bonus, dan +1 Dinamit
@@ -752,45 +869,81 @@
 
       if (chosen === 1) {
         strongTimer = 12;
-        const pts = Math.round(160 * mult * diff.scoreMult);
+        const pts = Math.round(160 * totalMult * diff.scoreMult);
         score += pts;
         addPopup(px, py - 10, 'RAMUAN KUAT 12d!', '#72ff9e', 1.15);
         addPopup(px, py + 12, '+' + pts, '#ffe27a', 0.95);
         spawnParticles(px, py, 16, ['#72ff9e', '#ffe27a', '#ffffff'], { useSkin: true });
       } else if (chosen === 2) {
         dynamite++;
-        const pts = Math.round(140 * mult * diff.scoreMult);
+        const pts = Math.round(140 * totalMult * diff.scoreMult);
         score += pts;
         addPopup(px, py - 10, '+1 DINAMIT SAKU!', '#ff9457', 1.15);
         addPopup(px, py + 12, '+' + pts, '#ffe27a', 0.95);
         spawnParticles(px, py, 14, ['#ff7b3b', '#ffe27a', '#ffffff'], { useSkin: true });
       } else {
         const bonusBase = 380 + (item.id % 3) * 60;
-        const pts = Math.round(bonusBase * mult * diff.scoreMult);
+        const pts = Math.round(bonusBase * totalMult * diff.scoreMult);
         score += pts;
         addPopup(px, py - 8, 'EMAS MISTERI +' + pts + '!', '#ffd859', 1.15);
         spawnParticles(px, py, 18, sparkCols, { useSkin: true, coin: true });
       }
       if (Supis.sound) Supis.sound.play('kilau-gold');
+    } else if (item.kind === 'chest') {
+      const pts = Math.round(item.value * totalMult * diff.scoreMult);
+      score += pts;
+      if (dynamite < 4 && (item.id % 2 === 0)) {
+        dynamite++;
+        addPopup(px, py - 16, 'PETI RELIK +1 DINAMIT!', '#ffd859', 1.2);
+      } else {
+        strongTimer = Math.max(strongTimer, 9);
+        addPopup(px, py - 16, 'PETI RELIK! KUAT 9d!', '#72ff9e', 1.2);
+      }
+      addPopup(px, py + 8, '+' + pts, '#ffe86b', 1.12);
+      if (Supis.sound) Supis.sound.play('kilau-gold', 1.14);
+      triggerShake(0.14, 4);
+      spawnParticles(px, py, 24, ['#fff7b0', '#ffd23f', '#ff9b26', '#72ff9e'], { useSkin: true, coin: true });
+    } else if (item.kind === 'rainbow') {
+      const pts = Math.round(item.value * totalMult * diff.scoreMult);
+      score += pts;
+      feverTimer = Math.min(10.5, Math.max(feverTimer + 3.0, 6.0));
+      if (Supis.sound) Supis.sound.play('kilau-gem', 1.22);
+      triggerShake(0.16, 4.5);
+      addPopup(px, py - 12, 'KRISTAL PELANGI +' + pts + '!', '#ff9cf5', 1.24);
+      spawnParticles(px, py, 22, ['#ff6ec7', '#ffe45c', '#6ef2ff', '#a8ff78', '#ffffff'], { useSkin: true, coin: true });
+    } else if (item.kind === 'magnet') {
+      const pts = Math.round(item.value * totalMult * diff.scoreMult);
+      score += pts;
+      addPopup(px, py - 6, '+' + pts, '#7ff3ff', 1.1);
+      spawnParticles(px, py, 16, ['#7ff3ff', '#ffe27a', '#ffffff'], { useSkin: true });
+      if (!fromTnt) {
+        triggerMagnetHarvest(item, item.origX || px, item.origY || py);
+      }
     } else {
-      const pts = Math.round(item.value * mult * diff.scoreMult);
+      const pts = Math.round(item.value * totalMult * diff.scoreMult);
       score += pts;
       const isGem = item.kind === 'gem' || item.kind === 'mouse';
-      if (Supis.sound) Supis.sound.play(isGem ? 'kilau-gem' : 'kilau-gold');
-      const col = item.type === 'diamond' || item.kind === 'mouse'
-        ? '#7ff3ff'
-        : (item.type === 'crystal' ? '#df9cff' : '#ffe066');
-      addPopup(px, py - 6, '+' + pts, col, mult >= 2 ? 1.18 : 1.0);
-      spawnParticles(px, py, isGem ? 16 : 12, isGem ? ['#ffffff', col, '#ffe596'] : sparkCols, {
+      if (Supis.sound) Supis.sound.play(isGem ? 'kilau-gem' : 'kilau-gold', feverTimer > 0 ? 1.12 : 1);
+      const col = item.type === 'cmouse'
+        ? '#f39cff'
+        : (item.type === 'diamond' || item.kind === 'mouse'
+          ? '#7ff3ff'
+          : (item.type === 'crystal' ? '#df9cff' : '#ffe066'));
+      addPopup(px, py - 6, '+' + pts, col, totalMult >= 2.5 ? 1.22 : 1.0);
+      if (feverTimer > 0) triggerShake(0.08, 2.5);
+      spawnParticles(px, py, isGem || feverTimer > 0 ? 18 : 12, isGem ? ['#ffffff', col, '#ffe596'] : sparkCols, {
         useSkin: true,
-        coin: skin && skin.id === 'naga',
+        coin: (skin && skin.id === 'naga') || feverTimer > 0,
       });
     }
 
     if (comboStreak >= 2 && !fromTnt) {
-      const pitch = 1 + Math.min(0.65, (comboStreak - 1) * 0.13);
+      const pitch = 1 + Math.min(0.75, (comboStreak - 1) * 0.12);
       if (Supis.sound) Supis.sound.play('kilau-combo', pitch);
-      addPopup(ANCHOR_X, ANCHOR_Y + 34, 'KOMBO ×' + mult + '!', '#ffcf4d', 1.05);
+      const label = feverTimer > 0
+        ? 'DEMAM ×' + totalMult.toFixed(1).replace(/\.0$/, '') + '!'
+        : 'KOMBO ×' + mult + '!';
+      addPopup(ANCHOR_X, ANCHOR_Y + 34, label, feverTimer > 0 ? '#ffe85c' : '#ffcf4d', feverTimer > 0 ? 1.14 : 1.05);
     }
 
     updateHud();
@@ -910,6 +1063,16 @@
     if (strongTimer > 0) {
       strongTimer = Math.max(0, strongTimer - dt);
     }
+    if (feverTimer > 0) {
+      feverTimer = Math.max(0, feverTimer - dt);
+    }
+    if (feverFlash > 0) {
+      feverFlash = Math.max(0, feverFlash - dt * 2.2);
+    }
+    for (let i = magBeams.length - 1; i >= 0; i--) {
+      magBeams[i].life -= dt;
+      if (magBeams[i].life <= 0) magBeams.splice(i, 1);
+    }
 
     // Update partikel, shockwaves, dan popup
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -979,23 +1142,24 @@
       claw.openAmt += (0.78 - claw.openAmt) * Math.min(1, dt * 10);
       gearAngle += Math.cos(claw.swingPhase) * dt * 1.4;
     } else if (claw.state === 'extend') {
-      claw.length += EXTEND_SPEED * dt;
-      gearAngle += dt * 9.5;
+      const extSpd = feverTimer > 0 ? EXTEND_SPEED * 1.22 : EXTEND_SPEED;
+      claw.length += extSpd * dt;
+      gearAngle += dt * (feverTimer > 0 ? 12 : 9.5);
       claw.openAmt += (0.95 - claw.openAmt) * Math.min(1, dt * 12);
 
       const tip = clawTip();
 
-      // Jejak partikel skin saat capit melesat
-      if (skin && skin.id !== 'perunggu' && Math.random() < 0.45) {
-        spawnParticles(tip.x, tip.y, 1, skin.sparkColors, {
+      // Jejak partikel skin / Demam Emas saat capit melesat
+      if ((feverTimer > 0 || (skin && skin.id !== 'perunggu')) && Math.random() < 0.45) {
+        spawnParticles(tip.x, tip.y, 1, feverTimer > 0 ? ['#fff6a8', '#ffd23f', '#ff9b26'] : skin.sparkColors, {
           speedMin: 10,
           speedMax: 35,
           sizeMin: 2,
           sizeMax: 3.6,
-          gravity: skin.id === 'magma' ? -40 : 20,
+          gravity: skin && skin.id === 'magma' ? -40 : 20,
           life: 0.35,
           useSkin: true,
-          coin: false,
+          coin: feverTimer > 0,
         });
       }
 
@@ -1013,7 +1177,7 @@
         const it = items[i];
         if (!it.alive) continue;
         const dist = Math.hypot(tip.x - it.x, tip.y - it.y);
-        const pad = it.valuable ? 11 : 8;
+        const pad = it.valuable ? (feverTimer > 0 ? 13 : 11) : 8;
         if (dist <= it.r + pad && dist < bestDist) {
           bestDist = dist;
           hit = it;
@@ -1026,6 +1190,8 @@
           detonateTnt(hit, 0);
         } else {
           hit.grabbed = true;
+          hit.origX = hit.x;
+          hit.origY = hit.y;
           claw.grabbed = hit;
           claw.state = 'retract';
           hitstop = 0.035;
@@ -1041,10 +1207,11 @@
         }
       }
     } else if (claw.state === 'retract') {
-      let speed = EMPTY_RETRACT_SPEED;
+      let speed = feverTimer > 0 ? EMPTY_RETRACT_SPEED * 1.18 : EMPTY_RETRACT_SPEED;
       if (claw.grabbed) {
         const basePull = 520 / (1 + claw.grabbed.weight * 0.54);
-        speed = strongTimer > 0 ? Math.max(365, basePull * 2.15) : basePull;
+        const feverBoost = feverTimer > 0 ? 1.45 : 1.0;
+        speed = strongTimer > 0 ? Math.max(385, basePull * 2.15 * (feverTimer > 0 ? 1.18 : 1)) : basePull * feverBoost;
         claw.openAmt += (0.28 - claw.openAmt) * Math.min(1, dt * 12);
       } else {
         claw.openAmt += (0.55 - claw.openAmt) * Math.min(1, dt * 10);
@@ -1439,6 +1606,97 @@
       ctx.stroke();
 
       drawStar(ctx, 0, -r * 0.35, 5 + Math.sin(t * 4 + it.seed) * 1.5, 1.6, 4, t * 2, '#ffffff');
+    } else if (it.kind === 'rainbow') {
+      const r = it.r;
+      const hueShift = Math.sin(t * 4 + it.seed) * 0.5 + 0.5;
+      const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.1);
+      aura.addColorStop(0, hueShift > 0.5 ? 'rgba(255, 130, 240, 0.6)' : 'rgba(110, 242, 255, 0.6)');
+      aura.addColorStop(0.55, 'rgba(255, 224, 90, 0.25)');
+      aura.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.1, 0, TAU);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.15);
+      ctx.lineTo(r * 0.92, -r * 0.28);
+      ctx.lineTo(r * 0.62, r * 1.0);
+      ctx.lineTo(-r * 0.62, r * 1.0);
+      ctx.lineTo(-r * 0.92, -r * 0.28);
+      ctx.closePath();
+      const rg = ctx.createLinearGradient(-r, -r, r, r);
+      rg.addColorStop(0, '#ff77d9');
+      rg.addColorStop(0.35, '#ffe866');
+      rg.addColorStop(0.68, '#66f2ff');
+      rg.addColorStop(1, '#a970ff');
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      drawStar(ctx, 0, -r * 0.25, 6 + Math.sin(t * 5 + it.seed) * 1.8, 2, 4, t * 2.6, '#ffffff');
+    } else if (it.kind === 'chest') {
+      const r = it.r;
+      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.6);
+      aura.addColorStop(0, 'rgba(255, 212, 74, 0.45)');
+      aura.addColorStop(1, 'rgba(255, 212, 74, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.6, 0, TAU);
+      ctx.fill();
+
+      // Badan peti kayu & bingkai emas
+      roundedRect(ctx, -r * 0.95, -r * 0.68, r * 1.9, r * 1.45, 5);
+      const cg = ctx.createLinearGradient(0, -r * 0.7, 0, r * 0.8);
+      cg.addColorStop(0, '#b56022');
+      cg.addColorStop(0.45, '#7a3b11');
+      cg.addColorStop(1, '#4a2107');
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.strokeStyle = '#ffd54a';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Garis tutup & kunci permata
+      ctx.fillStyle = '#ffd54a';
+      ctx.fillRect(-r * 0.95, -2, r * 1.9, 4);
+      ctx.fillStyle = '#fff5b8';
+      roundedRect(ctx, -5, -5, 10, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ff3d68';
+      ctx.beginPath();
+      ctx.arc(0, 1, 2.5, 0, TAU);
+      ctx.fill();
+      drawStar(ctx, -r * 0.45, -r * 0.36, 4.2, 1.5, 4, t * 2.4, '#ffffff');
+    } else if (it.kind === 'magnet') {
+      const r = it.r;
+      const pulse = 1 + Math.sin(t * 5 + it.seed) * 0.1;
+      const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.8 * pulse);
+      aura.addColorStop(0, 'rgba(100, 240, 255, 0.5)');
+      aura.addColorStop(1, 'rgba(100, 240, 255, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.8 * pulse, 0, TAU);
+      ctx.fill();
+
+      // Tapal kuda Magnet Relik
+      ctx.strokeStyle = '#e8384f';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.arc(0, -1, r * 0.62, Math.PI, 0);
+      ctx.lineTo(r * 0.62, r * 0.65);
+      ctx.moveTo(-r * 0.62, -1);
+      ctx.lineTo(-r * 0.62, r * 0.65);
+      ctx.stroke();
+
+      // Ujung kutub perak berkilau
+      ctx.fillStyle = '#e4f7ff';
+      ctx.fillRect(-r * 0.62 - 3.5, r * 0.35, 7, r * 0.4);
+      ctx.fillRect(r * 0.62 - 3.5, r * 0.35, 7, r * 0.4);
+      drawStar(ctx, 0, -r * 0.62, 4.5, 1.5, 4, t * 3, '#7ef5ff');
     } else if (it.kind === 'rock') {
       const r = it.r;
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -1624,7 +1882,7 @@
       ctx.arc(15.2, 2, 2.2, 0, TAU);
       ctx.fill();
 
-      // Berlian biru besar berkilau di punggung tikus!
+      // Permata besar berkilau di punggung tikus! (Berlian biru atau Kristal Pelangi untuk cmouse)
       ctx.save();
       ctx.translate(-3, -10 + Math.abs(runCycle) * -1.4);
       ctx.beginPath();
@@ -1634,12 +1892,12 @@
       ctx.lineTo(0, 8);
       ctx.lineTo(-8, 0);
       ctx.closePath();
-      ctx.fillStyle = '#6cf2ff';
+      ctx.fillStyle = it.type === 'cmouse' ? '#f07aff' : '#6cf2ff';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      drawStar(ctx, 0, -2, 3.5, 1.2, 4, t * 4, '#ffffff');
+      drawStar(ctx, 0, -2, 3.8, 1.3, 4, t * 4, '#ffffff');
       ctx.restore();
     }
 
@@ -1721,7 +1979,26 @@
     const pillW = 148;
     const pillH = 34;
 
-    if (strongTimer > 0) {
+    if (feverTimer > 0) {
+      const fMult = feverMultiplier();
+      roundedRect(ctx, pillX, pillY, 174, pillH, 9);
+      ctx.fillStyle = 'rgba(130, 62, 8, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffe85c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const ratio = Math.min(1, feverTimer / 10.5);
+      roundedRect(ctx, pillX + 8, pillY + 24, 158 * ratio, 5, 2.5);
+      ctx.fillStyle = '#ffe85c';
+      ctx.fill();
+
+      ctx.fillStyle = '#fff9c4';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('DEMAM EMAS ' + fMult + '× (' + feverTimer.toFixed(1) + 'd)', pillX + 10, pillY + 13);
+    } else if (strongTimer > 0) {
       roundedRect(ctx, pillX, pillY, pillW, pillH, 9);
       ctx.fillStyle = 'rgba(22, 62, 38, 0.92)';
       ctx.fill();
@@ -1809,6 +2086,34 @@
 
     drawBackground(ctx, t);
 
+    // Aura neon emas saat Demam Emas aktif
+    if (feverTimer > 0) {
+      const pulse = 0.22 + 0.14 * Math.sin(t * 9);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 224, 72, ' + (0.65 + pulse).toFixed(2) + ')';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 100, W - 6, H - 103);
+      if (feverFlash > 0) {
+        ctx.fillStyle = 'rgba(255, 232, 110, ' + (feverFlash * 0.24).toFixed(2) + ')';
+        ctx.fillRect(0, 100, W, H - 100);
+      }
+      ctx.restore();
+    }
+
+    // Sinar sedot Magnet Relik
+    for (let i = 0; i < magBeams.length; i++) {
+      const mb = magBeams[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, mb.life / mb.maxLife);
+      ctx.strokeStyle = '#78f4ff';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(mb.x1, mb.y1);
+      ctx.lineTo(mb.x2, mb.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Garis panduan bidik halus saat capit mengayun
     if (claw.state === 'idle' && shell.state === 'playing') {
       const tip = clawTip();
@@ -1833,7 +2138,7 @@
 
     // Gambar rantai, benda yang sedang dijepit, mesin derek, dan capit (via skin)
     const tip = clawTip();
-    const clawOpts = { strong: strongTimer > 0, grabbing: Boolean(claw.grabbed) };
+    const clawOpts = { strong: strongTimer > 0 || feverTimer > 0, grabbing: Boolean(claw.grabbed) };
 
     if (skin) {
       skin.drawChain(ctx, ANCHOR_X, ANCHOR_Y, tip.x, tip.y, t, clawOpts);
@@ -1917,7 +2222,7 @@
   const shell = Supis.mount({
     id: 'tambang-kilau',
     hud: [
-      { id: 'level', label: 'Level', value: '1/15' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'time', label: 'Waktu', value: '1:00' },
     ],
@@ -1925,7 +2230,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Tambang Kilau',
-      text: 'Ayunkan capit tambang, tarik emas & kristal sebelum waktu habis, dan manfaatkan Dinamit Saku serta Tong TNT!',
+      text: 'Ayunkan capit di 50 lorong tambang (5 Babak), picu Demam Emas lewat kombo beruntun, dan rebut Kristal Pelangi, Peti Harta, serta Magnet Relik!',
     },
     options: [
       {
@@ -2002,6 +2307,12 @@
         let value = it.kind === 'rock' ? it.value * 0.3 : it.kind === 'bag' ? 300 : it.value;
         let pull = 520 / (1 + it.weight * 0.54);
         if (strongTimer > 1) pull = Math.max(365, pull * 2.15);
+        else if (feverTimer > 1) pull *= 1.45;
+        if (it.kind === 'magnet') {
+          for (const near of items) {
+            if (near.alive && near !== it && near.valuable && Math.hypot(near.x - it.x, near.y - it.y) <= 125 + near.r) value += near.value * 0.7;
+          }
+        }
         if (it.kind === 'tnt') {
           pull = EMPTY_RETRACT_SPEED;
           value = 0;

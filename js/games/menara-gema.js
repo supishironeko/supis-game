@@ -1,4 +1,4 @@
-/* Menara Gema - Tactical Bioluminescent Forest Tower Defense (15 level, 3 kesulitan).
+/* Menara Gema - Tactical Bioluminescent Forest Tower Defense (50 level, 5 babak, 3 kesulitan).
    Logika permainan dipisah di bagian atas supaya dapat diuji langsung lewat Node VM. */
 (function () {
   'use strict';
@@ -8,6 +8,9 @@
   const H = 680;
   const PAD_RADIUS = 26;
   const STORM_COOLDOWN = 18;
+  const RESONANCE_MAX = 100;
+  const RESONANCE_MIN_MANUAL = 60;
+  const RESONANCE_DURATION = 7.5;
   const TAU = Math.PI * 2;
 
   const DIFFICULTIES = {
@@ -191,6 +194,20 @@
       color: '#ff427b',
       accent: '#ffdf6b',
     },
+    titan: {
+      id: 'titan',
+      name: 'Titan Gema',
+      hp: 1120,
+      speed: 23,
+      mana: 140,
+      score: 420,
+      leak: 5,
+      radius: 24,
+      armor: 0.15,
+      maxSlow: 0.28,
+      color: '#ff3898',
+      accent: '#ffe76b',
+    },
   };
 
   /* Helper ringkas menyusun gelombang musuh: [type, count, interval, pathIndex, startDelay] */
@@ -204,8 +221,172 @@
     }));
   }
 
-  /* 15 Level Peta Buatan Tangan dengan nama, misi (goal), topologi, dan gelombang unik */
+  /* Helper cermin horizontal agar variasi lintasan rimba tetap presisi & bebas tumpang tindih */
+  function mirrorMap(src) {
+    return {
+      paths: src.paths.map((p) => p.map(([x, y]) => [W - x, y])),
+      pads: src.pads.map(([x, y]) => [W - x, y]),
+    };
+  }
+
+  /* Topologi rimba bercabang & berliku untuk Babak 2–5 */
+  const MAPS = {
+    forkRiver: {
+      paths: [
+        [[40, 80], [200, 80], [200, 210], [80, 210], [80, 380], [240, 380], [240, 518]],
+        [[440, 80], [280, 80], [280, 210], [400, 210], [400, 380], [240, 380], [240, 518]],
+      ],
+      pads: [
+        [135, 145], [345, 145], [140, 295], [240, 295], [340, 295],
+        [150, 455], [330, 455], [40, 295], [440, 295],
+      ],
+    },
+    hourglass: {
+      paths: [
+        [[44, 72], [176, 176], [240, 268], [100, 392], [240, 512]],
+        [[436, 72], [304, 176], [240, 268], [380, 392], [240, 512]],
+      ],
+      pads: [
+        [240, 128], [84, 198], [396, 198], [140, 286], [340, 286],
+        [240, 376], [84, 480], [396, 480], [240, 446],
+      ],
+    },
+    spiralGate: {
+      paths: [
+        [[44, 72], [436, 72], [436, 440], [120, 440], [120, 160], [352, 160], [352, 344], [216, 344], [216, 518]],
+      ],
+      pads: [
+        [240, 116], [394, 248], [394, 386], [284, 252], [168, 252],
+        [72, 248], [72, 386], [140, 502], [320, 502],
+      ],
+    },
+    twinCanyon: {
+      paths: [
+        [[46, 68], [46, 200], [190, 200], [190, 326], [62, 326], [62, 462], [240, 516]],
+        [[434, 68], [286, 68], [286, 178], [422, 178], [422, 342], [290, 342], [290, 462], [240, 516]],
+      ],
+      pads: [
+        [118, 132], [238, 128], [356, 122], [122, 264], [240, 264],
+        [356, 260], [175, 404], [362, 412], [240, 406],
+      ],
+    },
+    diamondGrove: {
+      paths: [
+        [[180, 66], [60, 148], [60, 280], [156, 280], [60, 400], [240, 518]],
+        [[300, 66], [420, 148], [420, 280], [324, 280], [420, 400], [240, 518]],
+      ],
+      pads: [
+        [240, 140], [148, 206], [332, 206], [240, 276], [156, 356],
+        [324, 356], [240, 424], [84, 492], [396, 492],
+      ],
+    },
+    terraceSteps: {
+      paths: [
+        [[42, 72], [430, 72], [430, 178], [52, 178], [52, 290], [430, 290], [430, 404], [52, 404], [52, 518], [426, 518]],
+      ],
+      pads: [
+        [136, 125], [344, 125], [136, 234], [240, 234], [344, 234],
+        [136, 347], [344, 347], [150, 461], [330, 461],
+      ],
+    },
+    twinSerpent: {
+      paths: [
+        [[52, 66], [192, 66], [192, 186], [52, 186], [52, 316], [192, 316], [192, 468], [240, 516]],
+        [[428, 66], [288, 66], [288, 186], [428, 186], [428, 316], [288, 316], [288, 468], [240, 516]],
+      ],
+      pads: [
+        [122, 126], [240, 126], [358, 126], [122, 250], [240, 250],
+        [358, 250], [116, 402], [240, 396], [364, 402],
+      ],
+    },
+    crossBridge: {
+      paths: [
+        [[44, 76], [344, 76], [344, 240], [136, 240], [136, 416], [240, 518]],
+        [[436, 152], [436, 336], [62, 336], [62, 476], [240, 518]],
+      ],
+      pads: [
+        [190, 156], [276, 156], [74, 188], [390, 210], [240, 288],
+        [360, 288], [240, 392], [354, 424], [368, 498],
+      ],
+    },
+    sanctumRing: {
+      paths: [
+        [[46, 244], [46, 72], [434, 72], [434, 224], [328, 224], [328, 434], [240, 516]],
+        [[434, 304], [434, 474], [46, 474], [46, 330], [152, 330], [152, 434], [240, 516]],
+      ],
+      pads: [
+        [146, 148], [240, 148], [334, 148], [148, 250], [240, 250],
+        [240, 336], [240, 418], [98, 402], [382, 396],
+      ],
+    },
+    citadelCore: {
+      paths: [
+        [[44, 68], [206, 68], [206, 162], [68, 162], [68, 276], [206, 276], [206, 392], [88, 392], [88, 506], [240, 506]],
+        [[436, 68], [274, 68], [274, 162], [412, 162], [412, 276], [274, 276], [274, 392], [392, 392], [392, 506], [240, 506]],
+      ],
+      pads: [
+        [136, 115], [344, 115], [240, 120], [136, 219], [344, 219],
+        [240, 224], [144, 334], [336, 334], [240, 444],
+      ],
+    },
+  };
+
+  /* Helper menyusun gelombang seimbang untuk Babak 2–5 berdasarkan jalur tunggal/ganda & tipe Bos */
+  function makeWaves(levelNum, dual, isBoss, theme) {
+    const tier = Math.floor((levelNum - 1) / 10); // 0..4
+    const fastIv = Math.max(0.32, 0.48 - tier * 0.03);
+    const medIv = Math.max(0.50, 0.74 - tier * 0.04);
+    const heavyIv = Math.max(1.28, 1.78 - tier * 0.09);
+    const cSwarm = 8 + tier * 2 + (levelNum % 3);
+    const cSlime = 7 + tier + (levelNum % 2);
+    const cGolem = 3 + tier + (theme === 'golem' ? 1 : 0);
+    const cHeal = 2 + Math.min(4, tier + (theme === 'healer' ? 1 : 0));
+
+    if (!dual) {
+      const list = [
+        wv([['slime', cSlime + 2, medIv, 0, 0], ['beetle', Math.round(cSwarm * 0.7), fastIv + 0.06, 0, 2.4]]),
+        wv([['beetle', cSwarm + 3, fastIv, 0, 0], ['healer', cHeal, 1.45, 0, 1.4]]),
+        wv([['golem', cGolem, heavyIv, 0, 0], ['slime', cSlime, medIv, 0, 2.0], ['healer', cHeal, 1.45, 0, 1.2]]),
+        wv([['beetle', cSwarm + 5, fastIv, 0, 0], ['golem', cGolem + 1, heavyIv, 0, 2.8], ['healer', cHeal, 1.4, 0, 3.2]]),
+        wv([['golem', cGolem + 2, heavyIv - 0.08, 0, 0], ['healer', cHeal + 1, 1.35, 0, 1.0], ['slime', cSlime + 2, medIv, 0, 3.6]]),
+      ];
+      if (isBoss) {
+        list.push(wv([['boss', 1, 2.2, 0, 0], ['golem', cGolem, heavyIv, 0, 1.6], ['healer', cHeal + 1, 1.35, 0, 2.0]]));
+        const bossGroups = [['titan', 1, 2.6, 0, 0], ['golem', cGolem + 1, heavyIv, 0, 2.0], ['healer', cHeal + 1, 1.35, 0, 1.4]];
+        if (tier >= 3) bossGroups.push(['boss', 1, 2.4, 0, 3.6]);
+        list.push(wv(bossGroups));
+      } else if (tier >= 2) {
+        list.push(wv([['boss', 1, 2.4, 0, 0], ['beetle', cSwarm, fastIv, 0, 1.8], ['healer', cHeal, 1.4, 0, 2.4]]));
+      }
+      return list;
+    }
+
+    const halfSwarm = Math.max(5, Math.ceil((cSwarm + 2) * 0.58));
+    const halfSlime = Math.max(5, Math.ceil((cSlime + 2) * 0.56));
+    const halfGolem = Math.max(2, Math.ceil((cGolem + 1) * 0.55));
+    const list = [
+      wv([['slime', halfSlime, medIv, 0, 0], ['slime', halfSlime, medIv, 1, 0.4]]),
+      wv([['beetle', halfSwarm, fastIv, 0, 0], ['beetle', halfSwarm, fastIv, 1, 0.4], ['healer', Math.max(2, cHeal - 1), 1.5, 0, 1.5]]),
+      wv([['golem', halfGolem, heavyIv, 0, 0], ['golem', halfGolem, heavyIv, 1, 0.6], ['healer', cHeal, 1.45, 1, 1.2]]),
+      wv([['beetle', halfSwarm + 2, fastIv, 0, 0], ['slime', halfSlime, medIv, 1, 0.4], ['golem', halfGolem, heavyIv, 1, 2.6], ['healer', cHeal, 1.4, 0, 1.8]]),
+      wv([['golem', halfGolem + 1, heavyIv, 0, 0], ['golem', halfGolem + 1, heavyIv, 1, 0.7], ['healer', cHeal, 1.35, 0, 1.2], ['beetle', halfSwarm, fastIv, 1, 3.2]]),
+    ];
+    if (isBoss) {
+      list.push(wv([['boss', 1, 2.2, 0, 0], ['golem', halfGolem + 1, heavyIv, 1, 0.8], ['healer', cHeal, 1.35, 0, 1.5]]));
+      if (levelNum >= 40) {
+        list.push(wv([['titan', 1, 2.6, 0, 0], ['boss', 1, 2.4, 1, 2.4], ['golem', halfGolem, heavyIv, 0, 2.6], ['healer', cHeal + 1, 1.35, 1, 1.6]]));
+      } else {
+        list.push(wv([['titan', 1, 2.6, 0, 0], ['golem', halfGolem + 1, heavyIv, 1, 1.2], ['healer', cHeal + 1, 1.35, 0, 1.6], ['beetle', halfSwarm, fastIv, 1, 3.0]]));
+      }
+    } else if (tier >= 2) {
+      list.push(wv([['boss', 1, 2.3, 0, 0], ['slime', halfSlime + 1, medIv, 1, 0.6], ['healer', cHeal, 1.4, 0, 1.5], ['golem', halfGolem, heavyIv, 1, 2.5]]));
+    }
+    return list;
+  }
+
+  /* 50 Level Peta Rimba Buatan Tangan dalam 5 Babak (Bos Raksasa di Lv 10, 20, 30, 40, 50) */
   const campaign = [
+    /* ===== BABAK 1: RIMBA LUMUT (Lv 1–10) ===== */
     {
       level: 1,
       name: 'Gerbang Lumut',
@@ -389,8 +570,8 @@
     {
       level: 10,
       name: 'Lorong Petir',
-      goal: 'Siapkan Menara Sinar untuk memotong barisan cepat di lorong diagonal.',
-      startMana: 215,
+      goal: 'BOS BABAK 1: Siapkan Menara Sinar untuk menumbangkan Titan Gema pertama di lorong diagonal!',
+      startMana: 230,
       paths: [
         [[46, 68], [420, 175], [60, 282], [420, 390], [65, 510]],
       ],
@@ -403,10 +584,11 @@
         wv([['slime', 10, 0.68, 0, 0], ['golem', 3, 1.9, 0, 2.6]]),
         wv([['beetle', 14, 0.42, 0, 0], ['healer', 4, 1.5, 0, 1.2], ['golem', 3, 1.8, 0, 4.0]]),
         wv([['golem', 5, 1.65, 0, 0], ['slime', 10, 0.62, 0, 2.5]]),
-        wv([['beetle', 18, 0.36, 0, 0], ['healer', 4, 1.5, 0, 2.0], ['golem', 4, 1.6, 0, 4.5]]),
-        wv([['boss', 1, 2.4, 0, 0], ['beetle', 12, 0.42, 0, 1.6], ['healer', 3, 1.6, 0, 3.0]]),
+        wv([['beetle', 16, 0.38, 0, 0], ['healer', 4, 1.5, 0, 2.0], ['golem', 4, 1.6, 0, 4.5]]),
+        wv([['titan', 1, 2.5, 0, 0], ['beetle', 10, 0.45, 0, 1.6], ['healer', 3, 1.6, 0, 3.0]]),
       ],
     },
+    /* ===== BABAK 2: LEMBAH KRISTAL (Lv 11–20) ===== */
     {
       level: 11,
       name: 'Gerbang Kembar',
@@ -497,7 +679,7 @@
     {
       level: 15,
       name: 'Jantung Rimba',
-      goal: 'Pertahankan Jantung Rimba dari serbuan dua Raja Gelombang terakhir!',
+      goal: 'Pertahankan Jantung Rimba dari serbuan dua Raja Gelombang serentak.',
       startMana: 270,
       paths: [
         [[44, 66], [210, 66], [210, 168], [66, 168], [66, 368], [178, 368], [178, 505], [240, 505]],
@@ -518,6 +700,64 @@
       ],
     },
   ];
+
+  /* Bangun Lv 16–50 secara terstruktur dalam Babak 2–5 dengan lintasan unik & Bos Raksasa di Lv 20, 30, 40, 50 */
+  const EXTRA_LEVEL_SPECS = [
+    // Sisa Babak 2: Lembah Kristal (Lv 16–20)
+    [16, 'Muara Bercabang', 'Kuasai pulau tengah saat dua aliran rimba bertemu di muara.', 275, MAPS.forkRiver, false, 'swarm'],
+    [17, 'Jam Pasir Lumut', 'Pusatkan Meriam Guntur di leher jam pasir tempat dua jalur bersilang.', 280, MAPS.hourglass, false, 'golem'],
+    [18, 'Lingkar Pakis', 'Susun menara berlapis di dalam pusaran pakis raksasa.', 285, MAPS.spiralGate, false, 'healer'],
+    [19, 'Ngarai Kembar', 'Jaga kedua tebing ngarai asimetris agar kawanan cepat tak lolos.', 290, MAPS.twinCanyon, false, 'swarm'],
+    [20, 'Kubu Titan Batu', 'BOS BABAK 2: Patahkan barisan Golem dan tumbangkan Titan Batu raksasa!', 310, MAPS.diamondGrove, true, 'golem'],
+
+    // Babak 3: Hutan Bercabang (Lv 21–30)
+    [21, 'Teras Embun', 'Rangkai kombo Gelombang Gema di empat teras rimba bertingkat.', 295, MAPS.terraceSteps, false, 'swarm'],
+    [22, 'Ular Kembar', 'Hentikan dua arus monster sejajar sebelum menyatu di gerbang selatan.', 300, MAPS.twinSerpent, false, 'healer'],
+    [23, 'Jembatan Silang', 'Manfaatkan titik persilangan jembatan akar untuk jangkauan ganda.', 305, MAPS.crossBridge, false, 'golem'],
+    [24, 'Cincin Suci', 'Lindungi gerbang inti dari dua arah yang mengitari cincin hutan suci.', 310, MAPS.sanctumRing, false, 'swarm'],
+    [25, 'Benteng Gema', 'Pertahankan koridor kembar dari gelombang Kunang Penyembuh rapat.', 315, MAPS.citadelCore, false, 'healer'],
+    [26, 'Aliran Zamrud', 'Balik arah strategi di muara cermin dengan perpaduan Es dan Sinar.', 320, mirrorMap(MAPS.forkRiver), false, 'golem'],
+    [27, 'Lembah Jam Pasir', 'Gunakan Badai Gema tepat saat rombongan berkumpul di simpul tengah.', 325, mirrorMap(MAPS.hourglass), false, 'swarm'],
+    [28, 'Pusaran Akar', 'Kunci lintasan spiral terbalik dengan Ketapel dan Lentera Es.', 330, mirrorMap(MAPS.spiralGate), false, 'healer'],
+    [29, 'Jurang Berliku', 'Tutup celah dua jurang berliku menjelang ujian Titan Babak 3.', 335, mirrorMap(MAPS.twinCanyon), false, 'golem'],
+    [30, 'Tahta Titan Rimba', 'BOS BABAK 3: Hadapi Titan Rimba raksasa bersama kawalan Kunang Penyembuh!', 355, MAPS.citadelCore, true, 'healer'],
+
+    // Babak 4: Ngarai Petir (Lv 31–40)
+    [31, 'Pulau Berlian', 'Pecah serbuan dua sayap yang mengapit pulau berlian bercahaya.', 335, mirrorMap(MAPS.diamondGrove), false, 'swarm'],
+    [32, 'Tangga Halilintar', 'Bangun rantai Meriam Guntur sepanjang lima jenjang tangga ngarai.', 340, mirrorMap(MAPS.terraceSteps), false, 'golem'],
+    [33, 'Lorong Ular Petir', 'Redam kecepatan Kumbang Lincah di lorong kembar yang sempit.', 345, mirrorMap(MAPS.twinSerpent), false, 'swarm'],
+    [34, 'Simpang Kilat', 'Dominasi dua jembatan petir dengan tembakan laser menembus barisan.', 350, mirrorMap(MAPS.crossBridge), false, 'healer'],
+    [35, 'Lingkar Halilintar', 'Jaga cincin luar dan dalam dari gempuran Golem Batu berlapis.', 355, mirrorMap(MAPS.sanctumRing), false, 'golem'],
+    [36, 'Delta Bercahaya', 'Aktifkan Gelombang Gema berulang kali di delta sungai kunang.', 360, MAPS.forkRiver, false, 'swarm'],
+    [37, 'Simpul Petir', 'Runtuhkan barisan bos pengintai di simpul jam pasir yang membara.', 365, MAPS.hourglass, false, 'golem'],
+    [38, 'Keong Kristal', 'Padatkan pertahanan inti di dalam keong kristal raksasa.', 370, MAPS.spiralGate, false, 'healer'],
+    [39, 'Tebing Guntur', 'Lewati ujian dua tebing guntur sebelum Titan Halilintar bangkit.', 375, MAPS.twinCanyon, false, 'swarm'],
+    [40, 'Kawah Titan Petir', 'BOS BABAK 4: Hancurkan Titan Petir dan Raja Gelombang yang menyerang bersamaan!', 395, MAPS.sanctumRing, true, 'golem'],
+
+    // Babak 5: Jantung Purba (Lv 41–50)
+    [41, 'Gerbang Purba', 'Awali babak puncak di gerbang berlian purba dengan serangan serentak.', 380, MAPS.diamondGrove, false, 'swarm'],
+    [42, 'Teras Cakrawala', 'Tahan banjir monster di teras langit dengan seluruh menara Lv 3.', 385, MAPS.terraceSteps, false, 'healer'],
+    [43, 'Naga Kembar', 'Hancurkan dua barisan lapis baja yang melata di jalur naga kembar.', 390, MAPS.twinSerpent, false, 'golem'],
+    [44, 'Jembatan Bintang', 'Kuasai simpul jembatan bintang dan biarkan Gelombang Gema menyapu lawan.', 395, MAPS.crossBridge, false, 'swarm'],
+    [45, 'Mahkota Rimba', 'Pertahankan cincin mahkota dari serbuan kombinasi tercepat.', 400, MAPS.sanctumRing, false, 'healer'],
+    [46, 'Kubu Akar Agung', 'Jaga benteng akar agung dari kawanan Golem dan Raja pengawal.', 405, mirrorMap(MAPS.citadelCore), false, 'golem'],
+    [47, 'Pusaran Langit', 'Kunci pusaran langit purba dengan kombinasi Lentera Es dan Sinar.', 410, mirrorMap(MAPS.spiralGate), false, 'swarm'],
+    [48, 'Simpang Abadi', 'Patahkan gempuran dua arah di persimpangan abadi tanpa kebobolan.', 415, mirrorMap(MAPS.hourglass), false, 'healer'],
+    [49, 'Ambang Jantung', 'Tahan barisan pengawal terakhir di gerbang menuju Maharaja Titan.', 425, mirrorMap(MAPS.diamondGrove), false, 'golem'],
+    [50, 'Maharaja Rimba Gema', 'BOS AKHIR BABAK 5: Pertahankan Jantung Purba dari Maharaja Titan Gema dan raih kejayaan!', 455, MAPS.citadelCore, true, 'golem'],
+  ];
+
+  for (const [lvNum, name, goal, startMana, geom, isBoss, theme] of EXTRA_LEVEL_SPECS) {
+    campaign.push({
+      level: lvNum,
+      name,
+      goal,
+      startMana,
+      paths: geom.paths,
+      pads: geom.pads,
+      waves: makeWaves(lvNum, geom.paths.length > 1, isBoss, theme),
+    });
+  }
 
   /* ---------- Geometri jalur polyline ---------- */
 
@@ -606,6 +846,11 @@
       floatTexts: [],
       stormCooldown: 0,
       stormFlash: 0,
+      killStreak: 0,
+      bestStreak: 0,
+      resonance: 0,
+      resonanceTimer: 0,
+      resonanceCount: 0,
       gateFlash: 0,
       shake: 0,
       time: 0,
@@ -616,7 +861,7 @@
     };
 
     function hpScale() {
-      return (1 + (levelDef.level - 1) * 0.13) * diff.hpMult;
+      return (1 + (levelDef.level - 1) * 0.052) * diff.hpMult;
     }
 
     function addFloat(x, y, text, color) {
@@ -649,9 +894,10 @@
     function towerStats(type, lv) {
       const def = TOWERS[type];
       const idx = Math.max(0, Math.min(2, lv - 1));
+      const rateBoost = session.resonanceTimer > 0 ? 1.38 : 1;
       return {
         damage: def.damage[idx],
-        rate: def.rate[idx],
+        rate: def.rate[idx] * rateBoost,
         range: def.range[idx],
         splash: def.splash[idx],
         slow: def.slow[idx],
@@ -783,6 +1029,30 @@
       return true;
     }
 
+    function activateResonance(autoTriggered) {
+      if (session.done || session.resonanceTimer > 0) return false;
+      if (!autoTriggered && session.resonance < RESONANCE_MIN_MANUAL) return false;
+      const ratio = Math.min(1, session.resonance / RESONANCE_MAX);
+      session.resonanceTimer = autoTriggered ? RESONANCE_DURATION : 4.5 + 3.0 * ratio;
+      session.resonance = 0;
+      session.resonanceCount += 1;
+      const manaGift = Math.round(12 + ratio * 10);
+      session.mana += manaGift;
+      session.score += Math.round(60 * diff.scoreMult);
+      session.shake = Math.max(session.shake, 0.22);
+      addRing(W * 0.5, MAP_H * 0.5, 240, '#ffe378', 4.5);
+      for (let i = 0; i < session.pads.length; i++) {
+        const pad = session.pads[i];
+        if (pad.tower) {
+          addRing(pad.x, pad.y, 52, '#ffe57f', 2.8);
+          spawnParticles(pad.x, pad.y, 7, '#a8ffcb', 72, 3, 'crown');
+        }
+      }
+      addFloat(W * 0.5, MAP_H * 0.34, 'GELOMBANG GEMA! +' + manaGift + ' Mana', '#ffe87c');
+      emit('sound', 'gema-resonance');
+      return true;
+    }
+
     function toggleSpeed() {
       session.speedMult = session.speedMult === 1 ? 2 : 1;
       emit('sound', 'click');
@@ -803,8 +1073,8 @@
       const def = ENEMIES[enemy.type];
       let dmg = rawDamage;
       if (sourceType === 'beam') {
-        // Menara Sinar menembus armor & ekstra efektif terhadap Golem dan Bos
-        if (enemy.type === 'golem' || enemy.type === 'boss') dmg *= 1.25;
+        // Menara Sinar menembus armor & ekstra efektif terhadap Golem, Bos, dan Titan
+        if (enemy.type === 'golem' || enemy.type === 'boss' || enemy.type === 'titan') dmg *= 1.28;
       } else if (def.armor > 0) {
         dmg *= 1 - def.armor;
       }
@@ -813,15 +1083,30 @@
       if (enemy.hp <= 0) {
         enemy.dead = true;
         session.kills += 1;
-        session.mana += def.mana;
-        const pts = Math.round(def.score * diff.scoreMult);
+        session.killStreak += 1;
+        if (session.killStreak > session.bestStreak) session.bestStreak = session.killStreak;
+        const overdrive = session.resonanceTimer > 0;
+        const bonusMana = overdrive ? Math.max(3, Math.round(def.mana * 0.25)) : 0;
+        const totalMana = def.mana + bonusMana;
+        session.mana += totalMana;
+        const pts = Math.round(def.score * diff.scoreMult * (overdrive ? 1.5 : 1));
         session.score += pts;
         if (tower) tower.kills += 1;
-        spawnParticles(enemy.x, enemy.y, enemy.type === 'boss' ? 24 : 9, def.accent, enemy.type === 'boss' ? 130 : 72, enemy.type === 'boss' ? 4.5 : 3, 'dot');
-        addFloat(enemy.x, enemy.y - 10, '+' + def.mana, '#ffe67d');
-        if (enemy.type === 'boss') {
-          addRing(enemy.x, enemy.y, 75, '#ffdf6b', 4);
-          session.shake = Math.max(session.shake, 0.3);
+        const isBig = enemy.type === 'boss' || enemy.type === 'titan';
+        spawnParticles(enemy.x, enemy.y, isBig ? 26 : 9, def.accent, isBig ? 138 : 72, isBig ? 4.5 : 3, 'dot');
+        addFloat(enemy.x, enemy.y - 10, '+' + totalMana + (overdrive ? '✦' : ''), overdrive ? '#a8ffcb' : '#ffe67d');
+        if (isBig) {
+          addRing(enemy.x, enemy.y, enemy.type === 'titan' ? 96 : 75, '#ffdf6b', 4.5);
+          session.shake = Math.max(session.shake, 0.34);
+        }
+        if (!overdrive) {
+          const gain =
+            (enemy.type === 'titan' ? 40 : enemy.type === 'boss' ? 28 : enemy.type === 'golem' ? 14 : enemy.type === 'healer' ? 11 : 7) +
+            Math.min(6, Math.floor(session.killStreak / 4));
+          session.resonance = Math.min(RESONANCE_MAX, session.resonance + gain);
+          if (session.resonance >= RESONANCE_MAX) {
+            activateResonance(true);
+          }
         }
       }
     }
@@ -864,7 +1149,7 @@
         if (d > stats.range + e.radius * 0.4) continue;
         let score = e.progress;
         if (preferUnslowed && e.slowTimer <= 0.1) score += 2.0;
-        if (pad.tower.type === 'beam' && (e.type === 'boss' || e.type === 'golem')) score += 0.35;
+        if (pad.tower.type === 'beam' && (e.type === 'boss' || e.type === 'titan' || e.type === 'golem')) score += 0.35;
         if (score > bestScore) {
           bestScore = score;
           best = e;
@@ -996,6 +1281,7 @@
       session.time += dt;
       if (session.stormCooldown > 0) session.stormCooldown = Math.max(0, session.stormCooldown - dt);
       if (session.stormFlash > 0) session.stormFlash = Math.max(0, session.stormFlash - dt);
+      if (session.resonanceTimer > 0) session.resonanceTimer = Math.max(0, session.resonanceTimer - dt);
       if (session.gateFlash > 0) session.gateFlash = Math.max(0, session.gateFlash - dt);
       if (session.shake > 0) session.shake = Math.max(0, session.shake - dt);
 
@@ -1073,6 +1359,10 @@
         if (e.dist >= compiled.length) {
           e.escaped = true;
           session.lives = Math.max(0, session.lives - def.leak);
+          session.killStreak = 0;
+          if (session.resonanceTimer <= 0) {
+            session.resonance = Math.max(0, session.resonance - 35);
+          }
           session.gateFlash = 0.45;
           session.shake = Math.max(session.shake, 0.25);
           addRing(session.gate.x, session.gate.y, 48, '#ff5263', 3.5);
@@ -1193,6 +1483,7 @@
     session.canCallWave = canCallWave;
     session.launchNextWave = launchNextWave;
     session.activateStorm = activateStorm;
+    session.activateResonance = activateResonance;
     session.toggleSpeed = toggleSpeed;
     session.update = update;
     return session;
@@ -1213,6 +1504,7 @@
       'gema-boom': [['noise', 980, 150, 0.16, 0.28, 0], ['triangle', 175, 58, 0.17, 0.26, 0]],
       'gema-beam': [['sawtooth', 920, 1380, 0.1, 0.11, 0], ['sine', 1640, 1100, 0.12, 0.12, 0.01]],
       'gema-storm': [['noise', 650, 3100, 0.34, 0.26, 0], ['triangle', 260, 880, 0.28, 0.26, 0], ['sine', 1175, 1760, 0.3, 0.18, 0.16]],
+      'gema-resonance': [['triangle', 523, 784, 0.1, 0.24, 0], ['sine', 784, 1175, 0.12, 0.22, 0.06], ['sine', 1175, 1760, 0.22, 0.2, 0.13]],
       'gema-leak': [['sawtooth', 240, 110, 0.2, 0.24, 0], ['noise', 1100, 260, 0.16, 0.26, 0]],
     });
   }
@@ -1274,9 +1566,10 @@
   }
 
   /* ---------- Tata Letak Tombol Panel Bawah (y: 565..680) ---------- */
-  const BTN_STORM = { x: 118, y: 571, w: 130, h: 30 };
-  const BTN_SPEED = { x: 254, y: 571, w: 78, h: 30 };
-  const BTN_WAVE = { x: 338, y: 571, w: 134, h: 30 };
+  const BTN_RESONANCE = { x: 96, y: 571, w: 108, h: 30 };
+  const BTN_STORM = { x: 208, y: 571, w: 102, h: 30 };
+  const BTN_SPEED = { x: 314, y: 571, w: 54, h: 30 };
+  const BTN_WAVE = { x: 372, y: 571, w: 100, h: 30 };
 
   const TOWER_CARDS = TOWER_KEYS.map((key, i) => ({
     key,
@@ -1311,7 +1604,7 @@
   const shell = Supis.mount({
     id: 'menara-gema',
     hud: [
-      { id: 'level', label: 'Level', value: '1/15' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'wave', label: 'Gelombang', value: '1/4' },
     ],
@@ -1319,7 +1612,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Menara Gema',
-      text: 'Bangun menara sihir di tapak batu bercahaya dan lindungi Pohon Gerbang Inti dari serbuan monster rimba.',
+      text: 'Bangun menara sihir, picu Gelombang Gema, dan lindungi Pohon Inti di 50 peta rimba bercahaya!',
     },
     options: [
       {
@@ -1403,6 +1696,10 @@
     if (!session || shell.state !== 'playing' || session.done) return;
 
     // 1. Cek tombol baris atas panel
+    if (inRect(pt, BTN_RESONANCE)) {
+      session.activateResonance(false);
+      return;
+    }
     if (inRect(pt, BTN_STORM)) {
       session.activateStorm();
       return;
@@ -1514,6 +1811,10 @@
     }
     if (code === 'Space') {
       session.activateStorm();
+      return true;
+    }
+    if (code === 'KeyG') {
+      session.activateResonance(false);
       return true;
     }
     if (code === 'KeyF') {
@@ -1785,6 +2086,16 @@
         }
         c.restore();
       } else if (skin) {
+        if (sess.resonanceTimer > 0) {
+          c.save();
+          const pulse = Supis.reducedMotion ? 26 : 25 + Math.sin(t * 10 + i) * 3;
+          c.strokeStyle = 'rgba(255, 232, 125, 0.85)';
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.arc(pad.x, pad.y, pulse, 0, TAU);
+          c.stroke();
+          c.restore();
+        }
         skin.drawTower(
           c,
           pad.x,
@@ -1915,16 +2226,27 @@
         c.fillRect(-1.8, -5.2, 3.6, 10.4);
         c.fillRect(-5.2, -1.8, 10.4, 3.6);
       } else {
-        // Raja Gelombang (Bos raksasa bermahkota berduri)
+        // Raja Gelombang atau Titan Gema (Bos raksasa bermahkota berduri)
+        const isTitan = e.type === 'titan';
+        const scale = isTitan ? 1.24 : 1;
         c.save();
         c.translate(0, Math.abs(wobble) * -2);
-        const aura = c.createRadialGradient(0, 0, 8, 0, 0, 28);
-        aura.addColorStop(0, 'rgba(255, 66, 123, 0.55)');
+        c.scale(scale, scale);
+        const aura = c.createRadialGradient(0, 0, 8, 0, 0, isTitan ? 32 : 28);
+        aura.addColorStop(0, isTitan ? 'rgba(255, 215, 75, 0.65)' : 'rgba(255, 66, 123, 0.55)');
         aura.addColorStop(1, 'rgba(255, 66, 123, 0)');
         c.fillStyle = aura;
         c.beginPath();
-        c.arc(0, 0, 28, 0, TAU);
+        c.arc(0, 0, isTitan ? 32 : 28, 0, TAU);
         c.fill();
+
+        if (isTitan) {
+          c.strokeStyle = 'rgba(255, 231, 107, 0.72)';
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.arc(0, 0, 23, t * 2, t * 2 + Math.PI * 1.3);
+          c.stroke();
+        }
 
         c.fillStyle = fill;
         c.strokeStyle = '#240511';
@@ -1975,10 +2297,11 @@
       }
 
       // Bar HP jelas di atas musuh
-      const bw = e.type === 'boss' ? 40 : 24;
-      const bh = e.type === 'boss' ? 5.5 : 4;
+      const isBossSize = e.type === 'boss' || e.type === 'titan';
+      const bw = e.type === 'titan' ? 48 : e.type === 'boss' ? 40 : 24;
+      const bh = isBossSize ? 5.5 : 4;
       const bx = -bw / 2;
-      const by = -e.radius - (e.type === 'boss' ? 14 : 9);
+      const by = -e.radius - (isBossSize ? 14 : 9);
       const pct = Math.max(0, Math.min(1, e.hp / e.maxHp));
       c.fillStyle = 'rgba(6, 16, 12, 0.82)';
       c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
@@ -2190,7 +2513,7 @@
     c.fillRect(0, MAP_H, W, 2.5);
 
     // 1. Saldo Mana (kiri atas panel)
-    roundedRect(c, 8, 571, 104, 30, 8);
+    roundedRect(c, 8, 571, 84, 30, 8);
     c.fillStyle = '#123627';
     c.fill();
     c.strokeStyle = '#398a64';
@@ -2199,18 +2522,42 @@
 
     c.fillStyle = '#ffe066';
     c.beginPath();
-    c.moveTo(22, 578);
-    c.lineTo(29, 586);
-    c.lineTo(22, 594);
-    c.lineTo(15, 586);
+    c.moveTo(20, 578);
+    c.lineTo(26, 586);
+    c.lineTo(20, 594);
+    c.lineTo(14, 586);
     c.closePath();
     c.fill();
 
     c.fillStyle = '#fff4c4';
-    c.font = '700 13px Lexend, sans-serif';
+    c.font = '700 12px Lexend, sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    c.fillText(String(sess.mana) + ' Mana', 35, 586);
+    c.fillText(String(sess.mana), 32, 586);
+
+    // 1b. Tombol Gelombang Gema (Resonance Overdrive)
+    const resActive = sess.resonanceTimer > 0;
+    const resCanFire = !resActive && sess.resonance >= RESONANCE_MIN_MANUAL;
+    roundedRect(c, BTN_RESONANCE.x, BTN_RESONANCE.y, BTN_RESONANCE.w, BTN_RESONANCE.h, 8);
+    c.fillStyle = resActive ? '#8f5d0e' : resCanFire ? '#1f6e52' : '#132a20';
+    c.fill();
+    c.strokeStyle = resActive || resCanFire ? '#ffe378' : '#355c4a';
+    c.lineWidth = resActive || resCanFire ? 2 : 1.3;
+    c.stroke();
+    c.save();
+    c.clip();
+    const resPct = resActive ? sess.resonanceTimer / RESONANCE_DURATION : sess.resonance / RESONANCE_MAX;
+    c.fillStyle = resActive ? 'rgba(255, 224, 102, 0.38)' : 'rgba(98, 255, 190, 0.28)';
+    c.fillRect(BTN_RESONANCE.x, BTN_RESONANCE.y, BTN_RESONANCE.w * Math.max(0, Math.min(1, resPct)), BTN_RESONANCE.h);
+    c.restore();
+    c.fillStyle = resActive || resCanFire ? '#fff9d6' : '#9cc4b0';
+    c.font = '700 11px Lexend, sans-serif';
+    c.textAlign = 'center';
+    c.fillText(
+      resActive ? '✦ GEMA ' + Math.ceil(sess.resonanceTimer) + 'd' : '✦ Gema ' + Math.round(sess.resonance) + '%',
+      BTN_RESONANCE.x + BTN_RESONANCE.w / 2,
+      BTN_RESONANCE.y + 15.5
+    );
 
     // 2. Tombol Badai Gema
     const stormReady = sess.stormCooldown <= 0;
@@ -2229,10 +2576,10 @@
       c.restore();
     }
     c.fillStyle = stormReady ? '#fff9d6' : '#8cb3a0';
-    c.font = '700 11.5px Lexend, sans-serif';
+    c.font = '700 11px Lexend, sans-serif';
     c.textAlign = 'center';
     c.fillText(
-      stormReady ? '⚡ Badai Gema' : 'Badai ' + Math.ceil(sess.stormCooldown) + 'd',
+      stormReady ? '⚡ Badai' : 'Badai ' + Math.ceil(sess.stormCooldown) + 'd',
       BTN_STORM.x + BTN_STORM.w / 2,
       BTN_STORM.y + 15.5
     );
@@ -2245,7 +2592,7 @@
     c.lineWidth = 1.4;
     c.stroke();
     c.fillStyle = '#ffffff';
-    c.fillText(sess.speedMult === 2 ? '⏩ 2x' : '▶ 1x', BTN_SPEED.x + BTN_SPEED.w / 2, BTN_SPEED.y + 15.5);
+    c.fillText(sess.speedMult === 2 ? '⏩2x' : '▶1x', BTN_SPEED.x + BTN_SPEED.w / 2, BTN_SPEED.y + 15.5);
 
     // 4. Tombol Panggil Gelombang
     const canWave = sess.canCallWave();
@@ -2258,9 +2605,9 @@
     c.fillStyle = canWave ? '#e9fff4' : '#739987';
     let waveLabel = 'Musuh: ' + sess.enemies.length;
     if (canWave) {
-      waveLabel = sess.waveIndex < 0 ? '▶ Mulai Gel. 1' : '▶ Panggil (+Mana)';
+      waveLabel = sess.waveIndex < 0 ? '▶ Mulai G1' : '▶ Panggil+';
     } else if (sess.waveIndex === sess.totalWaves - 1) {
-      waveLabel = 'Akhir · ' + sess.enemies.length + ' musuh';
+      waveLabel = 'Akhir · ' + sess.enemies.length;
     }
     c.fillText(waveLabel, BTN_WAVE.x + BTN_WAVE.w / 2, BTN_WAVE.y + 15.5);
 
@@ -2449,6 +2796,10 @@
     };
     const { enemies, mana } = session;
     const far = enemies.reduce((most, e) => Math.max(most, e.progress), 0);
+    if (session.resonanceTimer <= 0 && session.resonance >= RESONANCE_MIN_MANUAL && (far > 0.45 || enemies.length >= 5)) {
+      session.activateResonance(false);
+      return;
+    }
     if (session.stormCooldown <= 0 && (far > 0.6 + slack * 0.35 || enemies.length > 6 + slack * 8)) {
       session.activateStorm();
       return;

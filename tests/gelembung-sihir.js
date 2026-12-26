@@ -1,7 +1,8 @@
 /* Jalankan dengan: node tests/gelembung-sihir.js
-   Menguji kontrak Supis.mount, 20 level unik, 3 kesulitan, simulasi tembak, pantul dinding,
-   letup 3+, longsor gugus, bom, tukar peluru, menang (1..3 bintang), kalah saat peluru habis,
-   8 suara Web Audio, dan 4 skin animatif tanpa Path2D atau dependensi eksternal. */
+   Menguji kontrak Supis.mount, 50 level unik (5 Babak + 5 Boss), keterhubungan hex grid, 3 kesulitan,
+   simulasi tembak, pantul dinding, letup 3+, longsor gugus, Demam Alkimia (Elixir Fever), bom, tukar peluru,
+   anti-scroll keyboard, AI bot, menang (1..3 bintang), kalah saat peluru habis,
+   9 suara Web Audio, dan 4 skin animatif tanpa Path2D atau dependensi eksternal. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -59,13 +60,14 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'gelembung-sihir');
 assert(gameCfg, 'Entri gelembung-sihir harus ada di js/config.js');
-assert.equal(gameCfg.levels, 20, 'Config harus mencantumkan 20 level');
+assert.equal(gameCfg.levels, 50, 'Config harus mencantumkan 50 level');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['alkimia', 'kupu', 'es', 'surya']);
 
 // 2. Harness Supis tanpa Path2D
 let config = null;
 let keyHandler = null;
+let botFn = null;
 let updateFn = null;
 let renderFn = null;
 let lastFinish = null;
@@ -124,6 +126,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
+  bot(fn) { botFn = fn; },
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';
@@ -143,6 +146,7 @@ const canvas = {
 
 const Supis = {
   reducedMotion: false,
+  bot: true,
   sound: {
     define(map) { Object.assign(definedSounds, map); },
     play(cue) {
@@ -229,7 +233,7 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSignatures.size, 4, 'Keempat preview skin harus unik satu sama lain');
 
-// 4. Verifikasi 8 suara Web Audio custom
+// 4. Verifikasi 9 suara Web Audio custom
 const requiredCues = [
   'sihir-shoot',
   'sihir-bounce',
@@ -239,15 +243,21 @@ const requiredCues = [
   'sihir-bomb',
   'sihir-swap',
   'sihir-rainbow',
+  'sihir-fever',
 ];
 for (const cue of requiredCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus didefinisikan');
 }
 
-// 5. Verifikasi 20 level (name & goal unik), canvas touchAction, dan 3 kesulitan
-assert.equal(config.campaign.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 20, 'Semua 20 nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 20, 'Semua 20 goal level harus unik');
+// 5. Verifikasi 50 level (name & goal unik, 5 Boss), canvas touchAction, dan 3 kesulitan
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+assert.equal(config.campaign[0].name, 'Beranda Embun', 'Level 1 harus tetap Beranda Embun');
+assert.equal(config.campaign[49].name, 'Mahkota Alkimia Abadi', 'Level 50 harus bernama Mahkota Alkimia Abadi');
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert.equal(config.campaign[bossLv - 1].boss, true, 'Level ' + bossLv + ' harus bertanda boss: true');
+}
 assert.equal(canvas.style.touchAction, 'none', 'canvas.style.touchAction harus none');
 
 const diffOpt = config.options.find((o) => o.id === 'diff');
@@ -299,14 +309,18 @@ function shootAt(x, y) {
 // Cek perbedaan jumlah peluru di 3 kesulitan
 startRound(1, 'normal');
 const normalShots = hud.shots;
-assert.equal(hud.level, '1/20');
+assert.equal(hud.level, '1/50');
 startRound(1, 'easy');
 assert.equal(hud.shots, normalShots + 6, 'Kesulitan easy harus menambah +6 peluru');
 startRound(1, 'hard');
 assert.equal(hud.shots, Math.max(14, normalShots - 4), 'Kesulitan hard harus mengurangi 4 peluru (min 14)');
 
-// 6. Uji kontrol keyboard: putar kiri/kanan + Shift halus + tukar peluru (KeyX, klik kuali, klik kanan)
+// 6. Uji kontrol keyboard: anti-scroll return true, putar kiri/kanan + Shift halus + tukar peluru (KeyX, klik kuali, klik kanan)
 startRound(1, 'normal');
+assert.equal(keyHandler('ArrowLeft', { repeat: false }), true, 'ArrowLeft harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('ArrowRight', { repeat: false }), true, 'ArrowRight harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('ArrowDown', { repeat: false }), true, 'ArrowDown harus mengembalikan true (anti-scroll)');
+assert.equal(keyHandler('KeyQ', { repeat: false }), false, 'Tombol tak terpakai harus mengembalikan false');
 const ang0 = observeScene().angle;
 keys.add('ArrowLeft');
 stepFrames(12);
@@ -323,7 +337,7 @@ const angFineRight = observeScene().angle;
 assert(angFineRight > angLeft && (angFineRight - angLeft) < (ang0 - angLeft), 'Shift harus memperlambat putaran bidikan agar halus');
 
 const swapBefore = cueCounts['sihir-swap'] || 0;
-keyHandler('KeyX', { repeat: false });
+assert.equal(keyHandler('KeyX', { repeat: false }), true, 'KeyX harus mengembalikan true');
 assert.equal(cueCounts['sihir-swap'], swapBefore + 1, 'KeyX harus menukar peluru');
 // Klik kanan di canvas
 handlers.pointerdown({ x: 240, y: 300, button: 2, pointerId: 1, pointerType: 'mouse' });
@@ -331,6 +345,17 @@ assert.equal(cueCounts['sihir-swap'], swapBefore + 2, 'Klik kanan harus menukar 
 // Klik area kuali cadangan
 handlers.pointerdown({ x: 114, y: 620, button: 0, pointerId: 1, pointerType: 'touch' });
 assert.equal(cueCounts['sihir-swap'], swapBefore + 3, 'Ketuk area cadangan harus menukar peluru');
+
+// 6b. Uji AI bot (shell.bot) menembak nyata tanpa error
+assert.equal(typeof botFn, 'function', 'shell.bot harus didaftarkan');
+startRound(21, 'normal');
+const shotsBeforeBot = hud.shots;
+const aiMock = { skill: 0.85, level: 'hard', rand: seededRandom };
+for (let f = 0; f < 300 && !lastFinish; f++) {
+  botFn(1 / 60, aiMock);
+  updateFn(1 / 60);
+}
+assert(hud.shots < shotsBeforeBot || lastFinish, 'AI bot harus membidik dan menembak peluru');
 
 // 7. Uji Pantulan Dinding (tembak miring tajam ke dinding kiri)
 startRound(2, 'normal');
@@ -424,7 +449,7 @@ runSmartBot(32);
 assert((cueCounts['sihir-pop'] || 0) > 0, 'Simulasi harus memicu letupan 3+ (sihir-pop)');
 assert((cueCounts['sihir-drop'] || 0) > dropBefore, 'Simulasi Lv 4 harus memicu longsor gugus (sihir-drop)');
 
-// 10. Verifikasi Menang (result === 'win', stars 1..3, score integer > 0) pada beberapa level bervariasi
+// 10. Verifikasi Menang (result === 'win', stars 1..3, score integer > 0) pada beberapa level bervariasi termasuk Babak 3–5
 const winTestLevels = [
   [1, 'easy'],
   [2, 'normal'],
@@ -432,6 +457,8 @@ const winTestLevels = [
   [7, 'easy'],
   [11, 'easy'],
   [16, 'easy'],
+  [21, 'easy'],
+  [22, 'easy'],
 ];
 let wonCount = 0;
 for (const [lv, d] of winTestLevels) {
@@ -443,7 +470,8 @@ for (const [lv, d] of winTestLevels) {
     assert(Number.isInteger(lastFinish.score) && lastFinish.score > 0, 'Skor menang harus integer > 0 pada Lv ' + lv);
   }
 }
-assert(wonCount >= 4, 'Bot simulasi harus memenangkan minimal 4 level uji (menang: ' + wonCount + ')');
+assert(wonCount >= 5, 'Bot simulasi harus memenangkan minimal 5 level uji (menang: ' + wonCount + ')');
+assert((cueCounts['sihir-fever'] || 0) > 0, 'Demam Alkimia (sihir-fever) harus terpicu selama rangkaian simulasi');
 
 // 11. Verifikasi Kondisi Kalah saat peluru habis (result === 'lose', stars === 0, score integer >= 0)
 startRound(15, 'hard');
@@ -458,28 +486,77 @@ assert.equal(lastFinish?.result, 'lose', 'Kehabisan peluru atau melewati batas b
 assert.equal(lastFinish.stars, 0, 'Kalah harus mendapat 0 bintang');
 assert(Number.isInteger(lastFinish.score) && lastFinish.score >= 0, 'Skor kalah harus integer >= 0');
 
-// 12. Verifikasi pause & resume callbacks aman serta render semua 20 level tanpa error
+// 12. Verifikasi pause & resume callbacks aman, keterhubungan hex grid, serta render semua 50 level tanpa error
 config.onPause();
 config.onResume();
 
+function verifyAnchoredMap(map, lvNum) {
+  const rows = map.length;
+  const g = [];
+  for (let r = 0; r < rows; r++) {
+    const line = map[r].replace(/\s+/g, '');
+    const maxCols = (r & 1) === 1 ? 10 : 11;
+    const rowArr = new Array(maxCols).fill(false);
+    for (let c = 0; c < line.length && c < maxCols; c++) {
+      if (line[c] !== '.') rowArr[c] = true;
+    }
+    g.push(rowArr);
+  }
+  const visited = new Set();
+  const q = [];
+  for (let c = 0; c < g[0].length; c++) {
+    if (g[0][c]) {
+      visited.add('0,' + c);
+      q.push([0, c]);
+    }
+  }
+  while (q.length) {
+    const [r, c] = q.shift();
+    const odd = (r & 1) === 1;
+    const nbs = [
+      [r, c - 1], [r, c + 1],
+      [r - 1, odd ? c : c - 1], [r - 1, odd ? c + 1 : c],
+      [r + 1, odd ? c : c - 1], [r + 1, odd ? c + 1 : c],
+    ];
+    for (const [nr, nc] of nbs) {
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < g[nr].length && g[nr][nc]) {
+        const k = nr + ',' + nc;
+        if (!visited.has(k)) {
+          visited.add(k);
+          q.push([nr, nc]);
+        }
+      }
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < g[r].length; c++) {
+      if (g[r][c]) {
+        assert(visited.has(r + ',' + c), 'Level ' + lvNum + ' punya gelembung melayang tak terjangkar di (' + r + ',' + c + ')');
+      }
+    }
+  }
+}
+
 for (let i = 0; i < config.campaign.length; i++) {
   const lv = config.campaign[i];
-  assert(lv.map.length >= 4, 'Level ' + (i + 1) + ' minimal punya 4 baris peta');
+  assert(lv.map.length >= 4 && lv.map.length <= 7, 'Level ' + (i + 1) + ' harus punya 4..7 baris peta');
   const clearable = lv.map.join('').replace(/[\.\s#]/g, '').length;
   assert(clearable > 0, 'Level ' + (i + 1) + ' harus punya target yang bisa dibersihkan');
-  if (i >= 15) {
+  verifyAnchoredMap(lv.map, i + 1);
+  if (i >= 15 && i <= 19) {
     assert(lv.map.join('').includes('*'), 'Level ' + (i + 1) + ' (Lv 16-20) harus memiliki Bintang Inti (*)');
   }
-  startRound(i + 1, 'normal');
+  startRound(i + 1, ['easy', 'normal', 'hard'][i % 3]);
+  assert.equal(hud.level, (i + 1) + '/50');
   renderFn(0.25 * i);
 }
 
-// 13. Verifikasi seluruh 8 cue suara custom benar-benar terpicu selama rangkaian simulasi
+// 13. Verifikasi seluruh 9 cue suara custom benar-benar terpicu selama rangkaian simulasi
 for (const cue of requiredCues) {
   assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu selama pengujian');
 }
 
 console.log(
-  'Gelembung Sihir: 20 level unik, 3 kesulitan, 4 skin tanpa Path2D, semua 8 suara Web Audio terpicu, ' +
-  'pantul/letup/longsor/bom/tukar/pelangi, menang (' + wonCount + '/' + winTestLevels.length + ' uji bot), dan kalah terverifikasi!'
+  'Gelembung Sihir: 50 level unik (5 Babak + 5 Boss) terjangkar valid, 3 kesulitan, 4 skin tanpa Path2D, semua 9 suara Web Audio terpicu, ' +
+  'pantul/letup/longsor/Demam Alkimia/bom/tukar/pelangi, AI bot, menang (' + wonCount + '/' + winTestLevels.length + ' uji bot), dan kalah terverifikasi!'
 );

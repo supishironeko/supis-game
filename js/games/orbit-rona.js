@@ -157,7 +157,7 @@
     const chain = [];
     const state = {
       level, route, chain, time: 0, score: 0, streak: 0, best: 0, reactions: 0, missed: 0,
-      fired: 0, charge: 0, left: level.count, pulse: false, done: false, shot: null,
+      fired: 0, charge: 0, left: level.count, pulse: false, fever: 0, feverMult: 1, done: false, shot: null,
       update, fire, swap, aim, hidden, bonusMet,
     };
 
@@ -286,9 +286,17 @@
       else state.streak++;
       state.best = Math.max(state.best, state.streak);
       state.charge++;
-      const score = (hit.length - saved.length) * (30 + 5 * Math.min(5, state.streak - 1)) + (cascade - 1) * 100;
+      const wasFever = state.fever > 0;
+      if (state.streak >= 3 || cascade >= 2) state.fever = 7;
+      else if (state.fever > 0) state.fever = Math.min(7, state.fever + 2.5);
+      const fever = state.fever > 0;
+      const feverStart = fever && !wasFever;
+      const mult = fever ? (cascade >= 3 || state.streak >= 5 ? 3 : 2) : 1;
+      state.feverMult = mult;
+      const baseScore = (hit.length - saved.length) * (30 + 5 * Math.min(5, state.streak - 1)) + (cascade - 1) * 100;
+      const score = baseScore * mult;
       state.score += score;
-      event('burst', { at: hit[Math.floor(hit.length / 2)], score, cascade, nova, streak: state.streak, ice: saved.length });
+      event('burst', { at: hit[Math.floor(hit.length / 2)], score, cascade, nova, streak: state.streak, ice: saved.length, fever, mult, feverStart });
       chain.splice(from, hit.length, ...saved);
       const removed = hit.length - saved.length;
       head = Math.max((chain.length - 1) * D, head - D * removed * (from === 0 ? 1 : 0.67));
@@ -307,6 +315,8 @@
       if (shot.hit < 0) {
         state.missed++;
         state.streak = 0;
+        state.fever = 0;
+        state.feverMult = 1;
         wait = 0.04;
         return;
       }
@@ -317,6 +327,8 @@
       if (group) burst(group);
       else {
         state.streak = 0;
+        state.fever = Math.max(0, state.fever - 2.5);
+        if (!state.fever) state.feverMult = 1;
         wait = 0.10;
       }
     }
@@ -331,6 +343,10 @@
     function update(dt) {
       if (state.done) return;
       state.time += dt;
+      if (state.fever > 0) {
+        state.fever = Math.max(0, state.fever - dt);
+        if (!state.fever) state.feverMult = 1;
+      }
       state.pulse = Boolean(level.pulse && state.time % level.pulse > level.pulse - 1.4);
       head += level.speed * (state.pulse ? 2.65 : 1) * dt;
       if (state.shot) {
@@ -393,7 +409,7 @@
   const sky = clouds.getContext('2d');
   sky.scale(2, 2);
 
-  let round, angle, skin, pointer, buffered, kick, theme, sceneLevel;
+  let round, angle, skin, pointer, buffered, kick, feverFlash, theme, sceneLevel;
   document.addEventListener('supis:skin', () => { skin = skins.data(ID); });
 
   function reset() {
@@ -403,6 +419,7 @@
     pointer = null;
     buffered = null;
     kick = 0;
+    feverFlash = 0;
     effects.length = 0;
     const first = round.chain[0];
     angle = Math.atan2(first.y - Y, first.x - X);
@@ -434,13 +451,34 @@
       }
     }
     if (name === 'burst') {
-      const { at, score, cascade, nova, streak, ice } = data;
+      const { at, score, cascade, nova, streak, ice, fever, mult, feverStart } = data;
       const prefix = cascade > 1 ? 'Rantai ×' + cascade : nova ? 'Nova' : ice ? 'Es retak' : streak > 1 ? '×' + streak : '';
-      effects.push({ age: 0, span: 0.7, text: (prefix ? prefix + '  ' : '') + '+' + score,
-        x: clamp(at.x, 92, W - 92), y: clamp(at.y - 22, 95, H - 99) });
+      const multTag = mult > 1 ? ' [×' + mult + ']' : '';
+      effects.push({ age: 0, span: 0.72, text: (prefix ? prefix + '  ' : '') + '+' + score + multTag,
+        color: fever ? '#fff49c' : gold,
+        x: clamp(at.x, 96, W - 96), y: clamp(at.y - 22, 95, H - 99) });
+      const shout = cascade >= 3 || (nova && (cascade >= 2 || fever)) ? 'SUPERNOVA!'
+        : cascade === 2 ? 'BERANTAI!'
+        : feverStart ? 'DEMAM ORBIT!'
+        : streak >= 3 ? 'KILAT!' : '';
+      if (shout) {
+        const accent = shout === 'SUPERNOVA!' ? '#ff7ad9' : shout === 'BERANTAI!' ? '#69f7ff' : shout === 'DEMAM ORBIT!' ? '#ffd84d' : '#8dff9a';
+        effects.push({ age: 0, span: 0.96, shout, sub: mult > 1 ? 'DEMAM ×' + mult : '', accent,
+          x: clamp(at.x, 112, W - 112), y: clamp(at.y - 58, 108, H - 138) });
+        if (!reducedMotion) {
+          feverFlash = Math.max(feverFlash, shout === 'SUPERNOVA!' || feverStart ? 1 : 0.55);
+          for (let i = 0; i < 10 && effects.length < 130; i++) {
+            const a = (TAU * i) / 10 + Math.random() * 0.3;
+            const v = 70 + 120 * Math.random();
+            effects.push({ age: 0, span: 0.36 + Math.random() * 0.25, x: at.x, y: at.y,
+              vx: Math.cos(a) * v, vy: Math.sin(a) * v, color: i % 2 ? accent : '#fff7b8' });
+          }
+        }
+      }
       const pitch = 2 ** (Math.min(streak, 8) / 12);
+      if (feverStart || cascade >= 3) sound.play('streak', Math.min(1.25, pitch));
       sound.play(cascade > 1 ? 'orbit-chain' : nova || round.charge === 4 ? 'orbit-power' : 'orbit-pop', pitch);
-      if (cascade > 1 || nova) sound.buzz(25);
+      if (cascade > 1 || nova || feverStart) sound.buzz(25);
     }
     if (name === 'end') {
       const note = round.missed > 2 ? 'Coba meleset maksimal dua kali.' : !round.bonusMet() ? 'Kejar misi bintang.' : 'Semua bintang diraih!';
@@ -504,6 +542,7 @@
       if (ok || buffered.age > 0.22) buffered = null;
     }
     kick = Math.max(0, kick - 5 * dt);
+    feverFlash = Math.max(0, feverFlash - 2.4 * dt);
     for (let i = effects.length - 1; i >= 0; i--) {
       effects[i].age += dt;
       if (effects[i].age > effects[i].span) effects.splice(i, 1);
@@ -833,8 +872,25 @@
     for (let i = 0; i < 4; i++) {
       shine(ctx, 25 + i * 20, 659, 9, i < round.charge ? gold : '#5e5f86');
     }
-    const hint = round.current === WILD ? 'Pelangi siap!' : round.pulse ? 'Arus cepat!' : danger ? 'Awas gerbang!' : 'Isi pelangi';
-    label(hint, 104, 659, 17, theme[2], 'left', 205);
+    const hint = round.fever > 0 ? 'DEMAM ORBIT ×' + round.feverMult + '!' : round.current === WILD ? 'Pelangi siap!' : round.pulse ? 'Arus cepat!' : danger ? 'Awas gerbang!' : 'Isi pelangi';
+    label(hint, 104, 659, 17, round.fever > 0 ? gold : theme[2], 'left', 205);
+
+    if (round.fever > 0) {
+      const ratio = clamp(round.fever / 7, 0, 1);
+      const hue = reducedMotion ? 45 : (round.time * 180) % 360;
+      ctx.fillStyle = '#0d0b2ed8';
+      ctx.beginPath();
+      ctx.roundRect(142, 66, 196, 26, 13);
+      ctx.fill();
+      ctx.strokeStyle = 'hsl(' + hue + ', 95%, 68%)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'hsla(' + hue + ', 95%, 60%, 0.32)';
+      ctx.beginPath();
+      ctx.roundRect(146, 70, 188 * ratio, 18, 9);
+      ctx.fill();
+      label('DEMAM ORBIT ×' + round.feverMult, X, 79, 13.5, '#fff8c9');
+    }
 
     ctx.fillStyle = '#27274e';
     ctx.beginPath();
@@ -859,8 +915,10 @@
     }
     const a = round.aim(angle);
     const b = round.chain[a.hit];
+    const feverDot = round.fever > 0;
     for (let d = 52 + (time * 31) % 15; d < a.distance; d += 15) {
-      disk(ctx, X + a.dx * d, Y + a.dy * d, 2.7, skin.color);
+      const dotColor = feverDot ? 'hsl(' + (((time * 220 + d * 1.4) % 360 + 360) % 360) + ', 98%, 72%)' : skin.color;
+      disk(ctx, X + a.dx * d, Y + a.dy * d, feverDot ? 3.2 : 2.7, dotColor);
     }
     if (b) {
       ring(ctx, b.x, b.y, 19.5, 3, '#111536');
@@ -869,18 +927,63 @@
     }
   }
 
+  function paintFeverAura(time) {
+    if (round.fever <= 0) return;
+    const strength = clamp(round.fever / 1.4, 0.25, 1);
+    const hue = reducedMotion ? 44 : (time * 170) % 360;
+    const pulse = reducedMotion ? 1 : 1 + 0.08 * Math.sin(time * 9);
+    ctx.save();
+    ctx.globalAlpha = 0.55 * strength;
+    const aura = ctx.createRadialGradient(X, Y, 12, X, Y, 78 * pulse);
+    aura.addColorStop(0, 'hsla(' + hue + ', 100%, 72%, 0.95)');
+    aura.addColorStop(0.55, 'hsla(' + ((hue + 55) % 360) + ', 98%, 60%, 0.45)');
+    aura.addColorStop(1, 'hsla(' + ((hue + 110) % 360) + ', 95%, 55%, 0)');
+    disk(ctx, X, Y, 78 * pulse, aura);
+    ctx.globalAlpha = 0.92 * strength;
+    ctx.translate(X, Y);
+    ctx.rotate(reducedMotion ? 0 : time * 1.6);
+    ctx.setLineDash([14, 10]);
+    ring(ctx, 0, 0, 56 * pulse, 3.2, 'hsl(' + hue + ', 98%, 72%)');
+    ctx.rotate(reducedMotion ? 0.5 : -time * 3.1);
+    ctx.setLineDash([8, 14]);
+    ring(ctx, 0, 0, 65 * pulse, 2.2, gold);
+    ctx.setLineDash([]);
+    for (let i = 0; i < 6; i++) {
+      const a = (TAU * i) / 6;
+      shine(ctx, Math.cos(a) * 60 * pulse, Math.sin(a) * 60 * pulse, 6.5, i % 2 ? '#fff8c4' : 'hsl(' + ((hue + i * 60) % 360) + ', 100%, 76%)');
+    }
+    ctx.restore();
+  }
+
   function paintEffects() {
     for (const p of effects) {
       const t = p.age / p.span;
       ctx.globalAlpha = Math.min(1, (1 - t) * 3);
-      if (p.text) {
+      if (p.shout) {
+        const y = p.y - (reducedMotion ? 0 : t * 28);
+        const pop = reducedMotion ? 1 : t < 0.16 ? 0.72 + (t / 0.16) * 0.42 : 1.14 - Math.min(1, (t - 0.16) / 0.2) * 0.14;
+        ctx.save();
+        ctx.translate(p.x, y);
+        ctx.scale(pop, pop);
+        const w = Math.max(136, p.shout.length * 14.5 + 26);
+        ctx.fillStyle = '#090728ee';
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -19, w, p.sub ? 44 : 36, 18);
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = p.accent;
+        ctx.stroke();
+        label(p.shout, 0, p.sub ? -3 : 0, 20, p.accent);
+        if (p.sub) label(p.sub, 0, 14, 12.5, gold);
+        ctx.restore();
+      } else if (p.text) {
         const y = p.y - (reducedMotion ? 0 : t * 22);
-        const w = p.text.length * 12 + 20;
+        const w = p.text.length * 11.5 + 20;
         ctx.fillStyle = '#0b092edd';
         ctx.beginPath();
         ctx.roundRect(p.x - w / 2, y - 16, w, 32, 16);
         ctx.fill();
-        label(p.text, p.x, y, 19, gold);
+        label(p.text, p.x, y, 18.5, p.color || gold);
       } else {
         shine(ctx, p.x + p.vx * p.age, p.y + p.vy * p.age + p.age ** 2 * 130, 7 * (1 - t), p.color);
       }
@@ -891,10 +994,18 @@
   function render() {
     const t = reducedMotion ? 0 : round.time;
     ctx.drawImage(clouds, 0, 0, W, H);
+    if (feverFlash > 0 && !reducedMotion) {
+      const edge = ctx.createRadialGradient(X, Y, 150, X, Y, 360);
+      edge.addColorStop(0, '#ffd84d00');
+      edge.addColorStop(1, 'rgba(255, 216, 77, ' + (0.28 * feverFlash).toFixed(3) + ')');
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, W, H);
+    }
     gate(false, t);
     gate(true, t);
     for (const b of round.chain) marble(b, t);
     drawShot(t);
+    paintFeverAura(t);
     skin.draw(ctx, X, Y, angle, t, reducedMotion ? 0 : kick, (x, y, r, next) => {
       gem(x, y, r, next ? round.next : round.shot ? round.next : round.current);
     });

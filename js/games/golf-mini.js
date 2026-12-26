@@ -1,5 +1,6 @@
-/* Golf Mini — 18 Lubang Kejuaraan di Kepulauan Tropis.
-   Fisika 2D sub-stepped, pantulan dinding 45°, bunker pasir, rintangan air,
+/* Golf Mini — 50 Lubang Kejuaraan di Kepulauan Tropis (5 Babak + 5 Boss).
+   Fisika 2D sub-stepped, pantulan dinding 45°, Trik Pantul (Bank-Shot & Bumper Bonus),
+   Rentetan Birdie & Bola Menyala (3/3 Koin / Hot-Streak), bunker pasir, rintangan air,
    bumper bundar, palang kincir bergerak, boost pad, pipa warp, dan lereng miring. */
 (function () {
   'use strict';
@@ -17,7 +18,7 @@
   const CANCEL_DRAG = 14;
   const MAX_DRAG = 145;
 
-  /* ---------- Efek Suara Web Audio Khusus Golf Mini ---------- */
+  /* ---------- Efek Suara Web Audio Khusus Golf Mini (9 Cue) ---------- */
   if (sound && sound.define) {
     sound.define({
       'golf-putt': [
@@ -58,6 +59,11 @@
         ['sine', 880, 880, 0.12, 0.2, 0.18],
         ['sine', 1175, 1175, 0.28, 0.24, 0.26],
       ],
+      'golf-trick': [
+        ['triangle', 784, 1047, 0.08, 0.22, 0],
+        ['sine', 1047, 1568, 0.12, 0.22, 0.06],
+        ['sine', 1568, 2093, 0.18, 0.2, 0.12],
+      ],
     });
   }
 
@@ -65,7 +71,7 @@
   const DIFFICULTIES = {
     easy: {
       label: 'Santai',
-      extraStrokes: 6, // Normal +3 (Par + 6)
+      extraStrokes: 6,
       cupR: 16.5,
       captureR: 16.2,
       maxCaptureSpeed: 500,
@@ -75,7 +81,7 @@
     },
     normal: {
       label: 'Normal',
-      extraStrokes: 3, // Par + 3 seimbang
+      extraStrokes: 3,
       cupR: 15,
       captureR: 14.5,
       maxCaptureSpeed: 430,
@@ -85,7 +91,7 @@
     },
     hard: {
       label: 'Pro',
-      extraStrokes: 2, // Par + 2 ketat
+      extraStrokes: 2,
       cupR: 14,
       captureR: 13.2,
       maxCaptureSpeed: 375,
@@ -116,13 +122,13 @@
     return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   }
 
-  /* ---------- 18 Lubang Kejuaraan Buatan Tangan ---------- */
+  /* ---------- 50 Lubang Kejuaraan Buatan Tangan dalam 5 Babak (+5 Boss) ---------- */
   const LEVELS = [
-    // 1. Lurus sederhana + 3 koin
+    // ================= BABAK 1 (Lv 1–10): PANTAI & LAGUNA PERDANA =================
     {
       name: 'Pantai Perdana',
       goal: 'Tarik mundur lalu lepas untuk memasukkan bola lurus ke lubang bendera.',
-      par: 2,
+      act: 1, par: 2,
       tee: { x: 240, y: 545 },
       cup: { x: 240, y: 145 },
       fairways: [rectPoly(155, 80, 170, 525)],
@@ -130,11 +136,10 @@
       coins: [{ x: 240, y: 425 }, { x: 240, y: 315 }, { x: 240, y: 225 }],
       palms: [{ x: 76, y: 165, s: 1 }, { x: 406, y: 470, s: 0.95 }],
     },
-    // 2. Tikungan L + pantulan 45°
     {
       name: 'Tikungan Palem',
-      goal: 'Belokkan bola di sudut L atau pantulkan lewat dinding miring 45°.',
-      par: 2,
+      goal: 'Belokkan bola di sudut L atau pantulkan lewat dinding miring 45° untuk Trik Pantul!',
+      act: 1, par: 2,
       tee: { x: 160, y: 540 },
       cup: { x: 340, y: 185 },
       fairways: [
@@ -144,11 +149,10 @@
       coins: [{ x: 160, y: 390 }, { x: 195, y: 185 }, { x: 272, y: 185 }],
       palms: [{ x: 345, y: 455, s: 1.05 }, { x: 96, y: 120, s: 0.85 }],
     },
-    // 3. Pantulan dinding miring 45° melintasi sekat tengah
     {
       name: 'Pantulan Karang',
       goal: 'Manfaatkan dinding pantul 45° di pojok kanan atas untuk membidik lubang tersembunyi.',
-      par: 2,
+      act: 1, par: 2,
       tee: { x: 160, y: 535 },
       cup: { x: 155, y: 175 },
       fairways: [
@@ -159,11 +163,10 @@
       coins: [{ x: 335, y: 420 }, { x: 335, y: 255 }, { x: 245, y: 175 }],
       palms: [{ x: 420, y: 120, s: 0.85 }, { x: 54, y: 635, s: 0.75 }],
     },
-    // 4. Pilar zig-zag & sapu 3 koin
     {
       name: 'Gerbang Koin',
-      goal: 'Lewati dua pilar kayu berurutan dan sapu tiga koin emas di jalur S.',
-      par: 3,
+      goal: 'Lewati dua pilar kayu berurutan dan sapu tiga koin emas agar bola menyala!',
+      act: 1, par: 3,
       tee: { x: 160, y: 545 },
       cup: { x: 240, y: 150 },
       fairways: [
@@ -177,11 +180,10 @@
       coins: [{ x: 315, y: 413 }, { x: 165, y: 268 }, { x: 240, y: 202 }],
       palms: [{ x: 64, y: 102, s: 0.8 }, { x: 416, y: 102, s: 0.8 }],
     },
-    // 5. Bunker Pasir
     {
       name: 'Jebakan Pasir',
       goal: 'Hindari bunker pasir kuning yang meredam laju bola di sisi kiri dan kanan.',
-      par: 3,
+      act: 1, par: 3,
       tee: { x: 240, y: 548 },
       cup: { x: 240, y: 145 },
       fairways: [rectPoly(90, 90, 300, 510)],
@@ -194,11 +196,10 @@
       coins: [{ x: 315, y: 445 }, { x: 165, y: 265 }, { x: 240, y: 205 }],
       palms: [{ x: 44, y: 210, s: 0.8 }, { x: 436, y: 495, s: 0.85 }],
     },
-    // 6. Jembatan Laguna (tepi air terbuka!)
     {
       name: 'Jembatan Laguna',
       goal: 'Seberangi jembatan sempit di atas laguna tanpa tercebur ke laut tropis.',
-      par: 3,
+      act: 1, par: 3,
       tee: { x: 240, y: 542 },
       cup: { x: 240, y: 148 },
       fairways: [
@@ -213,11 +214,10 @@
       coins: [{ x: 240, y: 460 }, { x: 240, y: 330 }, { x: 240, y: 210 }],
       palms: [{ x: 78, y: 330, s: 0.9 }, { x: 404, y: 330, s: 0.9 }],
     },
-    // 7. Bumper Bundar
     {
       name: 'Bumper Kelapa',
       goal: 'Pantulkan bola di antara pelampung bumper bundar menuju lubang utara.',
-      par: 3,
+      act: 1, par: 3,
       tee: { x: 240, y: 552 },
       cup: { x: 240, y: 162 },
       fairways: [rectPoly(80, 85, 320, 520)],
@@ -233,11 +233,10 @@
       coins: [{ x: 145, y: 350 }, { x: 335, y: 350 }, { x: 240, y: 232 }],
       palms: [{ x: 42, y: 470, s: 0.8 }, { x: 438, y: 170, s: 0.8 }],
     },
-    // 8. Kolam air di tengah + pilihan dua jalur
     {
       name: 'Teluk Kembar',
       goal: 'Pilih jalur kiri lewat pasir yang aman atau jalur kanan yang cepat di tepi kolam air.',
-      par: 3,
+      act: 1, par: 3,
       tee: { x: 240, y: 548 },
       cup: { x: 240, y: 145 },
       fairways: [rectPoly(80, 85, 320, 515)],
@@ -248,11 +247,10 @@
       coins: [{ x: 136, y: 340 }, { x: 344, y: 340 }, { x: 240, y: 200 }],
       palms: [{ x: 42, y: 135, s: 0.78 }, { x: 438, y: 540, s: 0.82 }],
     },
-    // 9. Palang Kincir Bergerak
     {
       name: 'Kincir Angin',
       goal: 'Atur waktu pukulan tepat saat palang kincir membuka celah gerbang tengah.',
-      par: 3,
+      act: 1, par: 3,
       tee: { x: 240, y: 548 },
       cup: { x: 240, y: 145 },
       fairways: [rectPoly(105, 85, 270, 520)],
@@ -267,11 +265,10 @@
       coins: [{ x: 240, y: 445 }, { x: 240, y: 275 }, { x: 240, y: 205 }],
       palms: [{ x: 56, y: 340, s: 0.9 }, { x: 424, y: 340, s: 0.9 }],
     },
-    // 10. Boost Pad pelesat
     {
       name: 'Pacu Kilat',
-      goal: 'Bidik jalur pendorong kecepatan agar bola melesat melewati celah bumper kembar.',
-      par: 2,
+      goal: 'UJIAN BABAK 1: Bidik jalur pendorong kecepatan agar bola melesat melewati celah bumper kembar!',
+      act: 1, boss: true, par: 2,
       tee: { x: 240, y: 560 },
       cup: { x: 240, y: 152 },
       fairways: [rectPoly(110, 78, 260, 530)],
@@ -285,11 +282,12 @@
       coins: [{ x: 240, y: 430 }, { x: 240, y: 295 }, { x: 240, y: 212 }],
       palms: [{ x: 58, y: 160, s: 0.85 }, { x: 422, y: 495, s: 0.88 }],
     },
-    // 11. Dua palang bergerak berlawanan fase
+
+    // ================= BABAK 2 (Lv 11–20): KEPULAUAN KINCIR & WARP =================
     {
       name: 'Gerbang Kembar',
       goal: 'Tembus dua palang bergerak berlawanan arah dengan irama pukulan yang presisi.',
-      par: 3,
+      act: 2, par: 3,
       tee: { x: 240, y: 548 },
       cup: { x: 240, y: 145 },
       fairways: [
@@ -303,11 +301,10 @@
       coins: [{ x: 165, y: 330 }, { x: 315, y: 330 }, { x: 240, y: 200 }],
       palms: [{ x: 54, y: 112, s: 0.8 }, { x: 426, y: 112, s: 0.8 }],
     },
-    // 12. Jalur C + Boost Pad + Dinding Pantul 45°
     {
       name: 'Ketapel Karang',
       goal: 'Pacu bola di boost pad sisi kanan lalu pantulkan di sudut 45° menuju lubang kiri atas.',
-      par: 3,
+      act: 2, par: 3,
       tee: { x: 145, y: 525 },
       cup: { x: 145, y: 170 },
       fairways: [
@@ -321,11 +318,10 @@
       coins: [{ x: 332, y: 515 }, { x: 332, y: 305 }, { x: 235, y: 170 }],
       palms: [{ x: 155, y: 345, s: 1.05 }, { x: 420, y: 118, s: 0.8 }],
     },
-    // 13. Pipa Warp antar pulau terpisah
     {
       name: 'Pipa Pulau',
       goal: 'Masukkan bola ke pipa warp biru agar melompat ke pulau karang di seberang laut.',
-      par: 2,
+      act: 2, par: 2,
       tee: { x: 240, y: 548 },
       cup: { x: 240, y: 148 },
       fairways: [
@@ -342,11 +338,10 @@
       coins: [{ x: 240, y: 495 }, { x: 240, y: 205 }, { x: 240, y: 175 }],
       palms: [{ x: 64, y: 345, s: 0.9 }, { x: 416, y: 345, s: 0.9 }],
     },
-    // 14. Lereng Miring berlawanan arah
     {
       name: 'Lereng Ombak',
       goal: 'Baca arah dorongan lereng miring agar bola melengkung manis menuju lubang.',
-      par: 3,
+      act: 2, par: 3,
       tee: { x: 185, y: 550 },
       cup: { x: 240, y: 142 },
       fairways: [rectPoly(85, 85, 310, 520)],
@@ -359,11 +354,10 @@
       coins: [{ x: 285, y: 418 }, { x: 195, y: 258 }, { x: 240, y: 188 }],
       palms: [{ x: 44, y: 290, s: 0.8 }, { x: 436, y: 410, s: 0.8 }],
     },
-    // 15. Dua Pipa Warp + Lereng & Bunker di pulau utara
     {
       name: 'Terowongan Kembar',
       goal: 'Pilih pipa warp biru atau ungu dan manfaatkan lereng di pulau utara.',
-      par: 3,
+      act: 2, par: 3,
       tee: { x: 240, y: 548 },
       cup: { x: 240, y: 150 },
       fairways: [
@@ -383,11 +377,10 @@
       coins: [{ x: 175, y: 490 }, { x: 200, y: 195 }, { x: 240, y: 210 }],
       palms: [{ x: 44, y: 348, s: 0.82 }, { x: 436, y: 348, s: 0.82 }],
     },
-    // 16. Gabungan Kincir Berputar + Kolam Air + Boost + Pasir
     {
       name: 'Benteng Kincir',
       goal: 'Lewati baling kincir berputar, pacu lewat boost pad di antara kolam, dan hindari pasir akhir.',
-      par: 4,
+      act: 2, par: 4,
       tee: { x: 240, y: 560 },
       cup: { x: 240, y: 140 },
       fairways: [rectPoly(80, 80, 320, 528)],
@@ -407,11 +400,10 @@
       coins: [{ x: 162, y: 475 }, { x: 240, y: 308 }, { x: 240, y: 198 }],
       palms: [{ x: 42, y: 120, s: 0.8 }, { x: 438, y: 540, s: 0.8 }],
     },
-    // 17. Tiga pulau: jembatan air + pipa warp + kincir berputar + pasir
     {
       name: 'Kepulauan Ganda',
       goal: 'Seberangi jembatan laut ke pulau timur, masuki pipa warp, lalu taklukkan kincir pulau utara.',
-      par: 4,
+      act: 2, par: 4,
       tee: { x: 152, y: 545 },
       cup: { x: 145, y: 145 },
       fairways: [
@@ -435,11 +427,10 @@
       coins: [{ x: 260, y: 505 }, { x: 346, y: 465 }, { x: 225, y: 130 }],
       palms: [{ x: 140, y: 350, s: 0.92 }, { x: 438, y: 295, s: 0.78 }],
     },
-    // 18. Grand Finale "Mahkota Karang": pasir + bumper + warp + boost + pantulan ganda 45° + gerbang
     {
       name: 'Mahkota Karang',
-      goal: 'Tantangan puncak! Gabungkan bumper, pipa warp, boost pad, pantulan 45°, dan gerbang kincir ke Mahkota Karang.',
-      par: 4,
+      goal: 'Gabungkan bumper, pipa warp, boost pad, pantulan 45°, dan gerbang kincir ke Mahkota Karang.',
+      act: 2, par: 4,
       tee: { x: 240, y: 566 },
       cup: { x: 148, y: 132 },
       fairways: [
@@ -466,21 +457,668 @@
       coins: [{ x: 315, y: 520 }, { x: 222, y: 250 }, { x: 210, y: 132 }],
       palms: [{ x: 44, y: 350, s: 0.85 }, { x: 436, y: 350, s: 0.85 }],
     },
+    {
+      name: 'Teluk Pusaran',
+      goal: 'Meluncur menembus celah batu dengan lereng samping menuju lubang teluk utara.',
+      act: 2, par: 3,
+      tee: { x: 240, y: 552 },
+      cup: { x: 240, y: 142 },
+      fairways: [rectPoly(90, 82, 300, 522)],
+      walls: rectWalls(90, 82, 300, 522),
+      blocks: [
+        { x: 90, y: 355, w: 102, h: 30 },
+        { x: 288, y: 355, w: 102, h: 30 },
+      ],
+      slopes: [
+        { x: 110, y: 210, w: 110, h: 90, angle: 0, force: 145 },
+        { x: 260, y: 210, w: 110, h: 90, angle: Math.PI, force: 145 },
+      ],
+      coins: [{ x: 240, y: 455 }, { x: 240, y: 320 }, { x: 240, y: 220 }],
+      palms: [{ x: 46, y: 240, s: 0.85 }, { x: 434, y: 460, s: 0.85 }],
+    },
+    {
+      name: 'Istana Kincir Timur',
+      goal: 'UJIAN BABAK 2: Lewati sepasang kincir kembar dan masuk ke lubang istana tropis!',
+      act: 2, boss: true, par: 4,
+      tee: { x: 240, y: 560 },
+      cup: { x: 240, y: 135 },
+      fairways: [rectPoly(80, 78, 320, 532)],
+      walls: rectWalls(80, 78, 320, 532),
+      movers: [
+        { type: 'windmill', x: 165, y: 390, len: 50, halfW: 7, speed: 1.5, phase: 0 },
+        { type: 'windmill', x: 315, y: 265, len: 50, halfW: 7, speed: -1.5, phase: 1.2 },
+      ],
+      sands: [
+        { x: 335, y: 445, rx: 38, ry: 34 },
+        { x: 145, y: 210, rx: 38, ry: 34 },
+      ],
+      boosts: [{ x: 218, y: 460, w: 44, h: 64, angle: -Math.PI / 2, force: 760 }],
+      coins: [{ x: 240, y: 490 }, { x: 240, y: 335 }, { x: 240, y: 205 }],
+      palms: [{ x: 42, y: 170, s: 0.82 }, { x: 438, y: 520, s: 0.82 }],
+    },
+
+    // ================= BABAK 3 (Lv 21–30): RESOR TERUMBU & PANTULAN EMAS =================
+    {
+      name: 'Sudut Berlian',
+      goal: 'Pantulkan bola di kedua dinding miring 45° bagian atas untuk bonus Trik Pantul!',
+      act: 3, par: 2,
+      tee: { x: 145, y: 540 },
+      cup: { x: 335, y: 540 },
+      fairways: [
+        [[85, 600], [395, 600], [395, 215], [270, 90], [210, 90], [85, 215]],
+      ],
+      walls: polyWalls([[85, 600], [395, 600], [395, 215], [270, 90], [210, 90], [85, 215]], true),
+      blocks: [{ x: 222, y: 280, w: 36, h: 320 }],
+      coins: [{ x: 145, y: 360 }, { x: 240, y: 165 }, { x: 335, y: 360 }],
+      palms: [{ x: 46, y: 120, s: 0.82 }, { x: 434, y: 120, s: 0.82 }],
+    },
+    {
+      name: 'Jembatan Kembar',
+      goal: 'Pilih jembatan barat atau timur di atas laut biru untuk menyeberang dengan mulus.',
+      act: 3, par: 3,
+      tee: { x: 240, y: 548 },
+      cup: { x: 240, y: 145 },
+      fairways: [
+        rectPoly(85, 425, 310, 175),
+        rectPoly(105, 240, 74, 185),
+        rectPoly(301, 240, 74, 185),
+        rectPoly(85, 85, 310, 155),
+      ],
+      walls: [
+        ...polyWalls([[105, 425], [85, 425], [85, 600], [395, 600], [395, 425], [375, 425]], false),
+        ...polyWalls([[179, 425], [301, 425]], false),
+        ...polyWalls([[105, 240], [85, 240], [85, 85], [395, 85], [395, 240], [375, 240]], false),
+        ...polyWalls([[179, 240], [301, 240]], false),
+      ],
+      coins: [{ x: 142, y: 332 }, { x: 338, y: 332 }, { x: 240, y: 195 }],
+      palms: [{ x: 240, y: 332, s: 0.85 }, { x: 42, y: 332, s: 0.78 }],
+    },
+    {
+      name: 'Lorong Pinball',
+      goal: 'Menari di antara enam bumper pelampung dan raih Trik Bumper ekstra!',
+      act: 3, par: 3,
+      tee: { x: 240, y: 556 },
+      cup: { x: 240, y: 145 },
+      fairways: [rectPoly(85, 82, 310, 524)],
+      walls: rectWalls(85, 82, 310, 524),
+      bumpers: [
+        { x: 165, y: 440, r: 20, bounce: 1.25 },
+        { x: 315, y: 440, r: 20, bounce: 1.25 },
+        { x: 240, y: 360, r: 22, bounce: 1.28 },
+        { x: 155, y: 270, r: 19, bounce: 1.25 },
+        { x: 325, y: 270, r: 19, bounce: 1.25 },
+        { x: 240, y: 215, r: 15, bounce: 1.22 },
+      ],
+      coins: [{ x: 240, y: 475 }, { x: 130, y: 350 }, { x: 350, y: 350 }],
+      palms: [{ x: 44, y: 190, s: 0.8 }, { x: 436, y: 490, s: 0.8 }],
+    },
+    {
+      name: 'Pantai Sabit',
+      goal: 'Ikuti lengkung lereng selatan dan hindari bunker pasir besar di sisi barat.',
+      act: 3, par: 3,
+      tee: { x: 320, y: 545 },
+      cup: { x: 160, y: 145 },
+      fairways: [rectPoly(85, 85, 310, 520)],
+      walls: rectWalls(85, 85, 310, 520),
+      sands: [
+        { x: 148, y: 435, rx: 50, ry: 55 },
+        { x: 332, y: 240, rx: 50, ry: 55 },
+      ],
+      slopes: [
+        { x: 110, y: 295, w: 260, h: 70, angle: Math.PI, force: 165 },
+      ],
+      coins: [{ x: 300, y: 430 }, { x: 240, y: 330 }, { x: 185, y: 225 }],
+      palms: [{ x: 44, y: 520, s: 0.8 }, { x: 436, y: 150, s: 0.8 }],
+    },
+    {
+      name: 'Ketapel Ganda',
+      goal: 'Naiki dua boost pad beruntun untuk melesat secepat kilat menuju bendera.',
+      act: 3, par: 2,
+      tee: { x: 145, y: 550 },
+      cup: { x: 335, y: 145 },
+      fairways: [rectPoly(85, 82, 310, 522)],
+      walls: rectWalls(85, 82, 310, 522),
+      blocks: [{ x: 215, y: 230, w: 32, h: 220 }],
+      boosts: [
+        { x: 120, y: 330, w: 50, h: 95, angle: -Math.PI / 2, force: 860 },
+        { x: 185, y: 122, w: 96, h: 48, angle: 0, force: 840 },
+      ],
+      coins: [{ x: 145, y: 380 }, { x: 235, y: 146 }, { x: 295, y: 146 }],
+      palms: [{ x: 44, y: 340, s: 0.82 }, { x: 436, y: 340, s: 0.82 }],
+    },
+    {
+      name: 'Atol Biru',
+      goal: 'Kelilingi kolam atol bulat di tengah lapangan tanpa kehilangan kendali pukulan.',
+      act: 3, par: 3,
+      tee: { x: 240, y: 555 },
+      cup: { x: 240, y: 138 },
+      fairways: [rectPoly(80, 80, 320, 525)],
+      walls: rectWalls(80, 80, 320, 525),
+      waters: [{ x: 240, y: 340, rx: 56, ry: 76 }],
+      bumpers: [
+        { x: 116, y: 340, r: 15, bounce: 1.2 },
+        { x: 364, y: 340, r: 15, bounce: 1.2 },
+      ],
+      coins: [{ x: 155, y: 450 }, { x: 325, y: 240 }, { x: 240, y: 202 }],
+      palms: [{ x: 42, y: 130, s: 0.8 }, { x: 438, y: 550, s: 0.8 }],
+    },
+    {
+      name: 'Gerbang Beriring',
+      goal: 'Tiga palang geser membuka celah bergantian; temukan ritme terbaikmu.',
+      act: 3, par: 3,
+      tee: { x: 240, y: 556 },
+      cup: { x: 240, y: 138 },
+      fairways: [rectPoly(95, 80, 290, 525)],
+      walls: rectWalls(95, 80, 290, 525),
+      movers: [
+        { type: 'slide', x1: 155, y1: 445, x2: 325, y2: 445, w: 80, h: 16, speed: 1.9, phase: 0 },
+        { type: 'slide', x1: 155, y1: 335, x2: 325, y2: 335, w: 80, h: 16, speed: 1.9, phase: 2.1 },
+        { type: 'slide', x1: 155, y1: 225, x2: 325, y2: 225, w: 80, h: 16, speed: 1.9, phase: 4.2 },
+      ],
+      coins: [{ x: 240, y: 495 }, { x: 240, y: 390 }, { x: 240, y: 280 }],
+      palms: [{ x: 50, y: 340, s: 0.84 }, { x: 430, y: 340, s: 0.84 }],
+    },
+    {
+      name: 'Pipa Terumbu',
+      goal: 'Lompati laut lewat pipa warp miring lalu hindari pasir penjaga di pulau tujuan.',
+      act: 3, par: 3,
+      tee: { x: 155, y: 545 },
+      cup: { x: 325, y: 145 },
+      fairways: [
+        rectPoly(80, 405, 320, 195),
+        rectPoly(80, 85, 320, 205),
+      ],
+      walls: [
+        ...rectWalls(80, 405, 320, 195),
+        ...rectWalls(80, 85, 320, 205),
+      ],
+      blocks: [{ x: 225, y: 405, w: 30, h: 110 }],
+      warps: [
+        { ax: 335, ay: 455, bx: 145, by: 235, r: 17, color: '#29b6f6', exitAngle: -Math.PI / 6 },
+      ],
+      sands: [{ x: 240, y: 175, rx: 42, ry: 26 }],
+      coins: [{ x: 265, y: 545 }, { x: 335, y: 505 }, { x: 240, y: 120 }],
+      palms: [{ x: 44, y: 345, s: 0.85 }, { x: 436, y: 345, s: 0.85 }],
+    },
+    {
+      name: 'Koridor Zigzag',
+      goal: 'Tiga dinding penyekat menantang akurasi pantulan miring dari selatan ke utara.',
+      act: 3, par: 4,
+      tee: { x: 145, y: 550 },
+      cup: { x: 335, y: 138 },
+      fairways: [rectPoly(85, 80, 310, 525)],
+      walls: rectWalls(85, 80, 310, 525),
+      blocks: [
+        { x: 85, y: 445, w: 185, h: 28 },
+        { x: 210, y: 325, w: 185, h: 28 },
+        { x: 85, y: 205, w: 185, h: 28 },
+      ],
+      coins: [{ x: 325, y: 458 }, { x: 155, y: 338 }, { x: 325, y: 218 }],
+      palms: [{ x: 44, y: 270, s: 0.8 }, { x: 436, y: 420, s: 0.8 }],
+    },
+    {
+      name: 'Benteng Pantul Karang',
+      goal: 'UJIAN BABAK 3: Padukan sudut pantul 45°, bumper, dan boost pad untuk menaklukkan Benteng Karang!',
+      act: 3, boss: true, par: 3,
+      tee: { x: 145, y: 548 },
+      cup: { x: 145, y: 145 },
+      fairways: [
+        [[80, 602], [400, 602], [400, 210], [272, 82], [80, 82]],
+      ],
+      walls: polyWalls([[80, 602], [400, 602], [400, 210], [272, 82], [80, 82]], true),
+      blocks: [{ x: 80, y: 318, w: 200, h: 36 }],
+      boosts: [{ x: 312, y: 365, w: 50, h: 95, angle: -Math.PI / 2, force: 840 }],
+      bumpers: [
+        { x: 265, y: 495, r: 18, bounce: 1.24 },
+        { x: 245, y: 195, r: 16, bounce: 1.24 },
+      ],
+      sands: [{ x: 155, y: 245, rx: 40, ry: 24 }],
+      coins: [{ x: 336, y: 420 }, { x: 336, y: 245 }, { x: 235, y: 145 }],
+      palms: [{ x: 422, y: 112, s: 0.85 }, { x: 44, y: 470, s: 0.8 }],
+    },
+
+    // ================= BABAK 4 (Lv 31–40): KEPULAUAN PUSARAN & KINCIR ANGIN =================
+    {
+      name: 'Tiga Pulau Mutiara',
+      goal: 'Lompati dua celah laut melalui rangkaian dua pipa warp biru dan ungu.',
+      act: 4, par: 3,
+      tee: { x: 240, y: 558 },
+      cup: { x: 240, y: 132 },
+      fairways: [
+        rectPoly(105, 455, 270, 145),
+        rectPoly(105, 265, 270, 130),
+        rectPoly(105, 80, 270, 130),
+      ],
+      walls: [
+        ...rectWalls(105, 455, 270, 145),
+        ...rectWalls(105, 265, 270, 130),
+        ...rectWalls(105, 80, 270, 130),
+      ],
+      warps: [
+        { ax: 240, ay: 492, bx: 155, by: 345, r: 16, color: '#29b6f6', exitAngle: 0 },
+        { ax: 325, ay: 315, bx: 240, by: 180, r: 16, color: '#b066ff', exitAngle: -Math.PI / 2 },
+      ],
+      coins: [{ x: 240, y: 525 }, { x: 240, y: 330 }, { x: 240, y: 158 }],
+      palms: [{ x: 56, y: 230, s: 0.84 }, { x: 424, y: 425, s: 0.84 }],
+    },
+    {
+      name: 'Baling Angin Utara',
+      goal: 'Lewati poros kincir raksasa di tengah dan hindari kolam air di kedua tepi.',
+      act: 4, par: 3,
+      tee: { x: 240, y: 556 },
+      cup: { x: 240, y: 138 },
+      fairways: [rectPoly(80, 80, 320, 525)],
+      walls: rectWalls(80, 80, 320, 525),
+      waters: [
+        { x: 92, y: 280, w: 60, h: 120 },
+        { x: 328, y: 280, w: 60, h: 120 },
+      ],
+      movers: [
+        { type: 'windmill', x: 240, y: 340, len: 66, halfW: 7, speed: 1.55, phase: 0 },
+      ],
+      coins: [{ x: 240, y: 465 }, { x: 185, y: 340 }, { x: 240, y: 215 }],
+      palms: [{ x: 42, y: 180, s: 0.8 }, { x: 438, y: 490, s: 0.8 }],
+    },
+    {
+      name: 'Lereng Pusaran',
+      goal: 'Empat zona lereng membentuk arus memutar; arahkan bola melawan arus dengan cerdas.',
+      act: 4, par: 3,
+      tee: { x: 240, y: 556 },
+      cup: { x: 240, y: 142 },
+      fairways: [rectPoly(82, 82, 316, 520)],
+      walls: rectWalls(82, 82, 316, 520),
+      slopes: [
+        { x: 94, y: 375, w: 140, h: 110, angle: 0, force: 160 },
+        { x: 246, y: 375, w: 140, h: 110, angle: -Math.PI / 2, force: 155 },
+        { x: 246, y: 210, w: 140, h: 110, angle: Math.PI, force: 160 },
+        { x: 94, y: 210, w: 140, h: 110, angle: -Math.PI / 2, force: 155 },
+      ],
+      blocks: [{ x: 222, y: 332, w: 36, h: 36 }],
+      coins: [{ x: 315, y: 430 }, { x: 315, y: 265 }, { x: 165, y: 265 }],
+      palms: [{ x: 42, y: 340, s: 0.8 }, { x: 438, y: 340, s: 0.8 }],
+    },
+    {
+      name: 'Jembatan Baling',
+      goal: 'Seberangi jembatan laguna sementara palang geser menjaga pintu masuk utara.',
+      act: 4, par: 3,
+      tee: { x: 240, y: 552 },
+      cup: { x: 240, y: 142 },
+      fairways: [
+        rectPoly(95, 420, 290, 180),
+        rectPoly(192, 235, 96, 185),
+        rectPoly(95, 82, 290, 153),
+      ],
+      walls: [
+        ...polyWalls([[192, 420], [95, 420], [95, 600], [385, 600], [385, 420], [288, 420]], false),
+        ...polyWalls([[192, 235], [95, 235], [95, 82], [385, 82], [385, 235], [288, 235]], false),
+      ],
+      movers: [
+        { type: 'slide', x1: 170, y1: 210, x2: 310, y2: 210, w: 68, h: 16, speed: 1.95, phase: 0 },
+      ],
+      coins: [{ x: 240, y: 470 }, { x: 240, y: 330 }, { x: 240, y: 185 }],
+      palms: [{ x: 64, y: 330, s: 0.88 }, { x: 416, y: 330, s: 0.88 }],
+    },
+    {
+      name: 'Arena Pelampung Emas',
+      goal: 'Bumper segitiga dan boost pad di samping menciptakan jalur trik menuju lubang.',
+      act: 4, par: 3,
+      tee: { x: 240, y: 558 },
+      cup: { x: 240, y: 140 },
+      fairways: [rectPoly(80, 80, 320, 526)],
+      walls: rectWalls(80, 80, 320, 526),
+      boosts: [
+        { x: 100, y: 315, w: 46, h: 105, angle: -Math.PI / 2, force: 840 },
+        { x: 334, y: 315, w: 46, h: 105, angle: -Math.PI / 2, force: 840 },
+      ],
+      bumpers: [
+        { x: 240, y: 415, r: 22, bounce: 1.26 },
+        { x: 195, y: 315, r: 19, bounce: 1.24 },
+        { x: 285, y: 315, r: 19, bounce: 1.24 },
+        { x: 240, y: 235, r: 18, bounce: 1.24 },
+      ],
+      coins: [{ x: 123, y: 365 }, { x: 357, y: 365 }, { x: 240, y: 185 }],
+      palms: [{ x: 42, y: 520, s: 0.8 }, { x: 438, y: 140, s: 0.8 }],
+    },
+    {
+      name: 'Laguna Berpasir',
+      goal: 'Navigasi antara kolam kembar dan bunker pasir di sekitar bendera utara.',
+      act: 4, par: 3,
+      tee: { x: 150, y: 548 },
+      cup: { x: 330, y: 145 },
+      fairways: [rectPoly(80, 82, 320, 522)],
+      walls: rectWalls(80, 82, 320, 522),
+      waters: [
+        { x: 94, y: 295, w: 106, h: 78 },
+        { x: 280, y: 395, w: 106, h: 78 },
+      ],
+      sands: [
+        { x: 240, y: 205, rx: 48, ry: 34 },
+      ],
+      coins: [{ x: 235, y: 460 }, { x: 240, y: 345 }, { x: 330, y: 235 }],
+      palms: [{ x: 42, y: 190, s: 0.8 }, { x: 438, y: 530, s: 0.8 }],
+    },
+    {
+      name: 'Pipa Ketapel',
+      goal: 'Keluar dari pipa warp langsung menuju jalur boost pad yang mengarah ke lubang!',
+      act: 4, par: 3,
+      tee: { x: 155, y: 545 },
+      cup: { x: 330, y: 145 },
+      fairways: [
+        rectPoly(80, 410, 320, 190),
+        rectPoly(80, 82, 320, 215),
+      ],
+      walls: [
+        ...rectWalls(80, 410, 320, 190),
+        ...rectWalls(80, 82, 320, 215),
+      ],
+      warps: [
+        { ax: 325, ay: 465, bx: 135, by: 235, r: 17, color: '#29b6f6', exitAngle: -Math.PI / 2 },
+      ],
+      boosts: [
+        { x: 112, y: 118, w: 48, h: 76, angle: -Math.PI / 2, force: 780 },
+        { x: 175, y: 120, w: 96, h: 48, angle: 0, force: 780 },
+      ],
+      bumpers: [{ x: 240, y: 505, r: 18, bounce: 1.22 }],
+      coins: [{ x: 245, y: 555 }, { x: 135, y: 155 }, { x: 235, y: 145 }],
+      palms: [{ x: 42, y: 350, s: 0.85 }, { x: 438, y: 350, s: 0.85 }],
+    },
+    {
+      name: 'Kincir Ganda Tropis',
+      goal: 'Atur irama melewati dua kincir angin sejajar yang berputar berlawanan arah.',
+      act: 4, par: 4,
+      tee: { x: 240, y: 560 },
+      cup: { x: 240, y: 136 },
+      fairways: [rectPoly(80, 78, 320, 530)],
+      walls: rectWalls(80, 78, 320, 530),
+      movers: [
+        { type: 'windmill', x: 240, y: 420, len: 64, halfW: 7, speed: 1.45, phase: 0 },
+        { type: 'windmill', x: 240, y: 255, len: 64, halfW: 7, speed: -1.45, phase: 0.8 },
+      ],
+      sands: [
+        { x: 130, y: 338, rx: 34, ry: 44 },
+        { x: 350, y: 338, rx: 34, ry: 44 },
+      ],
+      coins: [{ x: 240, y: 495 }, { x: 240, y: 338 }, { x: 240, y: 185 }],
+      palms: [{ x: 42, y: 220, s: 0.8 }, { x: 438, y: 460, s: 0.8 }],
+    },
+    {
+      name: 'Sudut Cermin 45',
+      goal: 'Dua sudut miring 45° berlawanan menguji keahlian tembakan pantul jarak jauh.',
+      act: 4, par: 3,
+      tee: { x: 330, y: 545 },
+      cup: { x: 330, y: 150 },
+      fairways: [
+        [[85, 495], [190, 600], [395, 600], [395, 90], [190, 90], [85, 195]],
+      ],
+      walls: polyWalls([[85, 495], [190, 600], [395, 600], [395, 90], [190, 90], [85, 195]], true),
+      blocks: [{ x: 210, y: 318, w: 185, h: 42 }],
+      boosts: [{ x: 118, y: 280, w: 48, h: 110, angle: -Math.PI / 2, force: 820 }],
+      coins: [{ x: 142, y: 455 }, { x: 142, y: 335 }, { x: 235, y: 150 }],
+      palms: [{ x: 52, y: 115, s: 0.8 }, { x: 52, y: 575, s: 0.8 }],
+    },
+    {
+      name: 'Gugus Pusaran Raja',
+      goal: 'UJIAN BABAK 4: Taklukkan tiga pulau berwarp, kincir, dan bunker di Gugus Pusaran Raja!',
+      act: 4, boss: true, par: 4,
+      tee: { x: 148, y: 552 },
+      cup: { x: 332, y: 138 },
+      fairways: [
+        rectPoly(80, 425, 320, 178),
+        rectPoly(80, 82, 320, 225),
+      ],
+      walls: [
+        ...rectWalls(80, 425, 320, 178),
+        ...rectWalls(80, 82, 320, 225),
+      ],
+      bumpers: [
+        { x: 240, y: 510, r: 18, bounce: 1.24 },
+      ],
+      warps: [
+        { ax: 336, ay: 472, bx: 138, by: 252, r: 16, color: '#29b6f6', exitAngle: -Math.PI / 4 },
+      ],
+      movers: [
+        { type: 'windmill', x: 238, y: 190, len: 52, halfW: 7, speed: 1.55, phase: 0.3 },
+      ],
+      sands: [{ x: 145, y: 132, rx: 40, ry: 24 }],
+      coins: [{ x: 255, y: 560 }, { x: 336, y: 530 }, { x: 238, y: 120 }],
+      palms: [{ x: 44, y: 365, s: 0.85 }, { x: 436, y: 365, s: 0.85 }],
+    },
+
+    // ================= BABAK 5 (Lv 41–50): KEJUARAAN AGUNG TROPIS =================
+    {
+      name: 'Teras Surya',
+      goal: 'Masuki Kejuaraan Agung: seberangi dua boost pad berlawanan arah dengan kontrol presisi.',
+      act: 5, par: 3,
+      tee: { x: 150, y: 552 },
+      cup: { x: 330, y: 140 },
+      fairways: [rectPoly(80, 80, 320, 526)],
+      walls: rectWalls(80, 80, 320, 526),
+      blocks: [
+        { x: 80, y: 385, w: 170, h: 28 },
+        { x: 230, y: 245, w: 170, h: 28 },
+      ],
+      boosts: [
+        { x: 295, y: 330, w: 54, h: 95, angle: -Math.PI / 2, force: 820 },
+        { x: 125, y: 185, w: 54, h: 95, angle: -Math.PI / 2, force: 820 },
+      ],
+      coins: [{ x: 322, y: 400 }, { x: 152, y: 255 }, { x: 240, y: 140 }],
+      palms: [{ x: 42, y: 140, s: 0.8 }, { x: 438, y: 540, s: 0.8 }],
+    },
+    {
+      name: 'Tanjung Gelombang',
+      goal: 'Lewati jembatan sempit yang dijaga lereng miring di pulau pendaratan utara.',
+      act: 5, par: 3,
+      tee: { x: 240, y: 550 },
+      cup: { x: 325, y: 142 },
+      fairways: [
+        rectPoly(95, 425, 290, 175),
+        rectPoly(198, 250, 84, 175),
+        rectPoly(95, 82, 290, 168),
+      ],
+      walls: [
+        ...polyWalls([[198, 425], [95, 425], [95, 600], [385, 600], [385, 425], [282, 425]], false),
+        ...polyWalls([[198, 250], [95, 250], [95, 82], [385, 82], [385, 250], [282, 250]], false),
+      ],
+      slopes: [
+        { x: 115, y: 115, w: 135, h: 110, angle: 0, force: 165 },
+      ],
+      sands: [{ x: 335, y: 215, rx: 36, ry: 22 }],
+      coins: [{ x: 240, y: 470 }, { x: 240, y: 335 }, { x: 240, y: 142 }],
+      palms: [{ x: 64, y: 338, s: 0.88 }, { x: 416, y: 338, s: 0.88 }],
+    },
+    {
+      name: 'Istana Bumper',
+      goal: 'Tujuh bumper berbaris berlian menanti tembakan pantul penuh gaya!',
+      act: 5, par: 3,
+      tee: { x: 240, y: 558 },
+      cup: { x: 240, y: 138 },
+      fairways: [rectPoly(80, 80, 320, 526)],
+      walls: rectWalls(80, 80, 320, 526),
+      bumpers: [
+        { x: 240, y: 455, r: 19, bounce: 1.25 },
+        { x: 155, y: 385, r: 19, bounce: 1.25 },
+        { x: 325, y: 385, r: 19, bounce: 1.25 },
+        { x: 240, y: 325, r: 22, bounce: 1.28 },
+        { x: 155, y: 255, r: 19, bounce: 1.25 },
+        { x: 325, y: 255, r: 19, bounce: 1.25 },
+        { x: 240, y: 200, r: 15, bounce: 1.22 },
+      ],
+      coins: [{ x: 120, y: 460 }, { x: 360, y: 320 }, { x: 120, y: 200 }],
+      palms: [{ x: 42, y: 290, s: 0.8 }, { x: 438, y: 290, s: 0.8 }],
+    },
+    {
+      name: 'Kanal Tiga Gerbang',
+      goal: 'Tembus saluran air diapit kolam dan dua gerbang geser menuju bendera emas.',
+      act: 5, par: 4,
+      tee: { x: 240, y: 558 },
+      cup: { x: 240, y: 138 },
+      fairways: [rectPoly(80, 80, 320, 526)],
+      walls: rectWalls(80, 80, 320, 526),
+      waters: [
+        { x: 92, y: 300, w: 80, h: 120 },
+        { x: 308, y: 300, w: 80, h: 120 },
+      ],
+      movers: [
+        { type: 'slide', x1: 165, y1: 455, x2: 315, y2: 455, w: 72, h: 16, speed: 1.9, phase: 0 },
+        { type: 'slide', x1: 165, y1: 235, x2: 315, y2: 235, w: 72, h: 16, speed: 1.9, phase: Math.PI },
+      ],
+      boosts: [{ x: 215, y: 315, w: 50, h: 90, angle: -Math.PI / 2, force: 780 }],
+      coins: [{ x: 240, y: 495 }, { x: 240, y: 360 }, { x: 240, y: 185 }],
+      palms: [{ x: 42, y: 150, s: 0.8 }, { x: 438, y: 540, s: 0.8 }],
+    },
+    {
+      name: 'Kepulauan Warp Kembar',
+      goal: 'Dua rute warp kiri-kanan ke pulau utara; pilih jalur terbaik melewati kincir.',
+      act: 5, par: 3,
+      tee: { x: 240, y: 550 },
+      cup: { x: 240, y: 136 },
+      fairways: [
+        rectPoly(80, 405, 320, 195),
+        rectPoly(80, 80, 320, 220),
+      ],
+      walls: [
+        ...rectWalls(80, 405, 320, 195),
+        ...rectWalls(80, 80, 320, 220),
+      ],
+      warps: [
+        { ax: 145, ay: 455, bx: 145, by: 252, r: 16, color: '#29b6f6', exitAngle: -Math.PI / 4 },
+        { ax: 335, ay: 455, bx: 335, by: 252, r: 16, color: '#b066ff', exitAngle: -Math.PI * 0.75 },
+      ],
+      movers: [
+        { type: 'windmill', x: 240, y: 205, len: 50, halfW: 7, speed: 1.6, phase: 0 },
+      ],
+      sands: [{ x: 240, y: 475, rx: 46, ry: 28 }],
+      coins: [{ x: 145, y: 515 }, { x: 335, y: 515 }, { x: 240, y: 168 }],
+      palms: [{ x: 44, y: 350, s: 0.85 }, { x: 436, y: 350, s: 0.85 }],
+    },
+    {
+      name: 'Benteng Pasir Emas',
+      goal: 'Empat bunker pasir mengapit jalur cepat tengah; jaga pukulan tetap di rumput hijau.',
+      act: 5, par: 3,
+      tee: { x: 240, y: 558 },
+      cup: { x: 240, y: 138 },
+      fairways: [rectPoly(80, 80, 320, 526)],
+      walls: rectWalls(80, 80, 320, 526),
+      sands: [
+        { x: 142, y: 440, rx: 48, ry: 52 },
+        { x: 338, y: 440, rx: 48, ry: 52 },
+        { x: 142, y: 245, rx: 48, ry: 52 },
+        { x: 338, y: 245, rx: 48, ry: 52 },
+      ],
+      blocks: [
+        { x: 222, y: 340, w: 36, h: 36 },
+      ],
+      boosts: [{ x: 218, y: 410, w: 44, h: 72, angle: -Math.PI / 2, force: 760 }],
+      coins: [{ x: 240, y: 455 }, { x: 185, y: 358 }, { x: 240, y: 220 }],
+      palms: [{ x: 42, y: 345, s: 0.8 }, { x: 438, y: 345, s: 0.8 }],
+    },
+    {
+      name: 'Pantulan Cakrawala',
+      goal: 'Bentuk huruf U dengan dua dinding 45° atas mengantar tembakan pantul epik!',
+      act: 5, par: 3,
+      tee: { x: 148, y: 545 },
+      cup: { x: 332, y: 545 },
+      fairways: [
+        [[80, 600], [400, 600], [400, 195], [295, 90], [185, 90], [80, 195]],
+      ],
+      walls: polyWalls([[80, 600], [400, 600], [400, 195], [295, 90], [185, 90], [80, 195]], true),
+      blocks: [{ x: 215, y: 255, w: 50, h: 345 }],
+      boosts: [{ x: 122, y: 325, w: 48, h: 96, angle: -Math.PI / 2, force: 820 }],
+      bumpers: [{ x: 240, y: 175, r: 17, bounce: 1.24 }],
+      coins: [{ x: 148, y: 375 }, { x: 240, y: 128 }, { x: 332, y: 375 }],
+      palms: [{ x: 46, y: 112, s: 0.8 }, { x: 434, y: 112, s: 0.8 }],
+    },
+    {
+      name: 'Arus Kincir Barat',
+      goal: 'Padukan lereng samping, kincir angin, dan kolam tengah dalam satu rangkaian mulus.',
+      act: 5, par: 4,
+      tee: { x: 240, y: 560 },
+      cup: { x: 240, y: 136 },
+      fairways: [rectPoly(80, 78, 320, 530)],
+      walls: rectWalls(80, 78, 320, 530),
+      waters: [{ x: 196, y: 315, w: 88, h: 110 }],
+      slopes: [
+        { x: 92, y: 315, w: 94, h: 110, angle: -Math.PI / 2, force: 165 },
+        { x: 294, y: 315, w: 94, h: 110, angle: -Math.PI / 2, force: 165 },
+      ],
+      movers: [
+        { type: 'windmill', x: 240, y: 215, len: 54, halfW: 7, speed: 1.55, phase: 0.6 },
+      ],
+      coins: [{ x: 138, y: 370 }, { x: 342, y: 370 }, { x: 240, y: 172 }],
+      palms: [{ x: 42, y: 495, s: 0.8 }, { x: 438, y: 185, s: 0.8 }],
+    },
+    {
+      name: 'Gerbang Final Tropis',
+      goal: 'Ujian pra-final: jembatan laut, pipa warp, boost pad, dan gerbang geser beruntun.',
+      act: 5, par: 4,
+      tee: { x: 145, y: 545 },
+      cup: { x: 145, y: 138 },
+      fairways: [
+        rectPoly(78, 430, 162, 170),
+        rectPoly(240, 470, 44, 72),
+        rectPoly(284, 375, 120, 210),
+        rectPoly(80, 80, 320, 210),
+      ],
+      walls: [
+        ...polyWalls([[240, 470], [240, 430], [78, 430], [78, 600], [240, 600], [240, 542]], false),
+        ...polyWalls([[284, 470], [284, 375], [404, 375], [404, 585], [284, 585], [284, 542]], false),
+        ...rectWalls(80, 80, 320, 210),
+      ],
+      warps: [
+        { ax: 344, ay: 420, bx: 344, by: 235, r: 16, color: '#29b6f6', exitAngle: Math.PI },
+      ],
+      boosts: [{ x: 220, y: 212, w: 80, h: 46, angle: Math.PI, force: 780 }],
+      movers: [
+        { type: 'slide', x1: 145, y1: 185, x2: 265, y2: 185, w: 56, h: 16, speed: 1.9, phase: 0 },
+      ],
+      coins: [{ x: 262, y: 506 }, { x: 260, y: 235 }, { x: 145, y: 215 }],
+      palms: [{ x: 145, y: 350, s: 0.9 }, { x: 438, y: 300, s: 0.78 }],
+    },
+    {
+      name: 'Tahta Mahkota Samudra',
+      goal: 'BOSS AKHIR BABAK 5: Gabungkan seluruh teknik tropis dan raih gelar Juara Golf Mini 50 Lubang!',
+      act: 5, boss: true, par: 4,
+      tee: { x: 240, y: 565 },
+      cup: { x: 148, y: 132 },
+      fairways: [
+        rectPoly(80, 405, 320, 200),
+        [[80, 305], [298, 305], [400, 203], [400, 180], [298, 78], [80, 78]],
+      ],
+      walls: [
+        ...rectWalls(80, 405, 320, 200),
+        ...polyWalls([[80, 305], [298, 305], [400, 203], [400, 180], [298, 78], [80, 78]], true),
+      ],
+      blocks: [{ x: 80, y: 178, w: 196, h: 24 }],
+      sands: [{ x: 240, y: 500, rx: 42, ry: 22 }],
+      bumpers: [
+        { x: 150, y: 472, r: 16, bounce: 1.24 },
+        { x: 294, y: 474, r: 16, bounce: 1.24 },
+      ],
+      warps: [
+        { ax: 342, ay: 436, bx: 134, by: 252, r: 16, color: '#29b6f6', exitAngle: 0 },
+      ],
+      boosts: [{ x: 178, y: 228, w: 94, h: 48, angle: 0, force: 840 }],
+      movers: [
+        { type: 'slide', x1: 248, y1: 102, x2: 248, y2: 154, w: 16, h: 36, speed: 1.7, phase: 0 },
+      ],
+      coins: [{ x: 318, y: 522 }, { x: 225, y: 252 }, { x: 210, y: 132 }],
+      palms: [{ x: 44, y: 352, s: 0.85 }, { x: 436, y: 352, s: 0.85 }],
+    },
   ];
 
   /* ---------- Mount Shell ---------- */
   const shell = Supis.mount({
     id: 'golf-mini',
     hud: [
-      { id: 'level', label: 'Lubang', value: '1/18' },
+      { id: 'level', label: 'Lubang', value: '1/' + LEVELS.length },
       { id: 'score', label: 'Skor', value: 0 },
-      { id: 'strokes', label: 'Pukulan', value: '0/4' },
+      { id: 'strokes', label: 'Pukulan', value: '0/5' },
     ],
     pausable: true,
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Golf Mini',
-      text: 'Tarik mundur untuk membidik, pantulkan di dinding pulau tropis, kumpulkan koin emas, dan taklukkan 18 lubang kejuaraan.',
+      text: 'Tarik mundur untuk membidik, picu Trik Pantul & Bola Menyala 3/3 Koin, jaga Rentetan Birdie, dan taklukkan 50 lubang tropis!',
     },
     options: [
       {
@@ -516,6 +1154,13 @@
   let coins = [];
   let coinsCollected = 0;
   let bumperPulse = [];
+
+  // Mekanik seru: Rentetan Birdie, Koin Penuh (Bola Menyala), & Trik Pantul (Bank-Shot / Bumper)
+  let birdieStreak = 0;
+  let coinFever = false;
+  let shotWallBounces = 0;
+  let shotBumperHits = 0;
+  let trickBonusAccum = 0;
 
   // Phase: 'aim' | 'rolling' | 'sinking' | 'splash' | 'done'
   let phase = 'aim';
@@ -572,6 +1217,10 @@
     };
   }
 
+  function isBallBlazing() {
+    return coinFever || birdieStreak >= 2;
+  }
+
   function updateHud() {
     shell.setHud('level', (levelIdx + 1) + '/' + LEVELS.length);
     shell.setHud('score', score);
@@ -587,6 +1236,10 @@
     strokes = 0;
     score = 0;
     coinsCollected = 0;
+    coinFever = false;
+    shotWallBounces = 0;
+    shotBumperHits = 0;
+    trickBonusAccum = 0;
     coins = (level.coins || []).map((c) => ({ x: c.x, y: c.y, taken: false, pop: 0 }));
     bumperPulse = (level.bumpers || []).map(() => 0);
 
@@ -675,7 +1328,14 @@
   }
 
   function spawnFloater(x, y, text, color) {
-    floaters.push({ x, y, text, color: color || '#ffe878', life: 1.0, maxLife: 1.0 });
+    floaters.push({
+      x: Math.max(70, Math.min(W - 70, x)),
+      y: Math.max(60, Math.min(H - 60, y)),
+      text,
+      color: color || '#ffe878',
+      life: 1.15,
+      maxLife: 1.15,
+    });
   }
 
   function showBanner(text, sub, color) {
@@ -834,7 +1494,6 @@
 
     let overlap = rad - dist;
     if (dist < 1e-5) {
-      // Pusat bola berada tepat di dalam AABB: dorong ke sisi terdekat
       const dl = obj.x - rx;
       const dr = rx + rw - obj.x;
       const dt = obj.y - ry;
@@ -879,7 +1538,6 @@
     if (vn < 0) {
       obj.vx -= (1 + bounce) * vn * nx;
       obj.vy -= (1 + bounce) * vn * ny;
-      // Pastikan bumper bundar terasa kenyal walau disenggol pelan
       const sp = Math.hypot(obj.vx, obj.vy);
       if (bounce > 1.05 && sp < 170) {
         obj.vx = nx * 170;
@@ -971,6 +1629,8 @@
     ball.vx = Math.cos(angle) * speed;
     ball.vy = Math.sin(angle) * speed;
     strokes += 1;
+    shotWallBounces = 0;
+    shotBumperHits = 0;
     phase = 'rolling';
     shotTime = 0;
     stillFrames = 0;
@@ -985,13 +1645,14 @@
     if (sound.buzz) sound.buzz(14);
 
     const sk = activeSkin();
-    const burstCount = sk.id === 'putih' ? 6 : 12;
-    spawnParticles(ball.x, ball.y, burstCount, sk.particleColors, {
+    const burstCount = isBallBlazing() ? 14 : sk.id === 'putih' ? 6 : 12;
+    const cols = isBallBlazing() ? ['#ffe866', '#ff8533', '#ffffff'] : sk.particleColors;
+    spawnParticles(ball.x, ball.y, burstCount, cols, {
       angle: angle + Math.PI,
       spread: 0.9,
       speedMin: 40,
       speedMax: 120 + p * 80,
-      kind: sk.id === 'emas' ? 'confetti' : sk.id === 'pantai' ? 'water' : 'skin',
+      kind: isBallBlazing() ? 'star' : sk.id === 'emas' ? 'confetti' : sk.id === 'pantai' ? 'water' : 'skin',
     });
     return true;
   }
@@ -1002,26 +1663,37 @@
     const par = level.par;
     let callout = 'MASUK!';
     let calloutBonus = 40;
-    if (strokes === 1) { callout = 'HOLE-IN-ONE!'; calloutBonus = 900; }
-    else if (strokes <= par - 2) { callout = 'ELANG!'; calloutBonus = 650; }
-    else if (strokes === par - 1) { callout = 'BIRDIE!'; calloutBonus = 400; }
+    if (strokes === 1) { callout = 'HOLE IN ONE!'; calloutBonus = 950; }
+    else if (strokes <= par - 2) { callout = 'EAGLE!'; calloutBonus = 700; }
+    else if (strokes === par - 1) { callout = 'BIRDIE!'; calloutBonus = 420; }
     else if (strokes === par) { callout = 'PAR!'; calloutBonus = 200; }
     else if (strokes === par + 1) { callout = 'BOGEY'; calloutBonus = 80; }
+
+    // Perbarui Rentetan Birdie / Hot-Streak
+    if (strokes <= par - 1) {
+      birdieStreak += 1;
+    } else if (strokes > par) {
+      birdieStreak = 0;
+    }
 
     let stars = 1;
     if (strokes === 1 || strokes <= par || (coinsCollected >= 3 && strokes <= par + 1)) stars = 3;
     else if (strokes <= par + 1) stars = 2;
 
     const strokeBonus = Math.max(0, maxStrokes - strokes) * 240;
-    const coinBonus = coinsCollected * 250 + (coinsCollected === 3 ? 200 : 0);
-    const rawScore = 1100 + levelIdx * 70 + strokeBonus + calloutBonus + coinBonus;
+    const coinBonus = coinsCollected * 250 + (coinsCollected === 3 ? 250 : 0);
+    const streakBonus = birdieStreak >= 2 ? birdieStreak * 200 : 0;
+    const bossBonus = level.boss ? 300 : 0;
+    const rawScore = 1100 + levelIdx * 60 + strokeBonus + calloutBonus + coinBonus + trickBonusAccum + streakBonus + bossBonus;
     score = Math.max(0, Math.round(rawScore * diff.scoreMul));
     updateHud();
 
+    const streakNote = birdieStreak >= 2 ? ' · Streak ×' + birdieStreak : '';
+    const trickNote = trickBonusAccum > 0 ? ' · Trik Pantul!' : '';
     shell.finish({
       result: 'win',
       title: callout,
-      message: level.name + ' selesai dalam ' + strokes + ' pukulan (Par ' + par + ') · ' + coinsCollected + '/3 koin · Skor ' + score + '.',
+      message: level.name + ' selesai dalam ' + strokes + ' pukulan (Par ' + par + ') · ' + coinsCollected + '/3 koin' + trickNote + streakNote + ' · Skor ' + score + '.',
       score,
       stars,
     });
@@ -1029,6 +1701,7 @@
 
   function finishLose(reason) {
     phase = 'done';
+    birdieStreak = 0;
     score = Math.max(0, Math.round(coinsCollected * 120 * diff.scoreMul));
     updateHud();
     shell.finish({
@@ -1055,7 +1728,6 @@
       if (bumperPulse[i] > 0) bumperPulse[i] = Math.max(0, bumperPulse[i] - dt * 4.5);
     }
 
-    // Update partikel & teks mengambang
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -1082,7 +1754,6 @@
       if (banner.life <= 0) banner = null;
     }
 
-    // Kontrol bidik keyboard kontinu saat fase aim
     if (phase === 'aim' && shell.state === 'playing') {
       const fine = shell.keys.has('ShiftLeft') || shell.keys.has('ShiftRight');
       const turnRate = fine ? 0.85 : 2.25;
@@ -1106,7 +1777,6 @@
       return;
     }
 
-    // Animasi bola jatuh ke lubang
     if (phase === 'sinking') {
       sinkTimer += dt;
       const t = Math.min(1, sinkTimer / 0.55);
@@ -1119,7 +1789,6 @@
       return;
     }
 
-    // Animasi tercebur air + kembali ke posisi terakhir (+1 penalti)
     if (phase === 'splash') {
       splashTimer += dt;
       if (splashTimer >= 0.5) {
@@ -1155,20 +1824,18 @@
     for (let s = 0; s < substeps; s++) {
       const subT = simTime - dt + sdt * (s + 1);
 
-      // 1. Lereng Miring (dorongan gravitasi lembut)
-      let stepSlope = false;
+      // 1. Lereng Miring
       if (level.slopes) {
         for (const sl of level.slopes) {
           if (ball.x >= sl.x && ball.x <= sl.x + sl.w && ball.y >= sl.y && ball.y <= sl.y + sl.h) {
             ball.vx += Math.cos(sl.angle) * sl.force * sdt;
             ball.vy += Math.sin(sl.angle) * sl.force * sdt;
-            stepSlope = true;
             onSlope = true;
           }
         }
       }
 
-      // 2. Boost Pad (jalur pendorong kecepatan)
+      // 2. Boost Pad
       let stepBoost = false;
       if (level.boosts) {
         for (const bo of level.boosts) {
@@ -1208,7 +1875,6 @@
         ball.vy *= ratio;
       }
 
-      // Batasi kecepatan puncak agar fisika selalu stabil
       const cappedSp = Math.hypot(ball.vx, ball.vy);
       if (cappedSp > 920) {
         ball.vx = (ball.vx / cappedSp) * 920;
@@ -1223,16 +1889,19 @@
       // 5. Tumbukan Dinding Luar & Dinding Miring 45°
       for (const w of level.walls) {
         const hit = collideSegment(ball, w.x1, w.y1, w.x2, w.y2, BALL_R + WALL_HALF, 0.86);
-        if (hit && hit.impact > 35 && wallSoundCd <= 0) {
-          sound.play('golf-wall', 0.88 + Math.min(0.4, hit.impact / 600));
-          wallSoundCd = 0.05;
-          spawnParticles(hit.x, hit.y, 5, sk.particleColors, {
-            angle: Math.atan2(hit.ny, hit.nx),
-            spread: 1.3,
-            speedMin: 35,
-            speedMax: 110,
-            kind: sk.id === 'putih' ? 'dot' : 'skin',
-          });
+        if (hit && hit.impact > 25) {
+          shotWallBounces += 1;
+          if (hit.impact > 35 && wallSoundCd <= 0) {
+            sound.play('golf-wall', 0.88 + Math.min(0.4, hit.impact / 600));
+            wallSoundCd = 0.05;
+            spawnParticles(hit.x, hit.y, 6, sk.particleColors, {
+              angle: Math.atan2(hit.ny, hit.nx),
+              spread: 1.3,
+              speedMin: 35,
+              speedMax: 110,
+              kind: sk.id === 'putih' ? 'dot' : 'skin',
+            });
+          }
         }
       }
 
@@ -1240,9 +1909,12 @@
       if (level.blocks) {
         for (const b of level.blocks) {
           const hit = collideBox(ball, b.x, b.y, b.w, b.h, BALL_R, 0.86);
-          if (hit && hit.impact > 35 && wallSoundCd <= 0) {
-            sound.play('golf-wall', 0.92 + Math.min(0.35, hit.impact / 600));
-            wallSoundCd = 0.05;
+          if (hit && hit.impact > 25) {
+            shotWallBounces += 1;
+            if (hit.impact > 35 && wallSoundCd <= 0) {
+              sound.play('golf-wall', 0.92 + Math.min(0.35, hit.impact / 600));
+              wallSoundCd = 0.05;
+            }
           }
         }
       }
@@ -1254,11 +1926,12 @@
           const hit = collideCircle(ball, bp.x, bp.y, bp.r, BALL_R, bp.bounce || 1.22);
           if (hit) {
             bumperPulse[bi] = 1;
+            shotBumperHits += 1;
             if (wallSoundCd <= 0) {
               sound.play('golf-wall', 1.32);
               wallSoundCd = 0.06;
             }
-            spawnParticles(hit.x, hit.y, 8, ['#ff6e54', '#ffe57a', '#ffffff'], { speedMin: 60, speedMax: 170 });
+            spawnParticles(hit.x, hit.y, 9, ['#ff6e54', '#ffe57a', '#ffffff'], { speedMin: 60, speedMax: 170, kind: 'star' });
           }
         }
       }
@@ -1269,26 +1942,31 @@
           const ms = getMoverState(m, subT);
           if (m.type === 'slide') {
             const hit = collideBox(ball, ms.x, ms.y, ms.w, ms.h, BALL_R, 0.88, ms.vx, ms.vy);
-            if (hit && wallSoundCd <= 0) {
-              sound.play('golf-wall', 1.12);
-              wallSoundCd = 0.06;
+            if (hit) {
+              shotWallBounces += 1;
+              if (wallSoundCd <= 0) {
+                sound.play('golf-wall', 1.12);
+                wallSoundCd = 0.06;
+              }
             }
           } else {
-            // Windmill: hub tengah + baling-baling berputar
             const hitHub = collideCircle(ball, m.x, m.y, 11, BALL_R, 0.9);
             const proj = (ball.x - m.x) * ms.ca + (ball.y - m.y) * ms.sa;
             const tangVx = -ms.sa * m.speed * proj;
             const tangVy = ms.ca * m.speed * proj;
             const hitBlade = collideSegment(ball, ms.x1, ms.y1, ms.x2, ms.y2, BALL_R + (m.halfW || 7), 0.88, tangVx, tangVy);
-            if ((hitHub || hitBlade) && wallSoundCd <= 0) {
-              sound.play('golf-wall', 1.18);
-              wallSoundCd = 0.06;
+            if (hitHub || hitBlade) {
+              shotWallBounces += 1;
+              if (wallSoundCd <= 0) {
+                sound.play('golf-wall', 1.18);
+                wallSoundCd = 0.06;
+              }
             }
           }
         }
       }
 
-      // 9. Pipa Warp (Teleportasi antar pulau)
+      // 9. Pipa Warp
       if (level.warps && warpCooldown <= 0) {
         for (const wp of level.warps) {
           const dA = Math.hypot(ball.x - wp.ax, ball.y - wp.ay);
@@ -1316,7 +1994,7 @@
         }
       }
 
-      // 10. Koin Lapangan (3 koin per lubang)
+      // 10. Koin Lapangan (3 koin per lubang -> 3/3 menyalakan Bola Api!)
       for (const c of coins) {
         if (!c.taken && Math.hypot(ball.x - c.x, ball.y - c.y) <= BALL_R + 12) {
           c.taken = true;
@@ -1328,6 +2006,13 @@
           sound.play('golf-coin', 0.95 + coinsCollected * 0.1);
           spawnParticles(c.x, c.y, 12, ['#fff4a3', '#ffd447', '#ff9f24'], { speedMin: 55, speedMax: 150, kind: 'star' });
           spawnFloater(c.x, c.y - 10, '+' + pts, '#ffe878');
+
+          if (coinsCollected === 3 && !coinFever) {
+            coinFever = true;
+            sound.play('golf-trick', 1.15);
+            spawnParticles(ball.x, ball.y, 18, ['#ffe866', '#ff7b29', '#ffffff'], { speedMin: 70, speedMax: 185, kind: 'star' });
+            spawnFloater(ball.x, ball.y - 26, 'KOIN PENUH! BOLA MENYALA!', '#ffe866');
+          }
         }
       }
 
@@ -1348,7 +2033,6 @@
           sankInCup = true;
           break;
         } else if (lipOutCooldown <= 0) {
-          // Terlalu kencang: lip-out realistis yang sedikit membelokkan & meredam bola
           const cross = cdx * ball.vy - cdy * ball.vx;
           const deflect = (cross >= 0 ? 1 : -1) * 0.22;
           const ca = Math.cos(deflect);
@@ -1362,27 +2046,33 @@
         }
       }
 
-      // 12. Cek Rintangan Air (keluar pulau atau masuk kolam)
+      // 12. Cek Rintangan Air
       if (isInWater(ball.x, ball.y)) {
         fellInWater = true;
         break;
       }
 
-      // Cegah keluar batas kanvas secara absolut
       if (ball.x < 12 || ball.x > W - 12 || ball.y < 12 || ball.y > H - 12) {
         fellInWater = true;
         break;
       }
     }
 
-    // Rekam jejak & percikan pasir/skin
+    // Rekam jejak & percikan pasir / bola menyala / skin
     const postSpeed = Math.hypot(ball.vx, ball.vy);
     if (postSpeed > 24) {
       trail.push({ x: ball.x, y: ball.y });
-      if (trail.length > 14) trail.shift();
+      if (trail.length > (isBallBlazing() ? 18 : 14)) trail.shift();
     }
     if (inSand && postSpeed > 55 && Math.random() < 0.45) {
       spawnParticles(ball.x, ball.y, 2, ['#f4d67a', '#e0b958', '#fff0b8'], { speedMin: 18, speedMax: 55, sizeMax: 3.4 });
+    } else if (isBallBlazing() && postSpeed > 90 && Math.random() < 0.65) {
+      spawnParticles(ball.x, ball.y, 2, ['#ffe866', '#ff8533', '#ffffff'], {
+        speedMin: 16,
+        speedMax: 65,
+        sizeMax: 4.2,
+        kind: 'star',
+      });
     } else if (sk.id !== 'putih' && postSpeed > 180 && Math.random() < 0.35) {
       spawnParticles(ball.x, ball.y, 1, sk.particleColors, {
         speedMin: 14,
@@ -1402,16 +2092,45 @@
       sound.play('golf-cup');
       if (sound.buzz) sound.buzz(35);
 
+      // Hitung Trik Pantul (Bank-Shot / Bumper Bonus)
+      const totalBounces = shotWallBounces + shotBumperHits;
+      let subNote = level.name;
+      if (totalBounces >= 1) {
+        let trickLabel = 'TRIK PANTUL!';
+        let trickPts = 350;
+        if (shotBumperHits > 0) {
+          trickLabel = 'TRIK BUMPER!';
+          trickPts = 450 + Math.min(2, shotWallBounces) * 150;
+        } else if (shotWallBounces >= 2) {
+          trickLabel = 'PANTUL GANDA!';
+          trickPts = 600;
+        }
+        trickBonusAccum += trickPts;
+        score += Math.round(trickPts * diff.scoreMul);
+        updateHud();
+        subNote = trickLabel + ' +' + trickPts;
+        sound.play('golf-trick');
+        spawnFloater(level.cup.x, level.cup.y - 42, trickLabel + ' +' + trickPts, '#7ef4ff');
+        spawnParticles(level.cup.x, level.cup.y, 20, ['#7ef4ff', '#ffe866', '#ffffff'], {
+          speedMin: 80,
+          speedMax: 220,
+          sizeMin: 3,
+          sizeMax: 5.5,
+          kind: 'star',
+        });
+      }
+
       const par = level.par;
       let label = 'MASUK!';
       let color = '#9fffa1';
-      if (strokes === 1) { label = 'HOLE-IN-ONE!'; color = '#ffe55c'; }
-      else if (strokes <= par - 2) { label = 'ELANG!'; color = '#ffe55c'; }
+      if (strokes === 1) { label = 'HOLE IN ONE!'; color = '#ffe55c'; }
+      else if (strokes <= par - 2) { label = 'EAGLE!'; color = '#ffe55c'; }
       else if (strokes === par - 1) { label = 'BIRDIE!'; color = '#8cff99'; }
       else if (strokes === par) { label = 'PAR!'; color = '#8ef0ff'; }
-      showBanner(label, level.name, color);
+      showBanner(label, subNote, color);
+      spawnFloater(level.cup.x, level.cup.y - 18, label, color);
 
-      spawnParticles(level.cup.x, level.cup.y, 34, ['#ffe55c', '#ff5978', '#52e8ff', '#78f56c', '#ffffff'], {
+      spawnParticles(level.cup.x, level.cup.y, 36, ['#ffe55c', '#ff5978', '#52e8ff', '#78f56c', '#ffffff'], {
         speedMin: 60,
         speedMax: 240,
         sizeMin: 3,
@@ -1428,7 +2147,7 @@
     if (fellInWater) {
       phase = 'splash';
       splashTimer = 0;
-      strokes += 1; // +1 penalti air
+      strokes += 1;
       updateHud();
       sound.play('golf-water');
       if (sound.buzz) sound.buzz(25);
@@ -1445,7 +2164,6 @@
       return;
     }
 
-    // Cek apakah bola sudah berhenti bersih
     const moved = Math.hypot(ball.x - startX, ball.y - startY);
     if (moved < 0.25) stillFrames += 1;
     else stillFrames = 0;
@@ -1567,7 +2285,6 @@
     ctx.fillStyle = sea;
     ctx.fillRect(0, 0, W, H);
 
-    // Bayangan terumbu karang halus di dasar laut
     ctx.fillStyle = 'rgba(8, 86, 112, 0.25)';
     ctx.beginPath();
     ctx.ellipse(62, 610, 48, 28, -0.3, 0, TAU);
@@ -1576,16 +2293,15 @@
     ctx.ellipse(422, 118, 42, 26, 0.4, 0, TAU);
     ctx.fill();
 
-    // Riak ombak pirus berkilau animasi
     ctx.strokeStyle = 'rgba(220, 252, 255, 0.28)';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     for (let row = 0; row < 11; row++) {
       const y = 32 + row * 62;
       for (let col = 0; col < 3; col++) {
-        const phase = row * 1.3 + col * 2.1;
+        const phaseVal = row * 1.3 + col * 2.1;
         const x = ((col * 175 + row * 48 + t * (14 + (row % 3) * 4)) % (W + 80)) - 40;
-        const lift = Math.sin(t * 2.2 + phase) * 2.5;
+        const lift = Math.sin(t * 2.2 + phaseVal) * 2.5;
         ctx.beginPath();
         ctx.moveTo(x - 18, y + lift);
         ctx.quadraticCurveTo(x, y - 5 + lift, x + 18, y + lift);
@@ -1593,7 +2309,6 @@
       }
     }
 
-    // Kilau matahari kecil di permukaan laut
     ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
     for (let i = 0; i < 8; i++) {
       const sx = (i * 67 + 28) % W;
@@ -1610,7 +2325,6 @@
     ctx.translate(x, y);
     ctx.scale(s, s);
 
-    // Pulau mini pasir di bawah pohon palem
     ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
     ctx.beginPath();
     ctx.arc(0, 0, 22, 0, TAU);
@@ -1620,13 +2334,11 @@
     ctx.arc(0, 0, 17, 0, TAU);
     ctx.fill();
 
-    // Bayangan daun
     ctx.fillStyle = 'rgba(9, 64, 72, 0.25)';
     ctx.beginPath();
     ctx.arc(5, 6, 16, 0, TAU);
     ctx.fill();
 
-    // 6 pelepah daun palem bergoyang lembut tertiup angin
     const sway = Math.sin(t * 1.6 + x * 0.05) * 0.08;
     for (let i = 0; i < 6; i++) {
       const a = sway + (i * TAU) / 6;
@@ -1648,7 +2360,6 @@
       ctx.restore();
     }
 
-    // Buah kelapa di tengah tajuk
     ctx.fillStyle = '#7d4d24';
     for (let i = 0; i < 3; i++) {
       const ca = (i * TAU) / 3 + 0.5;
@@ -1662,7 +2373,6 @@
   function drawFairways(t) {
     const foamPulse = 1 + Math.sin(t * 2.4) * 0.8;
 
-    // 1. Buih ombak putih & tepi pantai berpasir di sekeliling setiap pulau
     for (const poly of level.fairways) {
       tracePoly(poly);
       ctx.lineJoin = 'round';
@@ -1676,7 +2386,6 @@
       ctx.stroke();
     }
 
-    // 2. Rumput lapangan golf bergaris-garis cerah (#4fc244 / #43b339)
     ctx.save();
     ctx.beginPath();
     for (const poly of level.fairways) {
@@ -1692,7 +2401,6 @@
       ctx.fillRect(40, y, W - 80, stripeSize + 1);
     }
 
-    // 3. Lereng Miring (shading lembut + panah bergerak)
     if (level.slopes) {
       for (const sl of level.slopes) {
         ctx.save();
@@ -1709,7 +2417,6 @@
         ctx.fillStyle = g;
         ctx.fillRect(sl.x, sl.y, sl.w, sl.h);
 
-        // Panah arah lereng bergerak lembut
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
         ctx.lineWidth = 2.4;
         ctx.lineCap = 'round';
@@ -1736,7 +2443,6 @@
       }
     }
 
-    // 4. Bunker Pasir Pantai Kuning
     if (level.sands) {
       for (const s of level.sands) {
         ctx.save();
@@ -1748,7 +2454,6 @@
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Garis sisir pasir yang hangat
         ctx.clip();
         ctx.strokeStyle = 'rgba(205, 160, 62, 0.38)';
         ctx.lineWidth = 2;
@@ -1762,7 +2467,6 @@
       }
     }
 
-    // 5. Rintangan Air Interior (Kolam Laguna)
     if (level.waters) {
       for (const wt of level.waters) {
         ctx.save();
@@ -1779,7 +2483,6 @@
         ctx.lineWidth = 4;
         ctx.stroke();
 
-        // Riak air kolam
         ctx.clip();
         ctx.strokeStyle = 'rgba(220, 252, 255, 0.45)';
         ctx.lineWidth = 1.6;
@@ -1796,7 +2499,6 @@
       }
     }
 
-    // 6. Jalur Pendorong Kecepatan (Boost Pads)
     if (level.boosts) {
       for (const bo of level.boosts) {
         ctx.save();
@@ -1831,7 +2533,6 @@
       }
     }
 
-    // Matras Tee (titik awal pukulan)
     ctx.fillStyle = '#2d8f34';
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.lineWidth = 1.6;
@@ -1854,13 +2555,11 @@
         ctx.save();
         ctx.translate(px, py);
 
-        // Bayangan pipa
         ctx.fillStyle = 'rgba(10, 42, 22, 0.35)';
         ctx.beginPath();
         ctx.arc(2, 3, wp.r + 3, 0, TAU);
         ctx.fill();
 
-        // Rim pipa luar
         ctx.beginPath();
         ctx.arc(0, 0, wp.r + 3, 0, TAU);
         ctx.fillStyle = col;
@@ -1869,7 +2568,6 @@
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
-        // Pusaran vortex di dalam pipa
         ctx.beginPath();
         ctx.arc(0, 0, wp.r - 2.5, 0, TAU);
         ctx.fillStyle = '#092c47';
@@ -1889,12 +2587,10 @@
   }
 
   function drawWallsAndBlocks() {
-    // 1. Pembatas Kayu-Putih Tebal
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Bayangan jatuh ke rumput
     ctx.strokeStyle = 'rgba(12, 54, 24, 0.34)';
     ctx.lineWidth = WALL_HALF * 2 + 2;
     ctx.beginPath();
@@ -1904,7 +2600,6 @@
     }
     ctx.stroke();
 
-    // Badan rail putih bersih
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = WALL_HALF * 2;
     ctx.beginPath();
@@ -1914,7 +2609,6 @@
     }
     ctx.stroke();
 
-    // Garis kayu jati hangat di puncak rail
     ctx.strokeStyle = '#c88c4a';
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -1924,7 +2618,6 @@
     }
     ctx.stroke();
 
-    // Highlight cerah di tengah kayu
     ctx.strokeStyle = '#f4d3a1';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -1935,7 +2628,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // 2. Balok penghalang kayu-putih
     if (level.blocks) {
       for (const b of level.blocks) {
         ctx.save();
@@ -1955,7 +2647,6 @@
   }
 
   function drawBumpersAndMovers(t) {
-    // 1. Bumper Pelampung Bundar
     if (level.bumpers) {
       for (let i = 0; i < level.bumpers.length; i++) {
         const bp = level.bumpers[i];
@@ -1969,7 +2660,6 @@
         ctx.arc(2.5, 3.5, r, 0, TAU);
         ctx.fill();
 
-        // Pelampung merah-putih tropis
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, TAU);
         ctx.fillStyle = '#ffffff';
@@ -2000,13 +2690,11 @@
       }
     }
 
-    // 2. Palang Kincir & Gerbang Bergerak
     if (level.movers) {
       for (const m of level.movers) {
         const ms = getMoverState(m, simTime);
         if (m.type === 'slide') {
           ctx.save();
-          // Rel lintasan halus di rumput
           ctx.strokeStyle = 'rgba(18, 66, 26, 0.32)';
           ctx.lineWidth = 6;
           ctx.lineCap = 'round';
@@ -2015,7 +2703,6 @@
           ctx.lineTo(m.x2, m.y2);
           ctx.stroke();
 
-          // Bayangan & badan palang belang merah-putih
           ctx.fillStyle = 'rgba(10, 48, 22, 0.32)';
           ctx.fillRect(ms.x + 2.5, ms.y + 3.5, ms.w, ms.h);
           ctx.fillStyle = '#f04a42';
@@ -2038,7 +2725,6 @@
           ctx.strokeRect(ms.x, ms.y, ms.w, ms.h);
           ctx.restore();
         } else {
-          // Baling-baling kincir angin berputar
           ctx.save();
           ctx.lineCap = 'round';
           ctx.strokeStyle = 'rgba(10, 48, 22, 0.3)';
@@ -2062,7 +2748,6 @@
           ctx.lineTo(ms.x2, ms.y2);
           ctx.stroke();
 
-          // Poros kincir kayu di tengah
           ctx.beginPath();
           ctx.arc(m.x, m.y, 12, 0, TAU);
           ctx.fillStyle = '#c88c4a';
@@ -2089,13 +2774,11 @@
       ctx.save();
       ctx.translate(c.x, c.y + bob);
 
-      // Bayangan koin
       ctx.fillStyle = 'rgba(8, 42, 18, 0.28)';
       ctx.beginPath();
       ctx.ellipse(0, 10 - bob, 8.5 * spinScale, 3.5, 0, 0, TAU);
       ctx.fill();
 
-      // Koin emas berputar
       ctx.scale(spinScale, 1);
       ctx.beginPath();
       ctx.arc(0, 0, 10, 0, TAU);
@@ -2124,7 +2807,6 @@
     const cy = level.cup.y;
     const r = diff.cupR;
 
-    // Lubang gelap + cincin putih dalam
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r + 2, 0, TAU);
@@ -2141,13 +2823,11 @@
     ctx.fillStyle = '#071409';
     ctx.fill();
 
-    // Bendera merah berkibar (memudar halus saat bola sangat dekat agar lubang terlihat jelas)
     const distBall = Math.hypot(ball.x - cx, ball.y - cy);
     const flagAlpha = distBall < 48 ? Math.max(0.28, (distBall - 12) / 36) : 1;
     const flagLift = distBall < 44 ? (1 - distBall / 44) * 14 : 0;
     ctx.globalAlpha = flagAlpha;
 
-    // Bayangan tiang
     ctx.strokeStyle = 'rgba(8, 38, 16, 0.28)';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
@@ -2155,7 +2835,6 @@
     ctx.lineTo(cx + 18, cy + 6);
     ctx.stroke();
 
-    // Tiang putih + ujung emas
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
@@ -2164,12 +2843,11 @@
     ctx.lineTo(cx, cy - 46 - flagLift);
     ctx.stroke();
 
-    // Bendera merah berkibar
     const wave = Math.sin(t * 5.2) * 3.5;
-    ctx.fillStyle = '#f03a3a';
+    ctx.fillStyle = level.boss ? '#ff9f1c' : '#f03a3a';
     ctx.beginPath();
     ctx.moveTo(cx, cy - 46 - flagLift);
-    ctx.quadraticCurveTo(cx + 15, cy - 42 - flagLift + wave, cx + 30, cy - 37 - flagLift - wave * 0.5);
+    ctx.quadraticCurveTo(cx + 15, cy - 42 - flagLift + wave, cx + 32, cy - 37 - flagLift - wave * 0.5);
     ctx.lineTo(cx, cy - 27 - flagLift);
     ctx.closePath();
     ctx.fill();
@@ -2177,7 +2855,6 @@
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Nomor lubang di bendera
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'left';
@@ -2233,7 +2910,6 @@
     }
 
     if (!active) {
-      // Petunjuk halus pada pukulan pertama lubang 1
       if (!hasPuttedOnce && levelIdx === 0) {
         const pulse = 0.65 + 0.35 * Math.sin(animTime * 4);
         ctx.save();
@@ -2257,7 +2933,6 @@
     const preview = computeAimPreview(aimAngle, p);
 
     ctx.save();
-    // Garis tarik slingshot halus di belakang bola
     const pullDist = 20 + p * 64;
     const tailX = ball.x - Math.cos(aimAngle) * pullDist;
     const tailY = ball.y - Math.sin(aimAngle) * pullDist;
@@ -2272,7 +2947,6 @@
     ctx.fillStyle = col;
     ctx.fill();
 
-    // Garis bidik utama menuju titik pantul / target
     ctx.strokeStyle = col;
     ctx.lineWidth = 3.4;
     ctx.lineCap = 'round';
@@ -2284,7 +2958,6 @@
     }
     ctx.stroke();
 
-    // Pratinjau 1 pantulan dinding
     if (preview.bouncePt && preview.pts2.length > 1) {
       ctx.setLineDash([]);
       ctx.beginPath();
@@ -2304,7 +2977,6 @@
       ctx.stroke();
     }
 
-    // Kepala panah arah di dekat bola
     ctx.setLineDash([]);
     const tipDist = 26 + p * 18;
     const tipX = ball.x + Math.cos(aimAngle) * tipDist;
@@ -2325,7 +2997,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Meter kekuatan di pojok bawah kiri
     const mx = 16;
     const my = H - 30;
     const mw = 112;
@@ -2350,25 +3021,25 @@
 
   function drawTopCourseBar() {
     ctx.save();
-    ctx.fillStyle = 'rgba(7, 50, 68, 0.82)';
+    ctx.fillStyle = 'rgba(7, 50, 68, 0.85)';
     ctx.fillRect(14, 12, W - 28, 34);
-    ctx.strokeStyle = 'rgba(154, 235, 255, 0.55)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isBallBlazing() ? '#ffe866' : level.boss ? '#ffad42' : 'rgba(154, 235, 255, 0.55)';
+    ctx.lineWidth = isBallBlazing() || level.boss ? 2.0 : 1.5;
     ctx.strokeRect(14, 12, W - 28, 34);
 
-    // Nama lubang & Par
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = level.boss ? '#ffe566' : '#ffffff';
+    ctx.font = 'bold 12.5px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText((levelIdx + 1) + '. ' + level.name, 26, 29);
+    const prefix = level.boss ? 'BOSS ' + (levelIdx + 1) + '. ' : (levelIdx + 1) + '. ';
+    ctx.fillText(prefix + level.name, 24, 29);
 
-    ctx.fillStyle = '#9fffa1';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.fillStyle = birdieStreak >= 2 ? '#ffe55c' : '#9fffa1';
+    ctx.font = 'bold 11.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PAR ' + level.par, W * 0.64, 29);
+    const midLabel = birdieStreak >= 2 ? 'PAR ' + level.par + ' · 🔥×' + birdieStreak : 'PAR ' + level.par;
+    ctx.fillText(midLabel, W * 0.64, 29);
 
-    // 3 indikator koin lapangan
     for (let i = 0; i < 3; i++) {
       const cx = W - 78 + i * 22;
       const cy = 29;
@@ -2412,10 +3083,10 @@
       ctx.scale(scale, scale);
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
       ctx.fillStyle = 'rgba(7, 46, 62, 0.88)';
-      ctx.fillRect(-135, -34, 270, 64);
+      ctx.fillRect(-142, -34, 284, 64);
       ctx.strokeStyle = banner.color;
       ctx.lineWidth = 2.4;
-      ctx.strokeRect(-135, -34, 270, 64);
+      ctx.strokeRect(-142, -34, 284, 64);
       ctx.fillStyle = banner.color;
       ctx.font = 'bold 24px sans-serif';
       ctx.textAlign = 'center';
@@ -2448,17 +3119,33 @@
     drawBumpersAndMovers(t);
     drawAimGuide();
 
-    // Jejak & Bola (disembunyikan saat tenggelam di air)
     if (phase !== 'splash') {
       const sp = Math.hypot(ball.vx, ball.vy);
+      const sinkScale = phase === 'sinking' ? Math.max(0.2, 1 - (sinkTimer / 0.55) * 0.75) : 1;
+
+      // Aura api & kilau saat 3/3 Koin Penuh atau Hot-Streak Birdie!
+      if (isBallBlazing() && sinkScale > 0.3) {
+        ctx.save();
+        const pulse = 1 + Math.sin(t * 10) * 0.16;
+        const glow = ctx.createRadialGradient(ball.x, ball.y, BALL_R * 0.4, ball.x, ball.y, BALL_R * 2.2 * pulse);
+        glow.addColorStop(0, 'rgba(255, 240, 120, 0.75)');
+        glow.addColorStop(0.55, 'rgba(255, 130, 40, 0.38)');
+        glow.addColorStop(1, 'rgba(255, 100, 20, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, BALL_R * 2.2 * pulse, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
       if (trail.length >= 2) {
         sk.drawTrail(ctx, trail, BALL_R, t, sp);
       }
-      const sinkScale = phase === 'sinking' ? Math.max(0.2, 1 - (sinkTimer / 0.55) * 0.75) : 1;
       sk.drawBall(ctx, ball.x, ball.y, BALL_R, t, {
         spin: ball.spin,
         speed: sp,
         scale: sinkScale,
+        blazing: isBallBlazing(),
       });
     }
 
@@ -2467,6 +3154,7 @@
   }
 
   shell.loop(update, render);
+
   /* ---------- AI ---------- */
 
   /** Gulirkan bola bayangan dengan fisika yang sama dengan update, lalu nilai hasilnya: lubang, koin, dan sisa jarak. */
@@ -2557,7 +3245,7 @@
     const left = brain.at - simTime;
     if (left > 0.7) {
       if (ai.level === 'easy' && ai.rand() < 0.6) return;
-      const until = performance.now() + 3; // jangan sampai menahan layar pemain
+      const until = performance.now() + 3;
       for (let n = ai.level === 'hard' ? 2 : 1; n > 0 && performance.now() < until; n--) {
         const { best } = brain;
         const pick = ai.rand();

@@ -1,5 +1,5 @@
 /* Gelembung Sihir — Classic Hex-Grid Bubble Shooter Alkimia.
-   20 ruang alkimia, 3 tingkat kesulitan, longsor gugus, tukar ramuan, peluru pelangi, 4 skin. */
+   50 ruang alkimia (5 Babak + 5 Boss), Demam Alkimia 2×, 3 tingkat kesulitan, longsor gugus, tukar ramuan, peluru pelangi, 4 skin. */
 (function () {
   'use strict';
 
@@ -42,6 +42,12 @@
         ['sine', 523, 659, 0.09, 0.18, 0],
         ['sine', 784, 1047, 0.1, 0.18, 0.07],
         ['triangle', 1319, 1568, 0.16, 0.18, 0.14],
+      ],
+      'sihir-fever': [
+        ['triangle', 440, 659, 0.09, 0.22, 0],
+        ['sine', 659, 988, 0.11, 0.22, 0.06],
+        ['triangle', 988, 1480, 0.15, 0.24, 0.12],
+        ['sine', 1480, 1976, 0.22, 0.2, 0.19],
       ],
     });
   }
@@ -110,7 +116,7 @@
     },
   };
 
-  /* ---------- 20 Ruang Alkimia Unik ----------
+  /* ---------- 50 Ruang Alkimia Unik (5 Babak, Boss di Lv 10, 20, 30, 40, 50) ----------
      Kode peta:
        . = kosong
        R G B Y P = ramuan normal
@@ -120,7 +126,7 @@
        * = Bintang Inti terperangkap
      Baris genap (0,2,4,...) max 11 karakter; baris ganjil (1,3,5,...) max 10 karakter. */
   const LEVELS = [
-    // Lv 1-5: Formasi gantungan klasik 4 warna, latih pantulan dinding & longsor gugus
+    // ===== BABAK 1 (Lv 1–10): Beranda Embun, Beku & Bom =====
     {
       name: 'Beranda Embun',
       goal: 'Letupkan gugus 3 ramuan sewarna untuk membersihkan seluruh ruang.',
@@ -190,8 +196,6 @@
         '..B...Y..R.',
       ],
     },
-
-    // Lv 6-10: Gelembung Beku & Gelembung Bom
     {
       name: 'Kamar Kristal',
       goal: 'Cairkan Gelembung Beku dua kali sentuh untuk membersihkan kaca.',
@@ -249,7 +253,8 @@
     },
     {
       name: 'Kebun Embun Beku',
-      goal: 'Padukan pantulan sudut dan ledakan bom demi longsor berlipat.',
+      goal: 'Ujian Babak 1: Padukan pantulan sudut dan ledakan bom demi longsor berlipat.',
+      boss: true,
       shots: 28,
       dropEvery: 5,
       goldTarget: 4100,
@@ -262,7 +267,7 @@
       ],
     },
 
-    // Lv 11-15: Gelembung Batu (#) + 5 warna (R G B Y P)
+    // ===== BABAK 2 (Lv 11–20): Batu Granit, 5 Warna & Bintang Inti =====
     {
       name: 'Pilar Granit',
       goal: 'Batu tak bisa dicocokkan—putuskan gantungan di atasnya agar jatuh.',
@@ -315,7 +320,7 @@
         '.PP.....YY.',
         'PPGG...GGY',
         '##BB...BB##',
-        'rrPP.O.PPbb',
+        'rrPPOPPPbb',
         '.YY.....RR.',
       ],
     },
@@ -333,8 +338,6 @@
         '...PPBBRR..',
       ],
     },
-
-    // Lv 16-20: Bintang Inti Terperangkap (*) & tekanan langit-langit turun
     {
       name: 'Ruang Bintang',
       goal: 'Bebaskan semua Bintang Inti sebelum langit-langit menekan turun.',
@@ -392,7 +395,8 @@
     },
     {
       name: 'Ramuan Agung',
-      goal: 'Ujian terakhir: bebaskan seluruh Bintang Inti dan kuasai Rumah Kaca.',
+      goal: 'Ujian Babak 2: Bebaskan seluruh Bintang Inti dan kuasai Rumah Kaca.',
+      boss: true,
       shots: 34,
       dropEvery: 4,
       goldTarget: 6000,
@@ -402,6 +406,442 @@
         'YYBBOYYBBYY',
         '.rrGG*PPbb',
         '..PPYYGGRR.',
+      ],
+    },
+
+    // ===== BABAK 3 (Lv 21–30): Menara Bom & Gugus Gantung Raksasa =====
+    {
+      name: 'Lampu Gantung Rubi',
+      goal: 'Putuskan dua tangkai atas agar lampu gantung raksasa longsor sekaligus!',
+      shots: 26,
+      dropEvery: 6,
+      goldTarget: 4800,
+      map: [
+        '..RR...GG..',
+        '.RRY...YGG',
+        '.YYBBRRBBY.',
+        '.BBPPGGPPB',
+        '..PPRRYYP..',
+        '...GGBBR..',
+      ],
+    },
+    {
+      name: 'Menara Bom Kembar',
+      goal: 'Picu rantai bom di dua menara untuk memicu Demam Alkimia seketika.',
+      shots: 26,
+      dropEvery: 5,
+      goldTarget: 5000,
+      map: [
+        '.RR.O.O.BB.',
+        '.RGOYOYOGB',
+        '.GGBB.BBGG.',
+        '.YYO...OYY',
+        '..PP...PP..',
+      ],
+    },
+    {
+      name: 'Gugus Tirai Zamrud',
+      goal: 'Bidik celah samping untuk memotong tirai gelembung raksasa di tengah.',
+      shots: 27,
+      dropEvery: 5,
+      goldTarget: 5200,
+      map: [
+        'GG.......BB',
+        'GGR.PP.RBB',
+        '.RRYYYYYRR.',
+        '.YYBBGGBBY',
+        '..PPRRRPP..',
+        '...GGYYB..',
+      ],
+    },
+    {
+      name: 'Teras Percik Berantai',
+      goal: 'Rangkai ledakan tiga tingkat bom untuk menyapu seluruh teras kaca.',
+      shots: 27,
+      dropEvery: 5,
+      goldTarget: 5400,
+      map: [
+        'RRGGBBYYPPR',
+        'rOggbbOyyP',
+        '.GGYYOOBBG.',
+        '..PPrrggPP',
+        '...RROOBB..',
+      ],
+    },
+    {
+      name: 'Jangkar Bintang Gantung',
+      goal: 'Bebaskan 3 Bintang Inti dengan meruntuhkan gugus gantung raksasa.',
+      shots: 28,
+      dropEvery: 5,
+      goldTarget: 5500,
+      map: [
+        '.BB..YY..PP',
+        '.BB.GYYG.P',
+        '.#G*RBB*G#.',
+        '..RRP*PPRR',
+        '...YYGGYY..',
+      ],
+    },
+    {
+      name: 'Silo Bom Ambar',
+      goal: 'Pantulkan bidikan ke sisi dinding untuk menyalakan bom tersembunyi di atas.',
+      shots: 28,
+      dropEvery: 5,
+      goldTarget: 5600,
+      map: [
+        'YY.OO.OO.YY',
+        'yy#GG#GG#y',
+        '.RRBBPPBBR.',
+        '.RRO.PP.OR',
+        '..GGYYYYGG.',
+      ],
+    },
+    {
+      name: 'Chandelier Kristal',
+      goal: 'Runtuhkan tiga gugus kristal gantung dan cairkan lapisan esnya.',
+      shots: 29,
+      dropEvery: 5,
+      goldTarget: 5800,
+      map: [
+        'RR..GGG..BB',
+        'rr.gYYg.bb',
+        'PP.YBBY.PP.',
+        'PP.RggR.PP',
+        '.Y..O.O..R.',
+      ],
+    },
+    {
+      name: 'Rantai Kuali Berapi',
+      goal: 'Ledakkan bom berderet vertikal untuk membersihkan kawah batu.',
+      shots: 29,
+      dropEvery: 4,
+      goldTarget: 6000,
+      map: [
+        'RRGGBOBGGRR',
+        '#RGGYOYGG#',
+        '.#BBPOPBB#.',
+        '..YYrOrYY.',
+        '...PPBBRR..',
+      ],
+    },
+    {
+      name: 'Jembatan Bintang Kembar',
+      goal: 'Putuskan ujung jembatan agar empat Bintang Inti dan batu jatuh bersamaan.',
+      shots: 30,
+      dropEvery: 4,
+      goldTarget: 6200,
+      map: [
+        'GG.......PP',
+        'GG*RRRRR*P',
+        '.##BBOBB##.',
+        '.YY*GGG*YY',
+        '..PPBBRRPP.',
+      ],
+    },
+    {
+      name: 'Menara Bom Alkimia',
+      goal: 'Ujian Babak 3: Runtuhkan menara bom kembar dan bebaskan 4 Bintang Inti!',
+      boss: true,
+      shots: 33,
+      dropEvery: 4,
+      goldTarget: 6800,
+      map: [
+        'RR*O.GG.O*B',
+        'rr#OGYYGO#',
+        '.PPBB*BBPP.',
+        '.pp#O*O#bb',
+        '..YYGGRRYY.',
+        '...PPBBGG.',
+      ],
+    },
+
+    // ===== BABAK 4 (Lv 31–40): Benteng Es & Batu Strategis =====
+    {
+      name: 'Gerbang Granit Beku',
+      goal: 'Bidik celah di antara dua gerbang batu untuk mencairkan ruang es.',
+      shots: 28,
+      dropEvery: 5,
+      goldTarget: 5800,
+      map: [
+        'RRGG###BBRR',
+        'rrgg#O#bbr',
+        '.PPYYGGYYP.',
+        '.pp#BBBB#p',
+        '..RRPPYYGG.',
+      ],
+    },
+    {
+      name: 'Lorong Pantul Safir',
+      goal: 'Gunakan pantulan dinding ganda untuk menyusup ke puncak menara es.',
+      shots: 29,
+      dropEvery: 5,
+      goldTarget: 6000,
+      map: [
+        '...BBBBB...',
+        '..bbOOOBb.',
+        '.##RRGGRR#.',
+        '.#YYPPPPY#',
+        '..GGRRBBGG.',
+      ],
+    },
+    {
+      name: 'Kamar Gletser Berlapis',
+      goal: 'Cairkan tiga lapis gelembung beku sambil menjaga jarak dari garis bahaya.',
+      shots: 30,
+      dropEvery: 5,
+      goldTarget: 6200,
+      map: [
+        'rrggbbyyppr',
+        'RRGGBBYYPP',
+        '.rrOggbbOy.',
+        '..PPYYGGRR',
+        '...bbppyy..',
+      ],
+    },
+    {
+      name: 'Benteng Tiga Lengkung',
+      goal: 'Putuskan tiga lengkung batu dengan menyasar ramuan di atas jangkarnya.',
+      shots: 30,
+      dropEvery: 4,
+      goldTarget: 6300,
+      map: [
+        'RR.GG.BB.PP',
+        'RR.GG.BB.P',
+        '##O##.##O##',
+        'yyPrrGbbRyy',
+        '.YY.RR.BB..',
+      ],
+    },
+    {
+      name: 'Sangkar Batu Bintang',
+      goal: 'Bebaskan 3 Bintang Inti yang terkunci di balik dinding batu dan es.',
+      shots: 30,
+      dropEvery: 4,
+      goldTarget: 6400,
+      map: [
+        'PP*RR.GG*BB',
+        'pp#rr.gg#b',
+        '.#YYO*OYY#.',
+        '..RRBBPPGG',
+        '...YYPPRR..',
+      ],
+    },
+    {
+      name: 'Celah Kristal Kembar',
+      goal: 'Susupkan tembakan ke celah tengah untuk meledakkan inti bom kristal.',
+      shots: 30,
+      dropEvery: 4,
+      goldTarget: 6500,
+      map: [
+        'BBGG.O.GGBB',
+        'bb#G.Y.G#b',
+        '.#RRYYYRR#.',
+        '.PP#BOB#PP',
+        '..YYrrggYY.',
+      ],
+    },
+    {
+      name: 'Taman Es Berduri',
+      goal: 'Runtuhkan duri-duri batu gantung dengan memutus baris beku di puncak.',
+      shots: 31,
+      dropEvery: 4,
+      goldTarget: 6700,
+      map: [
+        'rr.GG.bb.YY',
+        'RR#gg#BB#y',
+        '.PP#O#PP#O.',
+        '..YYRRBBGG',
+        '...#P..#R..',
+      ],
+    },
+    {
+      name: 'Kubah Bintang Salju',
+      goal: 'Bebaskan 4 Bintang Inti di bawah hujan tekanan langit-langit cepat.',
+      shots: 31,
+      dropEvery: 4,
+      goldTarget: 6900,
+      map: [
+        'RR*GG*BB*PP',
+        'rr#gg#bb#p',
+        '.YYOYYYYOY.',
+        '..RR*GGPPB',
+        '...BBrrYY..',
+      ],
+    },
+    {
+      name: 'Menara Batu & Api',
+      goal: 'Ledakkan dua tumpukan bom untuk menghancurkan benteng granit.',
+      shots: 32,
+      dropEvery: 4,
+      goldTarget: 7100,
+      map: [
+        'PPGG#O#BBRR',
+        'pp#G#O#B#r',
+        '.RRYYBYYRR.',
+        '.#gg#O#bb#',
+        '..PPYYGGRR.',
+      ],
+    },
+    {
+      name: 'Kubah Kristal Gletser',
+      goal: 'Ujian Babak 4: Bebaskan 4 Bintang Inti di balik pagar batu dan es berlapis!',
+      boss: true,
+      shots: 35,
+      dropEvery: 4,
+      goldTarget: 7600,
+      map: [
+        'PP*rr#gg*BB',
+        'ppOrr*ggOb',
+        '.#YYBBBBY#.',
+        '.rr#G*G#bb',
+        '..PPYYGGRR.',
+        '...BBOOPP.',
+      ],
+    },
+
+    // ===== BABAK 5 (Lv 41–50): Puncak Rumah Kaca & Uji Agung Alkimia =====
+    {
+      name: 'Gugus Langit Senja',
+      goal: 'Picu Demam Alkimia lewat longsor gugus raksasa di langit rumah kaca.',
+      shots: 30,
+      dropEvery: 4,
+      goldTarget: 7000,
+      map: [
+        'RR...PP...G',
+        'RRY.PBBP.YG',
+        '.YYGGRRGGY.',
+        '.##BBPPBB#',
+        '..RRYYYYRR.',
+        '...PPGGPP.',
+      ],
+    },
+    {
+      name: 'Katedral Bom Kembar',
+      goal: 'Nyalakan katedral bom untuk meruntuhkan pilar batu dan es sekaligus.',
+      shots: 31,
+      dropEvery: 4,
+      goldTarget: 7200,
+      map: [
+        'GG.O.PP.O.B',
+        'gg#O#pp#O#',
+        '.RRYYBBYYR.',
+        '.#rrOggObb',
+        '..PPBBRRYY.',
+      ],
+    },
+    {
+      name: 'Jembatan Bintang Astral',
+      goal: 'Putuskan jembatan gantung untuk membebaskan 4 Bintang Inti secara beruntun.',
+      shots: 32,
+      dropEvery: 4,
+      goldTarget: 7400,
+      map: [
+        'PP.......RR',
+        'PP*GG*BB*R',
+        '.##YYOYY##.',
+        '.ggRR*PPbb',
+        '..BBGGYYPP.',
+      ],
+    },
+    {
+      name: 'Peti Alkimia Terkunci',
+      goal: 'Tembus lapisan ganda batu dan es untuk membersihkan inti peti kaca.',
+      shots: 32,
+      dropEvery: 4,
+      goldTarget: 7500,
+      map: [
+        'rr#BB#GG#pp',
+        'RR#bbOgg#P',
+        '.YYPPRRPPY.',
+        '.#GG#O#BB#',
+        '..rrYYbbPP.',
+      ],
+    },
+    {
+      name: 'Menara Lima Bintang',
+      goal: 'Bebaskan 5 Bintang Inti dengan memanfaatkan Peluru Pelangi & bom.',
+      shots: 33,
+      dropEvery: 4,
+      goldTarget: 7800,
+      map: [
+        'RR*GG*BB*YY',
+        'rr#ggObb#y',
+        '.PP*YYYY*P.',
+        '.#RRGGBB#p',
+        '..YYOORRGG.',
+      ],
+    },
+    {
+      name: 'Gua Kristal Gantung',
+      goal: 'Runtuhkan empat stalaktit kristal raksasa sebelum langit-langit turun.',
+      shots: 32,
+      dropEvery: 4,
+      goldTarget: 7900,
+      map: [
+        'GG.BB.PP.RR',
+        'gg.bb.pp.r',
+        'YY#RR#GG#BB',
+        'yy.OO.OO.p',
+        '.RR.PP.YY..',
+      ],
+    },
+    {
+      name: 'Aula Cermin Agung',
+      goal: 'Pantulkan bidikan melintasi dua dinding batu untuk meledakkan kubah bintang.',
+      shots: 33,
+      dropEvery: 4,
+      goldTarget: 8100,
+      map: [
+        '.PP*GGGG*BB',
+        '.pp#gOOg#b',
+        '.#RRYYYYR#.',
+        '.rr#B**B#p',
+        '..GGPPBBRR.',
+      ],
+    },
+    {
+      name: 'Tungku Surya Abadi',
+      goal: 'Rangkai ledakan bom dan Demam Alkimia untuk menembus perisai es ganda.',
+      shots: 34,
+      dropEvery: 4,
+      goldTarget: 8400,
+      map: [
+        'RR*O#PP#O*B',
+        'rrgg#OO#bb',
+        '.#YYGGGGY#.',
+        '.pp#R*R#yy',
+        '..BBPPYYRR.',
+      ],
+    },
+    {
+      name: 'Gerbang Puncak Kaca',
+      goal: 'Bebaskan 5 Bintang Inti melewati benteng batu, es, dan menara bom.',
+      shots: 35,
+      dropEvery: 4,
+      goldTarget: 8800,
+      map: [
+        'PP*RR*GG*BB',
+        'pp#rrOgg#b',
+        '.#YYB*BYY#.',
+        '.rr#O*O#bb',
+        '..GGPPYYRR.',
+        '...BBGGPP.',
+      ],
+    },
+    {
+      name: 'Mahkota Alkimia Abadi',
+      goal: 'Ujian Babak 5: Bebaskan seluruh 5 Bintang Inti dan kuasai Rumah Kaca Abadi!',
+      boss: true,
+      shots: 38,
+      dropEvery: 4,
+      goldTarget: 9600,
+      map: [
+        'PP*RR*GG*BB',
+        'pp#rO*Or#b',
+        '.YYBBOOBBY.',
+        '.#rrG*Gbb#',
+        '..PPYYGGRR.',
+        '...BBOOPP.',
       ],
     },
   ];
@@ -417,7 +857,7 @@
   shell = Supis.mount({
     id: 'gelembung-sihir',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'shots', label: 'Peluru', value: 24 },
     ],
@@ -425,7 +865,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Gelembung Sihir',
-      text: 'Bidik ramuan sewarna, pantulkan di dinding kaca, dan runtuhkan gugus gelembung di 20 ruang alkimia.',
+      text: 'Bidik ramuan sewarna, nyalakan Demam Alkimia 2×, dan runtuhkan gugus gelembung di 50 ruang alkimia.',
     },
     options: [
       { id: 'diff', label: 'Kesulitan', value: 'normal', choices: DIFF_CHOICES },
@@ -460,6 +900,8 @@
   let missCount = 0;
   let rainbowCharge = 0;
   let streak = 0;
+  let feverActive = false;
+  let feverShots = 0;
   let levelHasStars = false;
   let totalStars = 0;
   let freedStars = 0;
@@ -585,7 +1027,8 @@
   }
 
   function addScore(basePoints, x, y, label) {
-    const pts = Math.max(0, Math.round(basePoints * diff.scoreMult));
+    const feverMult = feverActive ? 2 : 1;
+    const pts = Math.max(0, Math.round(basePoints * diff.scoreMult * feverMult));
     score += pts;
     syncHud();
     if (x !== undefined && y !== undefined) {
@@ -593,8 +1036,8 @@
         x,
         y,
         vy: -42,
-        text: label || ('+' + pts),
-        color: pts >= 300 ? '#ffe47a' : '#a5f8ee',
+        text: label || (feverActive ? '+' + pts + ' (2×)' : '+' + pts),
+        color: feverActive || pts >= 300 ? '#ffe47a' : '#a5f8ee',
         life: 0.95,
         maxLife: 0.95,
       });
@@ -654,6 +1097,8 @@
 
     rainbowCharge = 0;
     streak = 0;
+    feverActive = false;
+    feverShots = 0;
     aimAngle = -Math.PI / 2;
     isAiming = false;
     pointerActive = false;
@@ -1197,13 +1642,43 @@
     const dropped = dropDisconnected();
     if (dropped > 0) didPop = true;
 
-    // 3. Kombo, Peluru Pelangi, & Tekanan Langit-Langit
+    // 3. Kombo, Demam Alkimia (Elixir Fever), Peluru Pelangi, & Tekanan Langit-Langit
     if (didPop) {
       streak++;
       missCount = 0;
-      rainbowCharge++;
+
+      // Aktifkan atau perpanjang Demam Alkimia saat tembakan beruntun >= 3 atau longsor gugus >= 3!
+      const triggeredFeverNow = !feverActive && (streak >= 3 || dropped >= 3);
+      if (triggeredFeverNow) {
+        feverActive = true;
+        feverShots = 4;
+        Supis.sound.play('sihir-fever');
+        shake = Math.max(shake, 6);
+        spawnRing(CANNON_X, CANNON_Y, 84, '#ffe47a');
+        spawnBurst(CANNON_X, CANNON_Y - 12, '#6df2e2', 14, true);
+        popups.push({
+          x: CANNON_X,
+          y: CANNON_Y - 82,
+          vy: -36,
+          text: 'DEMAM ALKIMIA 2×!',
+          color: '#ffe47a',
+          life: 1.45,
+          maxLife: 1.45,
+        });
+      } else if (feverActive) {
+        if (dropped >= 3 || streak >= 4) {
+          feverShots = 4;
+        } else {
+          feverShots--;
+          if (feverShots <= 0) feverActive = false;
+        }
+      }
+
+      // Selama Demam Alkimia atau longsor >= 3, pengisian Peluru Pelangi 2× lebih cepat!
+      const chargeGain = feverActive || dropped >= 3 ? 2 : 1;
+      rainbowCharge += chargeGain + (triggeredFeverNow ? 1 : 0);
       if (rainbowCharge >= RAINBOW_NEED) {
-        rainbowCharge = 0;
+        rainbowCharge = Math.max(0, rainbowCharge - RAINBOW_NEED);
         if (currentShot && currentShot.color !== 'rainbow') {
           currentShot.color = 'rainbow';
         } else if (nextShot) {
@@ -1222,6 +1697,10 @@
       }
     } else {
       streak = 0;
+      if (feverActive) {
+        feverShots--;
+        if (feverShots <= 0) feverActive = false;
+      }
       if (dropLimit > 0 && !meltedAny) {
         missCount++;
         if (missCount >= dropLimit) {
@@ -1724,12 +2203,15 @@
     ctx.fillStyle = '#ffe6a3';
     ctx.fillRect(WALL_LEFT, y - 6, WALL_RIGHT - WALL_LEFT, 2);
 
-    // Baris atas: nama ruang & info tekanan langit-langit / bintang
-    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+    // Baris atas: nama ruang & info tekanan langit-langit / bintang / babak boss
+    const lv = LEVELS[levelIdx];
+    const babak = Math.floor(levelIdx / 10) + 1;
+    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#e8f5f6';
-    ctx.fillText(LEVELS[levelIdx].name, WALL_LEFT + 10, Math.max(15, y - 19));
+    ctx.fillStyle = lv.boss ? '#ffe082' : '#e8f5f6';
+    const prefix = lv.boss ? '★ BOSS B' + babak + ' • ' : 'B' + babak + ' • ';
+    ctx.fillText(prefix + lv.name, WALL_LEFT + 10, Math.max(15, y - 19));
 
     if (levelHasStars) {
       const left = Math.max(0, totalStars - freedStars);
@@ -2119,17 +2601,51 @@
     ctx.fillStyle = readyRainbow ? '#ffe47a' : '#cbe7ec';
     ctx.fillText(readyRainbow ? 'PELANGI SIAP!' : ('PELANGI ' + rainbowCharge + '/' + RAINBOW_NEED), METER_X, METER_Y + 44);
 
-    // 3. Kuali Meriam Utama (Tengah) dari Skin
+    // 3. Kuali Meriam Utama (Tengah) dari Skin + Aura Demam Alkimia menyala!
     const isCurrentRainbow = !!(currentShot && currentShot.color === 'rainbow');
+    if (feverActive) {
+      const fPulse = Supis.reducedMotion ? 0.85 : 0.72 + 0.28 * Math.sin(t * 9);
+      ctx.save();
+      const aura = ctx.createRadialGradient(CANNON_X, CANNON_Y, 10, CANNON_X, CANNON_Y, 64);
+      aura.addColorStop(0, 'rgba(255, 228, 122, ' + (0.62 * fPulse).toFixed(2) + ')');
+      aura.addColorStop(0.55, 'rgba(109, 242, 226, ' + (0.34 * fPulse).toFixed(2) + ')');
+      aura.addColorStop(1, 'rgba(109, 242, 226, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(CANNON_X, CANNON_Y, 64, 0, TAU);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 228, 122, ' + fPulse.toFixed(2) + ')';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(CANNON_X, CANNON_Y, 44 + (Supis.reducedMotion ? 0 : Math.sin(t * 10) * 3), 0, TAU);
+      ctx.stroke();
+
+      // Pijar tepi dinding rumah kaca saat Demam Alkimia
+      ctx.strokeStyle = 'rgba(255, 228, 122, ' + (0.55 * fPulse).toFixed(2) + ')';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(WALL_LEFT + 1, ceilingVisualY);
+      ctx.lineTo(WALL_LEFT + 1, DANGER_Y);
+      ctx.moveTo(WALL_RIGHT - 1, ceilingVisualY);
+      ctx.lineTo(WALL_RIGHT - 1, DANGER_Y);
+      ctx.stroke();
+
+      ctx.font = '800 11px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe47a';
+      ctx.fillText('DEMAM ALKIMIA 2× (' + feverShots + ')', CANNON_X, DANGER_Y + 18);
+      ctx.restore();
+    }
     if (skin && skin.drawCannon) {
       skin.drawCannon(ctx, CANNON_X, CANNON_Y, aimAngle, t, {
         recoil,
-        rainbow: isCurrentRainbow,
+        rainbow: isCurrentRainbow || feverActive,
       });
     } else {
       ctx.beginPath();
       ctx.arc(CANNON_X, CANNON_Y, 26, 0, TAU);
-      ctx.fillStyle = '#c48f38';
+      ctx.fillStyle = feverActive ? '#ffe47a' : '#c48f38';
       ctx.fill();
     }
 

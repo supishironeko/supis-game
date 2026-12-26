@@ -44,7 +44,7 @@
       { winds: [[115, 192, 345, 195, 800]] }),
     garden('Melawan Arus', 'Pakai momentum ayunan untuk melawan angin yang bertiup ke kiri.',
       [102, 170], [[52, 80], [240, 85]], [312, 580], [[212, 241], [350, 431]],
-      { winds: [[34, 292, 412, 162, -605]], thorns: [[151, 398]] }),
+      { winds: [[34, 292, 412, 162, -605]], thorns: [[151, 398]], boss: true }),
     garden('Jalinan Angin', 'Angin kedua membelokkan embun. Cari celah di antara dua duri.',
       [100, 153], [[48, 65], [160, 65]], [288, 598], [[169, 284], [284, 476]],
       { winds: [[44, 180, 368, 134, 700], [66, 343, 384, 164, -1130]], thorns: [[157, 414], [410, 391, 52, 1.8]] }),
@@ -78,7 +78,7 @@
       { gate: [[113, 424], [370, 130]], thorns: [[115, 551]] }),
     garden('Surat Kilat', 'Manfaatkan angin setelah berpindah, lalu hindari duri yang berpatroli.',
       [361, 169], [[320, 75], [423, 63]], [226, 581], [[361, 266], [131, 377]],
-      { gate: [[361, 387], [81, 115]], winds: [[36, 178, 246, 215, 840]], thorns: [[245, 495, 169, 1.95]] }),
+      { gate: [[361, 387], [81, 115]], winds: [[36, 178, 246, 215, 840]], thorns: [[245, 495, 169, 1.95]], boss: true }),
     garden('Jalan Pintas', 'Pantulkan embun ke pusaran ungu. Arah pantulnya bertahan di sisi seberang.',
       [97, 173], [[97, 63]], [322, 550, 97, 2.15], [[97, 286], [415, 361]],
       { springs: [[97, 497, 182, 370]], gate: [[226, 345], [294, 139]], thorns: [[210, 535]] }),
@@ -91,6 +91,90 @@
     garden('Mahkota Langit', 'Tuntun embun dari simpul ke jamur, lalu masuk ke gerbang untuk mekar terakhir kali.',
       [101, 147], [[101, 59], [215, 235, 138]], [240, 562, 90, 1.5], [[206, 349], [296, 245]],
       { springs: [[342, 493, -173, 294]], gate: [[192, 417], [382, 148]], thorns: [[137, 477]] }),
+
+    // Bab 3 lanjutan (25–30): angin ganda, lompatan berantai, gerbang angin, estafet, & Ujian Babak 3.
+    garden('Angin Ganda Silang', 'Susuri dua arus angin berlawanan sambil melewati duri yang berpatroli.',
+      [96, 155], [[96, 62]], [297, 570], [[110, 226], [261, 429]],
+      { winds: [[36, 185, 360, 140, 740], [80, 355, 365, 165, -820]], thorns: [[245, 330, 125, 1.85]] }),
+    garden('Lompatan Berantai', 'Pantulkan embun lewat dua jamur menuju simpul hijau di sisi kanan.',
+      [84, 154], [[84, 62], [358, 286, 128]], [381, 570], [[153, 252], [379, 341]],
+      { springs: [[84, 348, 122, 268], [238, 494, 125, 355]], thorns: [[180, 415]] }),
+    garden('Gerbang Angin', 'Terjun ke pusaran ungu, biarkan angin menggeser embun ke bunga menari.',
+      [380, 158], [[380, 62]], [234, 574, 82, 1.65], [[380, 221], [148, 432]],
+      { winds: [[44, 195, 280, 210, 640]], gate: [[380, 368], [94, 130]], thorns: [[380, 505]] }),
+    garden('Estafet Tiga Tali', 'Ayunkan embun dari tiga simpul berurutan melintasi pagar duri.',
+      [384, 146], [[384, 58], [276, 224, 128], [134, 354, 132]], [241, 576], [[215, 337], [89, 416]],
+      { thorns: [[374, 425], [275, 515]] }),
+    garden('Duri Patroli Kembar', 'Tembus dua penjaga duri berpatroli dengan bantuan jamur dan angin.',
+      [104, 160], [[104, 64]], [295, 572], [[104, 392], [374, 452]],
+      { winds: [[160, 240, 280, 165, 420]], springs: [[104, 412, 162, 310]], thorns: [[320, 290, 95, 1.55], [270, 478, 115, 2.05]] }),
+    garden('Istana Pusaran', 'Ujian Babak 3: ayun ke jamur, tembus gerbang, lalu ikuti angin ke bunga menari!',
+      [98, 152], [[98, 60], [218, 248, 134]], [90, 564, 74, 1.5], [[377, 350], [134, 279]],
+      { winds: [[105, 190, 330, 160, -680]], springs: [[352, 478, -162, 325]], gate: [[212, 376], [386, 132]], thorns: [[245, 510, 110, 1.7]], boss: true }),
+
+    // Bab 4 (31–40): tiga jamur, estafet empat tali, pusaran kaca, tiga lapis angin, & Ujian Babak 4.
+    garden('Lembah Tiga Jamur', 'Biarkan embun memantul di tiga jamur beruntun melintasi lembah duri.',
+      [86, 148], [[86, 58]], [59, 586], [[200, 247], [253, 395]],
+      { springs: [[86, 324, 155, 250], [272, 442, 115, 290], [404, 520, -310, 315]], thorns: [[180, 520]] }),
+    garden('Estafet Empat Tali', 'Sambung ayunan melintasi empat simpul berturut-turut dengan ketepatan tinggi.',
+      [86, 136], [[86, 56], [174, 198, 112], [288, 306, 122], [382, 408, 116]], [393, 580], [[218, 296], [349, 382]],
+      { thorns: [[112, 428], [242, 512]] }),
+    garden('Pusaran Kaca', 'Keluar dari gerbang lalu pantulkan embun di dinding kaca dengan bantuan angin.',
+      [108, 156], [[108, 62]], [417, 566], [[108, 245], [348, 425]],
+      { winds: [[170, 165, 295, 200, 920]], gate: [[108, 364], [250, 132]], thorns: [[295, 430, 88, 1.8]] }),
+    garden('Tarian Dua Angin', 'Tangkap arus angin pertama di simpul hijau, lalu lepas di arus balik menuju bunga.',
+      [396, 148], [[396, 58], [218, 296, 138]], [441, 571, 40, 1.6], [[259, 359], [413, 508]],
+      { winds: [[140, 165, 310, 120, -640], [50, 355, 360, 150, 740]], thorns: [[126, 488]] }),
+    garden('Jamur dan Gerbang', 'Pantul dari jamur masuk pusaran ungu, lalu ayun dari simpul penangkap di seberang.',
+      [104, 162], [[104, 64], [344, 240, 126]], [85, 571], [[139, 384], [181, 476]],
+      { springs: [[104, 476, 155, 370]], gate: [[212, 326], [308, 120]], thorns: [[182, 540], [412, 470]] }),
+    garden('Gerbang Patroli', 'Ayun masuk gerbang pada saat tepat agar lolos dari dua duri patroli.',
+      [110, 198], [[58, 76], [230, 84]], [94, 576], [[309, 229], [105, 134]],
+      { winds: [[44, 240, 300, 155, 520]], gate: [[398, 275], [108, 122]], thorns: [[245, 345, 105, 1.7], [250, 478, 115, 2.05]] }),
+    garden('Ayunan Angin Utara', 'Potong tali dengan urutan pas agar ayunan menembus angin dan jatuh tepat di jamur.',
+      [364, 178], [[242, 82], [414, 70]], [257, 572], [[88, 141], [181, 343]],
+      { winds: [[44, 210, 390, 145, -620]], springs: [[286, 464, -198, 315]], thorns: [[375, 345]] }),
+    garden('Jembatan Empat Sulur', 'Lepaskan dua tali awal bergantian lalu teruskan estafet melalui dua simpul hijau.',
+      [116, 174], [[62, 74], [208, 78], [296, 266, 125], [170, 396, 128]], [222, 576], [[352, 324], [134, 501]],
+      { thorns: [[126, 330], [344, 472]] }),
+    garden('Lintas Badai', 'Arungi tiga lapis angin yang saling berlawanan menuju jamur dan bunga berjalan.',
+      [108, 148], [[108, 58]], [273, 570, 68, 1.45], [[173, 280], [106, 398]],
+      { winds: [[36, 175, 360, 105, 760], [80, 295, 365, 110, -860], [45, 420, 390, 115, 760]], springs: [[274, 494, -155, 295]], thorns: [[325, 345, 85, 1.75]] }),
+    garden('Menara Rembulan', 'Ujian Babak 4: rangkai tiga simpul, dua angin, jamur pantul, dan gerbang malam!',
+      [94, 148], [[94, 58], [234, 236, 128], [362, 314, 122]], [239, 567], [[340, 328], [201, 345]],
+      { winds: [[34, 165, 280, 110, 560], [150, 360, 300, 125, -620]], springs: [[94, 478, 198, 325]], gate: [[266, 388], [118, 134]], thorns: [[210, 498, 102, 1.65]], boss: true }),
+
+    // Bab 5 (41–50): Taman Aurora & Fajar Emas — tantangan master & Ujian Babak 5.
+    garden('Pantulan Aurora', 'Pantul dari dinding kiri menuju jamur, lalu tangkap di simpul hijau tengah.',
+      [262, 152], [[262, 60], [344, 250, 110]], [258, 573], [[288, 344], [211, 325]],
+      { winds: [[32, 175, 340, 175, -860]], springs: [[102, 466, 210, 385]], thorns: [[386, 440]] }),
+    garden('Lingkar Empat Tali', 'Kendarai angin di antara empat simpul melingkar sambil menghindari duri geser.',
+      [388, 136], [[388, 56], [292, 198, 118], [176, 304, 126], [308, 412, 126]], [206, 577], [[162, 264], [429, 380]],
+      { winds: [[60, 210, 340, 120, -420]], thorns: [[234, 494, 108, 1.9]] }),
+    garden('Jamur Kembar Gerbang', 'Lompati dua jamur ke dalam pusaran ungu dan mendarat tepat di bunga berjalan.',
+      [82, 152], [[82, 60]], [344, 571, 74, 1.55], [[160, 263], [247, 188]],
+      { winds: [[96, 145, 250, 95, 680]], springs: [[82, 358, 132, 265], [248, 496, 128, 355]], gate: [[358, 342], [116, 130]], thorns: [[374, 520]] }),
+    garden('Lorong Duri Ganda', 'Lewati lorong dua duri patroli dengan memanfaatkan jeda ayunan di simpul hijau.',
+      [100, 154], [[100, 62], [304, 286, 132]], [119, 568], [[253, 407], [233, 488]],
+      { winds: [[44, 175, 310, 125, 620], [80, 365, 340, 150, -680]], thorns: [[224, 274, 106, 1.65], [244, 464, 120, 2.15]] }),
+    garden('Menari di Pusaran', 'Ayunkan embun ke pusaran ungu, sambut dengan jamur, lalu kejar bunga menari.',
+      [364, 178], [[242, 82], [412, 68]], [90, 571, 67, 1.45], [[108, 194], [220, 345]],
+      { springs: [[304, 462, -112, 305]], gate: [[60, 290], [376, 126]], thorns: [[386, 460]] }),
+    garden('Sulur Angin Timur', 'Kombinasikan tiga sulur dan dua lapis angin untuk melompati dua duri merah.',
+      [86, 142], [[86, 56], [218, 224, 126], [362, 344, 128]], [269, 575], [[375, 292], [424, 230]],
+      { winds: [[34, 165, 290, 120, 560], [110, 385, 340, 145, -720]], thorns: [[138, 396], [360, 520]] }),
+    garden('Tiga Lompatan Fajar', 'Rangkai tiga pantulan jamur melintasi langit fajar hingga mendarat di bunga menari.',
+      [392, 148], [[392, 58]], [353, 568, 72, 1.5], [[281, 249], [158, 402]],
+      { springs: [[392, 336, -158, 260], [198, 452, -110, 295], [76, 524, 188, 310]], thorns: [[260, 320, 108, 1.65]] }),
+    garden('Empat Simpul Gerbang', 'Lalui dua simpul pertama menuju gerbang, lalu sambut di dua simpul seberang!',
+      [88, 140], [[88, 56], [192, 212, 118], [362, 295, 118], [234, 386, 128]], [169, 572], [[417, 244], [306, 256]],
+      { gate: [[326, 206], [176, 128]], thorns: [[360, 520, 75, 1.85]] }),
+    garden('Simfoni Taman Langit', 'Harmoni angin ganda, dua jamur pantul, dan tiga simpul menuju gerbang puncak.',
+      [92, 148], [[92, 58], [234, 228, 124], [362, 326, 124]], [83, 568], [[382, 405], [151, 446]],
+      { winds: [[34, 165, 290, 115, 580], [90, 395, 345, 130, -540]], springs: [[260, 488, -145, 295], [108, 514, 178, 305]], thorns: [[360, 442, 65, 1.8]] }),
+    garden('Taman Mahkota Agung', 'Ujian Babak 5: taklukkan empat simpul, dua jamur, angin, dan gerbang menuju bunga mahkota!',
+      [88, 140], [[88, 56], [198, 214, 118], [358, 242, 120], [234, 376, 122]], [412, 567, 40, 1.4], [[367, 305], [163, 360]],
+      { winds: [[36, 155, 270, 110, 480]], springs: [[64, 486, 195, 315], [276, 518, 72, 285]], gate: [[352, 348], [358, 118]], thorns: [[250, 565, 80, 1.75]], boss: true }),
   ];
 
   function create(level) {
@@ -186,22 +270,22 @@
   // Antarmuka
   const { Supis } = window;
   const still = Supis.reducedMotion;
-  const sound = key => Supis.sound.play('dew-' + key);
-  let s, skin, elapsed, scene, hover, pointer, landing, particles, trail, slash, forecast, frame;
+  const sound = (key, pitch) => Supis.sound.play('dew-' + key, pitch);
+  let s, skin, elapsed, scene, hover, pointer, landing, particles, ripples, popups, petals, springPop, trail, slash, forecast, frame;
   const shell = Supis.mount({
     id: ID,
     campaign: levels,
     pausable: true,
-    intro: { text: 'Satu bunga, dua biji bintang. Raih ketiganya!' },
+    intro: { text: 'Satu bunga, dua biji bintang. Raih ketiganya di 50 taman gantung!' },
     hud: [
-      { id: 'level', label: 'Level', value: '1/24' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'seeds', label: 'Biji bintang', value: '0/2' },
     ],
     onReady: reset,
     onStart: reset,
     onPause: cancel,
   });
-  const view = Supis.canvas(shell.stage, W, H, 'Taman gantung. Potong tali dengan usapan, ketukan, atau angka 1 sampai 3.');
+  const view = Supis.canvas(shell.stage, W, H, 'Taman gantung. Potong tali dengan usapan, ketukan, atau angka 1 sampai 4.');
   const { canvas, ctx } = view;
   canvas.style.touchAction = 'none';
   document.addEventListener('supis:skin', () => { skin = Supis.skins.data(ID); frame = null; });
@@ -214,6 +298,10 @@
     frame = null;
     landing = null;
     particles = [];
+    ripples = [];
+    popups = [];
+    petals = [];
+    springPop = new Map();
     trail = [];
     cancel();
     forecast = [];
@@ -237,15 +325,61 @@
     }
   }
 
+  function addRipple(x, y, color, maxR, maxAge) {
+    if (still) return;
+    ripples.push({ x, y, color, r: 8, maxR: maxR || 56, age: 0, maxAge: maxAge || 0.45 });
+  }
+
+  function addPopup(x, y, text, color) {
+    if (still) return;
+    popups.push({ x: clamp(x, 78, W - 78), y: clamp(y, 44, H - 36), text, color: color || '#fff6b0', age: 0, maxAge: 0.92 });
+  }
+
+  function spawnBloomPetals(x, y, worldIdx) {
+    if (still) return;
+    const cols = ['#ff7696', '#ffdfda', '#ffd23d', '#94f2ff', '#c88cff'];
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * TAU + (worldIdx * 0.2);
+      const spd = 75 + (i % 5) * 28;
+      petals.push({
+        x, y, vx: cos(a) * spd, vy: sin(a) * spd - 65,
+        rot: a, vrot: (i % 2 ? 1 : -1) * 4.5,
+        color: cols[i % cols.length], age: 0, maxAge: 0.95,
+      });
+    }
+  }
+
   function effect(type, x, y) {
     if (type === 'star') {
-      shell.setHud('seeds', s.taken.filter(Boolean).length + '/2');
-      sound('star');
-      burst(x, y, '#ffd23d', 14);
+      const count = s.taken.filter(Boolean).length;
+      shell.setHud('seeds', count + '/2');
+      sound('star', count >= 2 ? 1.24 : 1);
+      burst(x, y, '#ffd23d', count >= 2 ? 22 : 14);
+      addRipple(x, y, '#ffe55c', count >= 2 ? 78 : 54, 0.52);
+      if (count >= 2) {
+        addRipple(x, y, '#ffffff', 52, 0.36);
+        addPopup(x, y - 24, 'BINTANG GANDA!', '#ffe866');
+      } else {
+        addPopup(x, y - 20, 'BINTANG!', '#fff2a6');
+      }
+    } else if (type === 'gate') {
+      trail = [];
+      sound('spring', 1.18);
+      const isExit = s.level.gate && Math.hypot(x - s.level.gate[1][0], y - s.level.gate[1][1]) < 20;
+      burst(x, y, isExit ? '#50eeff' : '#cc8cff', 14);
+      addRipple(x, y, isExit ? '#63f0ff' : '#d59bff', 66, 0.48);
+      if (isExit) addPopup(x, y - 24, 'GERBANG!', '#99f3ff');
+    } else if (type === 'bounce') {
+      sound('spring', 1.05);
+      burst(x, y - 8, '#ffc646', 14);
+      addRipple(x, y - 6, '#ffb84d', 60, 0.42);
+      addPopup(x, y - 34, 'PANTUL!', '#ffe082');
+      springPop.set(x + ',' + y, 0.36);
     } else {
-      if (type === 'gate') trail = [];
       sound('spring');
-      burst(x, y, type === 'gate' ? '#cc8cff' : '#82f9ba', 9);
+      burst(x, y, '#82f9ba', 11);
+      addRipple(x, y, '#72f9b2', 52, 0.42);
+      addPopup(x, y - 26, 'TERTANGKAP!', '#a6ffd2');
     }
   }
 
@@ -253,14 +387,15 @@
     if (shell.state !== 'playing' || !cut(s, index)) return;
     const r = s.ropes[index];
     const middle = point((s.x + r.x) / 2, (s.y + r.y) / 2);
-    burst(middle.x, middle.y, '#fffab1', 9);
+    burst(middle.x, middle.y, '#fffab1', 10);
+    addRipple(middle.x, middle.y, '#bff4ff', 38, 0.32);
     r.remnant = { ...middle, age: 0 };
     hover = -1;
     sound('cut');
   }
 
   shell.onKey((code, { repeat }) => {
-    if (!/^(Digit|Numpad)[1-3]$/.test(code)) return false;
+    if (!/^(Digit|Numpad)[1-4]$/.test(code)) return false;
     if (!repeat) snip(Number(code.slice(-1)) - 1);
     return true;
   });
@@ -378,6 +513,27 @@
       p.y += p.vy * dt;
       return p.age < 0.58;
     });
+    ripples = ripples.filter(rp => {
+      rp.age += dt;
+      return rp.age < rp.maxAge;
+    });
+    popups = popups.filter(pop => {
+      pop.age += dt;
+      pop.y -= 32 * dt;
+      return pop.age < pop.maxAge;
+    });
+    petals = petals.filter(pt => {
+      pt.age += dt;
+      pt.vy += 155 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.rot += pt.vrot * dt;
+      return pt.age < pt.maxAge;
+    });
+    for (const [k, v] of springPop.entries()) {
+      if (v - dt <= 0) springPop.delete(k);
+      else springPop.set(k, v - dt);
+    }
     if (!s.result) {
       for (let i = 0; i < 3; i++) step(s, dt / 3, effect);
       if (!still && (!trail.length || distance(s, trail[trail.length - 1]) > 2)) {
@@ -389,9 +545,18 @@
         landing = position(s.level.flower, s.time);
         landing.age = 0;
         if (s.result === 'bloom') {
+          const allSeeds = s.taken.filter(Boolean).length === 2;
           sound('bloom');
-          burst(landing.x, landing.y, '#ffbf39', 36);
-        } else burst(s.x, s.y, skin.light, 17);
+          burst(landing.x, landing.y, '#ffbf39', allSeeds ? 48 : 36);
+          addRipple(landing.x, landing.y, allSeeds ? '#ffe066' : '#ffb8d0', allSeeds ? 115 : 85, 0.68);
+          if (allSeeds) {
+            spawnBloomPetals(landing.x, landing.y, Math.min(4, Math.floor((shell.level - 1) / 10)));
+            addPopup(landing.x, landing.y - 46, 'MEKAR SEMPURNA!', '#ffe45e');
+          }
+        } else {
+          burst(s.x, s.y, skin.light, 17);
+          addRipple(s.x, s.y, skin.light || '#80dfff', 44, 0.35);
+        }
       }
     }
     trail = trail.filter(p => elapsed - p.time < 0.3);
@@ -409,12 +574,13 @@
     });
   }
 
-  // Empat taman, dari hutan kabut sampai pulau terapung di malam hari.
+  // Lima taman (5 babak), dari hutan kabut pagi, sakura langit, senja, pulau malam, hingga aurora emas.
   const worlds = [
     ['#58bdea', '#ffefb9', '#9edfd5', '#56bdad', '#258a85', '#145274', '#90dc72'],
     ['#5896d5', '#ffe6fb', '#aebbee', '#6e9fc6', '#3a758d', '#273d67', '#ff9da7'],
     ['#bc678e', '#ffe596', '#f59977', '#c36175', '#89385d', '#421f50', '#fe9e4a'],
     ['#212461', '#a9b7ff', '#6976cb', '#5950a7', '#3e3c8c', '#26225e', '#97e7de'],
+    ['#162c54', '#72e6d1', '#4ca6b8', '#336c8a', '#264373', '#152548', '#ffd873'],
   ];
   const ink = '#203459';
   const leaf = new Path2D('M0 0Q-18 -22 -43 -8Q-25 11 0 0');
@@ -495,7 +661,7 @@
 
   // Gambar pemandangan cukup sekali per level, juga pada layar beresolusi tinggi.
   function background() {
-    const world = Math.floor((shell.level - 1) / 6);
+    const world = Math.min(4, Math.floor((shell.level - 1) / 10));
     const [sky, horizon, far, near, mid, ground, light] = worlds[world];
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = W * 2;
@@ -512,13 +678,13 @@
       c.translate(W, 0);
       c.scale(-1, 1);
     }
-    const sunY = [146, 210, 286, 146][world] + (shell.level % 3) * 19;
-    halo(c, 368, sunY, 244, '#fff6be');
-    oval(c, 368, sunY, 55, 55, '#fffbdc');
-    if (world === 3) {
-      oval(c, 383, sunY - 13, 47, 47, '#7478b7');
+    const sunY = [146, 210, 286, 146, 168][world] + (shell.level % 3) * 19;
+    halo(c, 368, sunY, 244, world === 4 ? '#aefce8' : '#fff6be');
+    oval(c, 368, sunY, 55, 55, world === 4 ? '#f2fff9' : '#fffbdc');
+    if (world >= 3) {
+      if (world === 3) oval(c, 383, sunY - 13, 47, 47, '#7478b7');
       for (let i = 0; i < 40; i++) {
-        mark(c, shine, i * 87 % W, i * 113 % 300, 0, 0.4, '#ffffd492');
+        mark(c, shine, i * 87 % W, i * 113 % 300, 0, 0.4, world === 4 ? '#b8fff0a6' : '#ffffd492');
       }
     }
     for (let layer = 0; layer < 3; layer++) {
@@ -590,8 +756,8 @@
     }
     const k = 1 + open * 0.4 + sin(t * 3.2) * 0.035;
     ctx.scale(k, k);
-    const petalColors = ['#ff7696', '#f68966', '#ff6cae', '#c385ff'];
-    const color = petalColors[Math.floor((shell.level - 1) / 6)];
+    const petalColors = ['#ff7696', '#f68966', '#ff6cae', '#c385ff', '#ffd15c'];
+    const color = petalColors[Math.min(4, Math.floor((shell.level - 1) / 10))];
     for (let i = 0; i < 9; i++) {
       const a = i * TAU / 9 + open;
       mark(ctx, petal, sin(a) * 13, -cos(a) * 13, a, 1.05, color, '#892f66');
@@ -635,8 +801,11 @@
       ctx.restore();
     }
     for (const [x, y, vx] of level.springs || []) {
+      const popT = springPop.get(x + ',' + y) || 0;
+      const bounceK = popT > 0 && !still ? 1 + Math.sin((popT / 0.36) * Math.PI) * 0.2 : 1;
       ctx.save();
       ctx.translate(x, y);
+      ctx.scale(2 - bounceK, bounceK);
       paint(ctx, stem, '#fff3c9', ink);
       paint(ctx, cap, '#ef6a3b', ink, 3);
       oval(ctx, 0, -1, 42, 8, '#ffc646');
@@ -775,6 +944,40 @@
       ctx.globalAlpha = Math.min(1, (0.58 - p.age) * 4);
       if (p.glyph) mark(ctx, shine, p.x, p.y, t * 5, 0.95, p.paint);
       else oval(ctx, p.x, p.y, 3.6, 3.6, p.paint);
+    }
+    if (!still) {
+      for (const rp of ripples) {
+        const k = rp.age / rp.maxAge;
+        const rad = rp.r + (rp.maxR - rp.r) * (1 - (1 - k) * (1 - k));
+        ctx.globalAlpha = Math.max(0, (1 - k) * 0.85);
+        oval(ctx, rp.x, rp.y, rad, rad, null, rp.color, 3.2 * (1 - k) + 0.8);
+      }
+      for (const pt of petals) {
+        ctx.globalAlpha = Math.max(0, 1 - pt.age / pt.maxAge);
+        mark(ctx, petal, pt.x, pt.y, pt.rot, 0.42, pt.color, '#892f66');
+      }
+      for (const pop of popups) {
+        const a = Math.min(1, (1 - pop.age / pop.maxAge) * 1.8);
+        ctx.globalAlpha = a;
+        ctx.font = '700 15px Lexend, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#1b2b4a';
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (s.level.boss) {
+      ctx.fillStyle = 'rgba(26, 38, 72, 0.62)';
+      ctx.fillRect(W * 0.5 - 66, 12, 132, 22);
+      ctx.font = '700 11px Lexend, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe580';
+      ctx.fillText('★ UJIAN BABAK ' + (Math.min(4, Math.floor((shell.level - 1) / 10)) + 1), W * 0.5, 23);
     }
     ctx.restore();
   }

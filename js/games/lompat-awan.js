@@ -1,6 +1,6 @@
 /* Lompat Awan • Dynamic Altitude Sky Climber Platformer.
-   20 puncak deterministik yang selalu dapat didaki, 3 tingkat kesulitan,
-   lompat udara aktif, kombo injak, power-up kinetik, dan langit dinamis. */
+   50 puncak deterministik (5 babak + 5 Ujian Babak) yang selalu dapat didaki, 3 tingkat kesulitan,
+   Mode Roket Bintang (Cloud Fever), Awan Pegas Super, Awan Geser Cepat, lompat udara aktif, kombo injak, dan langit dinamis. */
 (function () {
   'use strict';
 
@@ -14,12 +14,16 @@
   const MAX_JUMP_H = (JUMP_VY * JUMP_VY) / (2 * GRAVITY); // ~170.53 px
   const MAX_SAFE_GAP = 126; // <= 74% dari MAX_JUMP_H (syarat <= 78%)
   const SPRING_VY = Math.round(JUMP_VY * Math.sqrt(1.8)); // ~966 px/s (1.8x tinggi)
+  const SUPER_SPRING_VY = Math.round(JUMP_VY * Math.sqrt(2.55)); // ~1150 px/s (2.55x tinggi)
   const STOMP_VY = 865;
   const DASH_VY = 620;
   const PROPELLER_TIME = 2.2;
   const PROPELLER_VY = 600;
   const ROCKET_TIME = 1.65;
   const ROCKET_VY = 980;
+  const FEVER_TIME = 5.2;
+  const FEVER_CHARGE_MAX = 5;
+  const MAGNET_RADIUS = 185;
   const PLAYER_R = 19;
   const ACCEL = 2650;
   const MAX_VX = 370;
@@ -62,28 +66,75 @@
     },
   };
 
-  /* 20 puncak unik dari langit pastel pagi sampai mahkota galaksi */
+  const CHAPTERS = [
+    'Bab 1 · Padang Awan & Menara Senja',
+    'Bab 2 · Aurora & Mahkota Galaksi',
+    'Bab 3 · Pegas Super & Awan Kilat',
+    'Bab 4 · Badai Komet Stratosfer',
+    'Bab 5 · Singgasana Penguasa Langit',
+  ];
+
+  /* 50 puncak unik (5 babak + Boss/Ujian Babak di Lv 10, 20, 30, 40, 50) */
   const LEVELS = [
-    { level: 1,  name: 'Padang Awan Pagi',    goal: 'Pantul di awan kapas dan coba Jamur Pegas pertamamu.',                  height: 1800, baseSky: 0.00, baseW: 98, gapMin: 68, gapMax: 96,  weights: { solid: 76, spring: 24 },                                                                storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller'] },
-    { level: 2,  name: 'Bukit Kapas Lembut',  goal: 'Ikuti irama Awan Meluncur yang bergeser pelan di langit cerah.',        height: 1950, baseSky: 0.02, baseW: 95, gapMin: 72, gapMax: 100, weights: { solid: 58, moving: 24, spring: 18 },                                                    storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller'] },
-    { level: 3,  name: 'Jembatan Kabut',      goal: 'Waspadai Batu Rapuh yang langsung pecah usai satu lompatan.',           height: 2100, baseSky: 0.05, baseW: 94, gapMin: 74, gapMax: 104, weights: { solid: 46, moving: 18, fragile: 20, spring: 16 },                                       storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller'] },
-    { level: 4,  name: 'Taman Jamur Langit',  goal: 'Rangkai lompatan Jamur Pegas dan Topi Baling-Baling ke puncak.',        height: 2250, baseSky: 0.08, baseW: 92, gapMin: 76, gapMax: 106, weights: { solid: 44, moving: 16, fragile: 12, spring: 28 },                                       storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller', 'propeller'] },
-    { level: 5,  name: 'Lembah Angin Timur',  goal: 'Manfaatkan Arus Angin Vertikal untuk melayang naik tanpa lelah.',       height: 2400, baseSky: 0.11, baseW: 90, gapMin: 78, gapMax: 108, weights: { solid: 44, moving: 20, fragile: 16, spring: 20 },                                       storm: 0,    winds: 2, drones: 0, sideWind: 0,   powers: ['propeller'] },
-    { level: 6,  name: 'Puncak Kristal Es',   goal: 'Jaga keseimbangan di Awan Es yang licin saat mendarat.',                height: 2550, baseSky: 0.14, baseW: 90, gapMin: 80, gapMax: 110, weights: { solid: 36, moving: 16, fragile: 12, spring: 16, ice: 20 },                              storm: 0,    winds: 1, drones: 0, sideWind: 0,   powers: ['propeller', 'shield'] },
-    { level: 7,  name: 'Menara Baling-Baling',goal: 'Padukan Awan Meluncur, pegas, dan Lompat Udara menuju menara.',         height: 2700, baseSky: 0.18, baseW: 88, gapMin: 82, gapMax: 112, weights: { solid: 34, moving: 28, fragile: 14, spring: 16, ice: 8 },                               storm: 0,    winds: 2, drones: 0, sideWind: 24,  powers: ['propeller', 'propeller'] },
-    { level: 8,  name: 'Langit Senja Emas',   goal: 'Tembus awan senja keemasan sambil menahan hembusan angin samping.',     height: 2850, baseSky: 0.24, baseW: 88, gapMin: 84, gapMax: 114, weights: { solid: 34, moving: 22, fragile: 18, spring: 16, ice: 10 },                              storm: 0,    winds: 2, drones: 0, sideWind: 48,  powers: ['propeller', 'shield'] },
-    { level: 9,  name: 'Sarang Drone Udara',  goal: 'Injak Drone Langit dari atas untuk pantulan tinggi dan bonus kombo.',   height: 3000, baseSky: 0.28, baseW: 86, gapMin: 84, gapMax: 114, weights: { solid: 36, moving: 22, fragile: 16, spring: 16, ice: 10 },                              storm: 0,    winds: 2, drones: 3, sideWind: 42,  powers: ['shield', 'propeller'] },
-    { level: 10, name: 'Gerbang Roket Awan',  goal: 'Raih Roket Awan dan melesat kencang melampaui patroli drone.',          height: 3150, baseSky: 0.32, baseW: 86, gapMin: 86, gapMax: 116, weights: { solid: 32, moving: 24, fragile: 16, spring: 18, ice: 10 },                              storm: 0,    winds: 2, drones: 3, sideWind: 52,  powers: ['rocket', 'shield'] },
-    { level: 11, name: 'Koridor Guntur',      goal: 'Hindari Awan Petir saat berkilat dan lindungi diri dengan Perisai.',    height: 3300, baseSky: 0.36, baseW: 84, gapMin: 86, gapMax: 116, weights: { solid: 34, moving: 22, fragile: 16, spring: 16, ice: 12 },                              storm: 0.22, winds: 2, drones: 3, sideWind: 56,  powers: ['shield', 'propeller'] },
-    { level: 12, name: 'Teras Es Melayang',   goal: 'Luncur di Awan Es dan tangkap arus angin di antara awan bergerak.',     height: 3450, baseSky: 0.40, baseW: 84, gapMin: 88, gapMax: 118, weights: { solid: 24, moving: 24, fragile: 14, spring: 14, ice: 24 },                              storm: 0.18, winds: 3, drones: 3, sideWind: 64,  powers: ['propeller', 'shield'] },
-    { level: 13, name: 'Pita Aurora Utara',   goal: 'Daki pita aurora ungu-hijau sambil menaklukkan drone dan batu rapuh.',  height: 3600, baseSky: 0.46, baseW: 82, gapMin: 88, gapMax: 118, weights: { solid: 26, moving: 24, fragile: 22, spring: 14, ice: 14 },                              storm: 0.24, winds: 3, drones: 4, sideWind: 68,  powers: ['rocket', 'shield'] },
-    { level: 14, name: 'Badai Lintang',       goal: 'Lawan angin lintang yang berubah arah di antara petir dan pegas.',      height: 3750, baseSky: 0.50, baseW: 82, gapMin: 90, gapMax: 120, weights: { solid: 26, moving: 26, fragile: 18, spring: 18, ice: 12 },                              storm: 0.28, winds: 3, drones: 4, sideWind: 88,  powers: ['shield', 'propeller'] },
-    { level: 15, name: 'Kubah Pelangi',       goal: 'Bangun kombo panjang lewat Jamur Pegas dan injakan drone beruntun.',    height: 3900, baseSky: 0.54, baseW: 80, gapMin: 90, gapMax: 120, weights: { solid: 24, moving: 24, fragile: 14, spring: 26, ice: 12 },                              storm: 0.24, winds: 3, drones: 5, sideWind: 78,  powers: ['rocket', 'propeller'] },
-    { level: 16, name: 'Benteng Stratosfer',  goal: 'Masuki stratosfer berbintang dengan drone cepat dan awan meluncur.',    height: 4050, baseSky: 0.60, baseW: 80, gapMin: 92, gapMax: 120, weights: { solid: 24, moving: 28, fragile: 18, spring: 16, ice: 14 },                              storm: 0.28, winds: 3, drones: 5, sideWind: 92,  powers: ['shield', 'rocket'] },
-    { level: 17, name: 'Awan Halimun Beku',   goal: 'Kuasai pijakan es sempit, batu rapuh, dan arus angin tinggi.',          height: 4200, baseSky: 0.65, baseW: 78, gapMin: 92, gapMax: 122, weights: { solid: 20, moving: 22, fragile: 20, spring: 14, ice: 24 },                              storm: 0.28, winds: 4, drones: 5, sideWind: 96,  powers: ['propeller', 'shield', 'rocket'] },
-    { level: 18, name: 'Lintasan Meteor',     goal: 'Menari di antara Awan Petir dan melesat dengan Roket Awan.',            height: 4350, baseSky: 0.70, baseW: 78, gapMin: 94, gapMax: 122, weights: { solid: 22, moving: 28, fragile: 18, spring: 18, ice: 14 },                              storm: 0.34, winds: 4, drones: 6, sideWind: 106, powers: ['rocket', 'shield', 'propeller'] },
-    { level: 19, name: 'Puncak Nebula',       goal: 'Taklukkan paduan seluruh rintangan langit menuju gerbang nebula.',      height: 4500, baseSky: 0.75, baseW: 76, gapMin: 94, gapMax: 122, weights: { solid: 20, moving: 26, fragile: 20, spring: 16, ice: 18 },                              storm: 0.36, winds: 4, drones: 6, sideWind: 114, powers: ['shield', 'rocket', 'propeller'] },
-    { level: 20, name: 'Mahkota Galaksi',     goal: 'Pendakian tertinggi menembus stratosfer untuk merebut Mahkota Galaksi!', height: 4600, baseSky: 0.80, baseW: 75, gapMin: 94, gapMax: 122, weights: { solid: 18, moving: 28, fragile: 20, spring: 18, ice: 16 },                              storm: 0.38, winds: 4, drones: 7, sideWind: 122, powers: ['shield', 'rocket', 'propeller'] },
+    // Bab 1 (1–10)
+    { level: 1,  chapter: 0, name: 'Padang Awan Pagi',     goal: 'Pantul di awan kapas dan coba Jamur Pegas pertamamu.',                  height: 1800, baseSky: 0.00, baseW: 98, gapMin: 68, gapMax: 96,  weights: { solid: 76, spring: 24 },                                                                           storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller'] },
+    { level: 2,  chapter: 0, name: 'Bukit Kapas Lembut',   goal: 'Ikuti irama Awan Meluncur yang bergeser pelan di langit cerah.',        height: 1950, baseSky: 0.02, baseW: 95, gapMin: 72, gapMax: 100, weights: { solid: 58, moving: 24, spring: 18 },                                                               storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller'] },
+    { level: 3,  chapter: 0, name: 'Jembatan Kabut',       goal: 'Waspadai Batu Rapuh yang langsung pecah usai satu lompatan.',           height: 2100, baseSky: 0.05, baseW: 94, gapMin: 74, gapMax: 104, weights: { solid: 46, moving: 18, fragile: 20, spring: 16 },                                                  storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller'] },
+    { level: 4,  chapter: 0, name: 'Taman Jamur Langit',   goal: 'Rangkai lompatan Jamur Pegas dan Topi Baling-Baling ke puncak.',        height: 2250, baseSky: 0.08, baseW: 92, gapMin: 76, gapMax: 106, weights: { solid: 44, moving: 16, fragile: 12, spring: 28 },                                                  storm: 0,    winds: 0, drones: 0, sideWind: 0,   powers: ['propeller', 'propeller'] },
+    { level: 5,  chapter: 0, name: 'Lembah Angin Timur',   goal: 'Manfaatkan Arus Angin Vertikal untuk melayang naik tanpa lelah.',       height: 2400, baseSky: 0.11, baseW: 90, gapMin: 78, gapMax: 108, weights: { solid: 44, moving: 20, fragile: 16, spring: 20 },                                                  storm: 0,    winds: 2, drones: 0, sideWind: 0,   powers: ['propeller'] },
+    { level: 6,  chapter: 0, name: 'Puncak Kristal Es',    goal: 'Jaga keseimbangan di Awan Es yang licin saat mendarat.',                height: 2550, baseSky: 0.14, baseW: 90, gapMin: 80, gapMax: 110, weights: { solid: 36, moving: 16, fragile: 12, spring: 16, ice: 20 },                                         storm: 0,    winds: 1, drones: 0, sideWind: 0,   powers: ['propeller', 'shield'] },
+    { level: 7,  chapter: 0, name: 'Menara Baling-Baling', goal: 'Padukan Awan Meluncur, pegas, dan Lompat Udara menuju menara.',         height: 2700, baseSky: 0.18, baseW: 88, gapMin: 82, gapMax: 112, weights: { solid: 34, moving: 28, fragile: 14, spring: 16, ice: 8 },                                          storm: 0,    winds: 2, drones: 0, sideWind: 24,  powers: ['propeller', 'propeller'] },
+    { level: 8,  chapter: 0, name: 'Langit Senja Emas',    goal: 'Tembus awan senja keemasan sambil menahan hembusan angin samping.',     height: 2850, baseSky: 0.24, baseW: 88, gapMin: 84, gapMax: 114, weights: { solid: 34, moving: 22, fragile: 18, spring: 16, ice: 10 },                                         storm: 0,    winds: 2, drones: 0, sideWind: 48,  powers: ['propeller', 'shield'] },
+    { level: 9,  chapter: 0, name: 'Sarang Drone Udara',   goal: 'Injak Drone Langit dari atas untuk pantulan tinggi dan bonus kombo.',   height: 3000, baseSky: 0.28, baseW: 86, gapMin: 84, gapMax: 114, weights: { solid: 36, moving: 22, fragile: 16, spring: 16, ice: 10 },                                         storm: 0,    winds: 2, drones: 3, sideWind: 42,  powers: ['shield', 'propeller'] },
+    { level: 10, chapter: 0, boss: true, name: 'Gerbang Roket Awan', goal: 'Raih Roket Awan dan melesat kencang melampaui patroli drone.', height: 3150, baseSky: 0.32, baseW: 86, gapMin: 86, gapMax: 116, weights: { solid: 32, moving: 24, fragile: 16, spring: 18, ice: 10 },                                storm: 0,    winds: 2, drones: 3, sideWind: 52,  powers: ['rocket', 'shield'] },
+
+    // Bab 2 (11–20)
+    { level: 11, chapter: 1, name: 'Koridor Guntur',       goal: 'Hindari Awan Petir saat berkilat dan lindungi diri dengan Perisai.',    height: 3300, baseSky: 0.36, baseW: 84, gapMin: 86, gapMax: 116, weights: { solid: 34, moving: 22, fragile: 16, spring: 16, ice: 12 },                                         storm: 0.22, winds: 2, drones: 3, sideWind: 56,  powers: ['shield', 'propeller'] },
+    { level: 12, chapter: 1, name: 'Teras Es Melayang',    goal: 'Luncur di Awan Es dan tangkap arus angin di antara awan bergerak.',     height: 3450, baseSky: 0.40, baseW: 84, gapMin: 88, gapMax: 118, weights: { solid: 24, moving: 24, fragile: 14, spring: 14, ice: 24 },                                         storm: 0.18, winds: 3, drones: 3, sideWind: 64,  powers: ['propeller', 'shield'] },
+    { level: 13, chapter: 1, name: 'Pita Aurora Utara',    goal: 'Daki pita aurora ungu-hijau sambil menaklukkan drone dan batu rapuh.',  height: 3600, baseSky: 0.46, baseW: 82, gapMin: 88, gapMax: 118, weights: { solid: 26, moving: 24, fragile: 22, spring: 14, ice: 14 },                                         storm: 0.24, winds: 3, drones: 4, sideWind: 68,  powers: ['rocket', 'shield'] },
+    { level: 14, chapter: 1, name: 'Badai Lintang',        goal: 'Lawan angin lintang yang berubah arah di antara petir dan pegas.',      height: 3750, baseSky: 0.50, baseW: 82, gapMin: 90, gapMax: 120, weights: { solid: 26, moving: 26, fragile: 18, spring: 18, ice: 12 },                                         storm: 0.28, winds: 3, drones: 4, sideWind: 88,  powers: ['shield', 'propeller'] },
+    { level: 15, chapter: 1, name: 'Kubah Pelangi',        goal: 'Bangun kombo panjang lewat Jamur Pegas dan injakan drone beruntun.',    height: 3900, baseSky: 0.54, baseW: 80, gapMin: 90, gapMax: 120, weights: { solid: 24, moving: 24, fragile: 14, spring: 26, ice: 12 },                                         storm: 0.24, winds: 3, drones: 5, sideWind: 78,  powers: ['rocket', 'propeller'] },
+    { level: 16, chapter: 1, name: 'Benteng Stratosfer',   goal: 'Masuki stratosfer berbintang dengan drone cepat dan awan meluncur.',    height: 4050, baseSky: 0.60, baseW: 80, gapMin: 92, gapMax: 120, weights: { solid: 24, moving: 28, fragile: 18, spring: 16, ice: 14 },                                         storm: 0.28, winds: 3, drones: 5, sideWind: 92,  powers: ['shield', 'rocket'] },
+    { level: 17, chapter: 1, name: 'Awan Halimun Beku',    goal: 'Kuasai pijakan es sempit, batu rapuh, dan arus angin tinggi.',          height: 4200, baseSky: 0.65, baseW: 78, gapMin: 92, gapMax: 122, weights: { solid: 20, moving: 22, fragile: 20, spring: 14, ice: 24 },                                         storm: 0.28, winds: 4, drones: 5, sideWind: 96,  powers: ['propeller', 'shield', 'rocket'] },
+    { level: 18, chapter: 1, name: 'Lintasan Meteor',      goal: 'Menari di antara Awan Petir dan melesat dengan Roket Awan.',            height: 4350, baseSky: 0.70, baseW: 78, gapMin: 94, gapMax: 122, weights: { solid: 22, moving: 28, fragile: 18, spring: 18, ice: 14 },                                         storm: 0.34, winds: 4, drones: 6, sideWind: 106, powers: ['rocket', 'shield', 'propeller'] },
+    { level: 19, chapter: 1, name: 'Puncak Nebula',        goal: 'Taklukkan paduan seluruh rintangan langit menuju gerbang nebula.',      height: 4500, baseSky: 0.75, baseW: 76, gapMin: 94, gapMax: 122, weights: { solid: 20, moving: 26, fragile: 20, spring: 16, ice: 18 },                                         storm: 0.36, winds: 4, drones: 6, sideWind: 114, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 20, chapter: 1, boss: true, name: 'Mahkota Galaksi', goal: 'Pendakian tertinggi menembus stratosfer untuk merebut Mahkota Galaksi!', height: 4600, baseSky: 0.80, baseW: 75, gapMin: 94, gapMax: 122, weights: { solid: 18, moving: 28, fragile: 20, spring: 18, ice: 16 },                         storm: 0.38, winds: 4, drones: 7, sideWind: 122, powers: ['shield', 'rocket', 'propeller'] },
+
+    // Bab 3 — Pegas Super & Awan Kilat (21–30)
+    { level: 21, chapter: 2, name: 'Taman Pegas Emas',     goal: 'Coba Awan Pegas Super emas untuk melesat setinggi dua setengah lompatan!', height: 3200, baseSky: 0.16, baseW: 84, gapMin: 84, gapMax: 114, weights: { solid: 34, moving: 18, spring: 20, superspring: 18, fragile: 10 },                              storm: 0.14, winds: 2, drones: 2, sideWind: 40,  powers: ['propeller', 'shield'] },
+    { level: 22, chapter: 2, name: 'Sayap Geser Kilat',    goal: 'Kejar Awan Geser Cepat berwarna pirus yang melesat lincah ke kiri-kanan.', height: 3350, baseSky: 0.22, baseW: 83, gapMin: 86, gapMax: 116, weights: { solid: 28, moving: 16, fastmoving: 24, spring: 14, superspring: 10, ice: 8 },                  storm: 0.18, winds: 2, drones: 3, sideWind: 55,  powers: ['propeller', 'rocket'] },
+    { level: 23, chapter: 2, name: 'Pilar Roket Bintang',  goal: 'Picu Mode Roket Bintang dan tarik semua bintang dengan magnet pelangi!',   height: 3500, baseSky: 0.28, baseW: 82, gapMin: 86, gapMax: 116, weights: { solid: 24, fastmoving: 20, spring: 22, superspring: 20, fragile: 14 },                         storm: 0.20, winds: 3, drones: 4, sideWind: 60,  powers: ['rocket', 'propeller'] },
+    { level: 24, chapter: 2, name: 'Jembatan Halilintar',  goal: 'Lewati deretan Awan Petir samping sambil melompat dari pegas super.',      height: 3650, baseSky: 0.34, baseW: 82, gapMin: 88, gapMax: 118, weights: { solid: 24, moving: 18, fastmoving: 18, superspring: 16, fragile: 12, ice: 12 },                storm: 0.30, winds: 2, drones: 4, sideWind: 70,  powers: ['shield', 'propeller'] },
+    { level: 25, chapter: 2, name: 'Lembah Pelangi Cepat', goal: 'Rangkai pegas super dan injakan drone untuk menjaga pengali skor 2×.',     height: 3800, baseSky: 0.38, baseW: 80, gapMin: 88, gapMax: 118, weights: { solid: 22, fastmoving: 24, spring: 18, superspring: 18, ice: 18 },                             storm: 0.24, winds: 3, drones: 5, sideWind: 76,  powers: ['rocket', 'shield'] },
+    { level: 26, chapter: 2, name: 'Menara Kristal Kilat', goal: 'Luncur di Awan Es menuju Awan Geser Cepat dan arus angin vertikal.',       height: 3950, baseSky: 0.44, baseW: 80, gapMin: 90, gapMax: 118, weights: { solid: 20, fastmoving: 22, fragile: 14, superspring: 14, ice: 22, spring: 8 },                 storm: 0.26, winds: 4, drones: 4, sideWind: 82,  powers: ['propeller', 'shield'] },
+    { level: 27, chapter: 2, name: 'Sarang Angin Emas',    goal: 'Manfaatkan empat arus angin tinggi di tengah kawanan drone patroli.',      height: 4100, baseSky: 0.48, baseW: 79, gapMin: 90, gapMax: 120, weights: { solid: 22, moving: 16, fastmoving: 22, spring: 14, superspring: 16, fragile: 10 },             storm: 0.28, winds: 4, drones: 5, sideWind: 88,  powers: ['rocket', 'propeller'] },
+    { level: 28, chapter: 2, name: 'Lorong Pegas Kembar',  goal: 'Melambung dari satu pegas super ke pegas berikutnya menembus awan petir.', height: 4200, baseSky: 0.52, baseW: 78, gapMin: 90, gapMax: 120, weights: { solid: 20, fastmoving: 20, spring: 20, superspring: 24, fragile: 16 },                         storm: 0.32, winds: 3, drones: 5, sideWind: 94,  powers: ['shield', 'rocket'] },
+    { level: 29, chapter: 2, name: 'Gerbang Senja Petir',  goal: 'Tahan angin samping kencang sembari menghindari sambaran awan badai.',     height: 4350, baseSky: 0.56, baseW: 78, gapMin: 92, gapMax: 120, weights: { solid: 20, fastmoving: 24, fragile: 18, spring: 14, superspring: 14, ice: 10 },                storm: 0.34, winds: 4, drones: 6, sideWind: 102, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 30, chapter: 2, boss: true, name: 'Ujian Puncak Halilintar', goal: 'Ujian Babak 3: taklukkan badai petir dengan Awan Pegas Super & Awan Geser Cepat!', height: 4500, baseSky: 0.62, baseW: 77, gapMin: 92, gapMax: 120, weights: { solid: 18, fastmoving: 26, fragile: 16, spring: 14, superspring: 16, ice: 10 }, storm: 0.38, winds: 4, drones: 6, sideWind: 110, powers: ['shield', 'rocket', 'propeller'] },
+
+    // Bab 4 — Badai Komet Stratosfer (31–40)
+    { level: 31, chapter: 3, name: 'Sabuk Awan Patroli',   goal: 'Waspadai Awan Petir yang kini ikut meluncur pelan di jalur samping!',      height: 4100, baseSky: 0.54, baseW: 78, gapMin: 90, gapMax: 120, weights: { solid: 22, moving: 18, fastmoving: 20, spring: 14, superspring: 14, ice: 12 },                 storm: 0.30, stormMove: true, winds: 3, drones: 5, sideWind: 90,  powers: ['shield', 'propeller'] },
+    { level: 32, chapter: 3, name: 'Komet Pirus',          goal: 'Kejar rangkaian Awan Geser Cepat di ketinggian aurora yang berkilau.',     height: 4250, baseSky: 0.58, baseW: 78, gapMin: 92, gapMax: 120, weights: { solid: 18, fastmoving: 30, fragile: 14, spring: 14, superspring: 14, ice: 10 },                storm: 0.30, stormMove: true, winds: 3, drones: 5, sideWind: 96,  powers: ['rocket', 'shield'] },
+    { level: 33, chapter: 3, name: 'Puncak Beku Komet',    goal: 'Padukan pijakan es licin, batu rapuh, dan pelontar pegas super.',          height: 4350, baseSky: 0.62, baseW: 77, gapMin: 92, gapMax: 120, weights: { solid: 16, fastmoving: 20, fragile: 18, superspring: 16, ice: 22, spring: 8 },                 storm: 0.32, stormMove: true, winds: 4, drones: 5, sideWind: 100, powers: ['propeller', 'shield', 'rocket'] },
+    { level: 34, chapter: 3, name: 'Pusaran Drone Ganda',  goal: 'Injak barisan drone langit beruntun untuk langsung masuk Roket Bintang!',  height: 4450, baseSky: 0.66, baseW: 77, gapMin: 92, gapMax: 120, weights: { solid: 20, moving: 16, fastmoving: 22, spring: 16, superspring: 16, fragile: 10 },             storm: 0.32, stormMove: true, winds: 4, drones: 7, sideWind: 104, powers: ['shield', 'rocket'] },
+    { level: 35, chapter: 3, name: 'Teras Bintang Jatuh',  goal: 'Gunakan magnet bintang saat Cloud Fever menyala di langit stratosfer.',    height: 4550, baseSky: 0.70, baseW: 76, gapMin: 92, gapMax: 121, weights: { solid: 18, fastmoving: 24, fragile: 16, spring: 16, superspring: 16, ice: 10 },                storm: 0.34, stormMove: true, winds: 4, drones: 6, sideWind: 108, powers: ['rocket', 'propeller', 'shield'] },
+    { level: 36, chapter: 3, name: 'Jalur Petir Lintang',  goal: 'Angin lintang menguat — baca ayunan Awan Geser Cepat sebelum mendarat.',   height: 4650, baseSky: 0.72, baseW: 76, gapMin: 94, gapMax: 121, weights: { solid: 18, fastmoving: 26, fragile: 18, spring: 12, superspring: 16, ice: 10 },                storm: 0.36, stormMove: true, winds: 4, drones: 6, sideWind: 116, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 37, chapter: 3, name: 'Lembah Meteor Emas',   goal: 'Rangkai lompatan super melewati badai petir menuju gugus meteor.',         height: 4750, baseSky: 0.75, baseW: 75, gapMin: 94, gapMax: 121, weights: { solid: 16, fastmoving: 22, fragile: 16, spring: 16, superspring: 20, ice: 10 },                storm: 0.36, stormMove: true, winds: 4, drones: 7, sideWind: 118, powers: ['rocket', 'shield', 'propeller'] },
+    { level: 38, chapter: 3, name: 'Benteng Es Aurora',    goal: 'Kuasai lantai es melayang dan lompatan udara penyelamat di ketinggian.',   height: 4800, baseSky: 0.78, baseW: 75, gapMin: 94, gapMax: 121, weights: { solid: 16, fastmoving: 22, fragile: 18, spring: 12, superspring: 14, ice: 18 },                storm: 0.38, stormMove: true, winds: 5, drones: 7, sideWind: 120, powers: ['shield', 'propeller', 'rocket'] },
+    { level: 39, chapter: 3, name: 'Gerbang Komet Biru',   goal: 'Pemanasan akhir sebelum Ujian Babak 4 di tengah badai komet biru.',        height: 4900, baseSky: 0.80, baseW: 75, gapMin: 94, gapMax: 122, weights: { solid: 16, fastmoving: 26, fragile: 18, spring: 14, superspring: 16, ice: 10 },                storm: 0.38, stormMove: true, winds: 5, drones: 7, sideWind: 124, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 40, chapter: 3, boss: true, name: 'Ujian Badai Komet', goal: 'Ujian Babak 4: tembus badai petir bergerak, 7 drone, dan angin stratosfer!', height: 5000, baseSky: 0.82, baseW: 74, gapMin: 94, gapMax: 122, weights: { solid: 16, fastmoving: 26, fragile: 18, spring: 14, superspring: 16, ice: 10 }, storm: 0.40, stormMove: true, winds: 5, drones: 7, sideWind: 128, powers: ['shield', 'rocket', 'propeller'] },
+
+    // Bab 5 — Singgasana Penguasa Langit (41–50)
+    { level: 41, chapter: 4, name: 'Tangga Galaksi',       goal: 'Mulai pendakian babak puncak melintasi hamparan bintang dan pegas emas.',  height: 4700, baseSky: 0.74, baseW: 75, gapMin: 92, gapMax: 121, weights: { solid: 18, fastmoving: 24, fragile: 14, spring: 16, superspring: 18, ice: 10 },                storm: 0.34, stormMove: true, winds: 4, drones: 6, sideWind: 112, powers: ['rocket', 'shield', 'propeller'] },
+    { level: 42, chapter: 4, name: 'Jembatan Nebula',      goal: 'Meluncur lincah antar Awan Geser Cepat di tengah kabut nebula ungu.',      height: 4800, baseSky: 0.78, baseW: 75, gapMin: 94, gapMax: 121, weights: { solid: 16, fastmoving: 28, fragile: 16, spring: 14, superspring: 16, ice: 10 },                storm: 0.36, stormMove: true, winds: 4, drones: 7, sideWind: 118, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 43, chapter: 4, name: 'Menara Petir Kosmos',  goal: 'Hindari petir patroli sambil melambung tinggi lewat Awan Pegas Super.',    height: 4900, baseSky: 0.80, baseW: 74, gapMin: 94, gapMax: 121, weights: { solid: 16, fastmoving: 24, fragile: 16, spring: 14, superspring: 20, ice: 10 },                storm: 0.38, stormMove: true, winds: 5, drones: 7, sideWind: 120, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 44, chapter: 4, name: 'Cincin Saturnus',      goal: 'Lompati es kosmis dan batu rapuh sambil memanfaatkan arus angin vertikal.', height: 4950, baseSky: 0.82, baseW: 74, gapMin: 94, gapMax: 122, weights: { solid: 14, fastmoving: 24, fragile: 18, spring: 12, superspring: 16, ice: 16 },                storm: 0.38, stormMove: true, winds: 5, drones: 7, sideWind: 124, powers: ['propeller', 'shield', 'rocket'] },
+    { level: 45, chapter: 4, name: 'Badai Bintang Emas',   goal: 'Jaga nyala Mode Roket Bintang sepanjang pendakian untuk skor fantastis!',  height: 5050, baseSky: 0.84, baseW: 74, gapMin: 94, gapMax: 122, weights: { solid: 16, fastmoving: 24, fragile: 16, spring: 16, superspring: 20, ice: 8 },                 storm: 0.40, stormMove: true, winds: 5, drones: 8, sideWind: 126, powers: ['rocket', 'rocket', 'shield'] },
+    { level: 46, chapter: 4, name: 'Koridor Supernova',    goal: 'Injak kawanan drone stratosfer dan terus melaju ke puncak supernova.',     height: 5100, baseSky: 0.86, baseW: 73, gapMin: 94, gapMax: 122, weights: { solid: 16, fastmoving: 26, fragile: 18, spring: 14, superspring: 16, ice: 10 },                storm: 0.40, stormMove: true, winds: 5, drones: 8, sideWind: 128, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 47, chapter: 4, name: 'Pilar Langit Ketujuh', goal: 'Awan es, pegas super, dan awan kilat menguji setiap refleks pendakian.',   height: 5180, baseSky: 0.88, baseW: 73, gapMin: 95, gapMax: 122, weights: { solid: 14, fastmoving: 26, fragile: 18, spring: 12, superspring: 16, ice: 14 },                storm: 0.40, stormMove: true, winds: 5, drones: 8, sideWind: 130, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 48, chapter: 4, name: 'Pelabuhan Komet',      goal: 'Tembus badai angin kosmos dan tangkap ketiga Bintang Langit di jalurmu.',  height: 5250, baseSky: 0.90, baseW: 73, gapMin: 95, gapMax: 122, weights: { solid: 14, fastmoving: 28, fragile: 18, spring: 14, superspring: 16, ice: 10 },                storm: 0.42, stormMove: true, winds: 5, drones: 8, sideWind: 132, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 49, chapter: 4, name: 'Ambang Singgasana',    goal: 'Satu langkah menuju takhta tertinggi — padukan seluruh jurus lompatmu!',   height: 5320, baseSky: 0.92, baseW: 72, gapMin: 95, gapMax: 122, weights: { solid: 14, fastmoving: 28, fragile: 18, spring: 14, superspring: 16, ice: 10 },                storm: 0.42, stormMove: true, winds: 5, drones: 8, sideWind: 134, powers: ['shield', 'rocket', 'propeller'] },
+    { level: 50, chapter: 4, boss: true, name: 'Takhta Penguasa Langit', goal: 'Ujian Babak 5: pendakian akbar 5.400 m menembus seluruh keajaiban angkasa!', height: 5400, baseSky: 0.95, baseW: 72, gapMin: 95, gapMax: 122, weights: { solid: 14, fastmoving: 28, fragile: 18, spring: 14, superspring: 18, ice: 8 }, storm: 0.42, stormMove: true, winds: 5, drones: 9, sideWind: 136, powers: ['shield', 'rocket', 'propeller'] },
   ];
 
   /* ---------- PRNG deterministik & pembantu matematika ---------- */
@@ -194,15 +245,18 @@
       let range = 0;
       let speed = 0;
       let baseX = nextX;
-      if (type === 'moving') {
-        const maxRange = Math.min(baseX - margin, W - margin - baseX, 78 + levelDef.level * 2);
+      if (type === 'moving' || type === 'fastmoving') {
+        const capRange = type === 'fastmoving' ? 84 + Math.min(levelDef.level, 30) * 1.1 : 78 + Math.min(levelDef.level, 25) * 1.8;
+        const maxRange = Math.min(baseX - margin, W - margin - baseX, capRange);
         if (maxRange < 24) {
           baseX = W * 0.5 + (rng() * 80 - 40);
-          range = 52 + rng() * 34;
+          range = 48 + rng() * 30;
         } else {
           range = 24 + rng() * (maxRange - 24);
         }
-        speed = (1.15 + rng() * 0.95 + levelDef.level * 0.035) * diff.speedScale;
+        const lvSpeed = Math.min(levelDef.level, 25) * 0.028;
+        const baseSpd = type === 'fastmoving' ? (1.55 + rng() * 0.65 + lvSpeed) : (1.15 + rng() * 0.85 + lvSpeed);
+        speed = baseSpd * diff.speedScale;
       }
 
       const plat = {
@@ -227,6 +281,7 @@
         const sideRoll = rng();
         if (levelDef.storm > 0 && sideRoll < levelDef.storm) {
           const sx = baseX > W * 0.5 ? clamp(baseX - 155 - rng() * 45, 58, W - 58) : clamp(baseX + 155 + rng() * 45, 58, W - 58);
+          const stormRange = levelDef.stormMove ? Math.min(sx - 54, W - 54 - sx, 38 + rng() * 24) : 0;
           platforms.push({
             id: nextId++,
             x: sx,
@@ -234,8 +289,8 @@
             y: nextY + Math.round(rng() * 24 - 12),
             w: clamp(Math.round(78 * diff.platScale), 62, 102),
             type: 'storm',
-            range: 0,
-            speed: 0,
+            range: Math.max(0, stormRange),
+            speed: stormRange > 8 ? (0.95 + rng() * 0.45) * diff.speedScale : 0,
             phase: rng() * 3.75,
             broken: false,
             bounceAnim: 0,
@@ -243,7 +298,7 @@
           });
         } else if (sideRoll > 0.72) {
           const sx = baseX > W * 0.5 ? clamp(baseX - 150 - rng() * 55, 56, W - 56) : clamp(baseX + 150 + rng() * 55, 56, W - 56);
-          const extraType = rng() < 0.25 ? 'spring' : 'solid';
+          const extraType = rng() < 0.14 && levelDef.level >= 21 ? 'superspring' : rng() < 0.25 ? 'spring' : 'solid';
           platforms.push({
             id: nextId++,
             x: sx,
@@ -262,8 +317,8 @@
       }
 
       // Koin langit berirama di atas pegas atau beberapa pijakan
-      if (type === 'spring' || rng() < 0.24) {
-        const count = type === 'spring' ? 3 : 2;
+      if (type === 'spring' || type === 'superspring' || rng() < 0.24) {
+        const count = type === 'superspring' ? 4 : type === 'spring' ? 3 : 2;
         for (let c = 0; c < count; c++) {
           coins.push({
             x: clamp(baseX + (c - (count - 1) * 0.5) * 18, 36, W - 36),
@@ -454,6 +509,10 @@
       starsCollected: 0,
       combo: 0,
       maxCombo: 0,
+      feverCharge: 0,
+      feverTimer: 0,
+      feverFlash: 0,
+      feverCount: 0,
       windForce: 0,
       shake: 0,
       dashFlash: 0,
@@ -467,8 +526,28 @@
   }
 
   function addScore(r, rawPoints) {
-    r.scoreBase += Math.round(rawPoints * r.diff.scoreMult);
+    const feverMult = r.feverTimer > 0 ? 2 : 1;
+    r.scoreBase += Math.round(rawPoints * r.diff.scoreMult * feverMult);
     r.score = Math.max(0, Math.round(r.scoreBase + r.altScore));
+  }
+
+  function addFeverCharge(r, amount) {
+    if (r.feverTimer > 0) {
+      r.feverTimer = Math.min(FEVER_TIME + 1.5, r.feverTimer + amount * 0.32);
+      return;
+    }
+    r.feverCharge += amount;
+    if (r.feverCharge >= FEVER_CHARGE_MAX || r.combo >= 3) {
+      r.feverCharge = 0;
+      r.feverTimer = FEVER_TIME;
+      r.feverFlash = 0.7;
+      r.feverCount += 1;
+      r.player.happyTimer = Math.max(r.player.happyTimer, 1.1);
+      r.shake = Math.max(r.shake, 4.5);
+      spawnBurst(r, r.player.x, r.player.y + PLAYER_R, 22, ['#ff6b9d', '#ffe066', '#5ce1ff', '#72f5a8', '#c88cff', '#ffffff'], 250, 6.2, { gravity: 110 });
+      spawnPopup(r, r.player.x, r.player.y + 52, 'ROKET BINTANG! 2×', '#ffe45e');
+      r.emit('sound', 'awan-fever');
+    }
   }
 
   function spawnPopup(r, x, y, text, color) {
@@ -518,11 +597,13 @@
     r.time += dt;
     if (r.shake > 0) r.shake = Math.max(0, r.shake - dt * 28);
     if (r.dashFlash > 0) r.dashFlash = Math.max(0, r.dashFlash - dt);
+    if (r.feverFlash > 0) r.feverFlash = Math.max(0, r.feverFlash - dt);
+    if (r.feverTimer > 0) r.feverTimer = Math.max(0, r.feverTimer - dt);
 
-    // Update moving platforms & drones
+    // Update moving, fastmoving, and patrolling storm platforms & drones
     for (const plat of w.platforms) {
       if (plat.bounceAnim > 0) plat.bounceAnim = Math.max(0, plat.bounceAnim - dt * 5);
-      if (plat.type === 'moving' && plat.range > 0) {
+      if ((plat.type === 'moving' || plat.type === 'fastmoving' || plat.type === 'storm') && plat.range > 0) {
         plat.x = plat.baseX + Math.sin(r.time * plat.speed + plat.phase) * plat.range;
       }
     }
@@ -632,21 +713,21 @@
     p.sx += (targetSx - p.sx) * Math.min(1, 14 * dt);
     p.sy += (targetSy - p.sy) * Math.min(1, 14 * dt);
 
-    // Jejak udara & jejak pelangi saat kombo >= 2
-    if (Math.floor(r.time * 60) % (r.combo >= 2 ? 2 : 4) === 0 && (Math.abs(p.vy) > 120 || Math.abs(p.vx) > 90)) {
-      const rainbow = r.combo >= 2;
-      const hue = (r.time * 260) % 360;
+    // Jejak udara & jejak pelangi saat kombo >= 2 atau Cloud Fever aktif
+    const rainbowMode = r.combo >= 2 || r.feverTimer > 0;
+    if (Math.floor(r.time * 60) % (rainbowMode ? 2 : 4) === 0 && (Math.abs(p.vy) > 120 || Math.abs(p.vx) > 90)) {
+      const hue = (r.time * 280) % 360;
       r.particles.push({
         x: p.x - p.facing * 4,
         y: p.y + 8,
         vx: -p.vx * 0.12,
         vy: -35,
-        size: rainbow ? 6.5 : 5,
-        color: rainbow ? 'hsl(' + hue + ', 95%, 65%)' : null,
-        rainbow,
-        skinTrail: !rainbow,
-        life: rainbow ? 0.42 : 0.36,
-        maxLife: rainbow ? 0.42 : 0.36,
+        size: rainbowMode ? 7 : 5,
+        color: rainbowMode ? 'hsl(' + hue + ', 95%, 65%)' : null,
+        rainbow: rainbowMode,
+        skinTrail: !rainbowMode,
+        life: rainbowMode ? 0.45 : 0.36,
+        maxLife: rainbowMode ? 0.45 : 0.36,
         rot: r.time * 3,
         vrot: 3.5,
         gravity: 30,
@@ -680,6 +761,8 @@
                 p.hurtTimer = 0.42;
                 p.invulnTimer = 0.65;
                 r.combo = 0;
+                r.feverTimer = 0;
+                r.feverCharge = 0;
                 r.shake = 7;
                 spawnBurst(r, p.x, p.y + 10, 14, ['#ffe659', '#9966ff', '#ffffff'], 220, 5);
                 spawnPopup(r, p.x, p.y + 36, 'ZAP!', '#ffe659');
@@ -694,7 +777,22 @@
           p.airReady = true;
           plat.bounceAnim = 1;
 
-          if (plat.type === 'spring') {
+          if (plat.type === 'superspring') {
+            p.vy = SUPER_SPRING_VY;
+            p.sx = 1.44;
+            p.sy = 0.6;
+            p.happyTimer = 0.75;
+            p.invulnTimer = Math.max(p.invulnTimer, 0.72);
+            r.combo += 2;
+            if (r.combo > r.maxCombo) r.maxCombo = r.combo;
+            const bonus = 140 + r.combo * 30;
+            addScore(r, bonus);
+            addFeverCharge(r, 3);
+            r.shake = 6;
+            spawnBurst(r, p.x, plat.y + 10, 20, ['#ffe066', '#ff6b9d', '#5ce1ff', '#ffffff'], 250, 6.2);
+            spawnPopup(r, p.x, plat.y + 46, 'PEGAS SUPER! x' + r.combo, '#ffe066');
+            r.emit('sound', 'awan-spring');
+          } else if (plat.type === 'spring') {
             p.vy = SPRING_VY;
             p.sx = 1.38;
             p.sy = 0.65;
@@ -703,10 +801,20 @@
             if (r.combo > r.maxCombo) r.maxCombo = r.combo;
             const bonus = 80 + r.combo * 25;
             addScore(r, bonus);
+            addFeverCharge(r, 2);
             r.shake = 4.5;
             spawnBurst(r, p.x, plat.y + 8, 14, ['#ff6b6b', '#ffd93d', '#ffffff'], 210, 5.5);
             spawnPopup(r, p.x, plat.y + 42, r.combo >= 2 ? 'PEGAS x' + r.combo + '!' : 'PEGAS!', '#ffe066');
             r.emit('sound', 'awan-spring');
+          } else if (plat.type === 'fastmoving') {
+            p.vy = Math.round(JUMP_VY * 1.05);
+            p.sx = 1.28;
+            p.sy = 0.74;
+            addScore(r, 35);
+            addFeverCharge(r, 1);
+            spawnBurst(r, p.x, plat.y + 6, 10, ['#5ce1ff', '#ffe066', '#ffffff'], 155, 4.8);
+            spawnPopup(r, p.x, plat.y + 36, 'KILAT +35', '#7ef2ff');
+            r.emit('sound', 'awan-jump');
           } else if (plat.type === 'fragile') {
             p.vy = JUMP_VY;
             p.sx = 1.24;
@@ -758,6 +866,8 @@
             p.hurtTimer = 0.4;
             p.invulnTimer = 0.65;
             r.combo = 0;
+            r.feverTimer = 0;
+            r.feverCharge = 0;
             r.shake = 6.5;
             spawnPopup(r, p.x, p.y + 36, 'ZAP!', '#ffe659');
             r.emit('sound', 'awan-zap');
@@ -780,8 +890,9 @@
           if (r.combo > r.maxCombo) r.maxCombo = r.combo;
           const pts = 180 + r.combo * 40;
           addScore(r, pts);
+          addFeverCharge(r, 2);
           spawnBurst(r, d.x, d.y, 16, ['#ff8f5c', '#ffd93d', '#ffffff'], 230, 5.5);
-          spawnPopup(r, d.x, d.y + 28, '+' + Math.round(pts * r.diff.scoreMult), '#ffe066');
+          spawnPopup(r, d.x, d.y + 28, '+' + Math.round(pts * r.diff.scoreMult * (r.feverTimer > 0 ? 2 : 1)), '#ffe066');
           r.emit('sound', 'awan-stomp');
         } else if (p.vy <= 90 && p.y >= d.y - 6) {
           // Injak dari atas!
@@ -795,9 +906,10 @@
           if (r.combo > r.maxCombo) r.maxCombo = r.combo;
           const pts = 180 + r.combo * 40;
           addScore(r, pts);
+          addFeverCharge(r, 2);
           r.shake = 5.5;
           spawnBurst(r, d.x, d.y, 18, ['#ff6b6b', '#ffe066', '#66e3ff', '#ffffff'], 240, 6);
-          spawnPopup(r, d.x, d.y + 32, 'INJAK! +' + Math.round(pts * r.diff.scoreMult), '#ffe066');
+          spawnPopup(r, d.x, d.y + 32, 'INJAK! +' + Math.round(pts * r.diff.scoreMult * (r.feverTimer > 0 ? 2 : 1)), '#ffe066');
           r.emit('sound', 'awan-stomp');
         } else if (p.invulnTimer <= 0) {
           if (p.shield) {
@@ -815,6 +927,8 @@
             p.hurtTimer = 0.42;
             p.invulnTimer = 0.7;
             r.combo = 0;
+            r.feverTimer = 0;
+            r.feverCharge = 0;
             r.shake = 7;
             spawnBurst(r, p.x, p.y + 12, 12, ['#ff5c5c', '#ffd93d'], 190, 5);
             spawnPopup(r, p.x, p.y + 36, 'ADUH!', '#ff8585');
@@ -824,16 +938,42 @@
       }
     }
 
+    // Magnet Bintang & Koin sementara saat Mode Roket Bintang (Cloud Fever) aktif
+    if (r.feverTimer > 0) {
+      const pullSpeed = 480 * dt;
+      for (const st of w.stars) {
+        if (st.collected) continue;
+        const dx = wrapDeltaX(st.x, p.x);
+        const dy = (p.y + PLAYER_R) - st.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4 && dist <= MAGNET_RADIUS) {
+          st.x = wrapX(st.x + (dx / dist) * pullSpeed);
+          st.y += (dy / dist) * pullSpeed;
+        }
+      }
+      for (const c of w.coins) {
+        if (c.collected) continue;
+        const dx = wrapDeltaX(c.x, p.x);
+        const dy = (p.y + PLAYER_R) - c.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4 && dist <= MAGNET_RADIUS) {
+          c.x = wrapX(c.x + (dx / dist) * pullSpeed);
+          c.y += (dy / dist) * pullSpeed;
+        }
+      }
+    }
+
     // 3 Bintang Langit
     for (const st of w.stars) {
       if (st.collected) continue;
-      if (Math.hypot(wrapDeltaX(p.x, st.x), (p.y + PLAYER_R) - st.y) <= 34) {
+      if (Math.hypot(wrapDeltaX(p.x, st.x), (p.y + PLAYER_R) - st.y) <= (r.feverTimer > 0 ? 42 : 34)) {
         st.collected = true;
         r.starsCollected++;
         r.combo++;
         if (r.combo > r.maxCombo) r.maxCombo = r.combo;
         const pts = 250 + r.combo * 30;
         addScore(r, pts);
+        addFeverCharge(r, 2);
         p.happyTimer = 0.5;
         spawnBurst(r, st.x, st.y, 18, ['#ffe259', '#fff8c4', '#ff9f43'], 230, 6);
         spawnPopup(r, st.x, st.y + 24, 'BINTANG ' + r.starsCollected + '/3!', '#ffe45e');
@@ -844,9 +984,10 @@
     // Koin langit
     for (const c of w.coins) {
       if (c.collected) continue;
-      if (Math.hypot(wrapDeltaX(p.x, c.x), (p.y + PLAYER_R) - c.y) <= 27) {
+      if (Math.hypot(wrapDeltaX(p.x, c.x), (p.y + PLAYER_R) - c.y) <= (r.feverTimer > 0 ? 34 : 27)) {
         c.collected = true;
         addScore(r, 40);
+        addFeverCharge(r, 1);
         spawnBurst(r, c.x, c.y, 6, ['#ffe45e', '#ffffff'], 115, 4, { gravity: 120 });
         r.emit('sound', 'coin');
       }
@@ -959,6 +1100,7 @@
       'awan-rocket': [['noise', 320, 1600, 0.35, 0.34, 0], ['sawtooth', 160, 520, 0.28, 0.16, 0]],
       'awan-stomp':  [['triangle', 220, 680, 0.13, 0.28, 0], ['square', 660, 990, 0.1, 0.13, 0.04]],
       'awan-zap':    [['sawtooth', 540, 130, 0.22, 0.22, 0], ['noise', 3200, 600, 0.18, 0.3, 0]],
+      'awan-fever':  [['sine', 523, 784, 0.12, 0.22, 0], ['triangle', 784, 1175, 0.16, 0.22, 0.06], ['sine', 1175, 1568, 0.22, 0.24, 0.12]],
     });
   }
 
@@ -1345,11 +1487,13 @@
       return;
     }
 
-    // Awan Kapas (solid), Awan Meluncur (moving), atau Jamur Pegas (spring)
+    // Awan Kapas (solid), Awan Meluncur (moving), Awan Geser Cepat (fastmoving), Jamur Pegas (spring), atau Awan Pegas Super (superspring)
     const isMoving = plat.type === 'moving';
-    ctx.fillStyle = isMoving ? '#d6fff4' : '#ffffff';
-    ctx.strokeStyle = isMoving ? '#0f7368' : '#24669c';
-    ctx.lineWidth = 2.2;
+    const isFast = plat.type === 'fastmoving';
+    const isSuper = plat.type === 'superspring';
+    ctx.fillStyle = isFast ? '#b8f7ff' : isSuper ? '#fff4cc' : isMoving ? '#d6fff4' : '#ffffff';
+    ctx.strokeStyle = isFast ? '#0a7096' : isSuper ? '#b57400' : isMoving ? '#0f7368' : '#24669c';
+    ctx.lineWidth = isFast || isSuper ? 2.5 : 2.2;
 
     // Bentuk awan kapsul empuk
     ctx.beginPath();
@@ -1360,7 +1504,7 @@
     ctx.fill();
 
     // Bayangan bawah pastel
-    ctx.fillStyle = isMoving ? '#9cf0dc' : '#cdeaff';
+    ctx.fillStyle = isFast ? '#67dbff' : isSuper ? '#ffd86b' : isMoving ? '#9cf0dc' : '#cdeaff';
     ctx.beginPath();
     ctx.arc(-hw + 12, 10, 7, Math.PI * 0.5, Math.PI * 1.2);
     ctx.lineTo(hw - 12, 10);
@@ -1375,40 +1519,51 @@
     ctx.closePath();
     ctx.stroke();
 
-    if (isMoving) {
-      // Panah meluncur kecil
-      ctx.fillStyle = '#158a7c';
-      ctx.beginPath();
-      ctx.moveTo(-12, 8);
-      ctx.lineTo(-5, 4);
-      ctx.lineTo(-5, 12);
-      ctx.closePath();
-      ctx.moveTo(12, 8);
-      ctx.lineTo(5, 4);
-      ctx.lineTo(5, 12);
-      ctx.closePath();
-      ctx.fill();
+    if (isMoving || isFast) {
+      // Panah meluncur (ganda untuk Awan Geser Cepat)
+      ctx.fillStyle = isFast ? '#0c7fa8' : '#158a7c';
+      const offsets = isFast ? [-18, -9, 9, 18] : [-12, 12];
+      for (const ox of offsets) {
+        const dir = ox < 0 ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo(ox, 8);
+        ctx.lineTo(ox - dir * 6, 4);
+        ctx.lineTo(ox - dir * 6, 12);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
-    if (plat.type === 'spring') {
-      // Jamur Pegas merah-koral bertotol putih di atas awan
-      const lift = plat.bounceAnim * 5;
-      ctx.fillStyle = '#fff2cf';
-      ctx.strokeStyle = '#6e231c';
+    if (plat.type === 'spring' || isSuper) {
+      // Jamur Pegas (merah-koral) atau Awan Pegas Super (emas ganda berkilau)
+      const lift = plat.bounceAnim * (isSuper ? 8 : 5);
+      ctx.fillStyle = isSuper ? '#ffe999' : '#fff2cf';
+      ctx.strokeStyle = isSuper ? '#8c5300' : '#6e231c';
       ctx.lineWidth = 1.9;
-      ctx.fillRect(-7, -11 - lift, 14, 10 + lift);
-      ctx.strokeRect(-7, -11 - lift, 14, 10 + lift);
-      ctx.fillStyle = '#ff5454';
+      ctx.fillRect(-8, -12 - lift, 16, 11 + lift);
+      ctx.strokeRect(-8, -12 - lift, 16, 11 + lift);
+      if (isSuper) {
+        // Kumparan pegas emas ganda
+        ctx.strokeStyle = '#d98a00';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-8, -4 - lift * 0.4);
+        ctx.lineTo(8, -7 - lift * 0.6);
+        ctx.moveTo(-8, -9 - lift * 0.8);
+        ctx.lineTo(8, -11 - lift);
+        ctx.stroke();
+      }
+      ctx.fillStyle = isSuper ? '#ffb81c' : '#ff5454';
       ctx.beginPath();
-      ctx.arc(0, -10 - lift, 16, Math.PI, 0);
+      ctx.arc(0, -11 - lift, isSuper ? 18 : 16, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(-7, -16 - lift, 3, 0, TAU);
-      ctx.arc(0, -20 - lift, 3.3, 0, TAU);
-      ctx.arc(7, -16 - lift, 2.8, 0, TAU);
+      ctx.arc(-7, -17 - lift, 3, 0, TAU);
+      ctx.arc(0, -21 - lift, 3.4, 0, TAU);
+      ctx.arc(7, -17 - lift, 2.8, 0, TAU);
       ctx.fill();
     }
 
@@ -1542,8 +1697,28 @@
       drawStar5(ctx, 32 + i * 33, 29, 11.5, lit ? '#ffe047' : 'rgba(255,255,255,0.22)', lit ? '#996400' : 'rgba(255,255,255,0.5)');
     }
 
-    // Indikator Power-up aktif / Perisai
+    // Indikator Mode Roket Bintang (Cloud Fever) / Power-up aktif / Perisai
     let badgeY = 56;
+    if (r.feverTimer > 0) {
+      const frac = clamp(r.feverTimer / FEVER_TIME, 0, 1);
+      const hue = (animTime * 220) % 360;
+      ctx.fillStyle = 'rgba(18, 22, 64, 0.72)';
+      ctx.fillRect(14, badgeY, 126, 20);
+      ctx.fillStyle = 'hsl(' + hue + ', 92%, 62%)';
+      ctx.fillRect(16, badgeY + 2, 122 * frac, 16);
+      ctx.font = '700 10px "Lexend", sans-serif';
+      ctx.fillStyle = '#1d1438';
+      ctx.textAlign = 'center';
+      ctx.fillText('ROKET BINTANG 2×', 77, badgeY + 13.5);
+      badgeY += 24;
+    } else if (r.feverCharge > 0) {
+      const frac = clamp(r.feverCharge / FEVER_CHARGE_MAX, 0, 1);
+      ctx.fillStyle = 'rgba(10, 38, 68, 0.45)';
+      ctx.fillRect(14, badgeY, 104, 10);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillRect(16, badgeY + 2, 100 * frac, 6);
+      badgeY += 15;
+    }
     if (r.player.power) {
       const maxT = r.player.power === 'rocket' ? ROCKET_TIME : PROPELLER_TIME;
       const frac = clamp(r.player.powerTimer / maxT, 0, 1);
@@ -1564,21 +1739,30 @@
       ctx.fillText('PERISAI', 24, badgeY + 15);
     }
 
-    // Lencana Kombo Udara di tengah atas
-    if (r.combo >= 2) {
+    // Lencana Kombo Udara & Ujian Babak di tengah atas
+    if (r.feverTimer > 0 || r.combo >= 2) {
       const pop = 1 + Math.sin(animTime * 14) * 0.06;
       ctx.save();
       ctx.translate(W * 0.5, 30);
       ctx.scale(pop, pop);
-      ctx.fillStyle = 'rgba(18, 32, 74, 0.62)';
+      ctx.fillStyle = r.feverTimer > 0 ? 'rgba(66, 24, 118, 0.78)' : 'rgba(18, 32, 74, 0.62)';
       ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(-62, -16, 124, 30, 15) : ctx.rect(-62, -16, 124, 30);
+      ctx.roundRect ? ctx.roundRect(-72, -16, 144, 30, 15) : ctx.rect(-72, -16, 144, 30);
       ctx.fill();
-      ctx.font = '700 14px "Bungee", "Lexend", sans-serif';
+      ctx.font = '700 13.5px "Bungee", "Lexend", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffe45e';
-      ctx.fillText('KOMBO x' + r.combo, 0, 5);
+      ctx.fillText(r.feverTimer > 0 ? 'FEVER 2× · x' + Math.max(2, r.combo) : 'KOMBO x' + r.combo, 0, 5);
       ctx.restore();
+    } else if (r.levelDef.boss) {
+      ctx.fillStyle = 'rgba(112, 54, 10, 0.65)';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(W * 0.5 - 66, 14, 132, 24, 12) : ctx.rect(W * 0.5 - 66, 14, 132, 24);
+      ctx.fill();
+      ctx.font = '700 11px "Lexend", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe580';
+      ctx.fillText('★ UJIAN BABAK ' + (r.levelDef.chapter + 1), W * 0.5, 30);
     }
 
     // Indikator Angin Samping jika kencang
@@ -1680,7 +1864,7 @@
   const shell = Supis.mount({
     id: 'lompat-awan',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'alt', label: 'Tinggi', value: '0%' },
     ],
@@ -1688,7 +1872,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Lompat Awan',
-      text: 'Bantu Piko memantul naik menembus awan, senja, aurora, hingga stratosfer berbintang!',
+      text: 'Bantu Piko memantul naik, picu Mode Roket Bintang, dan taklukkan 50 puncak langit!',
     },
     options: [
       {
@@ -1880,6 +2064,28 @@
       }
     }
 
+    // Aura Pelangi & cincin magnet saat Mode Roket Bintang (Cloud Fever) aktif
+    if (round.feverTimer > 0) {
+      const p = round.player;
+      const py = screenY(p.y + PLAYER_R, camY);
+      const hue = (t * 240) % 360;
+      ctx.save();
+      const aura = ctx.createRadialGradient(p.x, py, 14, p.x, py, 46);
+      aura.addColorStop(0, 'hsla(' + hue + ', 95%, 72%, 0.45)');
+      aura.addColorStop(0.6, 'hsla(' + ((hue + 110) % 360) + ', 95%, 68%, 0.25)');
+      aura.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(p.x, py, 46, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = 'hsla(' + ((hue + 50) % 360) + ', 98%, 74%, 0.7)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(p.x, py, 30 + Math.sin(t * 12) * 3, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Lingkaran kejut Lompat Udara
     if (round.dashFlash > 0) {
       const p = round.player;
@@ -1976,11 +2182,11 @@
       const time = fallTime(p, vy, plat.y);
       if (time < 0.03) continue;
       if (plat.type === 'storm' && stormState(plat, round.time + time) !== 'safe') continue;
-      const x = plat.type === 'moving' ? plat.baseX + Math.sin((round.time + time) * plat.speed + plat.phase) * plat.range : plat.x;
+      const x = (plat.type === 'moving' || plat.type === 'fastmoving') ? plat.baseX + Math.sin((round.time + time) * plat.speed + plat.phase) * plat.range : plat.x;
       const away = Math.abs(wrapDeltaX(p.x, x));
       if (away > time * 285 + plat.w * 0.35) continue;
-      let worth = plat.y * 2.2 - away * 0.6 + ({ spring: 75, summit: 500, fragile: -18, storm: -60 }[plat.type] || 0);
-      if (stars > 1 && plat.type === 'spring' && brain.springs < 4) worth += 460;
+      let worth = plat.y * 2.2 - away * 0.6 + ({ spring: 75, superspring: 115, fastmoving: 18, summit: 500, fragile: -18, storm: -60 }[plat.type] || 0);
+      if (stars > 1 && (plat.type === 'spring' || plat.type === 'superspring') && brain.springs < 4) worth += 460;
       if (star && plat.y > star.y) worth -= 700; // jangan melewati bintang yang belum diambil
       if (!best || worth > best.worth) best = { plat, x, worth };
     }

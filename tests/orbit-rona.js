@@ -43,11 +43,13 @@ function choose(r, color) {
 
 function run(level, delay) {
   let end;
+  let sawFever = false;
   const r = makeRound(level, (name, data) => {
     if (name === 'end') {
       assert(!end);
       end = data;
     }
+    if (name === 'burst' && data.fever) sawFever = true;
     if (name === 'spark') assert(Number.isFinite(data.x) && Number.isFinite(data.y));
   });
   for (let step = 0; !r.done && step < 180 * 60; step++) {
@@ -61,7 +63,7 @@ function run(level, delay) {
   }
   assert(end, level.name);
   assert(Number.isSafeInteger(r.score) && r.score >= 0);
-  return { ...end, level: level.level, shots: r.fired, time: Math.ceil(r.time), score: r.score, chains: r.reactions, best: r.best };
+  return { ...end, level: level.level, shots: r.fired, time: Math.ceil(r.time), score: r.score, chains: r.reactions, best: r.best, sawFever };
 }
 
 const tracks = new Set();
@@ -92,4 +94,5 @@ if (process.argv.includes('--details')) console.table(results);
 const won = results.filter(r => r.win);
 assert.equal(won.length, 50, JSON.stringify(results.filter(r => !r.win)));
 assert.equal(results.filter(r => r.stars === 3).length, 50, JSON.stringify(results.filter(r => r.stars !== 3)));
-console.log('Orbit Rona:', won.length, 'level tuntas,', results.filter(r => r.stars === 3).length, 'dengan tiga bintang. 50 uji tanpa input juga lolos.');
+assert(results.some(r => r.sawFever), 'Demam Orbit harus aktif saat kombo/reaksi tinggi');
+console.log('Orbit Rona:', won.length, 'level tuntas,', results.filter(r => r.stars === 3).length, 'dengan tiga bintang,', results.filter(r => r.sawFever).length, 'level memicu Demam Orbit. 50 uji tanpa input juga lolos.');

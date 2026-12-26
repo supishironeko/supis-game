@@ -1,9 +1,10 @@
 /* node tests/lompat-awan.js
    Verifikasi tanpa dependensi eksternal untuk Lompat Awan:
-   - 20 level dengan name & goal unik
+   - 50 level (5 babak + 5 Ujian Babak) dengan name & goal unik
    - 3 tingkat kesulitan (easy, normal, hard)
    - Generator deterministik bebas celah mustahil (<= 78% tinggi lompatan maks) + 3 bintang + puncak
-   - Simulasi bot pendakian mencapai puncak (win, stars 1..3, score > 0) & jatuh (lose, stars 0)
+   - Mode Roket Bintang (Cloud Fever: magnet bintang + pengali 2x), Awan Pegas Super, Awan Geser Cepat
+   - Simulasi bot pendakian mencapai puncak di 50/50 level (win, stars 1..3, score > 0) & jatuh (lose, stars 0)
    - Integrasi penuh Supis.mount (HUD, kontrol keyboard/pointer, suara, render)
    - 4 skin (awan, rubah, bintang, naga) tanpa Path2D dan preview() berjalan mulus */
 'use strict';
@@ -44,7 +45,7 @@ const cfgWin = { Supis: {} };
 vm.runInNewContext(configSrc, { window: cfgWin });
 const gameMeta = cfgWin.Supis.games.find((g) => g.id === 'lompat-awan');
 assert(gameMeta, 'lompat-awan harus terdaftar di config.js');
-assert.equal(gameMeta.levels, 20);
+assert.equal(gameMeta.levels, 50);
 const expectedSkinIds = Array.from(gameMeta.skins, (s) => s.id);
 assert.deepEqual(expectedSkinIds, ['awan', 'rubah', 'bintang', 'naga']);
 
@@ -75,31 +76,47 @@ for (const id of expectedSkinIds) {
   assert(ctx2.calls.length > 10, 'draw skin ' + id + ' harus menggambar karakter');
 }
 
-/* ---------- 2. Uji inti generator & fisika di 20 level × 3 kesulitan ---------- */
+/* ---------- 2. Uji inti generator & fisika di 50 level × 3 kesulitan ---------- */
 
 const gameSrc = fs.readFileSync(path.join(ROOT, 'js/games/lompat-awan.js'), 'utf8');
+assert(!/\bPath2D\b/.test(gameSrc), 'Game lompat-awan.js tidak boleh bergantung pada Path2D');
 const corePart = gameSrc.split('  /* ---------- Antarmuka & Renderer ---------- */')[0];
 const core = vm.runInNewContext(
-  corePart + '\nreturn { W, H, GRAVITY, JUMP_VY, MAX_JUMP_H, MAX_SAFE_GAP, DIFFS, LEVELS, buildLevel, createRound, updateRound, triggerDash, wrapDeltaX }; })()',
+  corePart + '\nreturn { W, H, GRAVITY, JUMP_VY, MAX_JUMP_H, MAX_SAFE_GAP, CHAPTERS, DIFFS, LEVELS, buildLevel, createRound, updateRound, triggerDash, wrapDeltaX, addFeverCharge }; })()',
   { window: { Supis: {} } }
 );
 
-assert.equal(core.LEVELS.length, 20, 'Harus ada 20 level');
-assert.equal(new Set(core.LEVELS.map((l) => l.name)).size, 20, 'Semua nama level harus unik');
-assert.equal(new Set(core.LEVELS.map((l) => l.goal)).size, 20, 'Semua goal level harus unik');
+assert.equal(core.CHAPTERS.length, 5, 'Harus ada 5 babak');
+assert.equal(core.LEVELS.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(core.LEVELS.map((l) => l.name)).size, 50, 'Semua nama level harus unik');
+assert.equal(new Set(core.LEVELS.map((l) => l.goal)).size, 50, 'Semua goal level harus unik');
+assert.deepEqual(
+  Array.from(core.LEVELS.filter((l) => l.boss), (l) => l.level),
+  [10, 20, 30, 40, 50],
+  'Ujian Babak / Boss harus ada di Lv 10, 20, 30, 40, dan 50'
+);
 assert.deepEqual(Object.keys(core.DIFFS), ['easy', 'normal', 'hard']);
 assert(core.DIFFS.hard.scoreMult === 1.35, 'Hard harus punya bonus skor 1.35x');
 assert(core.DIFFS.easy.startShield === true, 'Easy harus mulai dengan perisai gratis');
 
 const maxAllowedGap = core.MAX_JUMP_H * 0.78;
+let sawSuperSpring = false;
+let sawFastMoving = false;
+let sawMovingStorm = false;
+
 for (const diffKey of ['easy', 'normal', 'hard']) {
   for (const lv of core.LEVELS) {
+    assert.equal(lv.chapter, Math.floor((lv.level - 1) / 10), 'Babak level ' + lv.level + ' harus tepat');
     const w1 = core.buildLevel(lv, diffKey);
     const w2 = core.buildLevel(lv, diffKey);
     // Deterministik: dua panggilan dengan seed sama menghasilkan pijakan identik
     assert.equal(w1.platforms.length, w2.platforms.length);
     assert.equal(w1.spine[1].x, w2.spine[1].x);
     assert.equal(w1.spine[1].y, w2.spine[1].y);
+
+    if (w1.platforms.some((p) => p.type === 'superspring')) sawSuperSpring = true;
+    if (w1.platforms.some((p) => p.type === 'fastmoving')) sawFastMoving = true;
+    if (w1.platforms.some((p) => p.type === 'storm' && p.range > 0)) sawMovingStorm = true;
 
     // 3 bintang & 1 puncak
     assert.equal(w1.stars.length, 3, 'Level ' + lv.level + ' harus punya 3 bintang');
@@ -115,13 +132,42 @@ for (const diffKey of ['easy', 'normal', 'hard']) {
   }
 }
 
+assert(sawSuperSpring, 'Babak 3-5 harus memunculkan Awan Pegas Super');
+assert(sawFastMoving, 'Babak 3-5 harus memunculkan Awan Geser Cepat');
+assert(sawMovingStorm, 'Babak 4-5 harus memunculkan Awan Petir patroli');
+
+// Uji Mode Roket Bintang / Cloud Fever (magnet bintang + pengali skor 2x + suara awan-fever)
+{
+  const feverSounds = [];
+  const r = core.createRound(23, 'normal', (ev, payload) => {
+    if (ev === 'sound') feverSounds.push(payload);
+  });
+  core.addFeverCharge(r, 5);
+  assert(r.feverTimer > 4.5, 'Cloud Fever harus aktif penuh setelah muatan mencapai 5');
+  assert(feverSounds.includes('awan-fever'), 'Aktivasi Cloud Fever harus memicu suara awan-fever');
+  // Posisikan bintang dalam radius magnet lalu perbarui -> bintang harus tertarik dan tertangkap
+  const st = r.world.stars[0];
+  st.x = r.player.x + 95;
+  st.y = r.player.y + 40;
+  const distBefore = Math.hypot(core.wrapDeltaX(r.player.x, st.x), (r.player.y + 19) - st.y);
+  const scoreBefore = r.scoreBase;
+  core.updateRound(r, 1 / 60, { left: false, right: false, pointerActive: false });
+  const distAfter = Math.hypot(core.wrapDeltaX(r.player.x, st.x), (r.player.y + 19) - st.y);
+  assert(st.collected || distAfter < distBefore, 'Magnet Cloud Fever harus menarik bintang mendekati Piko');
+  // Koin saat fever memberi 2x skor (80 poin normal, bukan 40)
+  r.world.coins[0].x = r.player.x;
+  r.world.coins[0].y = r.player.y + 19;
+  core.updateRound(r, 1 / 60, { left: false, right: false, pointerActive: false });
+  assert(r.scoreBase - scoreBefore >= 80, 'Skor selama Cloud Fever harus berlipat 2x');
+}
+
 // Periksa efek kesulitan: easy punya pijakan lebih lebar daripada normal & hard
 const easyLv1 = core.buildLevel(core.LEVELS[0], 'easy');
 const normLv1 = core.buildLevel(core.LEVELS[0], 'normal');
 const hardLv1 = core.buildLevel(core.LEVELS[0], 'hard');
 assert(easyLv1.spine[0].w > normLv1.spine[0].w && normLv1.spine[0].w > hardLv1.spine[0].w);
 
-/* ---------- 3. Simulasi bot pendakian untuk semua 20 level + simulasi jatuh ---------- */
+/* ---------- 3. Simulasi bot pendakian untuk semua 50 level + simulasi jatuh ---------- */
 
 function simulateClimb(levelNum, diffKey) {
   let finished = null;
@@ -130,7 +176,7 @@ function simulateClimb(levelNum, diffKey) {
   });
 
   const dt = 1 / 60;
-  for (let step = 0; step < 60 * 110 && !r.done; step++) {
+  for (let step = 0; step < 60 * 140 && !r.done; step++) {
     const p = r.player;
     // Hitung puncak vertikal saat ini jika tidak ada dorongan lagi
     const apexY = p.vy > 0 ? p.y + (p.vy * p.vy) / (2 * core.GRAVITY) : p.y;
@@ -145,15 +191,15 @@ function simulateClimb(levelNum, diffKey) {
       if (plat.y < r.camY + 8) continue; // Terlalu dekat dasar kamera
       const fallDist = apexY - plat.y;
       const tFall = tToApex + Math.sqrt(Math.max(0, (2 * fallDist) / core.GRAVITY));
-      // Prediksi posisi X pijakan bergerak saat tiba
-      const predX = plat.type === 'moving' && plat.range > 0
+      // Prediksi posisi X pijakan bergerak / geser cepat saat tiba
+      const predX = (plat.type === 'moving' || plat.type === 'fastmoving') && plat.range > 0
         ? plat.baseX + Math.sin((r.time + tFall) * plat.speed + plat.phase) * plat.range
         : plat.x;
       const dx = Math.abs(core.wrapDeltaX(p.x, predX));
       const maxReachX = tFall * 285 + plat.w * 0.35;
       if (dx > maxReachX) continue; // Tidak sempat sampai secara horizontal
 
-      const sc = plat.y * 2.2 - dx * 0.6 + (plat.type === 'spring' ? 75 : 0) + (plat.type === 'summit' ? 500 : 0) - (plat.type === 'fragile' ? 18 : 0);
+      const sc = plat.y * 2.2 - dx * 0.6 + (plat.type === 'superspring' ? 110 : plat.type === 'spring' ? 75 : 0) + (plat.type === 'summit' ? 500 : 0) - (plat.type === 'fragile' ? 18 : 0);
       if (sc > bestScore) {
         bestScore = sc;
         bestPlat = { plat, predX };
@@ -216,14 +262,16 @@ function simulateClimb(levelNum, diffKey) {
 }
 
 const winSummary = [];
-for (let lv = 1; lv <= 20; lv++) {
+for (let lv = 1; lv <= 50; lv++) {
   const res = simulateClimb(lv, 'normal');
   winSummary.push({ lv, stars: res.stars, score: res.score });
 }
 const easyWin = simulateClimb(1, 'easy');
 const hardWin = simulateClimb(1, 'hard');
+const hardBossWin = simulateClimb(50, 'hard');
 assert.equal(easyWin.result, 'win');
 assert.equal(hardWin.result, 'win');
+assert.equal(hardBossWin.result, 'win');
 
 // Simulasi jatuh -> harus kalah dengan result: 'lose', stars: 0
 {
@@ -318,18 +366,18 @@ vm.runInNewContext(gameSrc, {
 assert(mountCfg, 'Supis.mount harus dipanggil');
 assert.equal(mountCfg.id, 'lompat-awan');
 assert.equal(mountCfg.pausable, true);
-assert.equal(mountCfg.campaign.length, 20);
+assert.equal(mountCfg.campaign.length, 50);
 assert.deepEqual(Array.from(mountCfg.options[0].choices, (c) => c.value), ['easy', 'normal', 'hard']);
 assert.equal(mockCanvas.style.touchAction, 'none', 'touchAction canvas harus none');
 
-for (const cue of ['awan-jump', 'awan-spring', 'awan-dash', 'awan-break', 'awan-star', 'awan-rocket', 'awan-stomp', 'awan-zap']) {
+for (const cue of ['awan-jump', 'awan-spring', 'awan-dash', 'awan-break', 'awan-star', 'awan-rocket', 'awan-stomp', 'awan-zap', 'awan-fever']) {
   assert(Array.isArray(definedSounds[cue]), 'Cue suara ' + cue + ' harus didefinisikan');
 }
 
 // Jalankan onStart, dash via Space, dash via tombol pointer, render, pause/resume
 mockShell.state = 'playing';
-mountCfg.onStart({ level: 1, options: { diff: 'easy' } });
-assert.equal(hudValues.level, '1/20');
+mountCfg.onStart({ level: 50, options: { diff: 'easy' } });
+assert.equal(hudValues.level, '50/50');
 assert.equal(keyHandler('Space', { repeat: false }), true);
 assert(playedSounds.has('awan-dash'), 'Space harus memicu suara awan-dash');
 loopUpdate(1 / 60);
@@ -342,8 +390,9 @@ canvasListeners.pointerdown({ x: 426, y: 626, pointerId: 1, preventDefault() {} 
 
 console.log(
   'Lompat Awan OK:',
-  winSummary.length + '/20 level ditaklukkan bot (easy/normal/hard lolos),',
+  winSummary.length + '/50 level ditaklukkan bot (termasuk Boss Lv 50 hard),',
+  '5 babak & 5 Ujian Babak, Cloud Fever + Pegas Super + Awan Geser Cepat valid,',
   'semua celah aman <= ' + maxAllowedGap.toFixed(1) + 'px,',
   '4 skin & preview valid,',
-  '8 cue suara & kontrak Supis.mount terverifikasi.'
+  '9 cue suara & kontrak Supis.mount terverifikasi.'
 );

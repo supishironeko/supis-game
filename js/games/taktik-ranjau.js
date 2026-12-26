@@ -1,6 +1,7 @@
 /* Taktik Ranjau — Modern Tactical Sonar Expedition Minesweeper.
-   20 sektor samudra, 3 tingkat kesulitan, jaminan klik pertama aman 3×3,
-   Chord Reveal, Peti Harta, Radar Sonar, Pelindung Hati, dan 4 skin animatif. */
+   50 sektor samudra dalam 5 Babak (+5 Sektor Boss), 3 tingkat kesulitan,
+   jaminan klik pertama aman 3×3, Chord Reveal, Rantai Sonar (Fever & Isi Radar),
+   Peti Harta & Peti Emas, Radar Sonar, Pelindung Hati, dan 4 skin animatif. */
 (function () {
   'use strict';
 
@@ -9,7 +10,7 @@
   const W = 480;
   const H = 680;
 
-  // Definisi 7 efek suara Web Audio kustom
+  // Definisi 8 efek suara Web Audio kustom
   if (Supis.sound && Supis.sound.define) {
     Supis.sound.define({
       'ranjau-dig': [
@@ -46,6 +47,11 @@
         ['triangle', 1047, 784, 0.18, 0.22, 0.1],
         ['noise', 4200, 2200, 0.08, 0.18, 0.02],
       ],
+      'ranjau-fever': [
+        ['triangle', 659, 988, 0.09, 0.22, 0],
+        ['sine', 988, 1319, 0.12, 0.2, 0.05],
+        ['sine', 1319, 1976, 0.18, 0.18, 0.1],
+      ],
     });
   }
 
@@ -80,126 +86,311 @@
     },
   };
 
-  // 20 Sektor Samudra unik (semua name & goal unik)
+  // 50 Sektor Samudra unik dalam 5 Babak (Boss di Lv 10, 20, 30, 40, 50)
   const LEVELS = [
-    // Lv 1–5: Papan 6×6 sampai 8×8 klasik
+    // ================= BABAK 1 (Lv 1–10): PERAIRAN PERINTIS =================
     {
       name: 'Teluk Perintis',
       goal: 'Buka sektor 6×6 perdana dengan jaminan klik pertama bebas ranjau 3×3.',
-      cols: 6, rows: 6, mines: 6, chests: 0, parTime: 48, coral: [],
+      act: 1, cols: 6, rows: 6, mines: 6, chests: 0, goldenChests: 0, parTime: 48, coral: [],
     },
     {
       name: 'Selat Karang',
       goal: 'Latih deduksi angka di perairan selat 7×7 yang mulai menyempit.',
-      cols: 7, rows: 7, mines: 7, chests: 0, parTime: 62, coral: [],
+      act: 1, cols: 7, rows: 7, mines: 7, chests: 0, goldenChests: 0, parTime: 62, coral: [],
     },
     {
       name: 'Tanjung Kompas',
       goal: 'Tandai ranjau dan picu Chord Reveal untuk membuka beberapa ubin sekaligus.',
-      cols: 7, rows: 8, mines: 8, chests: 0, parTime: 74, coral: [],
+      act: 1, cols: 7, rows: 8, mines: 8, chests: 0, goldenChests: 0, parTime: 74, coral: [],
     },
     {
       name: 'Laguna Tenang',
-      goal: 'Bangun streak buka cepat di laguna 8×8 untuk melipatgandakan skor.',
-      cols: 8, rows: 8, mines: 10, chests: 0, parTime: 86, coral: [],
+      goal: 'Bangun Rantai Sonar buka cepat di laguna 8×8 untuk mengisi energi Radar.',
+      act: 1, cols: 8, rows: 8, mines: 10, chests: 0, goldenChests: 0, parTime: 86, coral: [],
     },
     {
       name: 'Ambang Samudra',
       goal: 'Bersihkan perairan batas samudra dan temukan peti harta pertama.',
-      cols: 8, rows: 8, mines: 11, chests: 1, parTime: 92, coral: [],
+      act: 1, cols: 8, rows: 8, mines: 11, chests: 1, goldenChests: 0, parTime: 92, coral: [],
     },
-    // Lv 6–10: Peta Kepulauan (Karang Penghalang)
     {
       name: 'Atol Kembar',
-      goal: 'Navigasi dua pilar karang kembar di tengah sektor kepulauan.',
-      cols: 8, rows: 8, mines: 10, chests: 1, parTime: 95,
+      goal: 'Navigasi dua pasang pilar karang kembar di tengah sektor kepulauan.',
+      act: 1, cols: 8, rows: 8, mines: 10, chests: 1, goldenChests: 0, parTime: 95,
       coral: [[2, 2], [2, 5], [5, 2], [5, 5]],
     },
     {
       name: 'Lorong Terumbu',
       goal: 'Susuri dua barisan terumbu yang membentuk lorong sonar sempit.',
-      cols: 8, rows: 9, mines: 11, chests: 1, parTime: 105,
+      act: 1, cols: 8, rows: 9, mines: 11, chests: 1, goldenChests: 0, parTime: 105,
       coral: [[2, 1], [2, 2], [2, 3], [2, 4], [6, 3], [6, 4], [6, 5], [6, 6]],
     },
     {
       name: 'Cincin Koral',
       goal: 'Tembus cincin pulau koral dan amankan perairan di dalam laguna.',
-      cols: 9, rows: 9, mines: 12, chests: 2, parTime: 118,
+      act: 1, cols: 9, rows: 9, mines: 12, chests: 2, goldenChests: 0, parTime: 118,
       coral: [[2, 2], [2, 6], [6, 2], [6, 6], [4, 1], [4, 7], [1, 4], [7, 4]],
     },
     {
       name: 'Jembatan Batu',
       goal: 'Seberangi jembatan perairan di antara semenanjung batu karang.',
-      cols: 9, rows: 9, mines: 13, chests: 2, parTime: 122,
+      act: 1, cols: 9, rows: 9, mines: 13, chests: 2, goldenChests: 0, parTime: 122,
       coral: [[0, 4], [1, 4], [2, 4], [6, 4], [7, 4], [8, 4], [4, 0], [4, 1], [4, 7], [4, 8]],
     },
     {
       name: 'Teluk Melingkar',
-      goal: 'Petakan teluk sabit yang menjaga kantong ranjau di sudut karang.',
-      cols: 9, rows: 9, mines: 13, chests: 2, parTime: 128,
+      goal: 'UJIAN BABAK 1: Taklukkan teluk sabit penjaga ranjau dan rebut Peti Emas perdana!',
+      act: 1, boss: true, cols: 9, rows: 9, mines: 14, chests: 2, goldenChests: 1, parTime: 130,
       coral: [[1, 2], [1, 3], [2, 1], [6, 1], [7, 2], [7, 3], [2, 7], [6, 7], [4, 7]],
     },
-    // Lv 11–15: Peti Harta Tersembunyi & Papan 9×10
+
+    // ================= BABAK 2 (Lv 11–20): GUGUS HARTA & MERCUSUAR =================
     {
       name: 'Bangkai Galeon',
       goal: 'Gali tiga peti harta karun di sekitar kerangka kapal galeon kuno.',
-      cols: 9, rows: 9, mines: 13, chests: 3, parTime: 132,
+      act: 2, cols: 9, rows: 9, mines: 13, chests: 3, goldenChests: 0, parTime: 132,
       coral: [[3, 2], [3, 6], [4, 2], [4, 6], [5, 2], [5, 6], [6, 3], [6, 5]],
     },
     {
       name: 'Gugus Permata',
       goal: 'Eksplorasi gugus pulau berlian 9×10 dengan tiga peti berkilau.',
-      cols: 9, rows: 10, mines: 14, chests: 3, parTime: 142,
+      act: 2, cols: 9, rows: 10, mines: 14, chests: 3, goldenChests: 0, parTime: 142,
       coral: [[1, 4], [3, 2], [3, 6], [4, 1], [4, 7], [5, 1], [5, 7], [6, 2], [6, 6], [8, 4]],
     },
     {
       name: 'Palung Mutiara',
       goal: 'Kumpulkan empat peti mutiara di tepian dua palung batu kembar.',
-      cols: 9, rows: 10, mines: 15, chests: 4, parTime: 150,
+      act: 2, cols: 9, rows: 10, mines: 15, chests: 4, goldenChests: 0, parTime: 150,
       coral: [[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [3, 6], [4, 6], [5, 6], [6, 6], [7, 6]],
     },
     {
       name: 'Karang Labirin',
       goal: 'Kuasai jalur karang berliku 9×10 sambil mengamankan empat harta laut.',
-      cols: 9, rows: 10, mines: 15, chests: 4, parTime: 158,
+      act: 2, cols: 9, rows: 10, mines: 15, chests: 4, goldenChests: 0, parTime: 158,
       coral: [[2, 1], [2, 2], [2, 3], [4, 5], [4, 6], [4, 7], [6, 1], [6, 2], [6, 3], [8, 5]],
     },
     {
       name: 'Benteng Mercusuar',
       goal: 'Runtuhkan kepungan ranjau di empat bastion sudut benteng mercusuar.',
-      cols: 9, rows: 10, mines: 16, chests: 4, parTime: 164,
+      act: 2, cols: 9, rows: 10, mines: 16, chests: 4, goldenChests: 1, parTime: 164,
       coral: [[1, 1], [1, 7], [2, 1], [2, 7], [7, 1], [7, 7], [8, 1], [8, 7], [4, 4]],
     },
-    // Lv 16–20: Sektor Laut Dalam 10×10 – 10×11
     {
       name: 'Arus Gelap',
       goal: 'Hadapi sektor laut dalam 10×10 dengan formasi karang arus diagonal.',
-      cols: 10, rows: 10, mines: 17, chests: 4, parTime: 175,
+      act: 2, cols: 10, rows: 10, mines: 17, chests: 4, goldenChests: 1, parTime: 175,
       coral: [[1, 1], [2, 2], [3, 3], [6, 6], [7, 7], [8, 8], [1, 8], [2, 7], [7, 2], [8, 1]],
     },
     {
       name: 'Ngarai Vulkanik',
       goal: 'Pindai ngarai bawah laut berkepadatan tinggi dan amankan lima peti.',
-      cols: 10, rows: 10, mines: 18, chests: 5, parTime: 184,
+      act: 2, cols: 10, rows: 10, mines: 18, chests: 5, goldenChests: 1, parTime: 184,
       coral: [[1, 3], [2, 3], [3, 3], [6, 3], [7, 3], [8, 3], [1, 6], [2, 6], [3, 6], [6, 6], [7, 6], [8, 6]],
     },
     {
       name: 'Kepulauan Kabut',
       goal: 'Petakan kepulauan luas 10×11 berkabut dengan lima peti ekspedisi.',
-      cols: 10, rows: 11, mines: 19, chests: 5, parTime: 198,
+      act: 2, cols: 10, rows: 11, mines: 19, chests: 5, goldenChests: 1, parTime: 198,
       coral: [[1, 2], [1, 7], [3, 4], [3, 5], [5, 1], [5, 8], [7, 4], [7, 5], [9, 2], [9, 7], [5, 4], [5, 5]],
     },
     {
       name: 'Gardu Abisal',
       goal: 'Tembus bilik pertahanan ranjau berlapis di jantung gardu abisal.',
-      cols: 10, rows: 11, mines: 20, chests: 5, parTime: 210,
+      act: 2, cols: 10, rows: 11, mines: 20, chests: 5, goldenChests: 1, parTime: 210,
       coral: [[2, 2], [2, 3], [2, 6], [2, 7], [5, 0], [5, 1], [5, 8], [5, 9], [8, 2], [8, 3], [8, 6], [8, 7], [4, 4], [6, 5]],
     },
     {
       name: 'Palung Sonar Terakhir',
-      goal: 'Taklukkan sektor puncak 10×11 dan bersihkan Palung Sonar Terakhir!',
-      cols: 10, rows: 11, mines: 21, chests: 6, parTime: 225,
+      goal: 'UJIAN BABAK 2: Bersihkan gerbang Palung Sonar dan amankan dua Peti Emas!',
+      act: 2, boss: true, cols: 10, rows: 11, mines: 21, chests: 6, goldenChests: 2, parTime: 225,
       coral: [[1, 4], [1, 5], [3, 1], [3, 2], [3, 7], [3, 8], [5, 3], [5, 6], [7, 1], [7, 2], [7, 7], [7, 8], [9, 4], [9, 5]],
+    },
+
+    // ================= BABAK 3 (Lv 21–30): KEPULAUAN EMAS & KORAL EPIK =================
+    {
+      name: 'Samudra Jam Pasir',
+      goal: 'Urai dua cekungan jam pasir yang dihubungkan kanal sonar sempit di tengah.',
+      act: 3, cols: 10, rows: 10, mines: 18, chests: 4, goldenChests: 1, parTime: 188,
+      coral: [[4, 0], [4, 1], [4, 2], [4, 7], [4, 8], [4, 9], [5, 0], [5, 1], [5, 2], [5, 7], [5, 8], [5, 9]],
+    },
+    {
+      name: 'Kepulauan Trisula',
+      goal: 'Pindai tiga semenanjung karang berbentuk trisula dan picu Demam Sonar.',
+      act: 3, cols: 10, rows: 10, mines: 19, chests: 5, goldenChests: 1, parTime: 194,
+      coral: [[2, 2], [3, 2], [4, 2], [5, 2], [2, 5], [3, 5], [4, 5], [2, 7], [3, 7], [4, 7], [5, 7], [7, 4], [7, 5]],
+    },
+    {
+      name: 'Pelabuhan Lentera',
+      goal: 'Bersihkan dermaga karang bertingkat dan lindungi jalur menuju peti emas.',
+      act: 3, cols: 10, rows: 10, mines: 19, chests: 5, goldenChests: 2, parTime: 198,
+      coral: [[1, 1], [1, 2], [1, 7], [1, 8], [4, 3], [4, 6], [6, 3], [6, 6], [8, 1], [8, 2], [8, 7], [8, 8]],
+    },
+    {
+      name: 'Terumbu Spiral',
+      goal: 'Ikuti lengkungan terumbu spiral tanpa terpancing ranjau di tikungan tajam.',
+      act: 3, cols: 10, rows: 11, mines: 20, chests: 5, goldenChests: 2, parTime: 206,
+      coral: [[2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [7, 3], [7, 4], [7, 5], [7, 6], [6, 2], [5, 2]],
+    },
+    {
+      name: 'Teluk Bintang Laut',
+      goal: 'Temukan celah aman di sekitar gugus karang bintang lima di jantung teluk.',
+      act: 3, cols: 10, rows: 11, mines: 20, chests: 5, goldenChests: 2, parTime: 212,
+      coral: [[1, 4], [1, 5], [4, 1], [4, 8], [5, 4], [5, 5], [6, 1], [6, 8], [9, 2], [9, 7], [3, 3], [3, 6], [7, 3], [7, 6]],
+    },
+    {
+      name: 'Karang Mahkota',
+      goal: 'Susuri puncak mahkota terumbu dan panen bonus Rantai Sonar hingga 3×.',
+      act: 3, cols: 10, rows: 11, mines: 21, chests: 6, goldenChests: 2, parTime: 218,
+      coral: [[2, 1], [2, 4], [2, 5], [2, 8], [3, 2], [3, 7], [6, 2], [6, 3], [6, 6], [6, 7], [8, 4], [8, 5]],
+    },
+    {
+      name: 'Selat Pirus',
+      goal: 'Buka koridor ganda Selat Pirus yang dijepit dinding batu sejajar.',
+      act: 3, cols: 10, rows: 11, mines: 21, chests: 6, goldenChests: 2, parTime: 222,
+      coral: [[1, 3], [2, 3], [4, 3], [5, 3], [7, 3], [8, 3], [2, 6], [3, 6], [5, 6], [6, 6], [8, 6], [9, 6]],
+    },
+    {
+      name: 'Atol Bulan Sabit',
+      goal: 'Pecahkan deduksi ranjau di dua lengkung atol sabit yang saling berhadapan.',
+      act: 3, cols: 10, rows: 11, mines: 22, chests: 6, goldenChests: 2, parTime: 226,
+      coral: [[2, 2], [3, 1], [4, 1], [5, 1], [6, 2], [4, 7], [5, 8], [6, 8], [7, 8], [8, 7], [2, 6], [8, 3]],
+    },
+    {
+      name: 'Reruntuhan Atlantis',
+      goal: 'Gali pilar tenggelam kota kuno dan hindari jebakan ranjau di sudut kuil.',
+      act: 3, cols: 10, rows: 11, mines: 22, chests: 6, goldenChests: 2, parTime: 232,
+      coral: [[1, 1], [1, 4], [1, 5], [1, 8], [4, 2], [4, 7], [6, 2], [6, 7], [9, 1], [9, 4], [9, 5], [9, 8]],
+    },
+    {
+      name: 'Kubah Emas Samudra',
+      goal: 'UJIAN BABAK 3: Tembus Kubah Emas berpelindung karang dan kuasai tiga Peti Emas!',
+      act: 3, boss: true, cols: 10, rows: 11, mines: 23, chests: 6, goldenChests: 3, parTime: 240,
+      coral: [[2, 3], [2, 6], [3, 2], [3, 7], [5, 1], [5, 4], [5, 5], [5, 8], [7, 2], [7, 7], [8, 3], [8, 6]],
+    },
+
+    // ================= BABAK 4 (Lv 31–40): NGARAI VULKANIK & ARUS ABISAL =================
+    {
+      name: 'Kawah Asap Biru',
+      goal: 'Masuki sektor vulkanik 11×11 dengan kawah karang terbuka di pusat peta.',
+      act: 4, cols: 11, rows: 11, mines: 23, chests: 5, goldenChests: 2, parTime: 238,
+      coral: [[3, 4], [3, 6], [4, 3], [4, 7], [6, 3], [6, 7], [7, 4], [7, 6], [5, 5]],
+    },
+    {
+      name: 'Jalur Magma Dingin',
+      goal: 'Ikuti alur retakan lava beku dan gunakan Chord Reveal untuk melesat.',
+      act: 4, cols: 11, rows: 11, mines: 24, chests: 6, goldenChests: 2, parTime: 244,
+      coral: [[1, 2], [2, 3], [3, 4], [4, 5], [6, 5], [7, 6], [8, 7], [9, 8], [2, 8], [3, 7], [7, 3], [8, 2]],
+    },
+    {
+      name: 'Gua Kristal Hitam',
+      goal: 'Petakan lorong gua abisal 11×11 yang diapit empat gugus batu obsidian.',
+      act: 4, cols: 11, rows: 11, mines: 24, chests: 6, goldenChests: 2, parTime: 250,
+      coral: [[2, 2], [2, 3], [3, 2], [2, 7], [2, 8], [3, 8], [7, 2], [8, 2], [8, 3], [7, 8], [8, 7], [8, 8]],
+    },
+    {
+      name: 'Arus Pusaran Utara',
+      goal: 'Kendalikan pusaran baling-baling karang di perairan dalam 11×11.',
+      act: 4, cols: 11, rows: 11, mines: 25, chests: 6, goldenChests: 2, parTime: 254,
+      coral: [[1, 5], [2, 5], [3, 5], [5, 1], [5, 2], [5, 3], [5, 7], [5, 8], [5, 9], [7, 5], [8, 5], [9, 5]],
+    },
+    {
+      name: 'Palung Gelombang',
+      goal: 'Seberangi barisan karang bergelombang sambil menjaga Rantai Sonar tetap menyala.',
+      act: 4, cols: 11, rows: 11, mines: 25, chests: 6, goldenChests: 3, parTime: 258,
+      coral: [[2, 1], [3, 2], [2, 3], [3, 4], [2, 5], [3, 6], [2, 7], [3, 8], [2, 9], [7, 2], [8, 4], [7, 6], [8, 8]],
+    },
+    {
+      name: 'Menara Badai Laut',
+      goal: 'Runtuhkan ranjau di sekeliling dua menara karang kembar setinggi sektor.',
+      act: 4, cols: 11, rows: 11, mines: 26, chests: 6, goldenChests: 3, parTime: 264,
+      coral: [[2, 3], [3, 3], [4, 3], [6, 3], [7, 3], [8, 3], [2, 7], [3, 7], [4, 7], [6, 7], [7, 7], [8, 7], [5, 5]],
+    },
+    {
+      name: 'Labirin Basalt',
+      goal: 'Pecahkan teka-teki angka di antara tiang-tiang basalt berselang-seling.',
+      act: 4, cols: 11, rows: 11, mines: 26, chests: 7, goldenChests: 3, parTime: 270,
+      coral: [[1, 3], [1, 7], [3, 1], [3, 5], [3, 9], [5, 3], [5, 7], [7, 1], [7, 5], [7, 9], [9, 3], [9, 7]],
+    },
+    {
+      name: 'Patahan Samudra',
+      goal: 'Jelajahi dua sisi patahan tektonik bawah laut berkepadatan ranjau tinggi.',
+      act: 4, cols: 11, rows: 12, mines: 27, chests: 7, goldenChests: 3, parTime: 278,
+      coral: [[2, 4], [3, 4], [4, 5], [5, 5], [6, 5], [7, 6], [8, 6], [9, 6], [2, 8], [9, 2], [5, 1], [6, 9]],
+    },
+    {
+      name: 'Benteng Besi Tenggelam',
+      goal: 'Bongkar pertahanan kapal perang karam dan buka seluruh ruang peti harta.',
+      act: 4, cols: 11, rows: 12, mines: 28, chests: 7, goldenChests: 3, parTime: 284,
+      coral: [[2, 2], [2, 5], [2, 8], [4, 3], [4, 7], [6, 1], [6, 5], [6, 9], [8, 3], [8, 7], [10, 2], [10, 5], [10, 8]],
+    },
+    {
+      name: 'Jantung Kaldera Abisal',
+      goal: 'UJIAN BABAK 4: Jinakkan ranjau di sekitar Kaldera Abisal dan raih empat Peti Emas!',
+      act: 4, boss: true, cols: 11, rows: 12, mines: 29, chests: 7, goldenChests: 4, parTime: 292,
+      coral: [[1, 5], [2, 3], [2, 7], [4, 2], [4, 8], [5, 4], [5, 6], [6, 4], [6, 6], [7, 2], [7, 8], [9, 3], [9, 7], [10, 5]],
+    },
+
+    // ================= BABAK 5 (Lv 41–50): ZONA LEVIATHAN & SAMUDRA TERDALAM =================
+    {
+      name: 'Gerbang Leviathan',
+      goal: 'Masuki zona terdalam 11×12 dan lewati dua sayap gerbang batu raksasa.',
+      act: 5, cols: 11, rows: 12, mines: 28, chests: 6, goldenChests: 3, parTime: 288,
+      coral: [[2, 1], [2, 2], [2, 8], [2, 9], [5, 3], [5, 7], [6, 3], [6, 7], [9, 1], [9, 2], [9, 8], [9, 9]],
+    },
+    {
+      name: 'Hutan Karang Gelap',
+      goal: 'Baca pola angka rapat di tengah gugusan karang gelap yang terpencar.',
+      act: 5, cols: 11, rows: 12, mines: 29, chests: 7, goldenChests: 3, parTime: 294,
+      coral: [[1, 2], [1, 8], [3, 4], [3, 6], [5, 2], [5, 5], [5, 8], [7, 3], [7, 7], [9, 1], [9, 5], [9, 9], [10, 3], [10, 7]],
+    },
+    {
+      name: 'Koridor Hiu Besi',
+      goal: 'Potong jalur patroli ranjau sejajar dengan presisi deduksi tingkat tinggi.',
+      act: 5, cols: 11, rows: 12, mines: 29, chests: 7, goldenChests: 3, parTime: 298,
+      coral: [[2, 2], [2, 3], [2, 4], [4, 6], [4, 7], [4, 8], [7, 2], [7, 3], [7, 4], [9, 6], [9, 7], [9, 8], [5, 1], [6, 9]],
+    },
+    {
+      name: 'Kuil Neptunus',
+      goal: 'Susuri serambi kuil dasar laut berkolom simetris dan kumpulkan pusaka emas.',
+      act: 5, cols: 11, rows: 12, mines: 30, chests: 7, goldenChests: 3, parTime: 304,
+      coral: [[2, 2], [2, 4], [2, 6], [2, 8], [5, 2], [5, 8], [6, 2], [6, 8], [9, 2], [9, 4], [9, 6], [9, 8]],
+    },
+    {
+      name: 'Lembah Biokilau',
+      goal: 'Nyalakan Demam Sonar di lembah bercahaya untuk mengisi Radar cadangan.',
+      act: 5, cols: 11, rows: 12, mines: 30, chests: 7, goldenChests: 4, parTime: 308,
+      coral: [[1, 5], [3, 2], [3, 8], [4, 4], [4, 6], [6, 1], [6, 9], [7, 4], [7, 6], [8, 2], [8, 8], [10, 5]],
+    },
+    {
+      name: 'Pusaran Cakrawala',
+      goal: 'Kuasai empat cincin pusaran karang yang melindungi sektor barat hingga timur.',
+      act: 5, cols: 11, rows: 12, mines: 31, chests: 7, goldenChests: 4, parTime: 314,
+      coral: [[2, 3], [3, 2], [2, 7], [3, 8], [5, 4], [5, 6], [6, 4], [6, 6], [8, 2], [9, 3], [8, 8], [9, 7]],
+    },
+    {
+      name: 'Benteng Kraken',
+      goal: 'Patahkan kepungan tentakel karang di sekitar markas ranjau Kraken.',
+      act: 5, cols: 11, rows: 12, mines: 31, chests: 8, goldenChests: 4, parTime: 320,
+      coral: [[1, 1], [2, 2], [1, 9], [2, 8], [4, 5], [5, 3], [5, 7], [7, 5], [9, 2], [10, 1], [9, 8], [10, 9], [6, 1], [6, 9]],
+    },
+    {
+      name: 'Samudra Tanpa Dasar',
+      goal: 'Buktikan ketenangan deduksi di perairan terbuka luas penuh ranjau tersembunyi.',
+      act: 5, cols: 11, rows: 12, mines: 32, chests: 8, goldenChests: 4, parTime: 326,
+      coral: [[3, 3], [3, 7], [5, 5], [6, 5], [8, 3], [8, 7], [1, 5], [10, 5]],
+    },
+    {
+      name: 'Tembok Terakhir Abisal',
+      goal: 'Tembus barisan pertahanan terakhir sebelum singgasana Palung Leviathan.',
+      act: 5, cols: 11, rows: 12, mines: 32, chests: 8, goldenChests: 4, parTime: 332,
+      coral: [[2, 1], [2, 3], [2, 7], [2, 9], [5, 2], [5, 4], [5, 6], [5, 8], [8, 1], [8, 3], [8, 7], [8, 9], [10, 5]],
+    },
+    {
+      name: 'Mahkota Palung Leviathan',
+      goal: 'BOSS AKHIR BABAK 5: Taklukkan sektor puncak 11×12 dan jadilah Master Sonar Samudra!',
+      act: 5, boss: true, cols: 11, rows: 12, mines: 33, chests: 8, goldenChests: 5, parTime: 345,
+      coral: [[1, 5], [2, 2], [2, 8], [4, 1], [4, 4], [4, 6], [4, 9], [7, 1], [7, 4], [7, 6], [7, 9], [9, 2], [9, 8], [10, 5]],
     },
   ];
 
@@ -231,8 +422,11 @@
   let wrongFlagCount = 0;
   let chestsFound = 0;
   let totalChests = 0;
+  let goldenChestsFound = 0;
+  let totalGoldenChests = 0;
   let radars = 1;
   let radarsUsed = 0;
+  let radarEarned = 0;
   let shields = 0;
   let shieldTriggered = false;
   let score = 0;
@@ -243,7 +437,11 @@
   let hoverR = -1;
   let hoverC = -1;
   let streak = 0;
+  let chordChain = 0;
   let streakTimer = 0;
+  let sonarCharge = 0; // 0..100 -> otomatis isi +1 Radar Sonar!
+  let feverActive = false;
+  let feverGlow = 0;
   let shake = 0;
   let flashAlpha = 0;
   let flashColor = '#3ef0d0';
@@ -295,8 +493,9 @@
   }
 
   function streakMultiplier() {
-    if (streak >= 10) return 2.5;
-    if (streak >= 6) return 2.0;
+    if (streak >= 11) return 3.0;
+    if (streak >= 8) return 2.5;
+    if (streak >= 5) return 2.0;
     if (streak >= 3) return 1.5;
     if (streak >= 2) return 1.25;
     return 1.0;
@@ -338,13 +537,36 @@
 
   function spawnPopup(x, y, text, color) {
     popups.push({
-      x: Math.max(54, Math.min(W - 54, x)),
-      y: Math.max(90, Math.min(560, y)),
+      x: Math.max(66, Math.min(W - 66, x)),
+      y: Math.max(92, Math.min(556, y)),
       text: String(text),
       color: color || '#3ef0d0',
       t: 0,
-      duration: 1.05,
+      duration: 1.1,
     });
+  }
+
+  function addSonarCharge(amount, cx, cy) {
+    if (amount <= 0) return;
+    sonarCharge += amount;
+    while (sonarCharge >= 100) {
+      sonarCharge -= 100;
+      radarEarned++;
+      if (radars < 4) {
+        radars++;
+        spawnPopup(cx, cy - 22, 'SONAR PENUH! +1 RADAR', '#3ef0d0');
+      } else {
+        const overPts = Math.round(160 * diff.scoreMul);
+        score += overPts;
+        spawnPopup(cx, cy - 22, 'SONAR OVERLOAD +' + overPts, '#ffd452');
+      }
+      spawnWave(cx, cy, 170, 0.72);
+      spawnParticles(cx, cy, 16, ['#3ef0d0', '#ffd452', '#ffffff'], 1.25);
+      flashColor = '#3ef0d0';
+      flashAlpha = Math.max(flashAlpha, 0.18);
+      if (Supis.sound) Supis.sound.play('ranjau-fever');
+      updateHud();
+    }
   }
 
   function updateHud() {
@@ -381,6 +603,7 @@
           coral: isCoral,
           mine: false,
           chest: false,
+          goldenChest: false,
           chestOpened: false,
           revealed: false,
           flagged: false,
@@ -397,8 +620,8 @@
     }
 
     // Hitung ukuran sel agar pas dan tajam di papan
-    const marginTop = 22; // ruang label kolom A..J
-    const marginLeft = 20; // ruang label baris 1..11
+    const marginTop = 22; // ruang label kolom A..K
+    const marginLeft = 20; // ruang label baris 1..12
     const availW = BOARD_BOX.w - marginLeft - 8;
     const availH = BOARD_BOX.h - marginTop - 8;
     const cell = Math.floor(Math.min(availW / cols, availH / rows));
@@ -408,26 +631,33 @@
     const oy = Math.round(BOARD_BOX.y + marginTop + (availH - bh) / 2);
     layout = { cell, ox, oy, bw, bh };
 
-    // Hitung jumlah ranjau sesuai kesulitan (pasti sisakan >= 10 sel aman agar 3x3 klik pertama selalu aman)
+    // Hitung jumlah ranjau sesuai kesulitan (sisakan >= 10 sel aman agar 3x3 klik pertama selalu aman)
     const rawMines = Math.round(lv.mines * diff.mineMul);
     totalMines = Math.max(3, Math.min(totalPlayable - 10, rawMines));
     totalSafe = totalPlayable - totalMines;
     totalChests = Math.min(lv.chests || 0, Math.max(0, totalSafe - 1));
+    totalGoldenChests = Math.min(lv.goldenChests || 0, totalChests);
 
     generated = false;
     revealedSafe = 0;
     flaggedCount = 0;
     wrongFlagCount = 0;
     chestsFound = 0;
+    goldenChestsFound = 0;
     radars = diff.radars;
     radarsUsed = 0;
+    radarEarned = 0;
     shields = diff.shields;
     shieldTriggered = false;
     score = 0;
     elapsed = 0;
     toolMode = 'dig';
     streak = 0;
+    chordChain = 0;
     streakTimer = 0;
+    sonarCharge = 0;
+    feverActive = false;
+    feverGlow = 0;
     shake = 0;
     flashAlpha = 0;
     particles = [];
@@ -511,7 +741,7 @@
       }
     }
 
-    // Sebar Peti Harta tersembunyi di sel aman (utamakan di luar titik klik pertama agar ditemukan saat eksplorasi)
+    // Sebar Peti Harta & Peti Harta Emas di sel aman (utamakan di luar titik klik pertama)
     const chestPool = [];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -524,6 +754,9 @@
     shuffle(chestPool);
     for (let i = 0; i < totalChests && i < chestPool.length; i++) {
       chestPool[i].chest = true;
+      if (i < totalGoldenChests) {
+        chestPool[i].goldenChest = true;
+      }
     }
 
     generated = true;
@@ -542,11 +775,27 @@
     if (cell.chest && !cell.chestOpened) {
       cell.chestOpened = true;
       chestsFound++;
-      const bonus = Math.round(150 * diff.scoreMul);
-      score += bonus;
-      if (Supis.sound) Supis.sound.play('ranjau-chest');
-      spawnParticles(center.x, center.y, 14, ['#ffd452', '#fff7b2', '#3ef0d0'], 1.2);
-      spawnPopup(center.x, center.y - 8, 'PETI +' + bonus, '#ffd452');
+      if (cell.goldenChest) {
+        goldenChestsFound++;
+        const bonus = Math.round(300 * diff.scoreMul);
+        score += bonus;
+        if (Supis.sound) Supis.sound.play('ranjau-chest', 1.18);
+        spawnWave(center.x, center.y, layout.cell * 2.5, 0.55);
+        spawnParticles(center.x, center.y, 20, ['#ffe866', '#ffffff', '#ffae2b', '#3ef0d0'], 1.35);
+        spawnPopup(center.x, center.y - 8, 'PETI EMAS +' + bonus + '!', '#ffe866');
+        // Sorot sel sekitar sebagai bonus pindai peti emas
+        forNeighbors(cell.r, cell.c, (nb) => {
+          if (!nb.coral && !nb.revealed) nb.sonarGlow = Math.max(nb.sonarGlow, 1.4);
+        });
+        addSonarCharge(35, center.x, center.y);
+      } else {
+        const bonus = Math.round(150 * diff.scoreMul);
+        score += bonus;
+        if (Supis.sound) Supis.sound.play('ranjau-chest');
+        spawnParticles(center.x, center.y, 14, ['#ffd452', '#fff7b2', '#3ef0d0'], 1.2);
+        spawnPopup(center.x, center.y - 8, 'PETI +' + bonus, '#ffd452');
+        addSonarCharge(18, center.x, center.y);
+      }
     } else if (Math.random() < 0.45) {
       spawnParticles(center.x, center.y, 3, sparkCols, 0.7);
     }
@@ -592,10 +841,11 @@
       }
     }
 
-    // Bonus tuntas & kecepatan
+    // Bonus tuntas, boss, & kecepatan
     const parLimit = lv.parTime * diff.starTimeMul;
     const timeBonus = Math.max(0, Math.round((parLimit - elapsed) * 4 * diff.scoreMul));
-    const clearBonus = Math.round((120 + levelIndex * 20) * diff.scoreMul);
+    const bossBonus = lv.boss ? 250 : 0;
+    const clearBonus = Math.round((120 + levelIndex * 20 + bossBonus) * diff.scoreMul);
     score = Math.max(0, Math.round(score + clearBonus + timeBonus));
     updateHud();
 
@@ -621,7 +871,7 @@
       result: 'win',
       stars,
       score,
-      title: 'Sektor Aman!',
+      title: lv.boss ? 'Boss Sektor Takluk!' : 'Sektor Aman!',
       message: msg,
     });
     return true;
@@ -646,7 +896,9 @@
       spawnParticles(pt.x, pt.y, 16, ['#3ef0d0', '#ffffff', '#7df9ff'], 1.15);
       spawnPopup(pt.x, pt.y - 10, 'PELINDUNG HATI!', '#3ef0d0');
       streak = 0;
+      chordChain = 0;
       streakTimer = 0;
+      feverActive = false;
       updateHud();
       return;
     }
@@ -680,15 +932,36 @@
 
   function awardDigScore(openedCount, originR, originC, isChord) {
     if (openedCount <= 0) return;
+    const wasFever = feverActive;
     streak = streakTimer > 0 ? streak + 1 : 1;
-    streakTimer = 3.2;
+    streakTimer = 3.6;
+    if (isChord) chordChain++;
+    else chordChain = 0;
+
+    feverActive = streak >= 5;
     const mul = streakMultiplier();
-    const base = openedCount * 14 + (isChord ? 25 : 0);
+    const base = openedCount * 14 + (isChord ? 28 + Math.min(40, chordChain * 8) : 0);
     const pts = Math.round(base * mul * diff.scoreMul);
     score += pts;
+
     const pt = cellCenter(originR, originC);
-    const label = mul > 1 ? '+' + pts + ' ×' + mul : '+' + pts;
-    spawnPopup(pt.x, pt.y - 6, label, isChord ? '#7cf7e4' : '#f6d57a');
+    if (!wasFever && feverActive) {
+      flashColor = '#3ef0d0';
+      flashAlpha = Math.max(flashAlpha, 0.16);
+      spawnWave(pt.x, pt.y, 145, 0.62);
+      spawnParticles(pt.x, pt.y, 14, ['#3ef0d0', '#ffd452', '#ffffff'], 1.15);
+      spawnPopup(pt.x, pt.y - 18, 'DEMAM SONAR ×' + mul + '!', '#3ef0d0');
+      if (Supis.sound) Supis.sound.play('ranjau-fever');
+    } else {
+      const label = mul > 1 ? '+' + pts + ' ×' + mul : '+' + pts;
+      spawnPopup(pt.x, pt.y - 6, label, feverActive ? '#3ef0d0' : isChord ? '#7cf7e4' : '#f6d57a');
+    }
+
+    // Isi energi Rantai Sonar secara otomatis
+    const rawCharge = isChord
+      ? 26 + Math.min(18, chordChain * 6)
+      : Math.min(22, 10 + openedCount * 2);
+    addSonarCharge(Math.round(rawCharge * (feverActive ? 1.25 : 1)), pt.x, pt.y);
     updateHud();
   }
 
@@ -725,8 +998,8 @@
     if (openedTotal > 0) {
       cell.chordFlash = 0.55;
       const pt = cellCenter(r, c);
-      spawnWave(pt.x, pt.y, layout.cell * 2.2, 0.42);
-      if (Supis.sound) Supis.sound.play('ranjau-chord', Math.min(1.35, 1 + streak * 0.04));
+      spawnWave(pt.x, pt.y, layout.cell * 2.4, 0.44);
+      if (Supis.sound) Supis.sound.play('ranjau-chord', Math.min(1.42, 1 + streak * 0.04));
       awardDigScore(openedTotal, r, c, true);
       checkVictory();
       return true;
@@ -756,7 +1029,7 @@
 
     const opened = floodReveal(r, c);
     if (opened > 0) {
-      if (Supis.sound) Supis.sound.play('ranjau-dig', Math.min(1.4, 1 + streak * 0.035));
+      if (Supis.sound) Supis.sound.play('ranjau-dig', Math.min(1.45, 1 + streak * 0.035));
       awardDigScore(opened, r, c, false);
       checkVictory();
       return true;
@@ -1013,8 +1286,13 @@
 
     if (streakTimer > 0) {
       streakTimer = Math.max(0, streakTimer - dt);
-      if (streakTimer === 0) streak = 0;
+      if (streakTimer === 0) {
+        streak = 0;
+        chordChain = 0;
+        feverActive = false;
+      }
     }
+    feverGlow += ((feverActive ? 1 : 0) - feverGlow) * Math.min(1, dt * 6);
     if (shake > 0) shake = Math.max(0, shake - dt);
     if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.6);
 
@@ -1064,18 +1342,19 @@
     const lv = LEVELS[levelIndex];
     // Panel status atas
     roundedRect(ctx, 16, 12, W - 32, 62, 12);
-    ctx.fillStyle = 'rgba(6, 20, 34, 0.84)';
+    ctx.fillStyle = 'rgba(6, 20, 34, 0.86)';
     ctx.fill();
-    ctx.strokeStyle = th.brass;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = feverActive ? '#3ef0d0' : lv.boss ? '#ffd452' : th.brass;
+    ctx.lineWidth = feverActive || lv.boss ? 2.1 : 1.6;
     ctx.stroke();
 
-    // Nama Sektor & Timer
+    // Nama Sektor & Lencana Boss + Timer
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = th.brassBright;
-    ctx.font = '700 13px system-ui, sans-serif';
-    ctx.fillText('SEKTOR ' + (levelIndex + 1) + ' · ' + lv.name.toUpperCase(), 28, 30);
+    ctx.fillStyle = lv.boss ? '#ffe866' : th.brassBright;
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    const titlePrefix = lv.boss ? 'BOSS ' + (levelIndex + 1) + ' · ' : 'S' + (levelIndex + 1) + ' · ';
+    ctx.fillText(titlePrefix + lv.name.toUpperCase(), 28, 30);
 
     // Indikator waktu di kanan atas
     ctx.textAlign = 'right';
@@ -1083,7 +1362,7 @@
     ctx.font = '700 14px system-ui, sans-serif';
     ctx.fillText(Supis.formatTime(elapsed), W - 28, 30);
 
-    // Lencana Pelindung Hati / Streak / Peti
+    // Progres, Peti, Pelindung, & Demam Sonar
     ctx.textAlign = 'left';
     ctx.font = '600 11.5px system-ui, sans-serif';
     let infoX = 28;
@@ -1091,24 +1370,24 @@
     const progressPct = totalSafe > 0 ? Math.round((revealedSafe / totalSafe) * 100) : 0;
 
     // Progress bar kecil
-    const barW = 132;
+    const barW = 112;
     const barH = 9;
     roundedRect(ctx, infoX, infoY - 4.5, barW, barH, 4.5);
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
     ctx.fill();
     if (progressPct > 0) {
       roundedRect(ctx, infoX, infoY - 4.5, Math.max(8, (barW * progressPct) / 100), barH, 4.5);
-      ctx.fillStyle = th.accent;
+      ctx.fillStyle = feverActive ? '#ffd452' : th.accent;
       ctx.fill();
     }
     ctx.fillStyle = th.textMain;
-    ctx.fillText(progressPct + '%', infoX + barW + 8, infoY);
-    infoX += barW + 46;
+    ctx.fillText(progressPct + '%', infoX + barW + 7, infoY);
+    infoX += barW + 42;
 
     if (totalChests > 0) {
       ctx.fillStyle = '#ffd452';
       ctx.fillText('Peti ' + chestsFound + '/' + totalChests, infoX, infoY);
-      infoX += 68;
+      infoX += 64;
     }
 
     if (shields > 0) {
@@ -1116,17 +1395,22 @@
       ctx.fillText('♥ Pelindung', infoX, infoY);
     }
 
-    // Pengali Streak di kanan bawah panel atas
-    if (streak >= 2 && streakTimer > 0) {
+    // Pengali Rantai Sonar / Demam Sonar di kanan bawah panel atas
+    if (feverActive && streakTimer > 0) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#3ef0d0';
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.fillText('DEMAM SONAR ×' + streakMultiplier(), W - 28, infoY);
+    } else if (streak >= 2 && streakTimer > 0) {
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffd452';
-      ctx.font = '700 12.5px system-ui, sans-serif';
-      ctx.fillText('STREAK ×' + streakMultiplier(), W - 28, infoY);
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.fillText('RANTAI ×' + streakMultiplier(), W - 28, infoY);
     } else {
       ctx.textAlign = 'right';
       ctx.fillStyle = th.textDim;
       ctx.font = '600 11px system-ui, sans-serif';
-      ctx.fillText(diff.label, W - 28, infoY);
+      ctx.fillText('Babak ' + (lv.act || 1) + ' · ' + diff.label, W - 28, infoY);
     }
   }
 
@@ -1155,17 +1439,33 @@
       ctx.strokeStyle = disabled ? 'rgba(140, 175, 195, 0.28)' : active ? '#ffffff' : th.brass;
       ctx.stroke();
 
-      // Ikon mini + label + tombol pintas
+      // Label utama & sublabel
       const cx = rect.x + rect.w / 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = disabled ? 'rgba(180, 205, 220, 0.45)' : active ? '#041a24' : th.textMain;
       ctx.font = '800 14px system-ui, sans-serif';
-      ctx.fillText(opts.title, cx, y + 29);
+      ctx.fillText(opts.title, cx, y + (opts.charge !== undefined ? 24 : 29));
 
       ctx.font = '600 11.5px system-ui, sans-serif';
       ctx.fillStyle = disabled ? 'rgba(160, 190, 205, 0.4)' : active ? '#062634' : th.brassBright;
-      ctx.fillText(opts.sub, cx, y + 51);
+      ctx.fillText(opts.sub, cx, y + (opts.charge !== undefined ? 44 : 51));
+
+      // Bilah energi Rantai Sonar di dalam tombol SONAR
+      if (opts.charge !== undefined) {
+        const bx = rect.x + 14;
+        const by = y + 57;
+        const bw = rect.w - 28;
+        const bh = 7;
+        roundedRect(ctx, bx, by, bw, bh, 3.5);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fill();
+        if (opts.charge > 0) {
+          roundedRect(ctx, bx, by, Math.max(6, bw * Math.min(1, opts.charge / 100)), bh, 3.5);
+          ctx.fillStyle = feverActive ? '#ffd452' : '#3ef0d0';
+          ctx.fill();
+        }
+      }
 
       // Denyut radar siap pakai
       if (opts.pulse && !disabled) {
@@ -1199,11 +1499,12 @@
 
     drawBtn(TOOL_BTNS.radar, {
       title: 'SONAR',
-      sub: radars > 0 ? 'R · Sisa ×' + radars : 'Habis',
+      sub: radars > 0 ? 'R · Sisa ×' + radars : 'Isi Rantai',
       active: false,
       disabled: radars <= 0,
       down: pressedBtn === 'radar',
       pulse: radars > 0 && generated,
+      charge: sonarCharge,
     });
   }
 
@@ -1240,25 +1541,33 @@
     // 2. Panel informasi sektor atas
     drawTopBar(ctx, skin, th);
 
-    // 3. Bingkai papan ekspedisi + koordinat maritim
+    // 3. Bingkai papan ekspedisi + koordinat maritim + aura Demam Sonar
     const framePad = 8;
-    roundedRect(
-      ctx,
-      layout.ox - 22,
-      layout.oy - 22,
-      layout.bw + 22 + framePad,
-      layout.bh + 22 + framePad,
-      12
-    );
+    const fx = layout.ox - 22;
+    const fy = layout.oy - 22;
+    const fw = layout.bw + 22 + framePad;
+    const fh = layout.bh + 22 + framePad;
+
+    if (feverGlow > 0.04) {
+      ctx.save();
+      ctx.globalAlpha = feverGlow * (0.45 + 0.25 * Math.sin(t * 7));
+      roundedRect(ctx, fx - 4, fy - 4, fw + 8, fh + 8, 15);
+      ctx.strokeStyle = '#3ef0d0';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    roundedRect(ctx, fx, fy, fw, fh, 12);
     ctx.fillStyle = th.boardBg;
     ctx.fill();
-    ctx.strokeStyle = th.boardBorder;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = feverActive ? '#3ef0d0' : th.boardBorder;
+    ctx.lineWidth = feverActive ? 2.4 : 2;
     ctx.stroke();
 
-    // Label koordinat kolom (A..J) dan baris (1..11)
+    // Label koordinat kolom (A..K) dan baris (1..12)
     ctx.fillStyle = th.textDim;
-    ctx.font = '700 10.5px system-ui, sans-serif';
+    ctx.font = '700 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let c = 0; c < cols; c++) {
@@ -1270,7 +1579,7 @@
     }
 
     // 4. Gambar seluruh ubin grid
-    const numFont = '800 ' + Math.max(13, Math.round(layout.cell * 0.54)) + 'px system-ui, sans-serif';
+    const numFont = '800 ' + Math.max(12, Math.round(layout.cell * 0.54)) + 'px system-ui, sans-serif';
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const cell = grid[r][c];
@@ -1305,6 +1614,20 @@
           if (cell.mine) {
             if (skin) skin.drawMine(ctx, cx, cy, layout.cell, t, cell.exploded);
           } else if (cell.chest) {
+            if (cell.goldenChest) {
+              // Halo emas berkilau di sekitar Peti Harta Emas
+              const pulse = 0.65 + 0.35 * Math.sin(t * 6 + cell.seed);
+              ctx.save();
+              ctx.globalAlpha = 0.45 * pulse;
+              ctx.fillStyle = '#ffe866';
+              ctx.beginPath();
+              ctx.arc(cx, cy, layout.cell * 0.42, 0, TAU);
+              ctx.fill();
+              ctx.strokeStyle = '#fff5b8';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.restore();
+            }
             if (skin) skin.drawChest(ctx, cx, cy, layout.cell, t, cell.chestOpened);
             if (cell.adj > 0) {
               // Tampilkan angka kecil kontras di pojok atas peti agar deduksi tetap 100% terbaca
@@ -1335,7 +1658,7 @@
       const cy = layout.oy + cursorR * layout.cell;
       const pulse = 0.65 + 0.35 * Math.sin(t * 7);
       ctx.save();
-      ctx.strokeStyle = toolMode === 'flag' ? '#ff7a7a' : th.accent;
+      ctx.strokeStyle = toolMode === 'flag' ? '#ff7a7a' : feverActive ? '#ffd452' : th.accent;
       ctx.globalAlpha = pulse;
       ctx.lineWidth = 2.4;
       roundedRect(ctx, cx + 1.5, cy + 1.5, layout.cell - 3, layout.cell - 3, 5);
@@ -1354,7 +1677,7 @@
       }
     }
 
-    // 7. Teks melayang skor / bonus / radar
+    // 7. Teks melayang skor / bonus / radar / fever
     for (const pop of popups) {
       const alpha = Math.max(0, 1 - pop.t / pop.duration);
       ctx.save();
@@ -1369,7 +1692,7 @@
       ctx.restore();
     }
 
-    // 8. Kilatan dampak (ledakan / pelindung)
+    // 8. Kilatan dampak (ledakan / pelindung / fever)
     if (flashAlpha > 0) {
       ctx.fillStyle = flashColor;
       ctx.globalAlpha = flashAlpha;
@@ -1377,7 +1700,7 @@
       ctx.globalAlpha = 1;
     }
 
-    // 9. Panel Alat Bawah Kanvas (Gali / Bendera / Radar Sonar)
+    // 9. Panel Alat Bawah Kanvas (Gali / Bendera / Radar Sonar + Energi)
     drawToolPanel(ctx, th, t);
 
     ctx.restore();
@@ -1387,7 +1710,7 @@
   shell = Supis.mount({
     id: 'taktik-ranjau',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/' + LEVELS.length },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'mines', label: 'Ranjau', value: 6 },
     ],
@@ -1395,7 +1718,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Taktik Ranjau',
-      text: 'Pindai peta sonar, tandai ranjau laut, dan bersihkan 20 sektor samudra. Klik pertama selalu 100% aman!',
+      text: 'Pindai peta sonar, bangun Rantai Sonar untuk mengisi Radar gratis, dan bersihkan 50 sektor samudra. Klik pertama selalu 100% aman!',
     },
     options: [
       {
@@ -1434,6 +1757,7 @@
 
   shell.onKey(handleKey);
   shell.loop(update, render);
+
   /* ---------- AI ---------- */
 
   // Hanya memakai yang terlihat: angka yang sudah terbuka, bendera, dan jumlah ranjau.

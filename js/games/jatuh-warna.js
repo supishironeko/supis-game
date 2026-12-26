@@ -1,4 +1,4 @@
-/* Jatuh Warna • Puzzle Balok Jatuh Taktis Modern (7-Bag, SRS Wall-Kick, Hold, Ghost, 20 Misi).
+/* Jatuh Warna • Puzzle Balok Jatuh Taktis Modern (7-Bag, SRS Wall-Kick, Hold, Ghost, Hiper-Kombo Fever, 50 Misi).
    Tanpa Path2D, Vanilla JS murni, kompatibel penuh desktop & layar sentuh. */
 (function () {
   'use strict';
@@ -29,6 +29,12 @@
         ['sine', 1175, 1568, 0.12, 0.2, 0],
         ['triangle', 1568, 2093, 0.18, 0.18, 0.06],
         ['noise', 5600, 2600, 0.05, 0.1, 0.02],
+      ],
+      'jatuh-fever': [
+        ['triangle', 523, 784, 0.08, 0.2, 0],
+        ['triangle', 784, 1175, 0.1, 0.22, 0.06],
+        ['sine', 1047, 1568, 0.16, 0.24, 0.12],
+        ['sine', 1568, 2093, 0.22, 0.2, 0.19],
       ],
     });
   }
@@ -148,10 +154,10 @@
     '0>3': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
   };
 
-  /* ---------- 20 Misi Unik Kampanye ---------- */
+  /* ---------- 50 Misi Unik Kampanye (5 Babak, Boss di Lv 10, 20, 30, 40, 50) ---------- */
   // Preset baris dasar menggunakan string 10 karakter: '.' kosong, 'G' sampah, 'M' permata, 'B' bom emas
   const LEVELS = [
-    // Lv 1–5: Bersihkan Garis
+    // ===== BABAK 1 (Lv 1–10): Studio Dasar & Tambang Permata =====
     {
       name: 'Langkah Pertama',
       goal: 'Bersihkan 6 garis penuh untuk menguasai ritme studio.',
@@ -207,7 +213,6 @@
       star3: 4000,
       preset: [],
     },
-    // Lv 6–10: Gali Permata
     {
       name: 'Lapisan Kuarsa',
       goal: 'Gali dan pecahkan 3 batu permata berkilau di dasar sumur.',
@@ -276,7 +281,8 @@
     },
     {
       name: 'Harta Safir',
-      goal: 'Tuntaskan penggalian 7 batu permata hingga dasar bersih.',
+      goal: 'Ujian Babak 1: Tuntaskan penggalian 7 batu permata hingga dasar bersih.',
+      boss: true,
       mode: 'gems',
       target: 7,
       gravity: 2.35,
@@ -293,7 +299,8 @@
         'GGGMGGGG.G',
       ],
     },
-    // Lv 11–15: Balok Bom Emas & Gelombang Sampah Naik
+
+    // ===== BABAK 2 (Lv 11–20): Balok Bom Emas & Gelombang Pertama =====
     {
       name: 'Ledakan Emas',
       goal: 'Picu 3 balok bom emas untuk menyapu baris tambahan di bawahnya.',
@@ -377,7 +384,6 @@
         'GGGG.GGGGG',
       ],
     },
-    // Lv 16–20: Kombinasi Gali Permata + Gelombang Sampah + Gravitasi Cepat
     {
       name: 'Galian Kilat',
       goal: 'Gali 5 batu permata saat gelombang sampah merangkak naik.',
@@ -450,7 +456,8 @@
     },
     {
       name: 'Puncak Akrilik',
-      goal: 'Misi akhir: gali 8 batu permata di puncak gravitasi studio!',
+      goal: 'Ujian Babak 2: Gali 8 batu permata di puncak gravitasi studio!',
+      boss: true,
       mode: 'gems',
       target: 8,
       gravity: 4.0,
@@ -466,6 +473,582 @@
         'GGGGMBG.GG',
         'GMGGGG.GGG',
         'GG.GGMGGGG',
+      ],
+    },
+
+    // ===== BABAK 3 (Lv 21–30): Galian Permata Dalam & Gelombang Terpola =====
+    {
+      name: 'Tangga Kuarsa',
+      goal: 'Gali 6 batu permata yang membentuk tangga celah diagonal.',
+      mode: 'gems',
+      target: 6,
+      gravity: 2.9,
+      riseInterval: 0,
+      star2: 2600,
+      star3: 4200,
+      preset: [
+        'GG.MGGGG.G',
+        'GGG.MGGGGG',
+        'GGGG.MGBGG',
+        'GGGGG.MGGG',
+        'GGGG.MGGGG',
+        'GGG.MGGGGG',
+      ],
+    },
+    {
+      name: 'Gelombang Tangga',
+      goal: 'Bersihkan 14 garis sambil mengendalikan gelombang sampah berpola tangga.',
+      mode: 'lines',
+      target: 14,
+      gravity: 3.1,
+      riseInterval: 14,
+      risePattern: 'stairs',
+      star2: 3300,
+      star3: 5200,
+      preset: [
+        'GGGBGGGG.G',
+        'GGGGGGG.GG',
+        'GGGGGG.GGG',
+      ],
+    },
+    {
+      name: 'Sumur Bom Kembar',
+      goal: 'Picu 6 balok bom emas berpasangan untuk menyapu sumur dalam.',
+      mode: 'bombs',
+      target: 6,
+      gravity: 3.2,
+      riseInterval: 15,
+      risePattern: 'center',
+      star2: 2900,
+      star3: 4600,
+      preset: [
+        'GG.BGGGG.G',
+        'GGGG.BGGGG',
+        'G.BGGGGGGG',
+        'GGGGGBGG.G',
+        'GGBGGGG.GG',
+        'GGGG.GBGGG',
+        'GG.GGGGGGG',
+      ],
+    },
+    {
+      name: 'Lembah Berlian Dalam',
+      goal: 'Gali 7 batu permata yang terkubur di lembah celah tengah.',
+      mode: 'gems',
+      target: 7,
+      gravity: 3.35,
+      riseInterval: 15,
+      risePattern: 'center',
+      star2: 3100,
+      star3: 4900,
+      preset: [
+        'GGGM..GGGG',
+        'GGGG.GGGGG',
+        'GGGB..MGGG',
+        'GGGG.MGGGG',
+        'GGGM..BGGG',
+        'GGGG.MGGGG',
+        'GGGM..MGGG',
+      ],
+    },
+    {
+      name: 'Sprint Hiper-Kombo',
+      goal: 'Nyalakan Hiper-Kombo Fever dan tuntaskan 16 garis dengan cepat!',
+      mode: 'lines',
+      target: 16,
+      gravity: 3.55,
+      riseInterval: 0,
+      star2: 3800,
+      star3: 6000,
+      preset: [
+        'GGG.BGGGGG',
+        'GGG.GGGGGG',
+        'GGG.BGGGGG',
+        'GGG.GGGGGG',
+      ],
+    },
+    {
+      name: 'Pilar Zigzag Emas',
+      goal: 'Ledakkan 6 balok bom emas saat gelombang zigzag bergantian kanan-kiri.',
+      mode: 'bombs',
+      target: 6,
+      gravity: 3.6,
+      riseInterval: 14,
+      risePattern: 'zigzag',
+      star2: 3200,
+      star3: 5100,
+      preset: [
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+      ],
+    },
+    {
+      name: 'Terowongan Zamrud Dalam',
+      goal: 'Gali 8 batu permata melintasi lorong sempit berpola tangga.',
+      mode: 'gems',
+      target: 8,
+      gravity: 3.7,
+      riseInterval: 14,
+      risePattern: 'stairs',
+      star2: 3600,
+      star3: 5700,
+      preset: [
+        'GG.MGGGGGG',
+        'GGG.MGBGGG',
+        'GGGG.MGGGG',
+        'GGGGG.MGGG',
+        'GGGG.BMGGG',
+        'GGG.MGGGGG',
+        'GG.MGGGGGG',
+        'G.MGGGGGGG',
+      ],
+    },
+    {
+      name: 'Tepi Bergelombang',
+      goal: 'Bersihkan 16 garis saat gelombang sampah terbuka di tepi kiri-kanan.',
+      mode: 'lines',
+      target: 16,
+      gravity: 3.85,
+      riseInterval: 12.5,
+      risePattern: 'edges',
+      star2: 4000,
+      star3: 6300,
+      preset: [
+        '.GGGBGGGGG',
+        'GGGGGBGGG.',
+        '.GGGGGGGGG',
+      ],
+    },
+    {
+      name: 'Rantai Detonasi Dalam',
+      goal: 'Picu 7 balok bom emas untuk meruntuhkan delapan lapisan batuan.',
+      mode: 'bombs',
+      target: 7,
+      gravity: 3.95,
+      riseInterval: 13.5,
+      risePattern: 'stairs',
+      star2: 3700,
+      star3: 5800,
+      preset: [
+        'GG.BGGGGGG',
+        'GGGG.BGGGG',
+        'GGBGGG.GGG',
+        'GGGGGBGG.G',
+        'GG.BGGGGGG',
+        'GGGG.GBGGG',
+        'G.BGGGGGGG',
+        'GGGGGG.GGG',
+      ],
+    },
+    {
+      name: 'Kawah Permata Dalam',
+      goal: 'Ujian Babak 3: Gali 9 batu permata dalam dengan bantuan bom emas & gelombang tangga!',
+      boss: true,
+      mode: 'gems',
+      target: 9,
+      gravity: 4.15,
+      riseInterval: 13,
+      risePattern: 'stairs',
+      star2: 4300,
+      star3: 6800,
+      preset: [
+        'GG.MGBGGGG',
+        'GGGG.MGGGG',
+        'GMGGGG.GGG',
+        'GGGGMGG.GG',
+        'GG.BGGMGGG',
+        'GGGG.MGGGG',
+        'GGGMGGGG.G',
+        'GG.BGGMGGG',
+        'GGGG.GMGGG',
+      ],
+    },
+
+    // ===== BABAK 4 (Lv 31–40): Gelombang Terpola & Uji Kecepatan Gravitasi =====
+    {
+      name: 'Gravitasi Kilat I',
+      goal: 'Uji kecepatan pertama: bersihkan 14 garis pada gravitasi berkecepatan tinggi!',
+      mode: 'lines',
+      target: 14,
+      gravity: 4.4,
+      riseInterval: 0,
+      star2: 3900,
+      star3: 6200,
+      preset: [],
+    },
+    {
+      name: 'Sumur Tengah Bergema',
+      goal: 'Gali 7 batu permata sementara gelombang berpola celah tengah terus naik.',
+      mode: 'gems',
+      target: 7,
+      gravity: 4.25,
+      riseInterval: 12.5,
+      risePattern: 'center',
+      star2: 3800,
+      star3: 6000,
+      preset: [
+        'GGGM..BGGG',
+        'GGGB..MGGG',
+        'GGGM..GGGG',
+        'GGGM..GGGG',
+        'GGGG..MGGG',
+        'GGGM..BGGG',
+        'GGGG..MGGG',
+      ],
+    },
+    {
+      name: 'Badai Zigzag',
+      goal: 'Bersihkan 16 garis menghadapi gelombang sampah zigzag yang rapat.',
+      mode: 'lines',
+      target: 16,
+      gravity: 4.5,
+      riseInterval: 11.5,
+      risePattern: 'zigzag',
+      star2: 4400,
+      star3: 6900,
+      preset: [
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+        'G.GGGGGGGG',
+      ],
+    },
+    {
+      name: 'Pabrik Bom Neon',
+      goal: 'Picu 7 balok bom emas di gravitasi cepat dengan celah pinggir.',
+      mode: 'bombs',
+      target: 7,
+      gravity: 4.55,
+      riseInterval: 12,
+      risePattern: 'edges',
+      star2: 4100,
+      star3: 6400,
+      preset: [
+        '.BGGGGGGGG',
+        'GGGGGGGGB.',
+        '.GBGGGGGGG',
+        'GGGGGGGBG.',
+        '.BGGGGGGGG',
+        'GGGGGGGGB.',
+        '.GGBGGGGGG',
+      ],
+    },
+    {
+      name: 'Gravitasi Kilat II',
+      goal: 'Uji refleks: runtuhkan 16 garis dengan gravitasi menembus batas studio!',
+      mode: 'lines',
+      target: 16,
+      gravity: 4.9,
+      riseInterval: 0,
+      star2: 4600,
+      star3: 7200,
+      preset: [
+        'GGGG.BGGGG',
+        'GGGG.GGGGG',
+      ],
+    },
+    {
+      name: 'Brankas Rubi Dalam',
+      goal: 'Gali 8 batu permata berlapis bom di tengah gelombang tangga cepat.',
+      mode: 'gems',
+      target: 8,
+      gravity: 4.65,
+      riseInterval: 12,
+      risePattern: 'stairs',
+      star2: 4400,
+      star3: 6900,
+      preset: [
+        'G.MBGGGGGG',
+        'GG.MGGGGGG',
+        'GGG.MGBGGG',
+        'GGGG.MGGGG',
+        'GGGGG.MGGG',
+        'GGGGGG.MGG',
+        'GGGGGB.MGG',
+        'GGGG.MGGGG',
+      ],
+    },
+    {
+      name: 'Menara Bom Ganda',
+      goal: 'Ledakkan 8 balok bom emas untuk menembus tumpukan gravitasi kilat.',
+      mode: 'bombs',
+      target: 8,
+      gravity: 4.8,
+      riseInterval: 12,
+      risePattern: 'center',
+      star2: 4500,
+      star3: 7100,
+      preset: [
+        'GGB..BGGGG',
+        'GGGG.GGGGG',
+        'GGB..BGGGG',
+        'GGGG.GGGGG',
+        'GGB..BGGGG',
+        'GGGG.GGGGG',
+        'GGB..BGGGG',
+      ],
+    },
+    {
+      name: 'Arus Tepi Kilat',
+      goal: 'Bersihkan 18 garis di bawah tekanan gelombang tepi dan gravitasi 5×.',
+      mode: 'lines',
+      target: 18,
+      gravity: 5.1,
+      riseInterval: 11,
+      risePattern: 'edges',
+      star2: 5000,
+      star3: 7800,
+      preset: [
+        '.GGGBGGGGG',
+        'GGGGGBGGG.',
+        '.GGGBGGGGG',
+      ],
+    },
+    {
+      name: 'Tambang Safir Kilat',
+      goal: 'Gali 9 batu permata dengan bantuan bom emas di gravitasi ekstrem.',
+      mode: 'gems',
+      target: 9,
+      gravity: 5.2,
+      riseInterval: 11.5,
+      risePattern: 'zigzag',
+      star2: 4900,
+      star3: 7600,
+      preset: [
+        'G.MBGGGGGG',
+        'GGGGGGGM.G',
+        'G.MGGGGGGG',
+        'GGGGGGMB.G',
+        'G.MGGGGGGG',
+        'GGGGGGGM.G',
+        'G.MBGGGGGG',
+        'GGGGGGGM.G',
+        'G.MGGGGGGG',
+      ],
+    },
+    {
+      name: 'Badai Gravitasi Neon',
+      goal: 'Ujian Babak 4: Bersihkan 18 garis di badai gravitasi kilat & gelombang zigzag!',
+      boss: true,
+      mode: 'lines',
+      target: 18,
+      gravity: 5.5,
+      riseInterval: 10.5,
+      risePattern: 'zigzag',
+      star2: 5400,
+      star3: 8400,
+      preset: [
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+      ],
+    },
+
+    // ===== BABAK 5 (Lv 41–50): Grandmaster Akrilik & Ujian Abadi =====
+    {
+      name: 'Galian Astral I',
+      goal: 'Gali 8 batu permata di ruang astral dengan gravitasi tinggi.',
+      mode: 'gems',
+      target: 8,
+      gravity: 5.3,
+      riseInterval: 11.5,
+      risePattern: 'stairs',
+      star2: 5000,
+      star3: 7900,
+      preset: [
+        'GG.MGBGGGG',
+        'GGG.MGGGGG',
+        'GGGG.MGGGG',
+        'GGGGG.MBGG',
+        'GGGG.MGGGG',
+        'GGG.MGGGGG',
+        'GG.MBGGGGG',
+        'G.MGGGGGGG',
+      ],
+    },
+    {
+      name: 'Ledakan Supernova',
+      goal: 'Picu 8 balok bom emas secara beruntun di kecepatan puncak studio.',
+      mode: 'bombs',
+      target: 8,
+      gravity: 5.45,
+      riseInterval: 11,
+      risePattern: 'zigzag',
+      star2: 5100,
+      star3: 8000,
+      preset: [
+        'G.BGGGGG.G',
+        'GGGG.BGGGG',
+        'GGBGGG.GGG',
+        'GGGGGBGG.G',
+        'GG.BGGGGGG',
+        'GGGG.GBGGG',
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+      ],
+    },
+    {
+      name: 'Lorong Cahaya 20',
+      goal: 'Tuntaskan maraton 20 garis dengan Hiper-Kombo Fever tanpa henti!',
+      mode: 'lines',
+      target: 20,
+      gravity: 5.6,
+      riseInterval: 11.5,
+      risePattern: 'center',
+      star2: 5800,
+      star3: 9000,
+      preset: [
+        'GGGB..GGGG',
+        'GGGG..BGGG',
+        'GGGB..GGGG',
+      ],
+    },
+    {
+      name: 'Kawah Berlian Ganda',
+      goal: 'Gali 9 batu permata berpasangan di dasar kawah gravitasi kilat.',
+      mode: 'gems',
+      target: 9,
+      gravity: 5.7,
+      riseInterval: 11,
+      risePattern: 'edges',
+      star2: 5500,
+      star3: 8600,
+      preset: [
+        '.MGBGGGGGG',
+        'GGGGGGGMG.',
+        '.MGGBGGGGG',
+        'GGGGGGMGG.',
+        '.MGGGGGGGG',
+        'GGGGGGGMG.',
+        '.MGBGGGGGG',
+        'GGGGGGGMG.',
+        '.MGGGGGGGG',
+      ],
+    },
+    {
+      name: 'Uji Kecepatan Agung',
+      goal: 'Tunjukkan refleks master: bersihkan 18 garis di gravitasi super cepat!',
+      mode: 'lines',
+      target: 18,
+      gravity: 6.0,
+      riseInterval: 0,
+      star2: 5600,
+      star3: 8800,
+      preset: [
+        'GGGG.BGGGG',
+        'GGGG.BGGGG',
+      ],
+    },
+    {
+      name: 'Rantai Bom Abadi',
+      goal: 'Ledakkan 9 balok bom emas di tengah gelombang tangga tanpa jeda.',
+      mode: 'bombs',
+      target: 9,
+      gravity: 5.85,
+      riseInterval: 10.5,
+      risePattern: 'stairs',
+      star2: 5600,
+      star3: 8800,
+      preset: [
+        '.BGGGGGGGG',
+        'G.BGGGGGGG',
+        'GG.BGGGGGG',
+        'GGG.BGGGGG',
+        'GGGG.BGGGG',
+        'GGGGG.BGGG',
+        'GGGGGG.BGG',
+        'GGGGGGG.BG',
+        'GGGGGGGG.B',
+      ],
+    },
+    {
+      name: 'Sumur Permata Sembilan',
+      goal: 'Gali 9 batu permata dengan 3 bom emas penolong di celah tengah.',
+      mode: 'gems',
+      target: 9,
+      gravity: 6.0,
+      riseInterval: 10.5,
+      risePattern: 'center',
+      star2: 5900,
+      star3: 9200,
+      preset: [
+        'GGGM..BGGG',
+        'GGGG..MGGG',
+        'GGGM..GGGG',
+        'GGGB..MGGG',
+        'GGGM..GGGG',
+        'GGGG..MGGG',
+        'GGGM..BGGG',
+        'GGGG..MGGG',
+        'GGGM..GGGG',
+      ],
+    },
+    {
+      name: 'Gelombang Master 22',
+      goal: 'Bersihkan 22 garis menembus gelombang sampah zigzag berkecepatan tinggi!',
+      mode: 'lines',
+      target: 22,
+      gravity: 6.15,
+      riseInterval: 10,
+      risePattern: 'zigzag',
+      star2: 6400,
+      star3: 10000,
+      preset: [
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+        'G.BGGGGGGG',
+        'GGGGGGGB.G',
+      ],
+    },
+    {
+      name: 'Gerbang Puncak Studio',
+      goal: 'Gali 10 batu permata terakhir sebelum menghadapi Ujian Abadi.',
+      mode: 'gems',
+      target: 10,
+      gravity: 6.25,
+      riseInterval: 10,
+      risePattern: 'stairs',
+      star2: 6500,
+      star3: 10200,
+      preset: [
+        'GG.MGBGGGG',
+        'GGG.MGGGGG',
+        'GGGG.MGBGG',
+        'GGGGG.MGGG',
+        'GGGG.MGGGG',
+        'GGG.MBGGGG',
+        'GG.MGGGGGG',
+        'G.MGGGGGGG',
+        'GG.MGBGGGG',
+        'GGG.MGGGGG',
+      ],
+    },
+    {
+      name: 'Mahkota Gravitasi Abadi',
+      goal: 'Ujian Babak 5: Gali 10 batu permata dalam di puncak gravitasi dengan bom emas & gelombang tangga!',
+      boss: true,
+      mode: 'gems',
+      target: 10,
+      gravity: 6.4,
+      riseInterval: 9.8,
+      risePattern: 'stairs',
+      star2: 7200,
+      star3: 11200,
+      preset: [
+        'G.MBGGGGGG',
+        'GG.MGGGGGG',
+        'GGG.MBGGGG',
+        'GGGG.MGGGG',
+        'GGGGG.MBGG',
+        'GGGG.MGGGG',
+        'GGG.MBGGGG',
+        'GG.MGGGGGG',
+        'G.MBGGGGGG',
+        'GG.MGGGGGG',
       ],
     },
   ];
@@ -488,6 +1071,12 @@
   let b2b = false;
   let quadCount = 0;
   let touchedDanger = false;
+
+  // Mode Hiper-Kombo / Back-to-Back Fever
+  let feverActive = false;
+  let feverTimer = 0;
+  let feverTier = 0;
+  let riseStep = 0;
 
   let fallAccum = 0;
   let lockTimer = 0;
@@ -876,6 +1465,23 @@
       const extraSweepPoints = Math.max(0, allRows.length - fullRows.length) * 140;
       let earned = basePoints + extraSweepPoints;
 
+      // Mode Hiper-Kombo / Back-to-Back Fever: aktif saat hapus baris berturut-turut (combo >= 1) atau Quad (4 baris)!
+      const triggersFever = combo >= 1 || isQuad;
+      if (triggersFever) {
+        const wasActive = feverActive;
+        feverActive = true;
+        feverTimer = wasActive
+          ? Math.min(14.0, feverTimer + (isQuad ? 5.0 : 3.2))
+          : (isQuad ? 11.0 : 9.0);
+        feverTier = Math.min(5, feverTier + (isQuad ? 2 : 1));
+        if (!wasActive) {
+          if (sound) sound.play('jatuh-fever');
+          addPopup(isQuad ? 'B2B QUAD FEVER!' : 'HIPER-KOMBO FEVER!', WELL_X + WELL_W / 2, midY - 42, '#fde047', 1.2);
+          triggerShake(5.5, 0.24);
+        }
+        earned = Math.round(earned * (isQuad && b2b ? 1.85 : 1.5)) + feverTier * 85;
+      }
+
       if (isQuad) {
         quadCount++;
         if (b2b) {
@@ -914,6 +1520,8 @@
         addPopup('BOM SAPU!', WELL_X + WELL_W / 2, midY + 26, '#fbbf24', 1.12);
         triggerShake(5.5, 0.24);
       }
+
+      pendingClearMeta.spawnBonusBomb = combo >= 2 || (feverActive && (fullRows.length >= 2 || isQuad));
 
       score += Math.round(earned * diff.scoreMult);
       updateHud();
@@ -958,7 +1566,34 @@
       return;
     }
 
+    // Bonus balok Bom Emas lebih sering pada kombo tinggi / Hiper-Kombo Fever!
+    if (meta.spawnBonusBomb) {
+      spawnFeverBonusBomb();
+    }
+
     spawnPiece(null);
+  }
+
+  function spawnFeverBonusBomb() {
+    // Cari blok biasa/sampah (bukan M/B) di papan dari atas ke bawah agar pemain segera bisa meledakkannya
+    const candidates = [];
+    for (let r = 4; r < ROWS - 1; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = board[r][c];
+        if (ch !== null && ch !== 'M' && ch !== 'B') {
+          candidates.push([r, c]);
+        }
+      }
+      if (candidates.length >= 6) break;
+    }
+    if (candidates.length === 0) return false;
+    const [br, bc] = candidates[Math.floor(Math.random() * candidates.length)];
+    board[br][bc] = 'B';
+    const bx = WELL_X + (bc + 0.5) * CELL;
+    const by = WELL_Y + (br + 0.5) * CELL;
+    spawnSparks(bx, by, 10, ['#fde047', '#fbbf24', '#ffffff']);
+    addPopup('BONUS BOM EMAS!', WELL_X + WELL_W / 2, Math.max(WELL_Y + 40, by - 14), '#fde047', 1.05);
+    return true;
   }
 
   function pushGarbageRow() {
@@ -970,7 +1605,20 @@
       }
     }
     board.shift();
-    const hole = Math.floor(Math.random() * COLS);
+    const lv = getLevelDef();
+    let hole;
+    if (lv.risePattern === 'stairs') {
+      hole = riseStep % COLS;
+    } else if (lv.risePattern === 'zigzag') {
+      hole = riseStep % 2 === 0 ? (1 + (riseStep % 3)) : (COLS - 2 - (riseStep % 3));
+    } else if (lv.risePattern === 'center') {
+      hole = 3 + (riseStep % 4);
+    } else if (lv.risePattern === 'edges') {
+      hole = riseStep % 2 === 0 ? 0 : COLS - 1;
+    } else {
+      hole = Math.floor(Math.random() * COLS);
+    }
+    riseStep++;
     const row = new Array(COLS).fill('G');
     row[hole] = null;
     board.push(row);
@@ -1047,6 +1695,10 @@
     b2b = false;
     quadCount = 0;
     touchedDanger = false;
+    feverActive = false;
+    feverTimer = 0;
+    feverTier = 0;
+    riseStep = 0;
 
     fallAccum = 0;
     lockTimer = 0;
@@ -1143,6 +1795,15 @@
     }
 
     if (!shell || shell.state !== 'playing') return;
+
+    // Timer Mode Hiper-Kombo Fever
+    if (feverActive) {
+      feverTimer = Math.max(0, feverTimer - dt);
+      if (feverTimer <= 0) {
+        feverActive = false;
+        feverTier = 0;
+      }
+    }
 
     // Sedang memutar animasi sapuan hapus baris
     if (clearingRows.length > 0) {
@@ -1314,14 +1975,46 @@
     ctx.save();
     ctx.translate(sx, sy);
 
-    // Bingkai Sumur 10×20
+    // Bingkai Sumur 10×20 + Efek Kilat Tepi Papan saat Hiper-Kombo Fever!
     const dangerActive = checkDangerPresent();
     roundedRect(ctx, WELL_X - 4, WELL_Y - 4, WELL_W + 8, WELL_H + 8, 10);
     ctx.fillStyle = th.wellBg;
     ctx.fill();
-    ctx.strokeStyle = dangerActive ? '#fb7185' : th.wellBorder;
-    ctx.lineWidth = dangerActive ? 2.4 : 1.8;
+    ctx.strokeStyle = dangerActive ? '#fb7185' : feverActive ? '#fde047' : th.wellBorder;
+    ctx.lineWidth = dangerActive || feverActive ? 2.6 : 1.8;
     ctx.stroke();
+
+    if (feverActive) {
+      const fAlpha = Supis.reducedMotion ? 0.8 : 0.65 + 0.35 * Math.sin(t * 14);
+      ctx.save();
+      // Pijar luar tepi papan
+      roundedRect(ctx, WELL_X - 7, WELL_Y - 7, WELL_W + 14, WELL_H + 14, 12);
+      ctx.strokeStyle = 'rgba(103, 232, 249, ' + (fAlpha * 0.65).toFixed(2) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Efek kilat listrik melompat di tepi kiri & kanan papan
+      if (!Supis.reducedMotion) {
+        for (const sideX of [WELL_X - 4, WELL_X + WELL_W + 4]) {
+          ctx.beginPath();
+          const segs = 12;
+          for (let s = 0; s <= segs; s++) {
+            const yy = WELL_Y + (WELL_H * s) / segs;
+            const jitter = s === 0 || s === segs ? 0 : Math.sin(t * 28 + s * 2.7 + sideX) * 4.5;
+            if (s === 0) ctx.moveTo(sideX + jitter, yy);
+            else ctx.lineTo(sideX + jitter, yy);
+          }
+          ctx.strokeStyle = 'rgba(253, 224, 71, ' + fAlpha.toFixed(2) + ')';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(103, 232, 249, ' + (fAlpha * 0.85).toFixed(2) + ')';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
 
     // Grid tipis presisi di dalam sumur
     ctx.strokeStyle = th.gridLine;
@@ -1527,11 +2220,24 @@
       ctx.fillText('Baris: ' + linesCleared + ' · ' + getDiffDef().label, GOAL_BOX.x + 12, GOAL_BOX.y + 76);
     }
 
-    // 4. Kartu Kombo & Status
-    drawPanelCard(ctx, COMBO_BOX, 'KOMBO & BONUS', '#fbbf24');
+    // 4. Kartu Kombo & Status Hiper-Kombo Fever
+    drawPanelCard(ctx, COMBO_BOX, feverActive ? 'HIPER-KOMBO FEVER' : 'KOMBO & BONUS', feverActive ? '#fde047' : '#fbbf24');
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    if (combo >= 1) {
+    if (feverActive) {
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+      ctx.fillText('FEVER ×1.5 · ' + Math.ceil(feverTimer) + 'd', COMBO_BOX.x + 12, COMBO_BOX.y + 27);
+      const fBarX = COMBO_BOX.x + 12;
+      const fBarY = COMBO_BOX.y + 49;
+      const fBarW = COMBO_BOX.w - 24;
+      roundedRect(ctx, fBarX, fBarY, fBarW, 6, 3);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fill();
+      roundedRect(ctx, fBarX, fBarY, Math.max(6, fBarW * Math.min(1, feverTimer / 14)), 6, 3);
+      ctx.fillStyle = '#67e8f9';
+      ctx.fill();
+    } else if (combo >= 1) {
       ctx.fillStyle = '#5eead4';
       ctx.font = '800 17px system-ui, -apple-system, sans-serif';
       ctx.fillText('KOMBO ×' + (combo + 1), COMBO_BOX.x + 12, COMBO_BOX.y + 29);
@@ -1540,9 +2246,11 @@
       ctx.font = '800 15px system-ui, -apple-system, sans-serif';
       ctx.fillText('B2B SIAP ×1.5', COMBO_BOX.x + 12, COMBO_BOX.y + 30);
     } else {
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '700 13px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Lv ' + (currentLevelIdx + 1) + ' · ' + lv.name.slice(0, 14), COMBO_BOX.x + 12, COMBO_BOX.y + 31);
+      const babak = Math.floor(currentLevelIdx / 10) + 1;
+      ctx.fillStyle = lv.boss ? '#fde047' : '#cbd5e1';
+      ctx.font = '700 12.5px system-ui, -apple-system, sans-serif';
+      const label = lv.boss ? '★ BOSS B' + babak + ' · ' + lv.name.slice(0, 10) : 'B' + babak + ' Lv' + (currentLevelIdx + 1) + ' · ' + lv.name.slice(0, 10);
+      ctx.fillText(label, COMBO_BOX.x + 12, COMBO_BOX.y + 31);
     }
 
     /* ---------- Baris 5 Tombol Sentuh Taktil di Bawah Sumur ---------- */
@@ -1763,7 +2471,7 @@
   shell = Supis.mount({
     id: 'jatuh-warna',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'goal', label: 'Misi', value: '0/6' },
     ],
@@ -1771,7 +2479,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Jatuh Warna',
-      text: 'Susun balok warna, gali batu permata, dan ledakkan bom emas di 20 misi studio akrilik.',
+      text: 'Susun balok warna, nyalakan Hiper-Kombo Fever, gali permata dalam, dan taklukkan 50 misi studio akrilik.',
       primary: 'Mulai',
     },
     options: [

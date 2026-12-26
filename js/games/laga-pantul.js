@@ -1,4 +1,4 @@
-/* Laga Pantul • Simulasi fisika ricochet kuil kuno + 20 ruang + 3 kesulitan. */
+/* Laga Pantul • Simulasi fisika ricochet kuil kuno + 50 ruang (5 babak) + Demam Pantul + 3 kesulitan. */
 (function () {
   'use strict';
 
@@ -23,6 +23,7 @@
   const MIN_ANGLE = -Math.PI + 0.16;
   const MAX_ANGLE = -0.16;
   const RELIC_MAX = 35;
+  const FEVER_THRESHOLD = 18;
   const MAX_ACTIVE_BALLS = 90;
   const LAUNCH_INTERVAL = 0.068;
 
@@ -32,7 +33,7 @@
     hard:   { label: 'Ekstrem', turnDelta: -2, ballDelta: 0, hpMult: 1.2, scoreMult: 1.35 },
   };
 
-  /* ---------- Definisi 20 Ruang/Level ----------
+  /* ---------- Definisi 50 Ruang/Level dalam 5 Babak (Bos Totem di Lv 10, 20, 30, 40, 50) ----------
      Tipe sel:
      - box, tri_tl, tri_tr, tri_bl, tri_br : monolit target (hp)
      - armor : monolit berzirah (hp, shield)
@@ -51,6 +52,7 @@
   function sp(c, r, type) { return { c, r, type }; }
 
   const campaign = [
+    /* ===== BABAK 1: GERBANG BATU PASIR (Lv 1–10) ===== */
     {
       level: 1,
       name: 'Gerbang Batu Pasir',
@@ -162,30 +164,45 @@
     },
     {
       level: 10,
-      name: 'Pilar Kembar Gurun',
-      goal: 'Runtuhkan dua menara monolit tinggi dengan tembakan menyusur suar vertikal.',
-      balls: 8, turns: 13, descend: true, goldTarget: 4600,
+      name: 'Totem Penjaga Pasir',
+      goal: 'BOS BABAK 1: Runtuhkan Totem Pasir 2×2 perdana dengan guci ledak dan suar horizontal!',
+      balls: 9, turns: 14, descend: false, goldTarget: 5400,
       items: [
-        b(1, 0, 15), b(2, 0, 14), b(4, 0, 14), b(5, 0, 15),
-        b(1, 1, 14), sp(2, 1, 'laser_v'), sp(3, 1, 'plus'), sp(4, 1, 'laser_v'), b(5, 1, 14),
-        b(1, 2, 13), b(2, 2, 12), b(4, 2, 12), b(5, 2, 13),
-        b(1, 3, 11, 'tri_bl'), sp(3, 3, 'bumper'), b(5, 3, 11, 'tri_br'),
+        b(0, 0, 11, 'tri_tl'), b(1, 0, 12), boss(2, 0, 56, 'TOTEM PASIR'), b(5, 0, 12), b(6, 0, 11, 'tri_tr'),
+        b(0, 1, 11), urn(1, 1, 3, 12), urn(5, 1, 3, 12), b(6, 1, 11),
+        b(1, 2, 10, 'tri_bl'), sp(3, 2, 'laser_h'), b(5, 2, 10, 'tri_br'),
+        sp(2, 3, 'plus'), sp(4, 3, 'plus'),
+        sp(3, 4, 'bumper'),
       ],
     },
+
+    /* ===== BABAK 2: RUANG SUAR & PRISMA (Lv 11–20) ===== */
     {
       level: 11,
-      name: 'Prisma Pembelah',
-      goal: 'Arahkan rentetan bola ke prisma pirus untuk membanjiri ruang dengan bola bayangan.',
-      balls: 8, turns: 13, descend: true, goldTarget: 5000,
+      name: 'Pilar Kembar Gurun',
+      goal: 'Runtuhkan dua menara monolit tinggi dengan tembakan menyusur suar vertikal.',
+      balls: 9, turns: 13, descend: true, goldTarget: 4600,
       items: [
-        b(0, 0, 15), b(1, 0, 16), b(2, 0, 16), b(3, 0, 17), b(4, 0, 16), b(5, 0, 16), b(6, 0, 15),
-        b(1, 1, 14), sp(2, 1, 'prism'), b(3, 1, 15), sp(4, 1, 'prism'), b(5, 1, 14),
-        b(0, 2, 12, 'tri_bl'), b(3, 2, 14), b(6, 2, 12, 'tri_br'),
-        sp(3, 3, 'plus'),
+        b(1, 0, 14), b(2, 0, 13), b(4, 0, 13), b(5, 0, 14),
+        b(1, 1, 13), sp(2, 1, 'laser_v'), sp(3, 1, 'plus'), sp(4, 1, 'laser_v'), b(5, 1, 13),
+        b(1, 2, 12), b(2, 2, 11), b(4, 2, 11), b(5, 2, 12),
+        b(1, 3, 10, 'tri_bl'), sp(3, 3, 'bumper'), b(5, 3, 10, 'tri_br'),
       ],
     },
     {
       level: 12,
+      name: 'Prisma Pembelah',
+      goal: 'Arahkan rentetan bola ke prisma pirus untuk membanjiri ruang dengan bola bayangan.',
+      balls: 9, turns: 13, descend: true, goldTarget: 5000,
+      items: [
+        b(0, 0, 14), b(1, 0, 15), b(2, 0, 15), b(3, 0, 16), b(4, 0, 15), b(5, 0, 15), b(6, 0, 14),
+        b(1, 1, 13), sp(2, 1, 'prism'), b(3, 1, 14), sp(4, 1, 'prism'), b(5, 1, 13),
+        b(0, 2, 11, 'tri_bl'), b(3, 2, 13), b(6, 2, 11, 'tri_br'),
+        sp(3, 3, 'plus'),
+      ],
+    },
+    {
+      level: 13,
       name: 'Tembok Granit',
       goal: 'Cari celah miring melewati perisai batu tak pecah untuk menghantam inti belakang.',
       balls: 9, turns: 14, descend: false, goldTarget: 4800,
@@ -198,18 +215,18 @@
       ],
     },
     {
-      level: 13,
+      level: 14,
       name: 'Benteng Berzirah',
       goal: 'Retakkan perisai kuningan pada monolit berzirah memakai guci dan Bola Emas.',
-      balls: 9, turns: 13, descend: true, goldTarget: 5400,
+      balls: 10, turns: 14, descend: true, goldTarget: 5400,
       items: [
-        b(0, 0, 14), ar(1, 0, 12, 5), b(2, 0, 15), ar(3, 0, 14, 6), b(4, 0, 15), ar(5, 0, 12, 5), b(6, 0, 14),
-        b(1, 1, 13), urn(2, 1, 4, 13), b(3, 1, 14), urn(4, 1, 4, 13), b(5, 1, 13),
+        b(0, 0, 13), ar(1, 0, 11, 5), b(2, 0, 14), ar(3, 0, 13, 6), b(4, 0, 14), ar(5, 0, 11, 5), b(6, 0, 13),
+        b(1, 1, 12), urn(2, 1, 4, 13), b(3, 1, 13), urn(4, 1, 4, 13), b(5, 1, 12),
         sp(1, 2, 'plus'), sp(3, 2, 'laser_h'), sp(5, 2, 'plus'),
       ],
     },
     {
-      level: 14,
+      level: 15,
       name: 'Labirin Cermin',
       goal: 'Gunakan batu granit dan prisma pembelah untuk menciptakan hujan pantulan tanpa henti.',
       balls: 10, turns: 14, descend: false, goldTarget: 5400,
@@ -222,79 +239,440 @@
       ],
     },
     {
-      level: 15,
+      level: 16,
       name: 'Kamar Harta Kuningan',
       goal: 'Kuasai berlian bumper kuningan di pusat kamar untuk menggempur benteng berzirah.',
       balls: 10, turns: 14, descend: true, goldTarget: 6200,
       items: [
-        ar(0, 0, 13, 5), b(1, 0, 16), ar(2, 0, 13, 5), b(3, 0, 18), ar(4, 0, 13, 5), b(5, 0, 16), ar(6, 0, 13, 5),
-        b(1, 1, 15), urn(3, 1, 4, 14), b(5, 1, 15),
+        ar(0, 0, 12, 5), b(1, 0, 15), ar(2, 0, 12, 5), b(3, 0, 17), ar(4, 0, 12, 5), b(5, 0, 15), ar(6, 0, 12, 5),
+        b(1, 1, 14), urn(3, 1, 4, 14), b(5, 1, 14),
         sp(2, 2, 'bumper'), sp(3, 2, 'prism'), sp(4, 2, 'bumper'),
         sp(1, 3, 'plus'), sp(3, 3, 'bumper'), sp(5, 3, 'plus'),
       ],
     },
     {
-      level: 16,
+      level: 17,
       name: 'Penjaga Totem Utara',
-      goal: 'Tumbangkan Bos Totem 2x2 pertama bersama barisan pengawal segitiganya.',
-      balls: 10, turns: 14, descend: false, goldTarget: 6800,
+      goal: 'Tumbangkan penjaga utara bersama barisan pengawal segitiganya.',
+      balls: 11, turns: 14, descend: false, goldTarget: 6800,
       items: [
-        b(0, 0, 16, 'tri_tl'), b(1, 0, 16), boss(2, 0, 75, 'TOTEM UTARA'), b(5, 0, 16), b(6, 0, 16, 'tri_tr'),
-        b(0, 1, 15), urn(1, 1, 4, 14), urn(5, 1, 4, 14), b(6, 1, 15),
-        b(1, 2, 14, 'tri_bl'), sp(3, 2, 'laser_h'), b(5, 2, 14, 'tri_br'),
+        b(0, 0, 15, 'tri_tl'), b(1, 0, 15), boss(2, 0, 72, 'TOTEM UTARA'), b(5, 0, 15), b(6, 0, 15, 'tri_tr'),
+        b(0, 1, 14), urn(1, 1, 4, 14), urn(5, 1, 4, 14), b(6, 1, 14),
+        b(1, 2, 13, 'tri_bl'), sp(3, 2, 'laser_h'), b(5, 2, 13, 'tri_br'),
         sp(2, 3, 'plus'), sp(4, 3, 'plus'),
         sp(3, 4, 'bumper'),
       ],
     },
     {
-      level: 17,
+      level: 18,
       name: 'Totem Api dan Laser',
       goal: 'Rangkai ledakan guci dan suar silang untuk meluluhkan Totem Api di balik barisan.',
       balls: 11, turns: 14, descend: false, goldTarget: 7400,
       items: [
-        b(0, 0, 16), ar(1, 0, 13, 5), boss(2, 0, 88, 'TOTEM API'), ar(5, 0, 13, 5), b(6, 0, 16),
+        b(0, 0, 15), ar(1, 0, 12, 5), boss(2, 0, 82, 'TOTEM API'), ar(5, 0, 12, 5), b(6, 0, 15),
         urn(1, 1, 4, 15), urn(5, 1, 4, 15),
-        b(0, 2, 14), sp(2, 2, 'laser_x'), urn(3, 2, 4, 15), sp(4, 2, 'laser_x'), b(6, 2, 14),
+        b(0, 2, 13), sp(2, 2, 'laser_x'), urn(3, 2, 4, 15), sp(4, 2, 'laser_x'), b(6, 2, 13),
         sp(1, 3, 'plus'), sp(3, 3, 'prism'), sp(5, 3, 'plus'),
       ],
     },
     {
-      level: 18,
-      name: 'Kembar Penjaga Gerbang',
-      goal: 'Hancurkan dua Bos Totem berdampingan dengan membelah bola di koridor tengah.',
-      balls: 11, turns: 15, descend: false, goldTarget: 8200,
-      items: [
-        boss(0, 0, 68, 'PENJAGA A'), sp(3, 0, 'prism'), boss(4, 0, 68, 'PENJAGA B'),
-        sp(3, 1, 'laser_v'),
-        b(1, 2, 15), b(2, 2, 14, 'tri_tr'), sp(3, 2, 'bumper'), b(4, 2, 14, 'tri_tl'), b(5, 2, 15),
-        urn(1, 3, 4, 15), sp(3, 3, 'plus'), urn(5, 3, 4, 15),
-        sp(0, 4, 'plus'), sp(6, 4, 'plus'),
-      ],
-    },
-    {
       level: 19,
-      name: 'Singgasana Zirah',
-      goal: 'Terobos pertahanan batu granit dan pengawal berzirah untuk meruntuhkan Totem Raja.',
-      balls: 12, turns: 15, descend: false, goldTarget: 8800,
+      name: 'Serambi Suar Ganda',
+      goal: 'Picu Demam Pantul lewat pantulan dinding dan suar silang sebelum bos babak 2.',
+      balls: 11, turns: 14, descend: true, goldTarget: 7200,
       items: [
-        ar(0, 0, 14, 6), b(1, 0, 16), boss(2, 0, 102, 'TOTEM RAJA'), b(5, 0, 16), ar(6, 0, 14, 6),
-        b(0, 1, 15), sp(1, 1, 'prism'), sp(5, 1, 'prism'), b(6, 1, 15),
-        sp(1, 2, 'stone'), urn(2, 2, 4, 16), ar(3, 2, 14, 6), urn(4, 2, 4, 16), sp(5, 2, 'stone'),
-        sp(0, 3, 'bumper'), sp(2, 3, 'laser_h'), sp(4, 3, 'laser_h'), sp(6, 3, 'bumper'),
-        sp(3, 4, 'plus'),
+        b(0, 0, 14, 'tri_tl'), ar(1, 0, 12, 4), b(2, 0, 15), b(3, 0, 16), b(4, 0, 15), ar(5, 0, 12, 4), b(6, 0, 14, 'tri_tr'),
+        urn(1, 1, 3, 14), sp(2, 1, 'laser_x'), b(3, 1, 14), sp(4, 1, 'laser_x'), urn(5, 1, 3, 14),
+        b(0, 2, 12, 'tri_bl'), sp(3, 2, 'prism'), b(6, 2, 12, 'tri_br'),
+        sp(2, 3, 'plus'), sp(4, 3, 'plus'),
       ],
     },
     {
       level: 20,
-      name: 'Ruang Firaun Pirus',
-      goal: 'Tantangan puncak: runtuhkan Firaun Pirus raksasa bersama seluruh relik kuil!',
-      balls: 13, turns: 16, descend: false, goldTarget: 10500,
+      name: 'Singgasana Totem Lazuli',
+      goal: 'BOS BABAK 2: Belah rentetan bola lewat prisma kembar untuk meruntuhkan Totem Lazuli!',
+      balls: 12, turns: 15, descend: false, goldTarget: 8200,
       items: [
-        ar(0, 0, 16, 6), b(1, 0, 18), boss(2, 0, 128, 'FIRAUN PIRUS'), b(5, 0, 18), ar(6, 0, 16, 6),
-        urn(0, 1, 4, 16), sp(1, 1, 'prism'), sp(5, 1, 'prism'), urn(6, 1, 4, 16),
-        b(0, 2, 15, 'tri_bl'), ar(2, 2, 15, 6), sp(3, 2, 'laser_x'), ar(4, 2, 15, 6), b(6, 2, 15, 'tri_br'),
-        sp(1, 3, 'bumper'), urn(3, 3, 4, 16), sp(5, 3, 'bumper'),
+        ar(0, 0, 13, 5), b(1, 0, 15), boss(2, 0, 90, 'TOTEM LAZULI'), b(5, 0, 15), ar(6, 0, 13, 5),
+        urn(0, 1, 3, 15), sp(1, 1, 'prism'), sp(5, 1, 'prism'), urn(6, 1, 3, 15),
+        b(1, 2, 13, 'tri_bl'), sp(3, 2, 'laser_x'), b(5, 2, 13, 'tri_br'),
+        sp(2, 3, 'bumper'), urn(3, 3, 3, 15), sp(4, 3, 'bumper'),
+        sp(1, 4, 'plus'), sp(5, 4, 'plus'),
+      ],
+    },
+
+    /* ===== BABAK 3: LABIRIN SUDUT & PEMBAGI (Lv 21–30) ===== */
+    {
+      level: 21,
+      name: 'Sudut Cermin Pirus',
+      goal: 'Pantulkan bola menyusuri dinding segitiga miring menuju prisma pembagi di puncak.',
+      balls: 11, turns: 14, descend: false, goldTarget: 6400,
+      items: [
+        b(0, 0, 15, 'tri_tl'), b(1, 0, 15), b(2, 0, 14, 'tri_tr'), sp(3, 0, 'prism'), b(4, 0, 14, 'tri_tl'), b(5, 0, 15), b(6, 0, 15, 'tri_tr'),
+        b(0, 1, 13), urn(2, 1, 3, 14), b(3, 1, 14), urn(4, 1, 3, 14), b(6, 1, 13),
+        b(1, 2, 12, 'tri_bl'), sp(2, 2, 'prism'), sp(4, 2, 'prism'), b(5, 2, 12, 'tri_br'),
+        sp(1, 3, 'plus'), sp(3, 3, 'bumper'), sp(5, 3, 'plus'),
+      ],
+    },
+    {
+      level: 22,
+      name: 'Rantai Guci Gurun',
+      goal: 'Picu satu guci ledak di tepi untuk memicu ledakan berantai melintasi seluruh kuil!',
+      balls: 11, turns: 13, descend: true, goldTarget: 6800,
+      items: [
+        b(0, 0, 16), b(1, 0, 15), urn(2, 0, 3, 15), b(3, 0, 17), urn(4, 0, 3, 15), b(5, 0, 15), b(6, 0, 16),
+        b(0, 1, 14, 'tri_bl'), urn(1, 1, 3, 15), b(2, 1, 15), urn(3, 1, 3, 15), b(4, 1, 15), urn(5, 1, 3, 15), b(6, 1, 14, 'tri_br'),
+        sp(2, 2, 'plus'), sp(3, 2, 'prism'), sp(4, 2, 'plus'),
+      ],
+    },
+    {
+      level: 23,
+      name: 'Kamar Pembelah Ganda',
+      goal: 'Gunakan tiga prisma pembagi untuk menyulut Demam Pantul di atap kamar!',
+      balls: 11, turns: 14, descend: false, goldTarget: 7000,
+      items: [
+        b(0, 0, 16), b(1, 0, 16), b(2, 0, 17), b(3, 0, 18), b(4, 0, 17), b(5, 0, 16), b(6, 0, 16),
+        b(0, 1, 14, 'tri_tl'), sp(1, 1, 'prism'), b(2, 1, 15), sp(3, 1, 'prism'), b(4, 1, 15), sp(5, 1, 'prism'), b(6, 1, 14, 'tri_tr'),
+        b(1, 2, 13, 'tri_bl'), sp(3, 2, 'laser_h'), b(5, 2, 13, 'tri_br'),
+        sp(2, 3, 'plus'), sp(4, 3, 'plus'),
+      ],
+    },
+    {
+      level: 24,
+      name: 'Lorong Segitiga Emas',
+      goal: 'Bola yang masuk lorong miring akan memantul liar di antara bumper dan segitiga.',
+      balls: 12, turns: 14, descend: false, goldTarget: 7200,
+      items: [
+        b(0, 0, 15, 'tri_tl'), b(1, 0, 16), b(2, 0, 15, 'tri_tr'), b(3, 0, 17), b(4, 0, 15, 'tri_tl'), b(5, 0, 16), b(6, 0, 15, 'tri_tr'),
+        b(0, 1, 14), sp(2, 1, 'bumper'), urn(3, 1, 3, 15), sp(4, 1, 'bumper'), b(6, 1, 14),
+        b(1, 2, 13, 'tri_bl'), b(2, 2, 13), sp(3, 2, 'prism'), b(4, 2, 13), b(5, 2, 13, 'tri_br'),
+        sp(0, 3, 'plus'), sp(3, 3, 'bumper'), sp(6, 3, 'plus'),
+      ],
+    },
+    {
+      level: 25,
+      name: 'Menara Suar Silang',
+      goal: 'Tembus formasi berlian laser silang yang dikelilingi monolit berzirah.',
+      balls: 12, turns: 14, descend: true, goldTarget: 7400,
+      items: [
+        ar(1, 0, 12, 5), b(2, 0, 16), b(3, 0, 17), b(4, 0, 16), ar(5, 0, 12, 5),
+        b(0, 1, 14, 'tri_tl'), sp(2, 1, 'laser_x'), urn(3, 1, 3, 15), sp(4, 1, 'laser_x'), b(6, 1, 14, 'tri_tr'),
+        b(1, 2, 13), sp(3, 2, 'prism'), b(5, 2, 13),
+        sp(1, 3, 'plus'), b(3, 3, 12, 'tri_bl'), sp(5, 3, 'plus'),
+      ],
+    },
+    {
+      level: 26,
+      name: 'Benteng Granit Miring',
+      goal: 'Manfaatkan pantulan sudut dinding untuk melampaui perisai batu granit!',
+      balls: 12, turns: 15, descend: false, goldTarget: 7200,
+      items: [
+        b(0, 0, 14), b(1, 0, 15), b(2, 0, 15), urn(3, 0, 3, 16), b(4, 0, 15), b(5, 0, 15), b(6, 0, 14),
+        b(0, 1, 13, 'tri_bl'), ar(2, 1, 11, 5), b(3, 1, 14), ar(4, 1, 11, 5), b(6, 1, 13, 'tri_br'),
+        sp(1, 2, 'stone'), sp(3, 2, 'prism'), sp(5, 2, 'stone'),
+        sp(2, 3, 'bumper'), sp(3, 3, 'laser_h'), sp(4, 3, 'bumper'),
+        sp(0, 4, 'plus'), sp(6, 4, 'plus'),
+      ],
+    },
+    {
+      level: 27,
+      name: 'Taman Guci Berantai',
+      goal: 'Rangkai ledakan lima guci terakota untuk merobohkan taman monolit dalam sekejap!',
+      balls: 12, turns: 14, descend: true, goldTarget: 7600,
+      items: [
+        ar(0, 0, 12, 5), b(1, 0, 16), urn(2, 0, 3, 16), ar(3, 0, 13, 5), urn(4, 0, 3, 16), b(5, 0, 16), ar(6, 0, 12, 5),
+        urn(1, 1, 3, 16), b(2, 1, 15), urn(3, 1, 3, 16), b(4, 1, 15), urn(5, 1, 3, 16),
+        b(0, 2, 13, 'tri_bl'), sp(2, 2, 'prism'), sp(4, 2, 'prism'), b(6, 2, 13, 'tri_br'),
+        sp(3, 3, 'plus'),
+      ],
+    },
+    {
+      level: 28,
+      name: 'Ruang Pantul Kembar',
+      goal: 'Kunci bola di dua kantong bumper-prisma untuk menggandakan kombo Demam Pantul.',
+      balls: 12, turns: 15, descend: false, goldTarget: 7800,
+      items: [
+        b(0, 0, 15, 'tri_tl'), b(1, 0, 16), b(2, 0, 16), sp(3, 0, 'laser_v'), b(4, 0, 16), b(5, 0, 16), b(6, 0, 15, 'tri_tr'),
+        b(0, 1, 14), sp(1, 1, 'prism'), ar(2, 1, 11, 5), b(3, 1, 15), ar(4, 1, 11, 5), sp(5, 1, 'prism'), b(6, 1, 14),
+        sp(1, 2, 'bumper'), urn(3, 2, 3, 15), sp(5, 2, 'bumper'),
+        b(0, 3, 12, 'tri_bl'), sp(2, 3, 'plus'), sp(4, 3, 'plus'), b(6, 3, 12, 'tri_br'),
+      ],
+    },
+    {
+      level: 29,
+      name: 'Gerbang Prisma Api',
+      goal: 'Pecahkan barisan depan berzirah dan bakar ruang atas dengan prisma & guci api.',
+      balls: 13, turns: 15, descend: false, goldTarget: 8100,
+      items: [
+        b(0, 0, 16), ar(1, 0, 13, 5), b(2, 0, 17), urn(3, 0, 3, 16), b(4, 0, 17), ar(5, 0, 13, 5), b(6, 0, 16),
+        urn(0, 1, 3, 15), b(1, 1, 15), sp(2, 1, 'prism'), b(3, 1, 16), sp(4, 1, 'prism'), b(5, 1, 15), urn(6, 1, 3, 15),
+        b(1, 2, 14, 'tri_bl'), sp(3, 2, 'laser_x'), b(5, 2, 14, 'tri_br'),
+        sp(2, 3, 'plus'), sp(3, 3, 'bumper'), sp(4, 3, 'plus'),
+      ],
+    },
+    {
+      level: 30,
+      name: 'Kembar Penjaga Prisma',
+      goal: 'BOS BABAK 3: Tumbangkan dua Bos Totem berdampingan lewat koridor prisma tengah!',
+      balls: 13, turns: 15, descend: false, goldTarget: 9200,
+      items: [
+        boss(0, 0, 68, 'PRISMA A'), sp(3, 0, 'prism'), boss(4, 0, 68, 'PRISMA B'),
+        sp(3, 1, 'laser_v'),
+        b(1, 2, 14), b(2, 2, 13, 'tri_tr'), sp(3, 2, 'bumper'), b(4, 2, 13, 'tri_tl'), b(5, 2, 14),
+        urn(1, 3, 3, 16), sp(3, 3, 'plus'), urn(5, 3, 3, 16),
+        sp(0, 4, 'plus'), sp(6, 4, 'plus'),
+      ],
+    },
+
+    /* ===== BABAK 4: BENTENG ZIRAH & BOM KUIL (Lv 31–40) ===== */
+    {
+      level: 31,
+      name: 'Dinding Zirah Kuningan',
+      goal: 'Hancurkan benteng zirah penuh memakai Bola Emas dan ledakan guci beruntun.',
+      balls: 13, turns: 15, descend: true, goldTarget: 8200,
+      items: [
+        ar(0, 0, 13, 5), ar(1, 0, 14, 5), b(2, 0, 17), ar(3, 0, 14, 6), b(4, 0, 17), ar(5, 0, 14, 5), ar(6, 0, 13, 5),
+        b(0, 1, 14), urn(1, 1, 3, 16), sp(3, 1, 'laser_h'), urn(5, 1, 3, 16), b(6, 1, 14),
+        b(1, 2, 13, 'tri_bl'), sp(2, 2, 'prism'), sp(4, 2, 'prism'), b(5, 2, 13, 'tri_br'),
+        sp(3, 3, 'plus'),
+      ],
+    },
+    {
+      level: 32,
+      name: 'Sumur Bom Terakota',
+      goal: 'Jatuhkan bola ke pusat sumur guci untuk memicu ledakan kuil berantai.',
+      balls: 13, turns: 15, descend: false, goldTarget: 8400,
+      items: [
+        b(0, 0, 16, 'tri_tl'), ar(1, 0, 13, 5), b(2, 0, 16), urn(3, 0, 3, 17), b(4, 0, 16), ar(5, 0, 13, 5), b(6, 0, 16, 'tri_tr'),
+        b(0, 1, 15), urn(2, 1, 3, 17), sp(3, 1, 'prism'), urn(4, 1, 3, 17), b(6, 1, 15),
+        sp(1, 2, 'bumper'), b(2, 2, 14), urn(3, 2, 3, 17), b(4, 2, 14), sp(5, 2, 'bumper'),
+        sp(0, 3, 'plus'), sp(3, 3, 'laser_x'), sp(6, 3, 'plus'),
+      ],
+    },
+    {
+      level: 33,
+      name: 'Katedral Laser Silang',
+      goal: 'Aktifkan tiga suar silang sekaligus untuk menyapu seluruh barisan monolit!',
+      balls: 13, turns: 15, descend: false, goldTarget: 8600,
+      items: [
+        ar(0, 0, 14, 5), b(1, 0, 17), b(2, 0, 17), ar(3, 0, 15, 6), b(4, 0, 17), b(5, 0, 17), ar(6, 0, 14, 5),
+        b(0, 1, 15), sp(1, 1, 'laser_x'), b(2, 1, 15), sp(3, 1, 'laser_x'), b(4, 1, 15), sp(5, 1, 'laser_x'), b(6, 1, 15),
+        b(1, 2, 14, 'tri_bl'), sp(2, 2, 'prism'), urn(3, 2, 3, 16), sp(4, 2, 'prism'), b(5, 2, 14, 'tri_br'),
+        sp(1, 3, 'plus'), sp(5, 3, 'plus'),
+      ],
+    },
+    {
+      level: 34,
+      name: 'Celah Granit Kembar',
+      goal: 'Tembakkan bola menembus dua celah batu granit menuju prisma pembagi atas.',
+      balls: 14, turns: 15, descend: false, goldTarget: 8500,
+      items: [
+        b(0, 0, 15), ar(1, 0, 13, 5), b(2, 0, 16), sp(3, 0, 'prism'), b(4, 0, 16), ar(5, 0, 13, 5), b(6, 0, 15),
+        urn(0, 1, 3, 16), b(1, 1, 14), b(3, 1, 15), b(5, 1, 14), urn(6, 1, 3, 16),
+        sp(1, 2, 'stone'), sp(2, 2, 'stone'), sp(4, 2, 'stone'), sp(5, 2, 'stone'),
+        sp(0, 3, 'bumper'), sp(3, 3, 'laser_x'), sp(6, 3, 'bumper'),
         sp(2, 4, 'plus'), sp(4, 4, 'plus'),
+      ],
+    },
+    {
+      level: 35,
+      name: 'Panggung Pinball Kuil',
+      goal: 'Biarkan empat bumper kuningan memantulkan bola ratusan kali untuk Demam Pantul!',
+      balls: 14, turns: 15, descend: false, goldTarget: 9000,
+      items: [
+        ar(0, 0, 14, 5), b(1, 0, 17), ar(2, 0, 14, 5), b(3, 0, 18), ar(4, 0, 14, 5), b(5, 0, 17), ar(6, 0, 14, 5),
+        b(0, 1, 15, 'tri_tl'), sp(1, 1, 'bumper'), urn(3, 1, 3, 16), sp(5, 1, 'bumper'), b(6, 1, 15, 'tri_tr'),
+        b(1, 2, 14), sp(2, 2, 'prism'), b(3, 2, 15), sp(4, 2, 'prism'), b(5, 2, 14),
+        sp(2, 3, 'bumper'), sp(3, 3, 'plus'), sp(4, 3, 'bumper'),
+      ],
+    },
+    {
+      level: 36,
+      name: 'Altar Prisma Berzirah',
+      goal: 'Retakkan altar berzirah ganda memakai kombinasi prisma dan suar vertikal.',
+      balls: 14, turns: 15, descend: true, goldTarget: 9100,
+      items: [
+        b(0, 0, 16, 'tri_tl'), ar(1, 0, 14, 5), ar(2, 0, 14, 5), b(3, 0, 18), ar(4, 0, 14, 5), ar(5, 0, 14, 5), b(6, 0, 16, 'tri_tr'),
+        urn(1, 1, 3, 16), sp(2, 1, 'laser_v'), sp(3, 1, 'prism'), sp(4, 1, 'laser_v'), urn(5, 1, 3, 16),
+        b(0, 2, 14), b(2, 2, 14), b(4, 2, 14), b(6, 2, 14),
+        sp(1, 3, 'plus'), sp(5, 3, 'plus'),
+      ],
+    },
+    {
+      level: 37,
+      name: 'Koridor Ledak Beruntun',
+      goal: 'Susuri koridor segitiga untuk menyulut enam guci ledak bertingkat!',
+      balls: 14, turns: 15, descend: false, goldTarget: 9200,
+      items: [
+        ar(0, 0, 14, 5), urn(1, 0, 3, 17), b(2, 0, 17), ar(3, 0, 15, 6), b(4, 0, 17), urn(5, 0, 3, 17), ar(6, 0, 14, 5),
+        b(0, 1, 15), b(1, 1, 15), urn(2, 1, 3, 17), sp(3, 1, 'prism'), urn(4, 1, 3, 17), b(5, 1, 15), b(6, 1, 15),
+        b(0, 2, 14, 'tri_bl'), urn(1, 2, 3, 17), sp(3, 2, 'laser_h'), urn(5, 2, 3, 17), b(6, 2, 14, 'tri_br'),
+        sp(2, 3, 'plus'), sp(4, 3, 'plus'),
+      ],
+    },
+    {
+      level: 38,
+      name: 'Benteng Batu Permata',
+      goal: 'Bidik celah sempit di antara perisai batu dan perisai zirah untuk meledakkan inti.',
+      balls: 14, turns: 16, descend: false, goldTarget: 9300,
+      items: [
+        b(0, 0, 16, 'tri_tl'), ar(1, 0, 14, 5), b(2, 0, 17), urn(3, 0, 3, 17), b(4, 0, 17), ar(5, 0, 14, 5), b(6, 0, 16, 'tri_tr'),
+        b(0, 1, 15), sp(2, 1, 'prism'), ar(3, 1, 14, 5), sp(4, 1, 'prism'), b(6, 1, 15),
+        sp(1, 2, 'stone'), urn(2, 2, 3, 16), sp(3, 2, 'bumper'), urn(4, 2, 3, 16), sp(5, 2, 'stone'),
+        b(0, 3, 13, 'tri_bl'), sp(2, 3, 'laser_x'), sp(4, 3, 'laser_x'), b(6, 3, 13, 'tri_br'),
+        sp(3, 4, 'plus'),
+      ],
+    },
+    {
+      level: 39,
+      name: 'Menara Pengawal Raja',
+      goal: 'Tumbangkan pengawal berzirah tinggi menjelang ruang Singgasana Zirah Agung.',
+      balls: 15, turns: 15, descend: false, goldTarget: 9600,
+      items: [
+        ar(0, 0, 15, 6), b(1, 0, 17), ar(2, 0, 15, 6), b(3, 0, 19), ar(4, 0, 15, 6), b(5, 0, 17), ar(6, 0, 15, 6),
+        urn(0, 1, 3, 17), sp(1, 1, 'prism'), b(2, 1, 16), sp(3, 1, 'laser_x'), b(4, 1, 16), sp(5, 1, 'prism'), urn(6, 1, 3, 17),
+        b(1, 2, 14, 'tri_bl'), sp(2, 2, 'bumper'), urn(3, 2, 3, 17), sp(4, 2, 'bumper'), b(5, 2, 14, 'tri_br'),
+        sp(1, 3, 'plus'), sp(5, 3, 'plus'),
+      ],
+    },
+    {
+      level: 40,
+      name: 'Singgasana Zirah Agung',
+      goal: 'BOS BABAK 4: Terobos pertahanan granit dan zirah untuk meruntuhkan Totem Zirah Agung!',
+      balls: 15, turns: 16, descend: false, goldTarget: 10400,
+      items: [
+        ar(0, 0, 14, 6), b(1, 0, 16), boss(2, 0, 106, 'TOTEM ZIRAH'), b(5, 0, 16), ar(6, 0, 14, 6),
+        b(0, 1, 15), sp(1, 1, 'prism'), sp(5, 1, 'prism'), b(6, 1, 15),
+        sp(1, 2, 'stone'), urn(2, 2, 3, 17), ar(3, 2, 14, 6), urn(4, 2, 3, 17), sp(5, 2, 'stone'),
+        sp(0, 3, 'bumper'), sp(2, 3, 'laser_h'), sp(4, 3, 'laser_h'), sp(6, 3, 'bumper'),
+        sp(3, 4, 'plus'),
+      ],
+    },
+
+    /* ===== BABAK 5: TAKHTA FIRAUN PIRUS (Lv 41–50) ===== */
+    {
+      level: 41,
+      name: 'Gerbang Fajar Kuno',
+      goal: 'Masuki babak puncak dengan ledakan prisma-guci di balik gerbang segitiga fajar.',
+      balls: 15, turns: 15, descend: false, goldTarget: 9800,
+      items: [
+        b(0, 0, 17, 'tri_tl'), ar(1, 0, 15, 6), b(2, 0, 18), ar(3, 0, 16, 6), b(4, 0, 18), ar(5, 0, 15, 6), b(6, 0, 17, 'tri_tr'),
+        urn(0, 1, 3, 18), b(1, 1, 16), sp(2, 1, 'prism'), urn(3, 1, 3, 18), sp(4, 1, 'prism'), b(5, 1, 16), urn(6, 1, 3, 18),
+        b(1, 2, 15, 'tri_bl'), sp(3, 2, 'laser_x'), b(5, 2, 15, 'tri_br'),
+        sp(0, 3, 'plus'), sp(2, 3, 'bumper'), sp(4, 3, 'bumper'), sp(6, 3, 'plus'),
+      ],
+    },
+    {
+      level: 42,
+      name: 'Labirin Bom dan Prisma',
+      goal: 'Gunakan pantulan sempit untuk meledakkan jantung bom di tengah tiga prisma.',
+      balls: 15, turns: 16, descend: false, goldTarget: 10000,
+      items: [
+        ar(0, 0, 15, 6), b(1, 0, 18), urn(2, 0, 3, 18), b(3, 0, 19), urn(4, 0, 3, 18), b(5, 0, 18), ar(6, 0, 15, 6),
+        b(0, 1, 16), sp(1, 1, 'prism'), ar(2, 1, 14, 6), sp(3, 1, 'prism'), ar(4, 1, 14, 6), sp(5, 1, 'prism'), b(6, 1, 16),
+        sp(1, 2, 'stone'), urn(3, 2, 3, 18), sp(5, 2, 'stone'),
+        b(0, 3, 14, 'tri_bl'), sp(2, 3, 'laser_x'), sp(4, 3, 'laser_x'), b(6, 3, 14, 'tri_br'),
+        sp(3, 4, 'plus'),
+      ],
+    },
+    {
+      level: 43,
+      name: 'Cermin Langit Gurun',
+      goal: 'Pantulkan bola di antara empat segitiga cermin agar hujan tembakan tak berhenti.',
+      balls: 15, turns: 16, descend: false, goldTarget: 10200,
+      items: [
+        b(0, 0, 17, 'tri_tl'), b(1, 0, 18), ar(2, 0, 15, 6), sp(3, 0, 'prism'), ar(4, 0, 15, 6), b(5, 0, 18), b(6, 0, 17, 'tri_tr'),
+        ar(0, 1, 15, 6), urn(1, 1, 3, 18), b(2, 1, 17), b(3, 1, 18), b(4, 1, 17), urn(5, 1, 3, 18), ar(6, 1, 15, 6),
+        b(0, 2, 15, 'tri_bl'), sp(2, 2, 'bumper'), sp(3, 2, 'laser_x'), sp(4, 2, 'bumper'), b(6, 2, 15, 'tri_br'),
+        sp(1, 3, 'plus'), sp(3, 3, 'prism'), sp(5, 3, 'plus'),
+      ],
+    },
+    {
+      level: 44,
+      name: 'Kamar Harta Firaun',
+      goal: 'Bongkar peti zirah emas yang dijaga bumper berlian dan suar silang.',
+      balls: 16, turns: 16, descend: false, goldTarget: 10400,
+      items: [
+        ar(0, 0, 16, 6), ar(1, 0, 16, 6), b(2, 0, 18), urn(3, 0, 3, 18), b(4, 0, 18), ar(5, 0, 16, 6), ar(6, 0, 16, 6),
+        b(0, 1, 16), urn(1, 1, 3, 18), sp(2, 1, 'prism'), ar(3, 1, 15, 6), sp(4, 1, 'prism'), urn(5, 1, 3, 18), b(6, 1, 16),
+        sp(1, 2, 'bumper'), b(2, 2, 15), sp(3, 2, 'laser_x'), b(4, 2, 15), sp(5, 2, 'bumper'),
+        sp(2, 3, 'plus'), sp(3, 3, 'bumper'), sp(4, 3, 'plus'),
+      ],
+    },
+    {
+      level: 45,
+      name: 'Bintang Pantul Agung',
+      goal: 'Picu Demam Pantul bertingkat di dalam formasi bintang bumper dan prisma!',
+      balls: 16, turns: 16, descend: false, goldTarget: 10600,
+      items: [
+        b(0, 0, 17, 'tri_tl'), ar(1, 0, 15, 6), b(2, 0, 18), sp(3, 0, 'laser_v'), b(4, 0, 18), ar(5, 0, 15, 6), b(6, 0, 17, 'tri_tr'),
+        b(0, 1, 16), sp(1, 1, 'prism'), urn(2, 1, 3, 18), ar(3, 1, 16, 6), urn(4, 1, 3, 18), sp(5, 1, 'prism'), b(6, 1, 16),
+        b(0, 2, 15, 'tri_bl'), sp(2, 2, 'bumper'), sp(3, 2, 'prism'), sp(4, 2, 'bumper'), b(6, 2, 15, 'tri_br'),
+        urn(1, 3, 3, 18), sp(3, 3, 'laser_h'), urn(5, 3, 3, 18),
+        sp(2, 4, 'plus'), sp(4, 4, 'plus'),
+      ],
+    },
+    {
+      level: 46,
+      name: 'Benteng Dua Mahkota',
+      goal: 'Hancurkan dua pengawal Totem di depan benteng puncak bersama seluruh zirah!',
+      balls: 16, turns: 16, descend: false, goldTarget: 11000,
+      items: [
+        boss(0, 0, 74, 'MAHKOTA A'), sp(3, 0, 'prism'), boss(4, 0, 74, 'MAHKOTA B'),
+        urn(3, 1, 3, 18),
+        ar(0, 2, 14, 5), b(1, 2, 15, 'tri_bl'), sp(2, 2, 'laser_x'), sp(3, 2, 'bumper'), sp(4, 2, 'laser_x'), b(5, 2, 15, 'tri_br'), ar(6, 2, 14, 5),
+        urn(1, 3, 3, 18), sp(3, 3, 'prism'), urn(5, 3, 3, 18),
+        sp(2, 4, 'plus'), sp(4, 4, 'plus'),
+      ],
+    },
+    {
+      level: 47,
+      name: 'Sumbu Suar Abadi',
+      goal: 'Rangkai empat suar silang dan empat guci untuk ledakan katedral tak terlupakan!',
+      balls: 16, turns: 16, descend: false, goldTarget: 10800,
+      items: [
+        ar(0, 0, 16, 6), b(1, 0, 18), ar(2, 0, 16, 6), urn(3, 0, 3, 18), ar(4, 0, 16, 6), b(5, 0, 18), ar(6, 0, 16, 6),
+        sp(0, 1, 'laser_x'), urn(1, 1, 3, 18), sp(2, 1, 'prism'), b(3, 1, 18), sp(4, 1, 'prism'), urn(5, 1, 3, 18), sp(6, 1, 'laser_x'),
+        b(0, 2, 15), sp(1, 2, 'bumper'), sp(2, 2, 'laser_x'), urn(3, 2, 3, 18), sp(4, 2, 'laser_x'), sp(5, 2, 'bumper'), b(6, 2, 15),
+        sp(2, 3, 'plus'), sp(4, 3, 'plus'),
+      ],
+    },
+    {
+      level: 48,
+      name: 'Pusaran Kuningan Emas',
+      goal: 'Kendalikan pusaran bola di antara granit, bumper, dan prisma menuju Bola Emas.',
+      balls: 16, turns: 16, descend: false, goldTarget: 11000,
+      items: [
+        b(0, 0, 18, 'tri_tl'), ar(1, 0, 16, 6), b(2, 0, 18), ar(3, 0, 17, 6), b(4, 0, 18), ar(5, 0, 16, 6), b(6, 0, 18, 'tri_tr'),
+        urn(0, 1, 3, 18), sp(1, 1, 'prism'), b(2, 1, 17), urn(3, 1, 3, 18), b(4, 1, 17), sp(5, 1, 'prism'), urn(6, 1, 3, 18),
+        sp(1, 2, 'stone'), sp(2, 2, 'bumper'), sp(3, 2, 'laser_x'), sp(4, 2, 'bumper'), sp(5, 2, 'stone'),
+        b(0, 3, 15, 'tri_bl'), sp(3, 3, 'prism'), b(6, 3, 15, 'tri_br'),
+        sp(1, 4, 'plus'), sp(5, 4, 'plus'),
+      ],
+    },
+    {
+      level: 49,
+      name: 'Ambang Ruang Firaun',
+      goal: 'Ujian terakhir sebelum Firaun Pirus: runtuhkan barisan zirah elit dan batu granit!',
+      balls: 17, turns: 16, descend: false, goldTarget: 11400,
+      items: [
+        ar(0, 0, 16, 6), ar(1, 0, 16, 6), urn(2, 0, 3, 18), ar(3, 0, 18, 7), urn(4, 0, 3, 18), ar(5, 0, 16, 6), ar(6, 0, 16, 6),
+        b(0, 1, 17), sp(1, 1, 'prism'), ar(2, 1, 15, 6), sp(3, 1, 'laser_x'), ar(4, 1, 15, 6), sp(5, 1, 'prism'), b(6, 1, 17),
+        urn(0, 2, 3, 18), sp(1, 2, 'bumper'), b(2, 2, 16), urn(3, 2, 3, 18), b(4, 2, 16), sp(5, 2, 'bumper'), urn(6, 2, 3, 18),
+        sp(2, 3, 'plus'), sp(3, 3, 'prism'), sp(4, 3, 'plus'),
+      ],
+    },
+    {
+      level: 50,
+      name: 'Ruang Firaun Pirus',
+      goal: 'BOS AKHIR BABAK 5: Runtuhkan Firaun Pirus raksasa bersama seluruh relik kuil abadi!',
+      balls: 17, turns: 17, descend: false, goldTarget: 12800,
+      items: [
+        ar(0, 0, 16, 6), b(1, 0, 18), boss(2, 0, 134, 'FIRAUN PIRUS'), b(5, 0, 18), ar(6, 0, 16, 6),
+        urn(0, 1, 3, 18), sp(1, 1, 'prism'), sp(5, 1, 'prism'), urn(6, 1, 3, 18),
+        b(0, 2, 15, 'tri_bl'), ar(2, 2, 15, 6), sp(3, 2, 'laser_x'), ar(4, 2, 15, 6), b(6, 2, 15, 'tri_br'),
+        sp(1, 3, 'bumper'), urn(3, 3, 3, 18), sp(5, 3, 'bumper'),
+        sp(2, 4, 'plus'), sp(3, 4, 'prism'), sp(4, 4, 'plus'),
       ],
     },
   ];
@@ -606,6 +984,9 @@
       score: 0,
       combo: 0,
       bestCombo: 0,
+      feverActive: false,
+      feverTier: 0,
+      feverCount: 0,
       relicCharge: 0,
       relicReady: false,
       phase: 'aim', // 'aim' | 'shoot' | 'descend' | 'done'
@@ -638,9 +1019,45 @@
     }
 
     function addScore(base) {
-      const pts = Math.max(1, Math.round(base * round.diff.scoreMult));
+      const feverMult = round.feverActive ? 2 : 1;
+      const pts = Math.max(1, Math.round(base * round.diff.scoreMult * feverMult));
       round.score += pts;
       return pts;
+    }
+
+    function checkFever(hx, hy) {
+      const nextGoal = FEVER_THRESHOLD * (round.feverTier + 1);
+      if (round.combo < nextGoal) return;
+      round.feverTier += 1;
+      round.feverActive = true;
+      round.feverCount += 1;
+
+      const grantPermBall = round.feverCount === 1;
+      if (grantPermBall) round.ballCount += 1;
+
+      // Bonus Bola Demam langsung melesat dari titik benturan
+      for (let k = 0; k < 2 && round.balls.length < MAX_ACTIVE_BALLS; k++) {
+        const ang = -Math.PI * 0.72 + k * 1.38 + (round.feverTier % 3) * 0.14;
+        spawnBall(clamp(hx, LEFT + 16, RIGHT - 16), clamp(hy, TOP + 16, FLOOR_Y - 24), ang, { ghost: true, gold: round.feverTier >= 2 });
+      }
+
+      // Ledakan Kuil: hantam hingga 5 target/guci terdekat sebesar 2 kerusakan menembus zirah
+      const live = [];
+      for (let i = 0; i < round.items.length; i++) {
+        const other = round.items[i];
+        if (!other.alive) continue;
+        if (!isTargetType(other.type) && other.type !== 'urn') continue;
+        const dSq = (other.cx - hx) * (other.cx - hx) + (other.cy - hy) * (other.cy - hy);
+        live.push({ item: other, dSq });
+      }
+      live.sort((a, b) => a.dSq - b.dSq);
+      const hits = Math.min(5, live.length);
+      for (let i = 0; i < hits; i++) {
+        damageItem(live[i].item, 2, true, true, 1);
+      }
+
+      addScore(150 * round.feverTier);
+      emit('fever', { x: hx, y: hy, tier: round.feverTier, bonusBall: grantPermBall });
     }
 
     function chargeRelic(amount) {
@@ -719,8 +1136,11 @@
     function damageItem(it, amount, bypassArmor, fromBlast, depth) {
       if (!it.alive) return false;
       it.flash = 1;
-      round.combo += 1;
-      if (round.combo > round.bestCombo) round.bestCombo = round.combo;
+      if (!fromBlast) {
+        round.combo += 1;
+        if (round.combo > round.bestCombo) round.bestCombo = round.combo;
+        checkFever(it.cx, it.cy);
+      }
 
       if (it.type === 'urn') {
         it.hp -= amount;
@@ -730,7 +1150,7 @@
           return true;
         }
         addScore(15);
-        emit('hit', { x: it.cx, y: it.cy, combo: round.combo, armor: false, gold: bypassArmor });
+        emit('hit', { x: it.cx, y: it.cy, combo: round.combo, armor: false, gold: bypassArmor, fever: round.feverActive });
         return false;
       }
 
@@ -738,7 +1158,7 @@
         it.shield = Math.max(0, it.shield - amount);
         addScore(18 + Math.min(round.combo, 24) * 2);
         chargeRelic(1);
-        emit('hit', { x: it.cx, y: it.cy, combo: round.combo, armor: true, gold: false });
+        emit('hit', { x: it.cx, y: it.cy, combo: round.combo, armor: true, gold: false, fever: round.feverActive });
         return false;
       }
 
@@ -755,11 +1175,11 @@
         it.alive = false;
         const breakBonus = it.type === 'boss' ? 650 : it.type === 'armor' ? 120 : 65;
         const pts = addScore(breakBonus + comboBonus * 2);
-        emit('break', { x: it.cx, y: it.cy, type: it.type, pts, w: it.w, h: it.h });
+        emit('break', { x: it.cx, y: it.cy, type: it.type, pts, w: it.w, h: it.h, fever: round.feverActive });
         return true;
       }
 
-      emit('hit', { x: it.cx, y: it.cy, combo: round.combo, armor: false, gold: bypassArmor });
+      emit('hit', { x: it.cx, y: it.cy, combo: round.combo, armor: false, gold: bypassArmor, fever: round.feverActive });
       return false;
     }
 
@@ -793,6 +1213,8 @@
       round.phase = 'shoot';
       round.turnsLeft = Math.max(0, round.turnsLeft - 1);
       round.combo = 0;
+      round.feverActive = false;
+      round.feverTier = 0;
       round.nextLauncherX = null;
       round.recalling = false;
       round.speedMult = 1;
@@ -971,9 +1393,10 @@
           it.pulse = 1;
           round.combo += 1;
           if (round.combo > round.bestCombo) round.bestCombo = round.combo;
+          checkFever(it.cx, it.cy);
           chargeRelic(2);
           const pts = addScore(35 + Math.min(round.combo, 20) * 4);
-          emit('bumper', { x: it.cx, y: it.cy, pts, combo: round.combo });
+          emit('bumper', { x: it.cx, y: it.cy, pts, combo: round.combo, fever: round.feverActive });
           break;
         }
 
@@ -1142,6 +1565,7 @@
       'pantul-bumper': [['sine', 784, 1175, 0.11, 0.24, 0], ['triangle', 1568, 1319, 0.09, 0.14, 0.03]],
       'pantul-gold':   [['triangle', 587, 587, 0.08, 0.24, 0], ['triangle', 880, 880, 0.09, 0.24, 0.07], ['sine', 1175, 1760, 0.24, 0.24, 0.15]],
       'pantul-prism':  [['sine', 1047, 1568, 0.12, 0.18, 0], ['triangle', 1319, 1976, 0.12, 0.14, 0.04]],
+      'pantul-fever':  [['triangle', 587, 880, 0.09, 0.26, 0], ['sine', 880, 1319, 0.11, 0.24, 0.06], ['sine', 1319, 1760, 0.24, 0.24, 0.13]],
     });
   }
 
@@ -1205,7 +1629,24 @@
         const oct = data.combo > 16 ? 1.15 : 1;
         sound.play('pantul-hit', note * oct);
       }
-      sk.spawnHitFx(particles, data.x, data.y, data.gold);
+      sk.spawnHitFx(particles, data.x, data.y, data.gold || data.fever);
+      if (data.fever && !Supis.reducedMotion) {
+        spawnDust(data.x, data.y, '#ffe26a', 4, 150);
+      }
+    } else if (name === 'fever') {
+      sound.play('pantul-fever', 1 + Math.min(data.tier - 1, 3) * 0.12);
+      if (!Supis.reducedMotion) shake = Math.max(shake, 8);
+      rings.push({ x: data.x, y: data.y, r: 14, maxR: 135, color: '#ffe26a', life: 0.45, maxLife: 0.45 });
+      rings.push({ x: W / 2, y: H * 0.42, r: 18, maxR: 170, color: '#3cf2de', life: 0.48, maxLife: 0.48 });
+      spawnDust(data.x, data.y, '#ffe26a', Supis.reducedMotion ? 6 : 20, 220);
+      spawnDust(data.x, data.y, '#3cf2de', Supis.reducedMotion ? 4 : 14, 190);
+      addFloater(
+        W / 2,
+        136,
+        data.bonusBall ? 'DEMAM PANTUL 2×! +1 BOLA!' : 'DEMAM PANTUL 2× LEDAKAN!',
+        '#a85700',
+        18
+      );
     } else if (name === 'stone') {
       if (now - lastHitSoundAt > 50) {
         lastHitSoundAt = now;
@@ -1262,7 +1703,7 @@
   const shell = Supis.mount({
     id: 'laga-pantul',
     hud: [
-      { id: 'level', label: 'Level', value: '1/20' },
+      { id: 'level', label: 'Level', value: '1/50' },
       { id: 'score', label: 'Skor', value: 0 },
       { id: 'turns', label: 'Giliran', value: 11 },
     ],
@@ -1270,7 +1711,7 @@
     menuLabel: 'Kesulitan',
     intro: {
       title: 'Laga Pantul',
-      text: 'Bidik sudut pantulan, gandakan bola, dan runtuhkan 20 ruang kuil kuno.',
+      text: 'Bidik sudut pantulan, nyalakan Demam Pantul 2×, dan runtuhkan 50 ruang kuil kuno!',
     },
     options: [
       {
@@ -1491,8 +1932,9 @@
     ctx.fillRect(RIGHT, 0, W - RIGHT, H);
     ctx.fillRect(0, 0, W, TOP);
 
-    // Garis kuningan bingkai pilar
-    ctx.fillStyle = '#c99333';
+    // Garis kuningan bingkai pilar (berpijar pirus-emas saat Demam Pantul)
+    const feverGlow = round && round.feverActive && round.phase === 'shoot';
+    ctx.fillStyle = feverGlow ? '#ffe26a' : '#c99333';
     ctx.fillRect(LEFT - 4, TOP - 4, 4, FLOOR_Y - TOP + 20);
     ctx.fillRect(RIGHT, TOP - 4, 4, FLOOR_Y - TOP + 20);
     ctx.fillRect(LEFT - 4, TOP - 4, RIGHT - LEFT + 8, 4);
@@ -1583,9 +2025,13 @@
       my + mh / 2 + 0.5
     );
 
-    // Target Emas atau Kombo di kanan atas
+    // Target Emas atau Kombo / Demam Pantul di kanan atas
     ctx.textAlign = 'right';
-    if (round.combo >= 4 && round.phase === 'shoot') {
+    if (round.feverActive && round.phase === 'shoot') {
+      ctx.fillStyle = '#5df5e4';
+      ctx.font = '700 13px Bungee, sans-serif';
+      ctx.fillText('★ DEMAM 2× (' + round.combo + ')', W - 24, 29);
+    } else if (round.combo >= 4 && round.phase === 'shoot') {
       ctx.fillStyle = '#ffd452';
       ctx.font = '700 14px Bungee, sans-serif';
       ctx.fillText(round.combo + '× KOMBO', W - 24, 29);
@@ -1977,7 +2423,7 @@
 
   function render(time) {
     ctx.save();
-    if (shake > 0.2) {
+    if (shake > 0.2 && !Supis.reducedMotion) {
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
 

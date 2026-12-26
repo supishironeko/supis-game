@@ -1,6 +1,6 @@
 /* Jalankan dengan node tests/tambang-kilau.js.
-   Menguji kontrak Supis.mount, 15 level unik, 3 kesulitan, simulasi menang (1..3★)
-   & kalah, Dinamit Saku, ledakan Tong TNT, Web Audio cues, dan 4 skin tanpa Path2D. */
+   Menguji kontrak Supis.mount, 50 level unik (5 Babak), Demam Emas (Fever), item baru Babak 3–5,
+   3 kesulitan, simulasi menang 50/50 (1..3★) & kalah, Dinamit Saku, Tong TNT, Web Audio cues, dan 4 skin tanpa Path2D. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -55,7 +55,7 @@ const cfgCtx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/config.js'), 'utf8'), cfgCtx);
 const gameCfg = cfgCtx.window.Supis.games.find((g) => g.id === 'tambang-kilau');
 assert(gameCfg, 'Entri tambang-kilau harus ada di config.js');
-assert.equal(gameCfg.levels, 15, 'Jumlah level di config.js harus 15');
+assert.equal(gameCfg.levels, 50, 'Jumlah level di config.js harus 50');
 const expectedSkinIds = Array.from(gameCfg.skins.map((s) => s.id));
 assert.deepEqual(expectedSkinIds, ['perunggu', 'magma', 'berlian', 'naga']);
 
@@ -166,17 +166,36 @@ for (const id of expectedSkinIds) {
 }
 assert.equal(previewSignatures.size, 4, 'Keempat preview skin harus berbeda satu sama lain');
 
-// 4. Verifikasi Web Audio cues terdefinisi
-const expectedCues = ['kilau-cast', 'kilau-grab', 'kilau-gold', 'kilau-gem', 'kilau-rock', 'kilau-tnt', 'kilau-combo'];
+// 4. Verifikasi Web Audio cues terdefinisi (termasuk Demam Emas & Magnet Relik)
+const expectedCues = [
+  'kilau-cast',
+  'kilau-grab',
+  'kilau-gold',
+  'kilau-gem',
+  'kilau-rock',
+  'kilau-tnt',
+  'kilau-combo',
+  'kilau-fever',
+  'kilau-magnet',
+];
 for (const cue of expectedCues) {
   assert(Array.isArray(definedSounds[cue]) && definedSounds[cue].length > 0, 'Cue suara ' + cue + ' harus terdefinisi');
 }
 
-// 5. Verifikasi 15 level, keunikan name & goal, serta 3 kesulitan
-assert.equal(config.campaign.length, 15, 'Harus ada 15 level');
-assert.equal(new Set(config.campaign.map((l) => l.name)).size, 15, 'Semua nama level harus unik');
-assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 15, 'Semua goal level harus unik');
+// 5. Verifikasi 50 level (5 Babak, Boss di 10/20/30/40/50), keunikan name & goal, serta 3 kesulitan
+assert.equal(config.campaign.length, 50, 'Harus ada 50 level');
+assert.equal(new Set(config.campaign.map((l) => l.name)).size, 50, 'Semua 50 nama level harus unik');
+assert.equal(new Set(config.campaign.map((l) => l.goal)).size, 50, 'Semua 50 goal level harus unik');
+for (const bossLv of [10, 20, 30, 40, 50]) {
+  assert.equal(config.campaign[bossLv - 1].boss, true, 'Level ' + bossLv + ' harus bertanda boss');
+}
 assert.equal(canvas.style.touchAction, 'none', 'touchAction canvas harus none');
+
+// Pastikan item baru Babak 3–5 hadir di campaign
+const allTypes = new Set(config.campaign.flatMap((lv) => lv.items.map((it) => it.t)));
+for (const newType of ['chest', 'relic-mag', 'rainbow', 'cmouse']) {
+  assert(allTypes.has(newType), 'Item baru ' + newType + ' harus hadir di Babak 3–5');
+}
 
 const diffOpt = config.options.find((o) => o.id === 'diff');
 assert(diffOpt, 'Opsi kesulitan diff harus ada');
@@ -193,7 +212,7 @@ function startRound(level, diffKey) {
 
 // Cek perbedaan waktu pada kesulitan Santai (+25%) vs Normal
 startRound(1, 'easy');
-assert.equal(hud.level, '1/15');
+assert.equal(hud.level, '1/50');
 const easyTime = hud.time;
 startRound(1, 'normal');
 const normalTime = hud.time;
@@ -286,12 +305,25 @@ for (let f = 0; f < 400 && !recentCues.includes('kilau-tnt'); f++) {
 assert(recentCues.includes('kilau-tnt'), 'Menyentuh Tong TNT harus memicu ledakan kilau-tnt');
 assert(hud.score > 0, 'Ledakan Tong TNT harus langsung memanen permata di sekitarnya dan menambah skor');
 
-// 9. Simulasi Menang untuk SEMUA 15 level di 3 tingkat kesulitan
+// 9. Simulasi Menang untuk SEMUA 50 level di 3 tingkat kesulitan
 function simulateWin(level, diffKey) {
   startRound(level, diffKey);
   const lv = config.campaign[level - 1];
-  // Daftar sudut bidikan: prioritaskan TNT dulu, lalu berlian/kristal/kantong/emas!
-  const priority = { tnt: 5, diamond: 4, crystal: 3, bag: 3, 'gold-l': 3, 'gold-m': 2, 'gold-s': 1, mouse: 2 };
+  // Daftar sudut bidikan: prioritaskan TNT, Magnet Relik, Kristal Pelangi, Berlian, Peti Harta, Kristal, Kantong, Emas!
+  const priority = {
+    tnt: 7,
+    'relic-mag': 6,
+    rainbow: 6,
+    diamond: 5,
+    chest: 5,
+    crystal: 4,
+    bag: 4,
+    'gold-l': 3,
+    'gold-m': 2,
+    'gold-s': 2,
+    cmouse: 3,
+    mouse: 2,
+  };
   const targets = lv.items
     .filter((it) => priority[it.t] > 0)
     .sort((a, b) => (priority[b.t] - priority[a.t]) || (a.y - b.y))
@@ -302,7 +334,7 @@ function simulateWin(level, diffKey) {
     }));
 
   let lastCastFrame = -100;
-  for (let frame = 0; frame < 6000 && !lastFinish; frame++) {
+  for (let frame = 0; frame < 6500 && !lastFinish; frame++) {
     if (frame % 3 === 0) {
       renderFn(frame / 60);
       const isIdle = Math.hypot(obsClaw.x - 240, obsClaw.y - 104) < 36 && !obsClaw.grabbing;
@@ -310,7 +342,7 @@ function simulateWin(level, diffKey) {
         let chosen = null;
         for (const t of targets) {
           if (t.used) continue;
-          if (Math.abs(obsClaw.angle - t.angle) < 0.065) {
+          if (Math.abs(obsClaw.angle - t.angle) < 0.068) {
             chosen = t;
             break;
           }
@@ -320,7 +352,6 @@ function simulateWin(level, diffKey) {
           keyHandler('Space', { repeat: false });
           lastCastFrame = frame;
         } else if (targets.every((t) => t.used) && frame % 18 === 0) {
-          // Sapu ulang jika masih ada tikus bergerak atau target yang belum terangkat
           keyHandler('Space', { repeat: false });
           lastCastFrame = frame;
         }
@@ -333,13 +364,13 @@ function simulateWin(level, diffKey) {
 
 const diffs = ['easy', 'normal', 'hard'];
 let sawStarLevels = new Set();
-for (let lv = 1; lv <= 15; lv++) {
+for (let lv = 1; lv <= 50; lv++) {
   const diffKey = diffs[(lv - 1) % 3];
   const res = simulateWin(lv, diffKey);
-  assert.equal(res?.result, 'win', 'Level ' + lv + ' (' + diffKey + ') harus menang dalam simulasi');
+  assert.equal(res?.result, 'win', 'Level ' + lv + ' (' + diffKey + ') harus menang dalam simulasi, dapat: ' + JSON.stringify(res));
   assert(res.stars >= 1 && res.stars <= 3, 'Level ' + lv + ' bintang harus 1..3, dapat ' + res.stars);
   assert(Number.isInteger(res.score) && res.score > 0, 'Level ' + lv + ' skor harus integer > 0');
-  assert.equal(hud.level, lv + '/15');
+  assert.equal(hud.level, lv + '/50');
   sawStarLevels.add(res.stars);
 }
 
@@ -347,9 +378,9 @@ for (let lv = 1; lv <= 15; lv++) {
 config.onPause();
 config.onResume();
 
-// Pastikan seluruh 7 cue suara Web Audio benar-benar terpicu selama tes
+// Pastikan seluruh 9 cue suara Web Audio (termasuk Demam Emas & Magnet Relik) benar-benar terpicu selama tes
 for (const cue of expectedCues) {
   assert(playedCues.has(cue), 'Cue suara ' + cue + ' seharusnya terpicu selama tes');
 }
 
-console.log('Tambang Kilau: 15/15 level tuntas di 3 kesulitan, kalah terverifikasi, Dinamit & TNT lulus, 4 skin & 7 suara OK!');
+console.log('Tambang Kilau: 50/50 level tuntas di 3 kesulitan, Demam Emas + Relik, kalah terverifikasi, Dinamit & TNT lulus, 4 skin & 9 suara OK!');

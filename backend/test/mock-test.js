@@ -464,8 +464,8 @@ function run() {
     const { token } = register('nuri', 'nuri@pemain.invalid', secret());
     const orbit = (mode, result = 'win') => entry({ game: 'orbit-rona', mode, result, score: 1800 });
     const dew = (mode, score = 900) => entry({ game: 'embun-langit', mode, score, result: 'win' });
-    const good = [orbit('lv50-s3'), orbit('lv50-s1'), orbit('lv2-s0', 'lose'), dew('lv24-s3'), entry({ game: 'raja-palung', score: 1200 })];
-    const bad = [orbit(''), orbit('lv51-s2'), orbit('lv0-s3'), orbit('lv1-s0'), orbit('lv1-s4'), orbit('lv2-s1', 'lose'), dew('lv25-s3'), dew('lv1-s2')];
+    const good = [orbit('lv50-s3'), orbit('lv50-s1'), orbit('lv2-s0', 'lose'), dew('lv50-s3'), entry({ game: 'raja-palung', score: 1200 })];
+    const bad = [orbit(''), orbit('lv51-s2'), orbit('lv0-s3'), orbit('lv1-s0'), orbit('lv1-s4'), orbit('lv2-s1', 'lose'), dew('lv51-s3'), dew('lv1-s2')];
     const answer = save(token, good.concat(bad));
     assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
     assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
@@ -474,23 +474,23 @@ function run() {
     const history = post({ action: 'history', token });
     assert.ok(!history.entries.some((item) => item.game === 'orbit-rona'));
     assert.deepStrictEqual(history.summary.games['orbit-rona'].stars, { 50: 3 });
-    assert.deepStrictEqual(history.summary.games['embun-langit'].stars, { 24: 3 });
+    assert.deepStrictEqual(history.summary.games['embun-langit'].stars, { 50: 3 });
     assert.strictEqual(history.bests['raja-palung'], 1200);
   });
 
   test('versi 6: 5 game baru, batas level, bintang terbaik, gold, dan skinnya', () => {
     const { token } = register('v6uji', 'v6uji@pemain.invalid', secret());
     const good = [
-      entry({ game: 'benteng-prisma', mode: 'lv20-s3', result: 'win', score: 4400 }),
-      entry({ game: 'menara-gema', mode: 'lv15-s2', result: 'win', score: 3000 }),
-      entry({ game: 'laga-pantul', mode: 'lv20-s3', result: 'win', score: 4000 }),
-      entry({ game: 'kilat-kartu', mode: 'lv20-s3', result: 'win', score: 3200 }),
-      entry({ game: 'lompat-awan', mode: 'lv20-s2', result: 'win', score: 3600 }),
+      entry({ game: 'benteng-prisma', mode: 'lv50-s3', result: 'win', score: 4400 }),
+      entry({ game: 'menara-gema', mode: 'lv50-s2', result: 'win', score: 3000 }),
+      entry({ game: 'laga-pantul', mode: 'lv50-s3', result: 'win', score: 4000 }),
+      entry({ game: 'kilat-kartu', mode: 'lv50-s3', result: 'win', score: 3200 }),
+      entry({ game: 'lompat-awan', mode: 'lv50-s2', result: 'win', score: 3600 }),
       entry({ game: 'menara-gema', mode: 'lv1-s0', result: 'lose', score: 150 }),
     ];
     const bad = [
-      entry({ game: 'benteng-prisma', mode: 'lv21-s3', result: 'win', score: 1000 }),
-      entry({ game: 'menara-gema', mode: 'lv16-s1', result: 'win', score: 1000 }),
+      entry({ game: 'benteng-prisma', mode: 'lv51-s3', result: 'win', score: 1000 }),
+      entry({ game: 'menara-gema', mode: 'lv51-s1', result: 'win', score: 1000 }),
       entry({ game: 'laga-pantul', mode: 'lv1-s0', result: 'win', score: 1000 }),
       entry({ game: 'kilat-kartu', mode: 'lv1-s2', result: 'lose', score: 1000 }),
       entry({ game: 'lompat-awan', mode: '', result: 'over', score: 1000 }),
@@ -501,31 +501,31 @@ function run() {
     // Gold: 20 + 20 + 20 + 20 + 20 + 1 = 101
     assert.strictEqual(purse(token).gold, 101);
     const history = post({ action: 'history', token });
-    assert.deepStrictEqual(history.summary.games['benteng-prisma'].stars, { 20: 3 });
-    assert.deepStrictEqual(history.summary.games['menara-gema'].stars, { 15: 2 });
-    assert.deepStrictEqual(history.summary.games['laga-pantul'].stars, { 20: 3 });
-    assert.deepStrictEqual(history.summary.games['kilat-kartu'].stars, { 20: 3 });
-    assert.deepStrictEqual(history.summary.games['lompat-awan'].stars, { 20: 2 });
+    assert.deepStrictEqual(history.summary.games['benteng-prisma'].stars, { 50: 3 });
+    assert.deepStrictEqual(history.summary.games['menara-gema'].stars, { 50: 2 });
+    assert.deepStrictEqual(history.summary.games['laga-pantul'].stars, { 50: 3 });
+    assert.deepStrictEqual(history.summary.games['kilat-kartu'].stars, { 50: 3 });
+    assert.deepStrictEqual(history.summary.games['lompat-awan'].stars, { 50: 2 });
   });
 
   test('versi 7: 10 game baru, batas level, bintang terbaik, dan gold', () => {
     const { token } = register('v7uji', 'v7uji@pemain.invalid', secret());
     const good = [
-      entry({ game: 'tambang-kilau', mode: 'lv15-s3', result: 'win', score: 2200 }),
-      entry({ game: 'pusaran-permata', mode: 'lv20-s3', result: 'win', score: 2500 }),
-      entry({ game: 'gelembung-sihir', mode: 'lv20-s2', result: 'win', score: 2200 }),
-      entry({ game: 'panah-angin', mode: 'lv20-s3', result: 'win', score: 1500 }),
-      entry({ game: 'koki-kilat', mode: 'lv15-s2', result: 'win', score: 1400 }),
-      entry({ game: 'taktik-ranjau', mode: 'lv20-s3', result: 'win', score: 1400 }),
-      entry({ game: 'labirin-cahaya', mode: 'lv20-s2', result: 'win', score: 1800 }),
-      entry({ game: 'golf-mini', mode: 'lv18-s3', result: 'win', score: 1400 }),
-      entry({ game: 'jatuh-warna', mode: 'lv20-s2', result: 'win', score: 2200 }),
-      entry({ game: 'serbu-bintang', mode: 'lv15-s3', result: 'win', score: 2000 }),
+      entry({ game: 'tambang-kilau', mode: 'lv50-s3', result: 'win', score: 2200 }),
+      entry({ game: 'pusaran-permata', mode: 'lv50-s3', result: 'win', score: 2500 }),
+      entry({ game: 'gelembung-sihir', mode: 'lv50-s2', result: 'win', score: 2200 }),
+      entry({ game: 'panah-angin', mode: 'lv50-s3', result: 'win', score: 1500 }),
+      entry({ game: 'koki-kilat', mode: 'lv50-s2', result: 'win', score: 1400 }),
+      entry({ game: 'taktik-ranjau', mode: 'lv50-s3', result: 'win', score: 1400 }),
+      entry({ game: 'labirin-cahaya', mode: 'lv50-s2', result: 'win', score: 1800 }),
+      entry({ game: 'golf-mini', mode: 'lv50-s3', result: 'win', score: 1400 }),
+      entry({ game: 'jatuh-warna', mode: 'lv50-s2', result: 'win', score: 2200 }),
+      entry({ game: 'serbu-bintang', mode: 'lv50-s3', result: 'win', score: 2000 }),
     ];
     const bad = [
-      entry({ game: 'tambang-kilau', mode: 'lv16-s1', result: 'win', score: 1000 }),
-      entry({ game: 'golf-mini', mode: 'lv19-s1', result: 'win', score: 1000 }),
-      entry({ game: 'serbu-bintang', mode: 'lv16-s3', result: 'win', score: 1000 }),
+      entry({ game: 'tambang-kilau', mode: 'lv51-s1', result: 'win', score: 1000 }),
+      entry({ game: 'golf-mini', mode: 'lv51-s1', result: 'win', score: 1000 }),
+      entry({ game: 'serbu-bintang', mode: 'lv51-s3', result: 'win', score: 1000 }),
       entry({ game: 'koki-kilat', mode: '', result: 'over', score: 1000 }),
     ];
     const answer = save(token, good.concat(bad));
@@ -533,8 +533,8 @@ function run() {
     assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
     assert.strictEqual(purse(token).gold, 100);
     const history = post({ action: 'history', token });
-    assert.deepStrictEqual(history.summary.games['golf-mini'].stars, { 18: 3 });
-    assert.deepStrictEqual(history.summary.games['serbu-bintang'].stars, { 15: 3 });
+    assert.deepStrictEqual(history.summary.games['golf-mini'].stars, { 50: 3 });
+    assert.deepStrictEqual(history.summary.games['serbu-bintang'].stars, { 50: 3 });
   });
 
   test('daftar game, tarif gold, dan harga skin sama dengan js/config.js', () => {
