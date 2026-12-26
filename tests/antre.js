@@ -9,10 +9,24 @@ const path = require('node:path');
 
 const lock = path.join(os.tmpdir(), 'supis-game-uji.lock');
 const LIMIT = 8 * 60000; // uji yang lebih lama dari ini dianggap macet
+const queue = path.join(os.tmpdir(), 'supis-game-uji-antrean'); // satu berkas per penunggu, supaya gilirannya urut
+const ticket = String(Date.now()).padStart(15, '0') + '-' + process.pid;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Benar bila tidak ada penunggu lain yang datang lebih dulu. Tiket milik proses yang sudah mati dibuang. */
+function isFirst() {
+  for (const name of fs.readdirSync(queue).sort()) {
+    if (name === ticket) return true;
+    if (alive(Number(name.split('-')[1]))) return false;
+    fs.rmSync(path.join(queue, name), { force: true });
+  }
+  return true;
+}
+const leave = () => fs.rmSync(path.join(queue, ticket), { force: true });
+
 function take() {
+  if (!isFirst()) return false;
   try {
     fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
     return true;
@@ -30,7 +44,11 @@ function take() {
   const [command, ...args] = process.argv.slice(2);
   if (!command) throw new Error('Tulis perintah ujinya.');
   const started = Date.now();
+  fs.mkdirSync(queue, { recursive: true });
+  fs.writeFileSync(path.join(queue, ticket), '');
+  process.on('exit', leave);
   while (!take()) await sleep(400 + Math.random() * 400);
+  leave();
   const waited = Math.round((Date.now() - started) / 1000);
   if (waited > 2) console.log('(menunggu giliran ' + waited + ' detik)');
   const child = spawn(command === 'node' ? process.execPath : command, args, { stdio: 'inherit' });
