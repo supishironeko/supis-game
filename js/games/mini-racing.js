@@ -1915,6 +1915,65 @@
   });
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
+  /* ---------- AI ----------
+     Gas terus, lalu pilih jalur yang paling lama bebas menurut benda di layar dan tanda peringatan di tepi kanan.
+     every: jeda berpikir (detik). look: sejauh apa bahaya diperhatikan (detik). blind: peluang lengah tiap berpikir.
+     nitro: jarak bebas minimal (detik) sebelum nitro dinyalakan, 0 berarti jarang dipakai. cruise: kecepatan yang masih berani dipakai.
+     ramp: sengaja mengincar tanjakan. */
+  const BRAIN = {
+    easy: { every: 0.45, look: 1.05, blind: 0.3, nitro: 0, cruise: 0.7, ramp: false },
+    medium: { every: 0.24, look: 1.5, blind: 0.1, nitro: 1.7, cruise: 0.92, ramp: false },
+    hard: { every: 0.1, look: 2, blind: 0.01, nitro: 1.4, cruise: 2, ramp: true },
+  };
+  const HURT = { cone: 0.35, hole: 0.5, oil: 0.45, barrier: 1, ramp: 0 };
+  let brainWait = 0;
+
+  /** Nilai satu jalur: berapa detik sampai bahaya pertamanya, makin parah makin rendah. */
+  function laneWorth(atLane, mind) {
+    let free = mind.look;
+    let gift = 0;
+    const jumpAt = things.find((thing) => thing.on && thing.kind === 'ramp' && thing.lane === atLane && thing.x > dist - 4);
+    for (const thing of things) {
+      if (!thing.on || thing.done || thing.lane !== atLane || thing.x < dist - (thing.def.len + stats.length) / 2) continue;
+      const time = (thing.x - dist - (thing.def.len + stats.length) / 2) / Math.max(speed, 12);
+      if (time > mind.look) continue;
+      if (thing.kind === 'nos' || thing.kind === 'kit' || (thing.kind === 'ramp' && mind.ramp && speed > 30)) gift = thing.x - dist < 75 ? 0.35 : gift; // sudah terlihat di layar
+      else if (jumpAt && mind.ramp && speed > 30 && thing.x > jumpAt.x) continue; // dilompati
+      else if (thing.kind !== 'ramp') free = Math.min(free, time + (1 - HURT[thing.kind]) * 0.9);
+    }
+    for (const other of others) {
+      if (!other.on || other.done || (Math.abs(other.y - atLane) > 0.7 && other.lane !== atLane) || other.x < dist - 4) continue;
+      const room = other.x - dist - (other.def.len + stats.length) / 2;
+      if (room < 0) free = Math.min(free, 0);
+      else if (speed > other.speed) free = Math.min(free, room / (speed - other.speed));
+    }
+    return free + gift;
+  }
+
+  /** Jalur ini sedang ditempati kendaraan lain tepat di samping. */
+  const beside = (atLane) => others.some((other) => other.on && Math.abs(other.y - atLane) < 0.75 && Math.abs(other.x - dist) < (other.def.len + stats.length) / 2 + 2);
+
+  shell.bot((dt, ai) => {
+    const mind = BRAIN[ai.level];
+    if (!clock) brainWait = 0.3; // ronde baru
+    if ((brainWait -= dt) > 0) return;
+    brainWait = mind.every;
+    if (ai.rand() < mind.blind) return;
+
+    const worth = [0, 1, 2].map((i) => laneWorth(i, mind));
+    let best = lane;
+    for (let i = 0; i < 3; i++) {
+      const step = Math.sign(i - lane);
+      if (i === lane || beside(lane + step) || (Math.abs(i - lane) === 2 && worth[1] < 0.5)) continue;
+      if (worth[i] - Math.abs(i - lane) * 0.12 > worth[best] - Math.abs(best - lane) * 0.12) best = i;
+    }
+    if (best !== lane) steer(Math.sign(best - lane));
+    const stuck = worth[lane] < 0.45 && Math.abs(laneY - lane) < 0.4 && best === lane;
+    ai.hold('ArrowLeft', stuck);
+    ai.hold('ArrowRight', !stuck && speed < topSpeed * mind.cruise);
+    ai.hold('Space', !stuck && (mind.nitro ? worth[lane] >= mind.nitro : ai.rand() < 0.1));
+  });
+
   shell.loop(update, render);
   shell.ready();
 })();

@@ -5,10 +5,21 @@
   'use strict';
 
   const Supis = (window.Supis = window.Supis || {});
+
+  /* Lawan AI: halaman game yang sama dibuka di dalam arena (js/battle.js) sebagai games/<id>.html?bot=<tingkat>.
+     Di mode ini tidak ada login, jaringan, suara, atau tulisan ke LocalStorage. */
+  const SKILL = { easy: 0.35, medium: 0.65, hard: 0.92 };
+  const botLevel = new URLSearchParams(location.search).get('bot');
+  if (window.parent !== window && Object.prototype.hasOwnProperty.call(SKILL, botLevel)) {
+    Supis.bot = { level: botLevel, skill: SKILL[botLevel] };
+    Supis.config.API_URL = '';
+    HTMLElement.prototype.focus = function () {}; // fokus di iframe akan menjeda permainan pemainnya
+  }
+
   const root = new URL('../', document.currentScript.src).href;
   const LOGIN = 'masuk.html';
   // Hanya halaman situs ini yang boleh jadi tujuan, supaya ?next= tidak bisa dipakai mengarahkan ke situs lain.
-  const SAFE = /^(index\.html|akun\.html|toko\.html|games\/[a-z-]+\.html)(#[a-z-]*)?$/;
+  const SAFE = /^(index\.html|akun\.html|toko\.html|teman\.html|games\/[a-z-]+\.html)(\?(battle|lawan|id)=[A-Za-z0-9-]{6,40})?(#[a-z-]*)?$/;
 
   function signedIn() {
     if (!Supis.config.API_URL) return true;
@@ -22,7 +33,9 @@
 
   function here() {
     const page = location.href.split(/[?#]/)[0].slice(root.length) || 'index.html';
-    return page + location.hash;
+    // Undangan battle dan tautan teman tetap terbawa walau pemain harus masuk dulu.
+    const keep = /^\?(battle|lawan|id)=[A-Za-z0-9-]{6,40}$/.test(location.search) && page !== LOGIN ? location.search : '';
+    return page + keep + location.hash;
   }
 
   const onLogin = () => here().startsWith(LOGIN);

@@ -1813,5 +1813,82 @@
   attachPointerControls(view.canvas);
   shell.onKey(handleKey);
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Semua tempat jatuh balok ini dinilai dengan rumus tetris yang umum: rendah, rata, dan tanpa lubang.
+  const brain = { bag: null, piece: null, goal: null, wait: 0, tries: 0 };
+
+  function judgeWell(type, x, rot, level, isStacker) {
+    if (!canPlace(type, x, 0, rot)) return null;
+    const cells = pieceCells(type, x, computeGhostY({ type, x, y: 0, rot }), rot);
+    const rowsBefore = board.map((row) => row.slice());
+    for (const [cx, cy] of cells) rowsBefore[cy][cx] = type;
+    let value = -4.5 * (ROWS - cells.reduce((sum, cell) => sum + cell[1], 0) / 4);
+    const full = rowsBefore.filter((row) => row.every(Boolean));
+    const treasure = getLevelDef().mode === 'gems' ? 'M' : 'B';
+    for (const row of full) value += 3.4 + 25 * row.filter((cell) => cell === treasure).length;
+    const rows = rowsBefore.filter((row) => !row.every(Boolean));
+    const top = rows.findIndex((row) => row.some(Boolean));
+    for (let r = Math.max(0, top); top >= 0 && r < rows.length; r++) {
+      for (let c = 0; c <= COLS; c++) {
+        if (Boolean(rows[r][c - 1] || c === 0) !== Boolean(rows[r][c] || c === COLS)) value -= 3.2;
+      }
+    }
+    for (let c = 0; c < COLS; c++) {
+      let covered = false;
+      let well = 0;
+      for (let r = 0; r < rows.length; r++) {
+        const isFull = Boolean(rows[r][c]);
+        if (!isFull && covered) value -= rows[r - 1][c] ? 17 : 8; // lubang
+        covered = covered || isFull;
+        const isWell = !covered && (c === 0 || rows[r][c - 1]) && (c === COLS - 1 || rows[r][c + 1]);
+        well = isWell ? well + 1 : 0;
+        if (!isStacker || c < COLS - 1) value -= 3.4 * well;
+      }
+    }
+    // Selama masih rendah, menunggu beberapa garis sekaligus nilainya lebih besar.
+    if (full.length === 1 && !full[0].some((cell) => 'GMB'.includes(cell)) && ROWS - top < 11) value -= { easy: 0, medium: 12, hard: isStacker ? 30 : 16 }[level];
+    // Jago menyisakan kolom kanan untuk QUAD selama tumpukannya masih rendah.
+    if (isStacker && full.length < 4 && ROWS - top < 11 && cells.some((cell) => cell[0] === COLS - 1)) value -= 45;
+    if (isStacker && full.length === 4) value += 80;
+    return value;
+  }
+
+  function bestLanding(type, ai) {
+    const isStacker = ai.level === 'hard' && getLevelDef().mode === 'lines' && !getLevelDef().riseInterval;
+    let best = { value: -Infinity, x: active.x, rot: 0 };
+    for (let rot = 0; rot < (type === 'O' ? 1 : 4); rot++) {
+      for (let x = -2; x < COLS; x++) {
+        const value = judgeWell(type, x, rot, ai.level, isStacker);
+        if (value === null) continue;
+        const felt = value + (ai.rand() - 0.5) * (1 - ai.skill) * 60;
+        if (felt > best.value) best = { value: felt, x, rot };
+      }
+    }
+    return best;
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.bag !== bag) Object.assign(brain, { bag, piece: null });
+    if (!active || clearingRows.length) return;
+    if (brain.piece !== active) ai.hold('ArrowDown', false);
+    if (brain.piece !== active) Object.assign(brain, { piece: active, goal: null, tries: 0, wait: (0.4 + 6 * (1 - ai.skill) ** 2) * (0.6 + 0.8 * ai.rand()) });
+    brain.wait -= dt;
+    if (brain.wait > 0) return;
+    brain.wait = 0.34 - 0.27 * ai.skill;
+    if (!brain.goal) {
+      brain.goal = bestLanding(active.type, ai);
+      if (ai.level === 'easy' || holdUsed) return;
+      if (bestLanding(holdType || nextQueue[0], ai).value > brain.goal.value + 8) ai.press('KeyC');
+      return;
+    }
+    const { x, rot } = brain.goal;
+    if (brain.tries++ > 14) ai.press('Space');
+    else if (active.rot !== rot) ai.press(((rot - active.rot) & 3) === 3 ? 'KeyZ' : 'ArrowUp');
+    else if (active.x !== x) ai.press(active.x < x ? 'ArrowRight' : 'ArrowLeft');
+    else if (ai.level === 'easy') ai.hold('ArrowDown', true); // Santai menurunkannya biasa saja
+    else ai.press('Space');
+  });
+
   shell.ready();
 })();

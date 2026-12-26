@@ -27,7 +27,7 @@ function createMocks() {
   const cache = new Map();
   const lock = { held: false, busy: false, dirty: false };
   const problems = []; // rumus yang lolos, tulisan tanpa lock, lock dilepas sebelum flush
-  const calls = { cellsRead: 0 };
+  const calls = { cellsRead: 0, cachePuts: 0 };
 
   /** Yang dilakukan Sheets pada nilai yang ditulis lewat script. */
   function coerce(value, format) {
@@ -106,6 +106,7 @@ function createMocks() {
     insertRowsAfter(after, count) { this.maxRows += count; }
     deleteColumns(from, count) { this.maxCols -= count; }
     deleteRows(from, count) {
+      if (!lock.held) problems.push('menghapus baris ' + this.name + ' tanpa lock');
       this.rows.splice(from - 1, count);
       this.maxRows -= count;
     }
@@ -124,6 +125,26 @@ function createMocks() {
       sheets.set(name, new Sheet(name));
       return sheets.get(name);
     },
+  };
+  const scriptCache = {
+    get(key) {
+      assert.ok(key && key.length <= 250, 'kunci cache kosong atau terlalu panjang');
+      const item = cache.get(key);
+      return item && item.until > MockDate.now() ? item.value : null;
+    },
+    // Seperti aslinya, kunci yang tidak ada tidak ikut di jawaban.
+    getAll: (keys) => Object.fromEntries(keys.map((key) => [key, scriptCache.get(key)]).filter((item) => item[1] !== null)),
+    put(key, value, ttl) {
+      assert.ok(ttl >= 1 && ttl <= 21600, 'TTL cache di luar batas: ' + ttl);
+      assert.strictEqual(typeof value, 'string', 'nilai cache harus teks: ' + key);
+      assert.ok(Buffer.byteLength(value) <= 100 * 1024, 'nilai cache lebih dari 100 KB: ' + key);
+      calls.cachePuts += 1;
+      cache.set(key, { value, until: MockDate.now() + ttl * 1000 });
+    },
+    putAll(values, ttl) {
+      for (const [key, value] of Object.entries(values)) scriptCache.put(key, value, ttl);
+    },
+    remove: (key) => cache.delete(key),
   };
   const signed = (buffer) => Array.from(buffer, (byte) => (byte > 127 ? byte - 256 : byte));
 
@@ -150,20 +171,7 @@ function createMocks() {
         setProperty: (key, value) => props.set(key, String(value)),
       }),
     },
-    CacheService: {
-      getScriptCache: () => ({
-        get(key) {
-          assert.ok(key.length <= 250, 'kunci cache terlalu panjang');
-          const item = cache.get(key);
-          return item && item.until > MockDate.now() ? item.value : null;
-        },
-        put(key, value, ttl) {
-          assert.ok(ttl >= 1 && ttl <= 21600, 'TTL cache di luar batas: ' + ttl);
-          cache.set(key, { value: String(value), until: MockDate.now() + ttl * 1000 });
-        },
-        remove: (key) => cache.delete(key),
-      }),
-    },
+    CacheService: { getScriptCache: () => scriptCache },
     LockService: {
       getScriptLock: () => ({
         waitLock() {
@@ -238,7 +246,7 @@ function run() {
   const secrets = [budi.password];
 
   test('doGet menjawab', () => {
-    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels'] });
+    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels', 'social'] });
   });
 
   test('sebelum setup(): pesan umum, tanpa detail', () => {
@@ -254,8 +262,9 @@ function run() {
     assert.ok(pepper.length >= 64);
     assert.strictEqual(app.context.setup().pepperCreated, false);
     assert.strictEqual(app.props.get('AUTH_PEPPER'), pepper);
-    assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History', 'Purchases']);
-    sheets.delete('Purchases'); // seperti Sheet yang disiapkan sebelum versi 4: tab ini harus dibuat sendiri saat dibutuhkan
+    assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History', 'Purchases', 'Friends', 'Messages', 'Battles']);
+    // Seperti Sheet yang disiapkan sebelum versi 4: tab ini harus dibuat sendiri saat dibutuhkan.
+    for (const name of ['Purchases', 'Friends', 'Messages', 'Battles']) sheets.delete(name);
     assert.deepStrictEqual(sheets.get('History').rows, [['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at']]);
     sheets.forEach((sheet) => {
       assert.strictEqual(sheet.frozen, 1);
@@ -767,6 +776,494 @@ function run() {
     assert.strictEqual(post({ action: 'session', token: siti.token }).ok, true);
     clock.offset += 30 * 24 * HOUR;
     assert.strictEqual(post({ action: 'session', token: budi.token }).code, 'session');
+  });
+
+  /* ---------- Versi 8: teman, chat, battle ---------- */
+
+  const people = {};
+  const act = (name, action, more) => post(Object.assign({ action, token: people[name].token }, more));
+  const poll = (name) => act(name, 'poll');
+  const idOf = (userId) => {
+    let bits = Number(BigInt('0x' + userId.slice(2, 10)) >> 2n);
+    let out = '';
+    for (let i = 0; i < 6; i++) {
+      out = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[bits % 32] + out;
+      bits = Math.floor(bits / 32);
+    }
+    return 'SP' + out;
+  };
+  const join = (name, email) => {
+    const answer = register(name, email || name.toLowerCase() + '@pemain.invalid', secret());
+    assert.strictEqual(answer.ok, true, name);
+    secrets.push(answer.token);
+    people[name] = { token: answer.token, user: answer.user.id, id: idOf(answer.user.id), email: answer.user.email };
+  };
+  const befriend = (a, b) => {
+    act(a, 'addFriend', { id: people[b].id });
+    assert.deepStrictEqual(act(b, 'answerFriend', { id: people[a].id, accept: true }), { ok: true, relation: 'friend' });
+  };
+  // Tidak ada jawaban yang boleh memuat user_id atau email orang lain, atau nama asli akun lama bagi yang bukan teman.
+  const clean = (answer, ...more) => {
+    const text = JSON.stringify(answer);
+    for (const item of Object.values(people)) for (const value of [item.user, item.email]) assert.ok(!text.includes(value), text);
+    for (const value of more) assert.ok(!text.includes(value), text);
+    return answer;
+  };
+  const chat = (from, to, text, id = crypto.randomUUID()) => act(from, 'sendChat', { to: people[to].id, id, text });
+
+  test('versi 8: tanpa sesi semua aksi ditolak, tab baru belum dibuat', () => {
+    clock.offset += 2 * HOUR; // batas pendaftaran per jam
+    for (const name of ['ayu', 'bayu', 'cici', 'dodi']) join(name);
+    join('Eka Asli Rahasia', mail('eka'));
+    people.eka = people['Eka Asli Rahasia'];
+    for (const action of ['poll', 'friends', 'findPlayer', 'addFriend', 'answerFriend', 'removeFriend', 'sendChat', 'chatLog', 'newBattle', 'battle', 'leaderboard']) {
+      for (const token of [undefined, 'x'.repeat(80), {}]) assert.strictEqual(post({ action, token }).code, 'session', action);
+    }
+    const first = clean(poll('ayu'));
+    assert.deepStrictEqual(Object.assign({}, first, { now: 0 }), { ok: true, now: 0, friendsAt: 0, requests: 0, chats: {}, invites: [] });
+    assert.ok(Math.abs(first.now - MNow()) < 5000);
+    assert.deepStrictEqual(clean(act('ayu', 'friends')), { ok: true, friendsAt: 0, requests: 0, me: { id: people.ayu.id, name: 'ayu' }, friends: [], incoming: [], outgoing: [] });
+    assert.strictEqual(act('eka', 'friends').me.name, 'Eka Asli Rahasia');
+    for (const name of ['Friends', 'Messages', 'Battles']) assert.strictEqual(sheets.has(name), false);
+  });
+
+  test('ID pemain: rumus dan contoh tetap', () => {
+    const { playerId_, cleanPlayerId_ } = app.context;
+    assert.strictEqual(playerId_('u-ffffffff-0000-4000-8000-000000000000'), 'SPZZZZZZ');
+    assert.strictEqual(playerId_('u-00000004-0000-4000-8000-000000000000'), 'SP000001');
+    assert.strictEqual(playerId_('u-12345678-0000-4000-8000-000000000000'), 'SP28T5CY');
+    for (const item of Object.values(people)) assert.strictEqual(playerId_(item.user), item.id);
+    for (const bad of ['', 'x', 'u-xyz', null, undefined]) assert.strictEqual(playerId_(bad), '');
+    assert.strictEqual(cleanPlayerId_(' sp0o1il2 '), 'SP001112');
+  });
+
+  test('findPlayer: ID persis, potongan username, dan akun lama yang disamarkan', () => {
+    const find = (q) => clean(act('ayu', 'findPlayer', { q }), 'Eka Asli Rahasia', 'pemain.invalid').players;
+    assert.deepStrictEqual(find(' ' + people.bayu.id.toLowerCase() + ' '), [{ id: people.bayu.id, name: 'bayu', relation: 'none' }]);
+    assert.deepStrictEqual(find('AYU'), [{ id: people.ayu.id, name: 'ayu', relation: 'self' }, { id: people.bayu.id, name: 'bayu', relation: 'none' }]);
+    assert.deepStrictEqual(find(people.eka.id), [{ id: people.eka.id, name: 'Pemain ' + people.eka.id, relation: 'none' }]);
+    for (const q of ['eka', 'Asli', 'example', 'pemain.invalid', '@pemain', 'SPZZZZZZ']) assert.deepStrictEqual(find(q), [], q);
+    for (const q of ['', 'ay', undefined, null, 5, {}, ['ayu']]) assert.strictEqual(act('ayu', 'findPlayer', { q }).code, 'invalid');
+    clock.offset += 2 * HOUR;
+    for (let i = 0; i < 12; i++) join('kembar' + i);
+    assert.strictEqual(find('kembar').length, 8);
+    assert.strictEqual(find('kembar1')[0].name, 'kembar1', 'yang sama persis lebih dulu');
+    let answer;
+    for (let i = 0; i < 61; i++) answer = act('dodi', 'findPlayer', { q: 'ayu' });
+    assert.strictEqual(answer.code, 'limit');
+    assert.strictEqual(act('ayu', 'findPlayer', { q: 'ayu' }).ok, true);
+  });
+
+  test('pertemanan: minta, tolak, terima, hapus, dan siapa yang boleh', () => {
+    const { ayu, bayu, cici } = people;
+    poll('ayu');
+    const before = poll('bayu').friendsAt;
+    assert.deepStrictEqual(act('ayu', 'addFriend', { id: bayu.id }), { ok: true, relation: 'outgoing' });
+    assert.deepStrictEqual(act('ayu', 'addFriend', { id: bayu.id }), { ok: true, relation: 'outgoing' });
+    assert.strictEqual(rows('Friends').length, 1);
+    assert.deepStrictEqual(sheets.get('Friends').rows[0], ['from_id', 'to_id', 'status', 'created_at', 'updated_at']);
+    assert.strictEqual(poll('bayu').requests, 1);
+    assert.ok(poll('bayu').friendsAt > before);
+    assert.strictEqual(poll('ayu').requests, 0);
+    assert.deepStrictEqual(clean(act('bayu', 'friends')).incoming, [{ id: ayu.id, name: 'ayu' }]);
+    assert.deepStrictEqual(clean(act('ayu', 'friends')).outgoing, [{ id: bayu.id, name: 'bayu' }]);
+    assert.strictEqual(act('bayu', 'findPlayer', { q: 'ayu' }).players[0].relation, 'incoming');
+
+    assert.strictEqual(act('ayu', 'answerFriend', { id: bayu.id, accept: true }).code, 'gone', 'pengirim tidak bisa menerima permintaannya sendiri');
+    assert.strictEqual(act('cici', 'answerFriend', { id: ayu.id, accept: true }).code, 'gone');
+    assert.strictEqual(chat('ayu', 'bayu', 'halo').code, 'friend', 'belum diterima belum boleh chat');
+    assert.deepStrictEqual(act('bayu', 'answerFriend', { id: ayu.id, accept: 'true' }), { ok: true, relation: 'none' });
+    assert.strictEqual(poll('bayu').requests, 0);
+    assert.deepStrictEqual(act('bayu', 'answerFriend', { id: ayu.id, accept: false }), { ok: true, relation: 'none' });
+
+    act('ayu', 'addFriend', { id: bayu.id });
+    assert.deepStrictEqual(act('bayu', 'addFriend', { id: ayu.id }), { ok: true, relation: 'friend' }, 'saling meminta langsung berteman');
+    assert.strictEqual(rows('Friends').length, 1, 'satu baris per pasangan');
+    assert.deepStrictEqual(act('ayu', 'friends').friends, [{ id: bayu.id, name: 'bayu', online: true, win: 0, lose: 0, draw: 0, chatAt: 0 }]);
+    assert.strictEqual(act('ayu', 'findPlayer', { q: bayu.id }).players[0].relation, 'friend');
+
+    assert.deepStrictEqual(act('ayu', 'removeFriend', { id: bayu.id }), { ok: true, relation: 'none' });
+    assert.deepStrictEqual(act('ayu', 'removeFriend', { id: bayu.id }), { ok: true, relation: 'none' });
+    assert.deepStrictEqual(act('bayu', 'friends').friends, []);
+    act('ayu', 'addFriend', { id: cici.id });
+    assert.strictEqual(act('ayu', 'removeFriend', { id: cici.id }).relation, 'none', 'membatalkan permintaan sendiri');
+    assert.deepStrictEqual(act('cici', 'friends').incoming, []);
+    assert.strictEqual(poll('cici').requests, 0);
+    assert.strictEqual(act('ayu', 'addFriend', { id: ayu.id }).code, 'self');
+    for (const id of ['SPZZZZZZ', '', null, 7, {}, ayu.user]) assert.strictEqual(act('ayu', 'addFriend', { id }).code, 'unknown');
+  });
+
+  test('pertemanan: nama akun lama baru terlihat setelah berteman', () => {
+    const { eka, ayu } = people;
+    act('eka', 'addFriend', { id: ayu.id });
+    assert.deepStrictEqual(clean(act('ayu', 'friends'), 'Asli').incoming, [{ id: eka.id, name: 'Pemain ' + eka.id }]);
+    act('ayu', 'answerFriend', { id: eka.id, accept: true });
+    assert.strictEqual(clean(act('ayu', 'friends')).friends[0].name, 'Eka Asli Rahasia');
+    act('ayu', 'removeFriend', { id: eka.id });
+    clean(act('ayu', 'findPlayer', { q: eka.id }), 'Asli');
+  });
+
+  test('pertemanan: dibatasi, dan akun nonaktif tidak tampil', () => {
+    let answer;
+    for (let i = 0; i < 31; i++) answer = act('dodi', 'addFriend', { id: people['kembar' + (i % 12)].id });
+    assert.strictEqual(answer.code, 'limit');
+    clock.offset += 2 * HOUR;
+    app.context.MAX_FRIENDS = 13;
+    assert.strictEqual(act('dodi', 'addFriend', { id: people.cici.id }).relation, 'outgoing');
+    assert.strictEqual(act('dodi', 'addFriend', { id: people.ayu.id }).code, 'full');
+    act('ayu', 'addFriend', { id: people.dodi.id });
+    assert.strictEqual(act('dodi', 'answerFriend', { id: people.ayu.id, accept: true }).code, 'full');
+    act('ayu', 'removeFriend', { id: people.dodi.id });
+    app.context.MAX_FRIENDS = 100;
+    const row = sheets.get('Users').rows.find((item) => item[0] === people.kembar0.user);
+    row[8] = 'disabled';
+    assert.strictEqual(act('dodi', 'friends').outgoing.length, 12);
+    assert.deepStrictEqual(act('ayu', 'findPlayer', { q: people.kembar0.id }).players, []);
+    row[8] = 'active';
+  });
+
+  test('chat: dua arah, sekali walau diulang, dan hanya antarteman', () => {
+    befriend('ayu', 'bayu');
+    poll('bayu');
+    const id = crypto.randomUUID();
+    const first = chat('ayu', 'bayu', '  halo\n\u202eBayu\u0007  👨‍👩‍👧 ', id);
+    assert.deepStrictEqual(Object.keys(first.message), ['id', 'at']);
+    assert.ok(Math.abs(first.message.at - MNow()) < 5000);
+    clock.offset += 5000;
+    assert.deepStrictEqual(chat('ayu', 'bayu', 'halo lagi', id), first, 'pengulangan tidak menulis lagi');
+    assert.strictEqual(rows('Messages').length, 1);
+    assert.deepStrictEqual(poll('bayu').chats, { [people.ayu.id]: first.message.at });
+    assert.deepStrictEqual(poll('ayu').chats, {}, 'pesan sendiri bukan pesan baru');
+    const log = (name, other) => clean(act(name, 'chatLog', { with: people[other].id })).messages;
+    assert.deepStrictEqual(log('bayu', 'ayu'), [{ id, mine: false, text: 'halo Bayu 👨‍👩‍👧', at: first.message.at }]);
+    const reply = chat('bayu', 'ayu', 'hai', id); // id sama dari orang lain adalah pesan lain
+    assert.deepStrictEqual(log('ayu', 'bayu').map((item) => [item.mine, item.text]), [[true, 'halo Bayu 👨‍👩‍👧'], [false, 'hai']]);
+    assert.strictEqual(act('ayu', 'friends').friends[0].chatAt, reply.message.at);
+
+    for (const text of ['', '   ', '\u0000\u200b', undefined, null, 5, ['x'], 'x'.repeat(301)]) assert.strictEqual(chat('ayu', 'bayu', text).code, 'invalid');
+    for (const bad of ['pendek', '=1+1=1+1', null, 5, 'x'.repeat(65)]) assert.strictEqual(chat('ayu', 'bayu', 'x', bad).code, 'invalid');
+    assert.strictEqual(chat('ayu', 'cici', 'halo').code, 'friend');
+    assert.strictEqual(act('cici', 'chatLog', { with: people.ayu.id }).code, 'friend');
+    assert.strictEqual(act('ayu', 'chatLog', { with: people.ayu.user }).code, 'friend');
+    assert.strictEqual(act('ayu', 'chatLog', {}).code, 'friend');
+    assert.strictEqual(rows('Messages').length, 2);
+  });
+
+  test('chat: teks yang mirip rumus, angka, dan HTML tetap utuh setelah dibaca dari sheet', () => {
+    clock.offset += 61000;
+    const texts = ['=1+1', '+62812', '-3', '@budi', '0812', '1-2', 'TRUE', '1e5', '<b>x</b>', "'=1", 'x'.repeat(300)];
+    for (const text of texts) assert.strictEqual(chat('ayu', 'bayu', text).ok, true);
+    for (const key of [...cache.keys()]) if (key.startsWith('log_')) cache.delete(key);
+    const got = act('bayu', 'chatLog', { with: people.ayu.id }).messages.map((item) => item.text);
+    assert.deepStrictEqual(got.slice(-texts.length), texts.map((text) => text.replace(/^'/, '’')));
+  });
+
+  test('chat: 60 terakhir, dibatasi, dan kotak yang hilang disusun lagi dari sheet', () => {
+    let answer;
+    clock.offset += 61000;
+    for (let i = 0; i < 31; i++) answer = chat('bayu', 'ayu', 'pesan ' + i);
+    assert.strictEqual(answer.code, 'limit');
+    for (let n = 0; n < 2; n++) {
+      clock.offset += 61000;
+      for (let i = 0; i < 25; i++) chat('bayu', 'ayu', n + ' pesan ' + i);
+    }
+    const cached = act('ayu', 'chatLog', { with: people.bayu.id }).messages;
+    assert.strictEqual(cached.length, 60);
+    assert.strictEqual(cached[59].text, '1 pesan 24');
+    const before = poll('ayu');
+    cache.clear();
+    assert.deepStrictEqual(act('ayu', 'chatLog', { with: people.bayu.id }).messages, cached);
+    const after = poll('ayu');
+    assert.deepStrictEqual([after.chats, after.requests], [before.chats, before.requests]);
+    assert.ok(after.friendsAt > 0);
+  });
+
+  test('chat: berhenti berteman menutup chat dan battle', () => {
+    act('bayu', 'removeFriend', { id: people.ayu.id });
+    assert.strictEqual(chat('ayu', 'bayu', 'halo').code, 'friend');
+    assert.strictEqual(act('ayu', 'chatLog', { with: people.bayu.id }).code, 'friend');
+    assert.strictEqual(act('ayu', 'newBattle', { to: people.bayu.id, game: 'snake', level: 1, options: {}, minutes: 1 }).code, 'friend');
+    assert.deepStrictEqual(poll('ayu').chats, {});
+    befriend('ayu', 'bayu');
+  });
+
+  const duel = (from, to, more) => act(from, 'newBattle', Object.assign({ to: people[to].id, game: 'snake', level: 1, options: { resume: 'new' }, minutes: 3 }, more));
+  const sync = (name, id, slot, more) => act(name, 'battle', Object.assign({ id, slot }, more));
+  const slotOf = (more) => Object.assign({ v: 1, peer: 'p1', round: 0, ready: 0, score: 0, best: null, final: null, sig: null, react: null, game: null }, more);
+  const final = (round, score, more) => Object.assign({ round, score, cleared: false, result: 'over' }, more);
+
+  test('newBattle: diperiksa, lalu undangannya muncul di poll', () => {
+    const bad = [{ game: 'catur' }, { game: 'constructor' }, { minutes: 2 }, { minutes: '3' }, { options: [] }, { options: 'x' }, { options: { a: 1 } }, { options: { a: { b: 'c' } } },
+      { options: { a: 'x'.repeat(25) } }, { options: { a: '<b>' } }, { options: { '1a': 'x' } }, { options: Object.fromEntries([...'abcdefghi'].map((key) => [key, 'x'])) },
+      { game: 'orbit-rona', level: 51 }, { game: 'orbit-rona', level: 0 }, { game: 'orbit-rona', level: 1.5 }, { game: 'orbit-rona', level: '2' }];
+    for (const more of bad) assert.ok(/invalid|unknown/.test(duel('ayu', 'bayu', more).code), JSON.stringify(more));
+    assert.strictEqual(duel('ayu', 'cici').code, 'friend');
+    assert.strictEqual(duel('ayu', 'ayu').code, 'friend');
+    clock.offset += 11 * 60000;
+    duel('ayu', 'bayu');
+    const { battle } = duel('ayu', 'bayu', { game: 'orbit-rona', level: 7, minutes: 5 });
+    assert.match(battle, /^[A-Za-z0-9-]{8,40}$/);
+    const { invites } = clean(poll('bayu'));
+    assert.strictEqual(invites.length, 1, 'undangan baru menggantikan yang lama');
+    const { at } = invites[0];
+    assert.deepStrictEqual(invites, [{ battle, from: { id: people.ayu.id, name: 'ayu' }, game: 'orbit-rona', level: 7, options: { resume: 'new' }, minutes: 5, at }]);
+    assert.ok(Math.abs(at - MNow()) < 5000);
+    assert.deepStrictEqual(poll('ayu').invites, []);
+    clock.offset += 121000;
+    assert.deepStrictEqual(poll('bayu').invites, []);
+    assert.strictEqual(sync('bayu', battle, slotOf()).code, 'gone', 'lewat 2 menit');
+    assert.strictEqual(sync('ayu', battle, slotOf()).ok, true, 'tuan rumah sempat menutup layar tunggunya sendiri');
+    clock.offset += 31000;
+    assert.strictEqual(sync('ayu', battle, slotOf()).code, 'gone');
+    let answer;
+    for (let i = 0; i < 21; i++) answer = duel('ayu', 'bayu');
+    assert.strictEqual(answer.code, 'limit');
+    clock.offset += 11 * 60000;
+  });
+
+  let room = '';
+  test('battle: slot sampai ke lawan, orang lain tidak bisa ikut', () => {
+    room = duel('ayu', 'bayu', { game: 'sudoku', options: { difficulty: 'easy', resume: 'new' }, minutes: 1 }).battle;
+    const mine = slotOf({ peer: 'ayu1', extra: { bebas: [1, 2] } });
+    const host = clean(sync('ayu', room, mine));
+    assert.deepStrictEqual([host.foe, host.foeSeen], [null, null]);
+    assert.ok(host.battle.seed >= 0 && host.battle.seed < 4294967296 && host.battle.seed % 1 === 0);
+    assert.deepStrictEqual(host.battle, { id: room, game: 'sudoku', level: 1, options: { difficulty: 'easy', resume: 'new' }, minutes: 1, seed: host.battle.seed, host: true, foe: { id: people.bayu.id, name: 'bayu' } });
+    assert.strictEqual(poll('bayu').invites.length, 1);
+    assert.strictEqual(act('bayu', 'battle', { id: room }).ok, true);
+    assert.strictEqual(poll('bayu').invites.length, 1, 'mengintip belum bergabung');
+    clock.offset += 3000;
+    const guest = clean(sync('bayu', room, slotOf({ peer: 'bayu1' })));
+    assert.deepStrictEqual(guest.foe, mine, 'slot disampaikan apa adanya');
+    assert.ok(guest.foeSeen >= 3000 && guest.foeSeen < 5000);
+    assert.deepStrictEqual(guest.battle, Object.assign({}, host.battle, { host: false, foe: { id: people.ayu.id, name: 'ayu' } }));
+    assert.deepStrictEqual(poll('bayu').invites, [], 'sudah bergabung');
+    assert.strictEqual(sync('ayu', room, mine).foe.peer, 'bayu1');
+
+    assert.strictEqual(sync('cici', room, slotOf()).code, 'gone');
+    for (const id of ['', null, 5, {}, 'x', '../../etc', 'ada-tapi-bukan', room + '_h']) assert.strictEqual(sync('ayu', id, slotOf()).code, 'gone');
+    for (const slot of ['x', 5, [], true, slotOf({ big: 'x'.repeat(14400) })]) assert.strictEqual(sync('ayu', room, slot).code, 'invalid');
+    assert.strictEqual(sync('bayu', room, slotOf({ peer: 'bayu1' })).foe.peer, 'ayu1', 'slot yang ditolak tidak menimpa');
+    assert.strictEqual(sync('ayu', room, slotOf({ peer: 'ayu1', big: 'x'.repeat(14000) })).ok, true);
+
+    sync('ayu', room, slotOf({ peer: 'ayu1', v: 9 }));
+    sync('ayu', room, slotOf({ peer: 'ayu1', v: 8 }));
+    assert.strictEqual(sync('bayu', room, slotOf({ peer: 'bayu1' })).foe.v, 9, 'kiriman terlambat tidak menimpa');
+    sync('ayu', room, slotOf({ peer: 'ayu2', v: 1 }));
+    assert.strictEqual(sync('bayu', room, slotOf({ peer: 'bayu1' })).foe.peer, 'ayu2', 'halaman yang dimuat ulang boleh mulai dari awal');
+  });
+
+  test('poll dan battle tidak membaca sheet, dan jarang menulis cache', () => {
+    poll('ayu');
+    app.calls.cellsRead = 0;
+    app.calls.cachePuts = 0;
+    for (let i = 0; i < 10; i++) {
+      assert.strictEqual(poll('ayu').ok, true);
+      assert.strictEqual(sync('ayu', room, slotOf({ peer: 'ayu2', v: 2 + i })).ok, true);
+      assert.strictEqual(sync('bayu', room, slotOf({ peer: 'bayu1', v: 2 + i })).ok, true);
+    }
+    assert.strictEqual(app.calls.cellsRead, 0);
+    assert.ok(app.calls.cachePuts <= 22, 'hanya slot masing-masing dan tanda online: ' + app.calls.cachePuts);
+    lock.busy = true; // saat permintaan lain memegang lock pun tetap jalan
+    assert.strictEqual(poll('ayu').ok, true);
+    assert.strictEqual(sync('ayu', room, slotOf({ peer: 'ayu2', v: 20 })).ok, true);
+    lock.busy = false;
+  });
+
+  test('battle: hasil dicatat sekali per ronde, dari sisi mana pun', () => {
+    const play = (round, a, b) => {
+      sync('ayu', room, slotOf({ peer: 'ayu2', v: 100 + round, final: a }));
+      return sync('bayu', room, slotOf({ peer: 'bayu1', v: 100 + round, final: b }));
+    };
+    play(1, final(1, 99000.4, { cleared: true, result: 'win' }), null);
+    play(1, final(1, 99000.4, { cleared: true, result: 'win' }), final(2, 5));
+    assert.strictEqual(sheets.has('Battles'), false, 'baru satu yang selesai, atau rondenya beda');
+    for (let i = 0; i < 3; i++) play(1, final(1, 40, { cleared: true, result: 'win' }), final(1, 80));
+    assert.deepStrictEqual(sheets.get('Battles').rows[0], ['battle_id', 'round', 'host_id', 'guest_id', 'game', 'level', 'host_score', 'guest_score', 'winner', 'played_at']);
+    assert.deepStrictEqual(rows('Battles').map((row) => row.slice(0, 9)), [[room, 1, people.ayu.user, people.bayu.user, 'sudoku', 1, 40, 80, 'host']], 'yang tuntas menang');
+    cache.delete('battle_' + room + '_r');
+    play(1, final(1, 40, { cleared: true, result: 'win' }), final(1, 80));
+    assert.strictEqual(rows('Battles').length, 1, 'penanda cache hilang, sheet tetap diperiksa');
+
+    const tie = (host, guest) => app.context.battleWinner_('embun-langit', Object.assign({ score: 300, cleared: true }, host), Object.assign({ score: 300, cleared: true }, guest));
+    assert.deepStrictEqual([tie({ time: 20 }, { time: 31.5 }), tie({ time: 40 }, { time: 31.5 }), tie({ time: 20 }, { time: 20 }), tie({ time: 20, cleared: false }, { time: 31, cleared: false })], ['host', 'guest', 'draw', 'draw'], 'skor sama: yang tuntas lebih cepat');
+
+    play(2, final(2, 10), null);
+    play(2, final(2, 10), final(2, 1e300));
+    play(3, final(3, -50), final(3, 0));
+    sync('ayu', room, slotOf({ peer: 'ayu2', v: 104 }));
+    lock.busy = true;
+    assert.strictEqual(play(4, final(4, 10), final(4, 11)).ok, true, 'gagal mencatat tidak memutus battle');
+    lock.busy = false;
+    assert.strictEqual(rows('Battles').length, 3);
+    sync('ayu', room, slotOf({ peer: 'ayu2', v: 105, final: final(4, 10) }));
+    assert.deepStrictEqual(rows('Battles').slice(1).map((row) => [Number(row[1]), Number(row[6]), Number(row[7]), row[8]]), [[2, 10, 604800, 'guest'], [3, 0, 0, 'draw'], [4, 10, 11, 'guest']]);
+
+    const bad = [{ round: 0 }, { round: 1.5 }, { round: '5' }, { round: 1e9 }, { score: null }, { score: '9' }, { result: 'curang' }].map((more) => Object.assign(final(5, 1), more));
+    for (const item of bad.concat([null, 'x', []])) play(5, item, item);
+    assert.strictEqual(rows('Battles').length, 4);
+    assert.strictEqual(rows('History').some((row) => row[1] === people.ayu.user), false, 'riwayat dan gold tidak tersentuh');
+    const [friend] = act('ayu', 'friends').friends;
+    assert.deepStrictEqual([friend.win, friend.lose, friend.draw], [1, 2, 1]);
+    const [other] = act('bayu', 'friends').friends;
+    assert.deepStrictEqual([other.win, other.lose, other.draw], [2, 1, 1]);
+  });
+
+  test('battle: Tic Tac Toe butuh hasil yang saling cocok', () => {
+    const { battle } = duel('bayu', 'ayu', { game: 'tictactoe', options: { mode: 'two' } });
+    const before = rows('Battles').length;
+    const play = (round, a, b) => {
+      sync('bayu', battle, slotOf({ peer: 'b', v: round * 2 }));
+      sync('ayu', battle, slotOf({ peer: 'a', v: round * 2, final: final(round, 0, { result: b, cleared: b === 'win' }) }));
+      sync('bayu', battle, slotOf({ peer: 'b', v: round * 2 + 1, final: final(round, 0, { result: a, cleared: a === 'win' }) }));
+    };
+    play(1, 'win', 'win');
+    play(1, 'win', 'draw');
+    play(1, 'over', 'over');
+    assert.strictEqual(rows('Battles').length, before);
+    play(1, 'lose', 'win');
+    play(2, 'draw', 'draw');
+    play(3, 'win', 'lose');
+    assert.deepStrictEqual(rows('Battles').slice(before).map((row) => row[8]), ['guest', 'draw', 'host']);
+  });
+
+  test('battle: ditolak, dibatalkan, ditinggal, dan cache yang hilang di tengah jalan', () => {
+    const declined = duel('ayu', 'bayu').battle;
+    sync('ayu', declined, slotOf());
+    assert.strictEqual(act('bayu', 'battle', { id: declined, accept: false }).ok, true);
+    assert.deepStrictEqual(poll('bayu').invites, []);
+    assert.deepStrictEqual(sync('ayu', declined, slotOf()).foe, { declined: true });
+    assert.strictEqual(sync('bayu', declined, slotOf()).code, 'gone', 'yang sudah ditolak tidak bisa dibuka lagi');
+
+    const cancelled = duel('ayu', 'bayu').battle;
+    assert.strictEqual(poll('bayu').invites.length, 1);
+    sync('ayu', cancelled, slotOf({ left: true }));
+    assert.deepStrictEqual(poll('bayu').invites, []);
+    assert.strictEqual(sync('bayu', cancelled, slotOf()).code, 'gone');
+    const unsent = duel('ayu', 'bayu').battle;
+    assert.strictEqual(act('ayu', 'battle', { id: unsent, accept: false }).ok, true);
+    assert.deepStrictEqual(poll('bayu').invites, [], 'dibatalkan sebelum tuan rumah masuk arena');
+
+    const { battle } = duel('ayu', 'bayu');
+    sync('ayu', battle, slotOf());
+    sync('bayu', battle, slotOf());
+    assert.strictEqual(act('bayu', 'battle', { id: battle, accept: false }).ok, true);
+    assert.strictEqual(sync('ayu', battle, slotOf()).foe.declined, undefined, 'menolak setelah bergabung tidak berpengaruh');
+    for (let i = 0; i < 6; i++) { // lebih lama dari masa simpan cache, tapi terus dipakai
+      clock.offset += 25 * 60000;
+      assert.strictEqual(sync('ayu', battle, slotOf()).ok, true);
+      assert.strictEqual(sync('bayu', battle, slotOf()).ok, true);
+    }
+    sync('bayu', battle, slotOf({ left: true, v: 5 }));
+    assert.strictEqual(sync('ayu', battle, slotOf()).foe.left, true);
+    assert.strictEqual(sync('bayu', battle, slotOf({ peer: 'baru' })).code, 'gone');
+
+    const lost = duel('ayu', 'bayu').battle;
+    sync('ayu', lost, slotOf());
+    sync('bayu', lost, slotOf());
+    cache.delete('battle_' + lost + '_g');
+    assert.strictEqual(sync('ayu', lost, slotOf()).foe, null);
+    clock.offset += 5 * 60000;
+    assert.strictEqual(sync('bayu', lost, slotOf()).ok, true, 'slot yang hilang ditulis lagi pemiliknya');
+    cache.delete('battle_' + lost);
+    assert.strictEqual(sync('ayu', lost, slotOf()).code, 'gone');
+    assert.strictEqual(sync('bayu', lost, slotOf()).code, 'gone');
+  });
+
+  test('online: hanya sekitar 90 detik sejak terakhir terlihat', () => {
+    poll('bayu');
+    assert.strictEqual(act('ayu', 'friends').friends[0].online, true);
+    clock.offset += 95000;
+    assert.strictEqual(act('ayu', 'friends').friends[0].online, false);
+  });
+
+  test('sesi yang dicabut langsung ditolak walau masih ada di cache', () => {
+    poll('cici');
+    assert.ok([...cache.keys()].some((key) => key.startsWith('sess_')));
+    assert.deepStrictEqual(act('cici', 'logout'), { ok: true });
+    for (const action of ['poll', 'friends', 'battle']) assert.strictEqual(act('cici', action).code, 'session');
+
+    const email = 'lala@pemain.invalid';
+    const password = secret();
+    const next = secret();
+    const first = register('lala', email, password).token;
+    const second = post({ action: 'login', email, password }).token;
+    secrets.push(first, second, password, next);
+    for (const token of [first, second]) assert.strictEqual(post({ action: 'poll', token }).ok, true);
+    assert.strictEqual(post({ action: 'changePassword', token: second, oldPassword: password, newPassword: next }).ok, true);
+    assert.strictEqual(post({ action: 'poll', token: first }).code, 'session');
+    assert.strictEqual(post({ action: 'poll', token: second }).ok, true);
+
+    const short = post({ action: 'login', email, password: next, sessionDays: 1 }).token;
+    clock.offset += 24 * HOUR - 30000;
+    assert.strictEqual(post({ action: 'poll', token: short }).ok, true);
+    clock.offset += 40000;
+    assert.strictEqual(post({ action: 'poll', token: short }).code, 'session', 'masa sesi tetap dihormati');
+  });
+
+  test('leaderboard: skor terbaik, urutan, cache, dan nama akun lama', () => {
+    const top = (name, game) => clean(act(name, 'leaderboard', { game }));
+    save(people.ayu.token, [entry({ score: 9000 }), entry({ score: 9500 }), entry({ game: 'sudoku', mode: 'easy', result: 'win', score: 200 }), entry({ game: 'sudoku', mode: 'hard', result: 'win', score: 900 }),
+      entry({ game: 'tictactoe', mode: 'easy', result: 'lose', score: 9000 })]);
+    save(people.eka.token, [entry({ score: 9999 }), entry({ game: 'sudoku', mode: 'hard', result: 'win', score: 100 }), entry({ game: 'sudoku', mode: 'easy', result: 'lose', score: 1 })]);
+    cache.clear();
+    const snake = top('bayu', 'snake');
+    assert.deepStrictEqual(snake.rows.slice(0, 2), [
+      { id: people.eka.id, name: 'Pemain ' + people.eka.id, score: 9999, mine: false },
+      { id: people.ayu.id, name: 'ayu', score: 9500, mine: false },
+    ]);
+    assert.strictEqual(snake.me, null);
+    assert.ok(snake.rows.length <= 20);
+    assert.deepStrictEqual(top('ayu', 'snake').me, { rank: 2, score: 9500 });
+    assert.strictEqual(top('ayu', 'snake').rows[1].mine, true);
+    assert.strictEqual(act('eka', 'leaderboard', { game: 'snake' }).rows[0].name, 'Eka Asli Rahasia', 'dirinya sendiri');
+    befriend('ayu', 'eka');
+    assert.strictEqual(top('ayu', 'snake').rows[0].name, 'Eka Asli Rahasia', 'temannya');
+    assert.strictEqual(top('bayu', 'snake').rows[0].name, 'Pemain ' + people.eka.id);
+
+    const scores = (game) => top('ayu', game).rows.filter((row) => [people.ayu.id, people.eka.id].includes(row.id)).map((row) => [row.id, row.score]);
+    assert.deepStrictEqual(scores('sudoku'), [[people.eka.id, 100], [people.ayu.id, 200]]);
+    assert.deepStrictEqual(scores('sudoku-easy'), [[people.ayu.id, 200]]);
+    assert.deepStrictEqual(scores('sudoku-hard'), [[people.eka.id, 100], [people.ayu.id, 900]]);
+    assert.deepStrictEqual(scores('tictactoe'), []);
+    const battle = top('ayu', 'battle');
+    assert.deepStrictEqual(battle.rows.map((row) => [row.name, row.score]), [['bayu', 3], ['ayu', 2]]);
+    assert.deepStrictEqual(battle.me, { rank: 2, score: 2 });
+    for (const game of ['', 'catur', 'constructor', 'snake-easy', 'sudoku-', null, {}]) assert.strictEqual(act('ayu', 'leaderboard', { game }).code, 'unknown');
+
+    app.calls.cellsRead = 0;
+    for (const game of ['snake', 'sudoku', 'flappy-bird', 'battle']) top('ayu', game);
+    assert.strictEqual(app.calls.cellsRead, 0, 'semua game dari satu kali baca');
+    save(people.ayu.token, [entry({ score: 9998 })]);
+    assert.strictEqual(top('ayu', 'snake').me.score, 9500);
+    clock.offset += 301000;
+    assert.strictEqual(top('ayu', 'snake').me.score, 9998);
+  });
+
+  test('Messages dipangkas ke 5000 baris saat bersih-bersih', () => {
+    const sheet = sheets.get('Messages');
+    const newest = sheet.rows[sheet.rows.length - 1][0];
+    const filler = Array.from({ length: 6000 }, (_, i) => ['isi-' + i, 'u-lain', 'u-lain2', 'x', '2026-01-01T00:00:00.000Z']);
+    sheet.rows.splice(1, 0, ...filler);
+    sheet.maxRows += 6000;
+    clock.offset += 7 * HOUR;
+    const password = secret();
+    register('sapu', 'sapu@pemain.invalid', password);
+    assert.strictEqual(post({ action: 'login', email: 'sapu@pemain.invalid', password }).ok, true);
+    assert.strictEqual(rows('Messages').length, 5000);
+    assert.strictEqual(sheet.rows[sheet.rows.length - 1][0], newest);
+    assert.strictEqual(sheet.rows[0][0], 'message_id');
+  });
+
+  test('versi 8: server sibuk memberi kode busy dan tidak menulis apa pun', () => {
+    const count = () => ['Friends', 'Messages', 'Battles'].map((name) => rows(name).length);
+    const before = count();
+    poll('ayu');
+    lock.busy = true;
+    assert.strictEqual(chat('ayu', 'bayu', 'halo').code, 'busy');
+    assert.strictEqual(act('ayu', 'removeFriend', { id: people.bayu.id }).code, 'busy');
+    lock.busy = false;
+    assert.deepStrictEqual(count(), before);
   });
 
   test('password dan token tidak pernah tersimpan di sheet atau cache', () => {

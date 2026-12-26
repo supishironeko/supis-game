@@ -779,6 +779,53 @@
     ctx.restore();
   }
 
+  /* ---------- AI ---------- */
+
+  /** Coba satu rencana di salinan taman: [[waktu potong, tali], ...]. Tali yang belum terikat ditunggu. */
+  function rehearse(plan) {
+    const copy = { ...s, taken: s.taken.slice(), ropes: s.ropes.map(r => ({ ...r })) };
+    const from = s.time;
+    let next = 0;
+    while (!copy.result && copy.time < from + 9) {
+      if (next < plan.length && copy.time >= plan[next][0] && cut(copy, plan[next][1])) next++;
+      step(copy, 1 / 180);
+    }
+    return copy.result === 'bloom' ? 1 + copy.taken.filter(Boolean).length : 0;
+  }
+
+  // Membayangkan beberapa rencana tiap langkah. Yang terbaik dijalankan, dengan waktu potong yang meleset sesuai tingkatnya.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    if (brain.s !== s) brain = { s, plan: null, stars: 0, wait: 0.7 + (1 - ai.skill) * (3 + ai.rand() * 3), rash: ai.rand() < (1 - ai.skill) * 0.75 };
+    if (s.result) return;
+    const left = [];
+    s.ropes.forEach((rope, i) => { if (rope.state !== 'cut') left.push(i); });
+    if (!left.length) return;
+    const started = left.length < s.ropes.length;
+    const wanted = ai.level === 'hard' ? 3 : ai.level === 'medium' ? 2 : 1;
+    if (brain.stars < wanted) {
+      for (let n = ai.level === 'hard' ? 4 : 2; n > 0; n--) {
+        const order = left.slice().sort((a, b) => a - b);
+        if (order.length > 1 && ai.rand() < 0.4) order.push(order.shift());
+        let time = s.time + brain.wait * (started ? 0 : 1) + (ai.rand() < 0.3 ? 0 : ai.rand() * 1.8);
+        const plan = order.map((rope, i) => [time += i ? 0.2 + ai.rand() * 2.1 : 0, rope]);
+        const stars = brain.rash ? wanted : rehearse(plan); // kadang memotong tanpa membayangkan dulu
+        if (stars > brain.stars || !brain.plan) Object.assign(brain, { plan, stars });
+      }
+    }
+    brain.wait -= dt;
+    if (!brain.plan || (brain.wait > 0 && !started)) return;
+    // Belum ada rencana yang sampai ke bunga: pikir lagi sebentar selama embun masih diam.
+    if (!brain.stars && !started && brain.wait > -3) return;
+    const [time, rope] = brain.plan[0];
+    if (brain.slip === undefined) brain.slip = (ai.rand() + ai.rand() - 0.7) * (1 - ai.skill) * 0.5;
+    if (s.time < time + brain.slip || s.ropes[rope].state !== 'tied') return;
+    snip(rope);
+    // Sesudah memotong, sisa rencana dinilai ulang dari keadaan sebenarnya.
+    const plan = brain.plan.slice(1);
+    Object.assign(brain, { plan: plan.length ? plan : null, slip: undefined, stars: plan.length ? rehearse(plan) : 0 });
+  });
+
   shell.ready();
   shell.loop(update, render);
 })();

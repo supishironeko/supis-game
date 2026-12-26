@@ -54,9 +54,9 @@ function makeMockCtx(log) {
 // 1. Verifikasi halaman HTML & entri config.js
 const html = fs.readFileSync(path.join(__dirname, '../games/pusaran-permata.html'), 'utf8');
 assert(html.includes('data-game="pusaran-permata"'), 'HTML harus punya data-game="pusaran-permata"');
-assert(html.includes('../css/games/pusaran-permata.css?v=7'), 'HTML harus memuat CSS khusus ?v=7');
-assert(html.includes('../js/skins/pusaran-permata.js?v=7'), 'HTML harus memuat skin ?v=7');
-assert(html.includes('../js/games/pusaran-permata.js?v=7'), 'HTML harus memuat game ?v=7');
+assert(html.includes('../css/games/pusaran-permata.css?v='), 'HTML harus memuat CSS khusus');
+assert(html.includes('../js/skins/pusaran-permata.js?v='), 'HTML harus memuat skin');
+assert(html.includes('../js/games/pusaran-permata.js?v='), 'HTML harus memuat game');
 assert(html.includes('<p data-gold-rule></p>'), 'HTML harus punya <p data-gold-rule></p>');
 
 const cfgCtx = { window: {} };
@@ -92,6 +92,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
+  bot() {},
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';

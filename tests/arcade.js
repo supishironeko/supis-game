@@ -159,7 +159,7 @@ async function rounds(page, offline) {
     await page.goto(base + 'games/' + id + '.html');
     await page.waitForSelector(ready);
     if (v7Games.includes(id)) {
-      assert.equal(await page.locator('.option-choice').count(), 3, '3 difficulty choices for ' + id);
+      assert.equal(await page.locator('.option:not(.arena-option) .option-choice').count(), 3, '3 difficulty choices for ' + id);
       await page.click('.level-select');
       assert.equal(await page.locator('.level-tile').count(), levelCounts[id], 'level count for ' + id);
       await page.keyboard.press('Escape');

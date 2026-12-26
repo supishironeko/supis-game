@@ -2444,5 +2444,70 @@
 
   resetState(1, 'normal');
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Tiap piring disiapkan untuk satu pelanggan (orders: id pelanggan per piring), satu ketukan tiap kali berpikir.
+  const FOODS = ['nasi', 'sate', 'telur', 'sambal'];
+  const brain = { plates: null, wait: 0, orders: [0, 0] };
+
+  /** Pasangkan piring dengan pelanggan yang paling tidak sabar. Piring yang isinya tidak terpakai harus dibuang. */
+  function takeOrders() {
+    const waiting = seats.filter((seat) => seat && !seat.foodDone).sort((a, b) => a.patience * (a.vip ? 0.6 : 1) - b.patience * (b.vip ? 0.6 : 1));
+    const fits = (plate, seat) => FOODS.every((item) => !plate[item] || seat.food[item]);
+    brain.orders = brain.orders.map((id, i) => (waiting.some((seat) => seat.id === id && fits(plates[i], seat)) ? id : 0));
+    for (let i = 0; i < 2; i++) {
+      if (brain.orders[i]) continue;
+      const seat = waiting.find((item) => !brain.orders.includes(item.id) && fits(plates[i], item));
+      if (seat) brain.orders[i] = seat.id;
+    }
+    return brain.orders.map((id) => seats.find((seat) => seat && seat.id === id) || null);
+  }
+
+  /** Lima pelanggan puas tanpa ada yang kabur langsung menutup giliran, padahal poinnya masih bisa bertambah.
+      Jago menunda pesanan penutup itu, walau satu pelanggan jadi pergi, dan menyajikannya di detik terakhir. */
+  function endsRound(seat, isFood) {
+    const isLast = isFood ? seat.teaDone : seat.foodDone;
+    return isLast && angryCount === 0 && servedCount >= 4 && score > targetScore * 1.2 && timeLeft > 3;
+  }
+
+  /** Ketukan berikutnya, dari yang paling mendesak. isPatient: menunda pesanan penutup. */
+  function nextTap(isPatient) {
+    const orders = takeOrders();
+    const lacks = (i, item) => orders[i] && orders[i].food[item] && !plates[i][item];
+    const onto = (i, tap) => (activePlate === i ? tap : () => actionTapPlate(i));
+    for (let i = 0; i < 2; i++) {
+      if (orders[i] && plateMatchesSeat(plates[i], orders[i]) && !(isPatient && endsRound(orders[i], true))) return () => actionTapSeat(orders[i].seatIdx);
+    }
+    const thirsty = seats[findBestSeatForTea()];
+    if (thirsty && !(isPatient && endsRound(thirsty, false))) return actionTapTea;
+    if (bellCharge >= BELL_MAX && (pans.some((pan) => pan.state === 'cooking') || seats.some((seat) => seat && seat.patience < 6))) return actionBell;
+    for (let p = 0; p < pans.length; p++) {
+      if (pans[p].state === 'burnt') return () => actionTapPan(p);
+      const i = pans[p].state === 'ready' ? [0, 1].findIndex((n) => lacks(n, pans[p].item)) : -1;
+      if (i >= 0) return onto(i, () => actionTapPan(p));
+    }
+    for (const item of ['sate', 'telur']) {
+      const wanted = seats.filter((seat) => seat && !seat.foodDone && seat.food[item] && !plates.some((plate, i) => orders[i] === seat && plate[item])).length;
+      const cooking = pans.filter((pan) => pan.item === item).length;
+      if (wanted > cooking && pans.some((pan) => pan.state === 'empty')) return () => actionPutOnPan(item);
+    }
+    for (let i = 0; i < 2; i++) {
+      for (const item of ['nasi', 'sambal']) if (lacks(i, item)) return onto(i, () => actionAddPlateItem(item));
+      if (!orders[i] && !isPlateEmpty(plates[i])) return onto(i, actionTrash);
+    }
+    return null;
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.plates !== plates) Object.assign(brain, { plates, wait: 1, orders: [0, 0] });
+    brain.wait -= dt;
+    if (brain.wait > 0 || ended) return;
+    const tap = nextTap(ai.level === 'hard');
+    if (!tap) return;
+    brain.wait = (0.6 + 3.8 * (1 - ai.skill) ** 2) * (0.6 + 0.8 * ai.rand());
+    if (ai.rand() < (1 - ai.skill) * 0.12) actionAddPlateItem(ai.rand() < 0.5 ? 'nasi' : 'sambal'); // salah ambil
+    else tap();
+  });
+
   shell.ready();
 })();

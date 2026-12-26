@@ -2239,5 +2239,120 @@
   // Inisialisasi awal & jalankan loop
   setupLevel(1, shell.options.diff || 'normal');
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  /** Nilai satu bidikan bila dilepas pada waktu tertentu: lintasan dan gerak sasaran sama dengan update. */
+  function foresee(angle, power, at) {
+    const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * power;
+    let x = BOW_X + Math.cos(angle) * 26;
+    let y = BOW_Y + Math.sin(angle) * 26;
+    let vx = Math.cos(angle) * speed;
+    let vy = Math.sin(angle) * speed;
+    let value = 0;
+    let bounces = 0;
+    let quiet = 0;
+    const eaten = new Set();
+    const sway = (o, t, key) => o['base' + key.toUpperCase()] + (o['m' + key] ? Math.sin(t * o.speed + o.phase) * o['m' + key] : 0);
+    const dt = 1 / 120;
+    for (let i = 0; i < 300; i++) {
+      const t = at + i * dt;
+      const wind = computeWind(t);
+      const px = x;
+      const py = y;
+      vx += wind * WIND_ACCEL * dt;
+      vy += GRAVITY * dt;
+      x += vx * dt;
+      y += vy * dt;
+      quiet -= dt;
+      for (const g of gongs) {
+        if (quiet > 0 || bounces > 2) break;
+        const gx = Math.cos(g.angle) * g.len * 0.5;
+        const gy = Math.sin(g.angle) * g.len * 0.5;
+        const near = distPointToSeg(x, y, g.x - gx, g.y - gy, g.x + gx, g.y + gy);
+        if (near.dist > 10.5) continue;
+        let nx = -Math.sin(g.angle);
+        let ny = Math.cos(g.angle);
+        if (vx * nx + vy * ny > 0) { nx = -nx; ny = -ny; }
+        const dot = vx * nx + vy * ny;
+        vx = (vx - 2 * dot * nx) * 0.94;
+        vy = (vy - 2 * dot * ny) * 0.94;
+        x = near.cx + nx * 12;
+        y = near.cy + ny * 12;
+        bounces++;
+        quiet = 0.055;
+      }
+      for (const l of lanterns) {
+        if (l.exploded || distPointToSeg(l.x, l.y, px, py, x, y).dist > l.r + 3) continue;
+        for (const o of targets.concat(apples)) if (!o.hit && Math.hypot(o.x - l.x, o.y - l.y) <= l.blast + o.r) value += 150;
+        return value;
+      }
+      for (const a of apples) {
+        if (a.hit || eaten.has(a)) continue;
+        const theta = Math.sin(t * a.speed + a.phase) * a.swing + wind * 0.015;
+        const near = distPointToSeg(a.px + Math.sin(theta) * a.rope, a.py + Math.cos(theta) * a.rope, px, py, x, y);
+        if (near.dist > a.r) continue;
+        eaten.add(a);
+        value += 240;
+      }
+      for (const o of targets) {
+        const tx = sway(o, t, 'x');
+        const ty = sway(o, t, 'y');
+        const off = (px - tx) * (x - tx) <= 0 ? Math.abs(y - ty) : (py - ty) * (y - ty) <= 0 ? Math.abs(x - tx) : Infinity;
+        if (off <= o.r) return value + (o.hit ? 0 : off < o.r * 0.36 ? 200 - off : off < o.r * 0.7 ? 110 : 70);
+      }
+      for (const s of shields) {
+        if (Math.abs(x - sway(s, t, 'x')) <= s.w / 2 + 2 && Math.abs(y - sway(s, t, 'y')) <= s.h / 2 + 2) return value;
+      }
+      if (y >= GROUND_Y || x > W + 95 || x < -95) return value;
+    }
+    return value;
+  }
+
+  // Waktu lepas ditentukan dulu. Sebelum itu AI membandingkan banyak bidikan, lalu menarik busur perlahan.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    if (brain.targets !== targets) brain = { targets };
+    if (endState || arrowsLeft <= 0 || arrows.some((a) => a.active)) return;
+    const slack = 1 - ai.skill;
+    if (!brain.at) Object.assign(brain, { at: simTime + 0.9 + slack * (1.6 + ai.rand() * 1.6), best: { value: -1 }, goal: null });
+    const left = brain.at - simTime;
+    if (left > 0.5) {
+      const goals = targets.concat(apples).filter((o) => !o.hit).concat(lanterns.filter((l) => !l.exploded), gongs);
+      const until = performance.now() + 3; // jangan sampai menahan layar pemain
+      for (let n = 0; n < 2 + 3 * ai.skill && performance.now() < until; n++) {
+        const close = brain.best.value > 0 && ai.rand() < 0.6;
+        let angle = close ? brain.best.angle + (ai.rand() - 0.5) * 0.05 : -1.4 + ai.rand() * 1.6;
+        let power = close ? brain.best.power + (ai.rand() - 0.5) * 0.05 : -1;
+        if (!close) {
+          // Tenaga yang melewati satu benda pada sudut ini, dihitung tanpa angin lalu digeser sedikit.
+          const o = goals[Math.floor(ai.rand() * goals.length)];
+          const dx = o.x - BOW_X;
+          const drop = o.y - BOW_Y - Math.tan(angle) * dx;
+          if (dx < 20 || drop <= 0) continue;
+          power = (Math.sqrt(GRAVITY * dx * dx / (2 * drop)) / Math.cos(angle) - MIN_SPEED) / (MAX_SPEED - MIN_SPEED) + (ai.rand() - 0.5) * 0.2;
+          if (power < 0.1 || power > 1.1) continue;
+        }
+        const value = foresee(clamp(angle, MIN_ANGLE, MAX_ANGLE), clamp(power, 0.18, 1), brain.at);
+        if (value > brain.best.value) brain.best = { value, angle, power };
+      }
+      return;
+    }
+    if (!brain.goal) {
+      const miss = slack ** 2 * 0.5;
+      brain.goal = {
+        angle: brain.best.angle + (ai.rand() + ai.rand() - 1) * miss,
+        power: brain.best.power + (ai.rand() + ai.rand() - 1) * miss,
+      };
+      playSound('panah-draw');
+    }
+    aimMode = 'keyboard';
+    const share = Math.min(1, dt / Math.max(dt, left));
+    aimAngle += (brain.goal.angle - aimAngle) * share;
+    aimPower += (brain.goal.power - aimPower) * share;
+    if (left > dt / 2) return;
+    fireShot();
+    brain.at = 0;
+  });
+
   shell.ready();
 })();

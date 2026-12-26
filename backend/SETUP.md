@@ -1,6 +1,6 @@
 # Panduan pasang login dan riwayat (Google Sheet + Apps Script)
 
-Login dan riwayat bermain SUPIS GAME disimpan di Google Sheet milikmu sendiri. Gratis, tidak perlu server. Kerjakan sekali saja, kira-kira 10 menit.
+Login, riwayat bermain, teman, chat, dan hasil battle SUPIS GAME disimpan di Google Sheet milikmu sendiri. Gratis, tidak perlu server. Kerjakan sekali saja, kira-kira 10 menit.
 
 Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), situs tetap bisa dipakai tanpa login. Riwayat, gold, dan skin hanya tersimpan di browser masing-masing pemain. Begitu `API_URL` diisi, pemain wajib login sebelum bermain.
 
@@ -28,7 +28,7 @@ Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), 
 1. Buka `Code.gs`. Di bagian atas, pilih fungsi **setup**, lalu klik **Run**.
 2. Google minta izin. Klik **Review permissions**, pilih akunmu. Kalau muncul "Google hasn't verified this app", klik **Advanced > Go to SUPIS GAME (unsafe) > Allow**. Ini wajar, karena scriptnya buatanmu sendiri.
 3. Tunggu tulisan **Execution completed**.
-4. Lihat Sheet-nya. Sekarang ada lima tab baru:
+4. Lihat Sheet-nya. Sekarang ada delapan tab baru:
 
 | Tab | Isi |
 | --- | --- |
@@ -37,6 +37,9 @@ Selama langkah ini belum dikerjakan (`API_URL` di `js/config.js` masih kosong), 
 | `Log` | Catatan daftar, login, gagal login, logout, ganti password |
 | `History` | Satu baris untuk tiap ronde yang selesai |
 | `Purchases` | Satu baris untuk tiap skin yang dibeli |
+| `Friends` | Satu baris untuk tiap pasangan pemain: `pending` (belum dijawab), `friend`, atau `none` (ditolak atau dihapus) |
+| `Messages` | Isi chat antarteman, sekitar 5.000 pesan terakhir |
+| `Battles` | Satu baris untuk tiap ronde Lawan Teman yang selesai di kedua sisi |
 
 `Sheet1` yang kosong boleh dihapus. Jangan mengubah nama tab, judul kolom, atau urutan kolom.
 
@@ -80,6 +83,23 @@ Satu pembaruan `Code.gs` mencakup seluruh 13 game, pembelian skin, gold, progres
 Tab `Purchases` muncul sendiri di Sheet saat ada yang membeli skin untuk pertama kali.
 
 Sebelum server diperbarui, pemain tetap bisa masuk, bermain, mendapat gold, dan membeli skin. Progres dan pembelian yang belum tersinkron hanya tersedia di browser tersebut. Jangan hapus data situs sebelum sinkronisasi selesai. Browser menampung hingga 1.000 ronde yang ditolak karena server masih lama.
+
+## Pembaruan versi 8
+
+Versi ini menambah teman, chat, dan battle lawan teman. Selama `Code.gs` belum diperbarui, game, gold, skin, dan Lawan AI tetap jalan. Hanya fitur teman yang memberi tahu pemain bahwa servernya belum siap.
+
+1. Buka Sheet-nya, klik **Extensions > Apps Script**.
+2. Ganti seluruh isi `Code.gs` dengan isi file [`backend/Code.gs`](Code.gs) yang baru, lalu Ctrl+S.
+3. Klik **Deploy > Manage deployments**, lalu ikon pensil (**Edit**).
+4. Di **Version** pilih **New version**, lalu klik **Deploy**. URL-nya tetap sama.
+5. Buka URL `/exec` di browser. Daftar `features` harus memuat `social`.
+6. Tes dengan dua akun di dua browser: buka halaman Teman, tambah teman lewat ID, kirim satu chat, lalu coba satu battle 1 menit.
+
+Tab `Friends`, `Messages`, dan `Battles` muncul sendiri saat pertama kali dibutuhkan. Fungsi `setup` tidak perlu dijalankan lagi, tapi aman kalau mau dijalankan. Tidak ada izin baru dari Google.
+
+> **Chat bisa dibaca pemilik Sheet.** Isi chat tersimpan apa adanya di tab `Messages`, tidak dienkripsi. Siapa pun yang bisa membuka Sheet-nya bisa membaca semua chat. Beri tahu pemain soal ini, dan jangan buka tab itu tanpa alasan. Suara mic dan gambar layar saat battle tidak lewat server dan tidak disimpan. Keduanya dikirim langsung antarperangkat, jadi alamat IP kedua pemain terlihat oleh perangkat lawannya.
+
+Undangan dan jalannya battle hanya disimpan sementara di cache Google, bukan di Sheet. Kalau cache itu dibersihkan Google di tengah battle, kedua pemain melihat "Battle ini sudah tidak ada" dan tinggal membuat yang baru.
 
 ## Kalau Code.gs berubah
 
@@ -133,8 +153,8 @@ Kamu menyimpan username dan kebiasaan bermain orang lain, plus nama dan email da
 
 - Jangan share Sheet atau proyek Apps Script-nya, dan nyalakan verifikasi 2 langkah di akun Google kamu.
 - Jangan pakai emailnya untuk hal lain, dan jangan sebar tangkapan layar isi Sheet.
-- Kalau ada yang minta datanya dihapus, hapus baris dia di `Users`, `Sessions`, `Log`, `History`, dan `Purchases` (cari dengan `user_id` dan isi kolom `email`-nya).
-- Beri tahu pemain di situs bahwa username dan riwayatnya disimpan di Google Sheet pengelola.
+- Kalau ada yang minta datanya dihapus, hapus baris dia di `Users`, `Sessions`, `Log`, `History`, `Purchases`, `Friends`, `Messages`, dan `Battles` (cari dengan `user_id` dan isi kolom `email`-nya).
+- Beri tahu pemain di situs bahwa username, riwayat, dan chatnya disimpan di Google Sheet pengelola, dan bisa dibaca pengelolanya.
 - Kalau `AUTH_PEPPER` di **Project Settings > Script Properties** terhapus atau diganti, semua password lama tidak berlaku lagi. Jangan disentuh.
 
 Login ini cukup aman untuk situs game kecil. Jangan pakai untuk data penting.
@@ -143,7 +163,10 @@ Login ini cukup aman untuk situs game kecil. Jangan pakai untuk data penting.
 
 - Setiap permintaan butuh sekitar 1 sampai 3 detik, itu bawaan Apps Script. Situs mengirim riwayat di belakang layar, jadi permainan tidak ikut menunggu.
 - Nyaman sampai kira-kira 50.000 baris di `History`. Lewat dari itu makin lambat, karena id tiap ronde dicek supaya tidak tersimpan dua kali. Salin baris yang lama ke Sheet lain, lalu hapus dari `History`. Akibatnya, ronde, rekor, dan **gold** dari baris itu ikut hilang dari hitungan di server. Skin yang sudah dibeli tidak hilang, tapi saldo gold pemainnya bisa turun jadi 0.
-- Google membatasi sekitar 30 permintaan berjalan bersamaan. Kalau penuh, situs mencoba lagi sendiri.
+- Google membatasi sekitar 30 permintaan berjalan bersamaan. Kalau penuh, situs mencoba lagi sendiri. Halaman yang terbuka bertanya ke server tiap 20 detik, dan battle tiap 1,5 sampai 10 detik. Jadi belasan battle sekaligus sudah terasa berat, terutama yang tidak tersambung langsung.
+- Sambungan langsung (mic dan layar lawan) tidak selalu berhasil, misalnya di jaringan kantor atau sebagian paket data. Battle tetap jalan lewat server, hanya tanpa mic dan gambar.
+- Satu akun paling banyak punya 100 teman, dan 30 pesan chat per menit. Peringkat dihitung ulang tiap 5 menit.
+- Status, hubungan teman, dan nama diingat di cache beberapa menit. Kalau kamu mengubah tab `Friends` atau menonaktifkan akun dengan tangan, fitur teman baru mengikuti setelah sekitar 10 menit.
 - Pendaftaran dibatasi 30 akun per jam untuk seluruh situs. Satu akun bisa mengirim maksimal 2.000 ronde baru per 6 jam.
 - Skor dikirim dari browser pemain, jadi yang paham teknis tetap bisa memalsukan skor, dan otomatis goldnya juga. Server hanya menolak angka yang tidak masuk akal.
 - Tab `Log` hanya menyimpan sekitar 5.000 catatan terakhir. Sesi yang sudah mati dibersihkan otomatis.
@@ -152,4 +175,7 @@ Login ini cukup aman untuk situs game kecil. Jangan pakai untuk data penting.
 
 ```
 node backend/test/mock-test.js
+node tests/social.js
 ```
+
+Yang kedua memakai Chrome dan `playwright-core`, dengan server tiruan di komputer sendiri.

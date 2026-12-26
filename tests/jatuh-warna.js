@@ -94,6 +94,7 @@ const shell = {
   stage: {},
   onKey(fn) { keyHandler = fn; },
   setHud(id, value) { hud[id] = value; },
+  bot() {},
   loop(u, r) { updateFn = u; renderFn = r; },
   ready() {
     shell.state = 'ready';

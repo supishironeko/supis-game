@@ -1986,5 +1986,69 @@
   });
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  /** Benda yang akan terjepit bila capit dilepas pada sudut ini, dan nilainya per detik menunggu. */
+  function foresee(angle) {
+    for (let length = BASE_LEN; ; length += 6) {
+      const x = ANCHOR_X + Math.sin(angle) * length;
+      const y = ANCHOR_Y + Math.cos(angle) * length;
+      if (x <= 18 || x >= W - 18 || y >= H - 16) return { item: null, rate: 0 };
+      const time = (length - BASE_LEN) / EXTEND_SPEED;
+      for (const it of items) {
+        if (!it.alive) continue;
+        const run = it.kind === 'mouse' ? Math.max(it.minX, Math.min(it.maxX, it.x + it.vx * time)) : it.x;
+        if (Math.hypot(x - run, y - it.y) > it.r + (it.valuable ? 11 : 8)) continue;
+        let value = it.kind === 'rock' ? it.value * 0.3 : it.kind === 'bag' ? 300 : it.value;
+        let pull = 520 / (1 + it.weight * 0.54);
+        if (strongTimer > 1) pull = Math.max(365, pull * 2.15);
+        if (it.kind === 'tnt') {
+          pull = EMPTY_RETRACT_SPEED;
+          value = 0;
+          for (const near of items) {
+            if (near.alive && near.valuable && Math.hypot(near.x - it.x, near.y - it.y) <= TNT_RADIUS + near.r * 0.45) value += near.value || 300;
+          }
+        }
+        return { item: it, rate: value / (time + (length - BASE_LEN) / pull + 0.8) };
+      }
+    }
+  }
+
+  // Selama capit berayun, AI mencari sudut yang paling menguntungkan lalu melepas capit saat ayunannya sampai ke sana.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    const slack = 1 - ai.skill;
+    if (brain.items !== items) brain = { items, wait: 0.8, slip: null };
+    if (claw.state === 'retract' && claw.grabbed && claw.grabbed.kind === 'rock' && dynamite > 0 && ai.level !== 'easy') {
+      brain.fuse = (brain.fuse === undefined ? 0.35 + slack : brain.fuse) - dt;
+      if (brain.fuse < 0 && claw.length > 150) useDynamite();
+    }
+    if (claw.state !== 'idle') {
+      Object.assign(brain, { wait: 0.1 + slack ** 2 * (4 + ai.rand() * 3), slip: null, best: null });
+      return;
+    }
+    brain.fuse = undefined;
+    brain.wait -= dt;
+    if (brain.wait > 0) return;
+    if (!brain.best) {
+      brain.best = 0;
+      for (let n = 0; n < 40; n++) {
+        const { rate } = foresee((n / 39 * 2 - 1) * MAX_ANGLE);
+        brain.best = Math.max(brain.best, rate);
+      }
+      brain.need = 0.35 + 0.6 * ai.skill;
+      return;
+    }
+    if (brain.slip === null) {
+      // Kalau yang terbaik tidak kunjung lewat, ia mau menerima yang sedikit kurang.
+      brain.need -= dt * 0.06;
+      const { item, rate } = foresee(claw.angle);
+      if (!item || rate < brain.best * brain.need) return;
+      brain.slip = ai.rand() * slack ** 2 * 0.6;
+    }
+    brain.slip -= dt;
+    if (brain.slip <= 0) castClaw();
+  });
+
   shell.ready();
 })();

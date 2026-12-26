@@ -612,6 +612,38 @@
 
   document.addEventListener('supis:skin', wearSkin);
 
+  /* ---------- AI ----------
+     Mengepak saat burung turun melewati garis bidik di celah berikutnya.
+     miss: garis bidiknya bisa meleset sejauh ini (piksel) di tiap pipa. rest: jeda terpendek antar kepakan (detik). */
+  const BRAIN = {
+    easy: { miss: 128, rest: 0.24 },
+    medium: { miss: 72, rest: 0.19 },
+    hard: { miss: 45, rest: 0.15 },
+  };
+  const brain = { pipe: null, miss: 0, rest: 0 };
+
+  shell.bot((dt, ai) => {
+    const mind = BRAIN[ai.level];
+    brain.rest -= dt;
+    if (phase === 'wait') {
+      brain.pipe = null;
+      if (clock > 0.5) flap();
+      return;
+    }
+    if (phase !== 'fly') return;
+    let next = null;
+    for (const pipe of pipes) {
+      if (pipe.x + PIPE_W > BIRD_X - BIRD_R && (!next || pipe.x < next.x)) next = pipe;
+    }
+    if (next !== brain.pipe) {
+      brain.pipe = next;
+      brain.miss = (ai.rand() + ai.rand() - 1) * mind.miss;
+    }
+    if (brain.rest > 0 || birdY < next.center + 27 + brain.miss) return;
+    flap();
+    brain.rest = mind.rest;
+  });
+
   shell.loop(update, render);
   shell.ready();
 })();

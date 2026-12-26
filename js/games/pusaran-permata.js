@@ -2338,5 +2338,87 @@
 
   /* ---------- Jalankan Loop & Siap ---------- */
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Menilai tiap tukaran yang sah dari papan yang terlihat. Permata yang akan jatuh dari atas tidak bisa ia tebak.
+  const brain = { grid: null, wait: 0, move: null };
+
+  /** Permata yang ikut pecah karena runtuhan, dihitung dari permata yang sudah ada di papan saja. */
+  function judgeFall(groups) {
+    const before = grid.map((row) => row.map((cell) => cell.gem));
+    let value = 0;
+    for (let depth = 1; groups.length && depth < 5; depth++) {
+      if (depth > 1) value += groups.reduce((sum, group) => sum + group.cells.length, 0) * (1 + depth * 0.7);
+      for (const group of groups) for (const { r, c } of group.cells) grid[r][c].gem = null;
+      for (let c = 0; c < COLS; c++) {
+        const free = grid.map((row) => row[c]).filter((cell) => !cell.hole && !cell.chain).reverse();
+        const gems = free.map((cell) => cell.gem).filter(Boolean);
+        free.forEach((cell, i) => { cell.gem = gems[i] || null; });
+      }
+      groups = findMatchGroups();
+    }
+    grid.forEach((row, r) => row.forEach((cell, c) => { cell.gem = before[r][c]; }));
+    return value;
+  }
+
+  function judgeSwap({ r1, c1, r2, c2, priority }, level) {
+    const a = grid[r1][c1];
+    const b = grid[r2][c2];
+    if (priority === 10) return 40;
+    if (priority === 9) {
+      const { color } = a.gem.special === 'prism' ? b.gem : a.gem;
+      return 14 + grid.flat().filter((cell) => cell.gem && cell.gem.color === color).length * 1.5;
+    }
+    [a.gem, b.gem] = [b.gem, a.gem];
+    // Match di bawah lebih sering memicu runtuhan. Pemula biasanya mencari dari atas.
+    let value = Math.max(r1, r2) * (level === 'easy' ? -3 : 0.5);
+    const groups = findMatchGroups();
+    if (level === 'hard') value += judgeFall(groups);
+    for (const group of groups) {
+      const longest = Math.max(group.maxH, group.maxV);
+      value += longest >= 5 ? 20 : group.maxH >= 3 && group.maxV >= 3 ? 13 : longest === 4 ? 9 : 0;
+      for (const { r, c } of group.cells) {
+        const { gem, ice, chain } = grid[r][c];
+        value += 1 + (ice ? 3 : 0) + (chain ? 4 : 0) + (gem.special ? 9 : 0);
+        if (gem.color in collectTargets && collectProgress[gem.color] < collectTargets[gem.color]) value += 2;
+        if (grid.some((row, above) => above < r && row[c].gem && row[c].gem.isRelic)) value += 3;
+      }
+    }
+    [a.gem, b.gem] = [b.gem, a.gem];
+    return value;
+  }
+
+  function pickSwap(ai) {
+    let best = null;
+    for (const move of findValidMoves()) {
+      const value = judgeSwap(move, ai.level) + (ai.rand() - 0.5) * (1 - ai.skill) * 40;
+      if (!best || value > best.value) best = Object.assign(move, { value });
+    }
+    // Sesekali salah lihat: tukarannya tidak menghasilkan apa-apa dan kembali lagi.
+    if (best && ai.rand() < (1 - ai.skill) * 0.16) {
+      const r = Math.floor(ai.rand() * ROWS);
+      const c = Math.floor(ai.rand() * (COLS - 1));
+      if (canSwapCells(r, c, r, c + 1)) return { r1: r, c1: c, r2: r, c2: c + 1 };
+    }
+    return best;
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.grid !== grid) Object.assign(brain, { grid, wait: 1.2, move: null });
+    if (phase !== 'idle') return;
+    brain.wait -= dt;
+    if (brain.wait > 0) return;
+    if (!brain.move) {
+      brain.move = pickSwap(ai);
+      if (brain.move) selected = { r: brain.move.r1, c: brain.move.c1 };
+      brain.wait = 0.3;
+      return;
+    }
+    const { r1, c1, r2, c2 } = brain.move;
+    startSwap(r1, c1, r2, c2);
+    brain.move = null;
+    brain.wait = (4.2 - 3.6 * ai.skill) * (0.6 + 0.8 * ai.rand());
+  });
+
   shell.ready();
 })();

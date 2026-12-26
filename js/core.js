@@ -11,8 +11,17 @@
 
   // LocalStorage bisa diblokir (mode privat), jadi selalu ada cadangan di memori.
   const memory = {};
+  // Selama battle, ronde Sudoku, Block Puzzle, dan Fruit Merge yang tersimpan tidak boleh dibaca atau ditimpa.
+  const ROUND_SAVE = /:save(@|$)/;
+  let saves = Supis.bot ? {} : null;
   Supis.store = {
+    /** Simpanan ronde dipisah sampai halaman ditutup. Dipanggil arena sebelum battle. */
+    isolate() {
+      saves = saves || {};
+    },
     get(key, fallback) {
+      if (saves && ROUND_SAVE.test(key)) return key in saves ? JSON.parse(saves[key]) : fallback;
+      if (Supis.bot && key in memory) return memory[key];
       try {
         const raw = localStorage.getItem('supis:' + key);
         if (raw !== null) return JSON.parse(raw);
@@ -22,7 +31,12 @@
       return key in memory ? memory[key] : fallback;
     },
     set(key, value) {
+      if (saves && ROUND_SAVE.test(key)) {
+        saves[key] = JSON.stringify(value);
+        return;
+      }
       memory[key] = value;
+      if (Supis.bot) return;
       try {
         localStorage.setItem('supis:' + key, JSON.stringify(value));
       } catch (err) {
@@ -120,6 +134,28 @@
   Supis.uid = function () {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + '-' + Math.random().toString(36).slice(2, 12);
+  };
+
+  /* ---------- Acak yang bisa disamakan ---------- */
+
+  const trueRandom = Math.random;
+  let dealt = trueRandom;
+
+  /** Generator acak dengan benih, dipakai juga oleh AI supaya tidak mengganggu urutan milik game. */
+  Supis.randomFrom = function (seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /** Battle: kedua pemain mendapat urutan acak yang sama. Gambar (render) tetap memakai acak biasa. */
+  Supis.seed = function (seed) {
+    dealt = Supis.randomFrom(seed);
+    Math.random = dealt;
   };
 
   /* ---------- Bantuan DOM dan canvas ---------- */
@@ -222,6 +258,7 @@
     const optionDefs = config.options || [];
     const options = {};
     const hudNodes = {};
+    const hudValues = {};
     const keyHandlers = [];
     const keys = new Set();
 
@@ -232,6 +269,9 @@
     let guardTimer = 0;
     let focusPrimary = null;
     let confirmTimer = 0;
+    let arena = null; // battle dan layar penuh, lihat js/battle.js
+    let thinker = null; // otak AI milik game, lihat shell.bot
+    let counted = true; // false: battle di level yang belum terbuka, tidak memberi bintang atau gold
     const campaign = config.campaign ? Supis.campaign(game, config.campaign, toReady, () => state) : null;
     const owner = Supis.account && Supis.account.profile;
 
@@ -275,7 +315,7 @@
     const pauseButton = config.pausable ? toolButton('pause', 'Jeda', () => (state === 'paused' ? resume() : pause())) : null;
     const restartButton = toolButton('restart', 'Restart', () => confirmed(restartButton, () => begin('restart')));
     const menuLabel = config.menuLabel || 'Ganti mode';
-    const menuButton = optionDefs.length ? toolButton('menu', menuLabel, () => confirmed(menuButton, () => {
+    const menuButton = optionDefs.length || Supis.battle ? toolButton('menu', menuLabel, () => confirmed(menuButton, () => {
       sound.play('click');
       toReady();
     })) : null;
@@ -329,6 +369,7 @@
       card.append(el('h2', { class: 'overlay-title' }, title));
       if (campaign) card.append(campaign.panel(kind, stars));
       if (message) card.append(el('p', { class: 'overlay-text' }, message));
+      if (arena && kind === 'ready') card.append(arena.picker());
       if (gold) card.append(goldLine(gold));
       if (withOptions) card.append(...optionDefs.map(optionField));
       if (withOptions && Supis.skins && Supis.skins.list(config.id).length) card.append(skinLink());
@@ -346,10 +387,11 @@
         });
         actions.append(again);
       }
-      if (kind !== 'ready') {
+      if (kind !== 'ready' && !(arena && arena.active)) {
         actions.append(el('a', { class: 'btn', href: '../index.html', html: icon('home') + '<span>Beranda</span>' }));
       }
       card.append(actions);
+      if (arena && kind === 'ready') arena.label(main.querySelector('span'));
       overlay.replaceChildren(card);
       overlay.dataset.kind = kind;
       overlay.hidden = false;
@@ -393,20 +435,25 @@
       setState('playing');
       playedMs = 0;
       sound.play('start');
-      stage.focus({ preventScroll: true });
+      if (!Supis.bot) stage.focus({ preventScroll: true });
       config.onStart({ reason, options: Object.assign({}, options), level: campaign ? campaign.level : 1 });
     }
 
     function toReady() {
       setState('ready');
       if (config.onReady) config.onReady();
+      if (arena && arena.active) {
+        overlay.hidden = true;
+        arena.lobby();
+        return;
+      }
       const intro = config.intro || {};
       showOverlay({
         kind: 'ready',
         title: intro.title || game.title,
         message: campaign && campaign.level > 1 ? '' : intro.text || game.tagline,
         primary: 'Start',
-        onPrimary: () => begin('start'),
+        onPrimary: () => (arena ? arena.go() : begin('start')),
         withOptions: true,
       });
     }
@@ -416,13 +463,14 @@
       setState('paused');
       if (!document.hidden && document.hasFocus()) sound.play('pause'); // jeda otomatis saat pindah tab tidak berbunyi
       if (config.onPause) config.onPause();
+      if (arena) arena.paused(true);
       showOverlay({
         kind: 'paused',
         title: 'Jeda',
-        message: campaign ? '' : 'Permainan berhenti sementara.',
+        message: arena && arena.note ? arena.note : campaign ? '' : 'Permainan berhenti sementara.',
         primary: 'Lanjut',
         onPrimary: resume,
-        withRestart: true,
+        withRestart: !(arena && arena.active),
       });
     }
 
@@ -433,6 +481,31 @@
       sound.play('resume');
       stage.focus({ preventScroll: true });
       if (config.onResume) config.onResume();
+      if (arena) arena.paused(false);
+    }
+
+    /** Satu ronde battle: benih acak, level, dan pilihan yang sama untuk kedua pemain. Pilihan solo tidak ikut berubah. */
+    function beginBattle({ seed, level, options: given }) {
+      Supis.seed(seed);
+      Object.assign(options, given);
+      counted = campaign ? campaign.force(level) : true;
+      begin('battle');
+    }
+
+    /** Waktu battle habis: skor saat ini jadi hasil rondenya. */
+    function timeUp() {
+      if (state !== 'playing' && state !== 'paused') return;
+      if (state === 'playing' && config.onPause) config.onPause();
+      if (state === 'paused') setState('playing');
+      const score = 'score' in hudValues ? readNumber(hudValues.score) : campaign ? 0 : null;
+      finish({ result: campaign ? 'lose' : 'over', title: 'Waktu habis', score, track: score !== null });
+    }
+
+    /** Angka dari nilai HUD: 1200, '1.200', atau '2/3' (diambil depannya). */
+    function readNumber(value) {
+      if (typeof value === 'number') return isFinite(value) ? Math.round(value) : 0;
+      const digits = String(value).split('/')[0].replace(/\D/g, '');
+      return digits ? Number(digits) : 0;
     }
 
     /** Akhiri ronde: { result: 'win'|'lose'|'draw'|'over', title, message, score, scoreKey, mode, seconds, track }
@@ -446,7 +519,7 @@
       const won = campaign && end.result === 'win';
       const stars = won ? Math.min(3, Math.max(1, Math.floor(end.stars) || 1)) : 0;
       let gold = 0;
-      if (end.track !== false) {
+      if (end.track !== false && counted) {
         const detail = {
           id: Supis.uid(),
           game: config.id,
@@ -459,8 +532,13 @@
         gold = Supis.goldFor(detail);
         document.dispatchEvent(new CustomEvent('supis:finish', { detail })); // dicatat oleh account.js
       }
-      const isRecord = typeof end.score === 'number' && Supis.scores.submit(end.scoreKey || config.id, end.score);
+      const isRecord = counted && typeof end.score === 'number' && Supis.scores.submit(end.scoreKey || config.id, end.score);
       sound.play(isRecord ? 'record' : { win: 'win', draw: 'draw' }[end.result] || 'lose');
+      if (arena && arena.active) {
+        overlay.hidden = true;
+        arena.finished({ result: end.result, title: end.title, message: end.message, score: end.score, seconds: typeof end.seconds === 'number' ? end.seconds : Math.round(playedMs / 1000), gold, stars, isRecord });
+        return isRecord;
+      }
       showOverlay({
         kind: end.result,
         title: end.title,
@@ -535,13 +613,15 @@
     });
     document.addEventListener('supis:pause', pause); // dikirim navigasi saat menu dibuka
     window.addEventListener('keyup', (event) => keys.delete(event.code));
-    window.addEventListener('blur', () => {
-      keys.clear();
-      pause();
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) pause();
-    });
+    if (!Supis.bot) {
+      window.addEventListener('blur', () => {
+        keys.clear();
+        pause();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pause();
+      });
+    }
 
     /** Tombol layar sentuh yang bertindak sebagai tombol keyboard: [{ code, label, icon }] */
     function touchControls(buttons, layout) {
@@ -575,7 +655,9 @@
     }
 
     /** update(dt) berjalan 60x per detik hanya saat bermain. render(waktu, alpha) berjalan tiap frame. */
+    let hasLoop = false;
     function loop(update, render) {
+      hasLoop = true;
       let last = performance.now();
       let pending = 0;
       function frameTick(now) {
@@ -584,6 +666,8 @@
         if (state === 'playing') {
           pending += elapsed;
           while (pending >= STEP - 1e-6 && state === 'playing') {
+            if (thinker) think(STEP);
+            if (state !== 'playing') break;
             update(STEP);
             pending -= STEP;
           }
@@ -591,13 +675,70 @@
           pending = 0;
         }
         // Bagian langkah yang belum dihitung (0..1), supaya gambar tetap mulus di layar 90 atau 120 Hz.
+        Math.random = trueRandom;
         render(now / 1000, state === 'playing' ? Math.max(0, pending / STEP) : 1);
+        Math.random = dealt;
         requestAnimationFrame(frameTick);
       }
       requestAnimationFrame(frameTick);
     }
 
+    /* ---------- AI ---------- */
+
+    const ai = Supis.bot && {
+      level: Supis.bot.level,
+      skill: Supis.bot.skill,
+      rand: Supis.randomFrom(Date.now()),
+      /** Ketuk tombol keyboard sekali. */
+      press(code) {
+        const used = press(code, { repeat: false, virtual: true, key: '' });
+        keys.delete(code);
+        return used;
+      },
+      /** Tahan (true) atau lepas (false) tombol, untuk game yang membaca shell.keys. */
+      hold(code, down) {
+        if (!down) keys.delete(code);
+        else if (!keys.has(code)) press(code, { repeat: false, virtual: true, key: '' });
+      },
+    };
+
+    function think(dt) {
+      try {
+        thinker(dt, ai);
+      } catch (err) {
+        console.error('AI ' + config.id, err);
+      }
+    }
+
+    // Game tanpa shell.loop (Sudoku, Tic Tac Toe) berpikir 10 kali per detik.
+    if (ai) setInterval(() => {
+      if (!hasLoop && thinker && state === 'playing') think(0.1);
+    }, 100);
+
+    const host = {
+      root, stage, frame, toolbar, game, campaign, options, optionDefs, hudValues, readNumber,
+      begin, beginBattle, timeUp, pause, resume, toReady,
+      get state() { return state; },
+      get canThink() { return Boolean(thinker); },
+      get level() { return campaign ? campaign.level : 1; },
+    };
+
     const shell = {
+      /** Otak AI untuk mode Lawan AI: think(dt, { level, skill, rand, press, hold }). Lihat docs/V8.md. */
+      bot(fn) {
+        if (ai) thinker = fn;
+      },
+      /** Battle bergiliran dengan teman, dipakai Tic Tac Toe dan Sudoku. */
+      net: {
+        /** true: ronde ini lawan teman. */
+        get active() { return Boolean(arena && arena.withFriend); },
+        /** Pemain yang jalan duluan. Bergantian tiap ronde. */
+        get first() { return Boolean(arena && arena.first); },
+        /** Kirim keadaan (objek kecil) ke teman. Yang terbaru menggantikan yang lama. */
+        publish(data) { if (arena) arena.publish(data); },
+        /** fn(data) dipanggil saat keadaan teman berubah pada ronde yang sama. */
+        listen(fn) { if (arena) arena.listen(fn); },
+      },
       get level() { return campaign ? campaign.level : 1; },
       root,
       stage,
@@ -612,8 +753,15 @@
         return state;
       },
       setHud(id, value) {
+        hudValues[id] = value;
+        if (arena) arena.hud(id, value);
         const text = typeof value === 'number' ? Supis.formatNumber(value) : String(value);
         if (hudNodes[id].textContent !== text) hudNodes[id].textContent = text;
+      },
+      /** Nilai sementara untuk battle, bagi game yang HUD-nya tidak memuat Skor (Sudoku). */
+      live(value) {
+        hudValues.live = value;
+        if (arena) arena.hud('live', value);
       },
       onKey(handler) {
         keyHandlers.push(handler);
@@ -621,6 +769,7 @@
       /** Panggil sekali setelah game siap: menampilkan layar Start. */
       ready: toReady,
     };
+    if (Supis.battle) arena = Supis.battle.attach(host);
     return shell;
   };
 })();

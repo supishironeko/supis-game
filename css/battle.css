@@ -1,0 +1,218 @@
+/* Arena: layar penuh untuk solo, lawan AI, dan lawan teman. Elemennya dibuat js/battle.js.
+   Di dalam arena, ukuran canvas mengikuti kotaknya (container query), bukan tinggi layar seperti di games.css.
+   Aturan tata letak games.css dan css/games/<id>.css sangat spesifik, jadi yang menimpanya memakai !important. */
+
+/* ---------- Pilihan mode di layar Start ---------- */
+.arena-full { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; margin: 6px 14px 0; font-size: 0.95rem; font-weight: 500; cursor: pointer; }
+.arena-full[hidden] { display: none; }
+.arena-full input { width: 22px; height: 22px; accent-color: var(--game-deep); }
+
+/* ---------- Kerangka ---------- */
+.has-arena, .has-arena body { overflow: hidden; }
+
+.arena {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: var(--safe-t, 0) var(--safe-r, 0) var(--safe-b, 0) var(--safe-l, 0);
+  background: var(--carpet-deep);
+  color: var(--surface);
+  overscroll-behavior: none;
+}
+
+.arena-bar { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; border-bottom: var(--edge) solid var(--game); }
+.arena-player { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; line-height: 1.2; }
+.arena-player[data-side="foe"] { flex-direction: row-reverse; text-align: right; }
+.arena-name { overflow: hidden; max-width: 100%; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.arena[data-kind="solo"] .arena-name { flex: 1; font-family: var(--font-display); font-weight: 400; }
+.arena-score { font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.arena-player.is-ahead .arena-score { color: var(--coin); }
+.arena-player.has-mic .arena-name::after { content: "🎙"; margin-left: 6px; }
+.arena-wins { color: var(--coin); font-size: 0.85rem; }
+
+.arena-clock { flex: none; min-width: 76px; padding: 4px 10px; border-radius: var(--radius-s); background: var(--surface); color: var(--ink); font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; }
+.arena-clock.is-low { background: var(--bad); color: var(--surface); }
+
+.arena-tools { display: flex; flex: none; gap: 6px; }
+.arena-tool { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--aqua); border-radius: var(--radius-s); background: transparent; color: var(--surface); cursor: pointer; }
+.arena-tool svg { width: 22px; height: 22px; }
+.arena-tool .slash { display: none; }
+.arena-tool[aria-pressed="false"] .slash { display: block; }
+.arena-tool[aria-pressed="true"] { background: var(--ok); border-color: var(--surface); }
+.arena-tool[data-sure] { background: var(--bad); border-color: var(--surface); }
+.arena-tool:focus-visible, .arena-reactions button:focus-visible { outline: 3px solid var(--coin); outline-offset: 2px; }
+
+/* ---------- Dua layar ---------- */
+.arena-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }
+.arena[data-kind="solo"] .arena-split { grid-template-columns: minmax(0, 1fr); }
+.arena-mine, .arena-screen { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.arena-screen { border-left: var(--edge) solid var(--game); background: color-mix(in srgb, var(--carpet) 60%, var(--ink)); }
+.arena-frame, .arena-video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.arena-frame { pointer-events: none; }
+.arena-video { object-fit: contain; background: var(--carpet-deep); }
+
+.arena-foe-card { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; text-align: center; }
+.arena-avatar { display: grid; place-items: center; width: clamp(56px, 14vmin, 112px); aspect-ratio: 1; border: var(--edge) solid var(--surface); border-radius: 50%; background: var(--game); color: var(--game-on); font-family: var(--font-display); font-size: clamp(1.6rem, 6vmin, 3rem); }
+.arena-big { font-family: var(--font-display); font-size: clamp(1.6rem, 7vmin, 3.5rem); font-weight: 400; line-height: 1.1; }
+.arena-status { max-width: 34ch; margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.arena-mask { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; width: min(60%, 34vh); aspect-ratio: 1; }
+.arena-mask[hidden] { display: none; }
+.arena-mask i { border-radius: 2px; background: color-mix(in srgb, var(--surface) 18%, transparent); }
+.arena-mask i[data-cell="1"] { background: color-mix(in srgb, var(--surface) 62%, transparent); }
+.arena-mask i[data-cell="2"] { background: var(--coin); }
+
+.arena-reactions { position: absolute; right: 8px; bottom: 8px; left: 8px; z-index: 2; display: flex; justify-content: center; gap: 6px; }
+.arena-reactions button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--carpet-deep) 78%, transparent); font-size: 1.35rem; line-height: 1; cursor: pointer; }
+
+/* ---------- Game di dalam kotaknya ---------- */
+.arena #game#game, .is-bot #game#game {
+  --around: 0px; --beside: 0px; --pad: 0px; --frame: 0px; --max-h: 200rem;
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 6px !important;
+}
+.arena #game#game .game-bar { display: flex !important; flex: none; flex-flow: row nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; min-height: 44px; margin: 0 !important; padding: 0 10px; border-radius: var(--radius-s); }
+.arena #game#game .hud { display: flex !important; flex: 1 1 0 !important; flex-flow: row nowrap !important; justify-content: flex-start !important; gap: 4px 18px !important; min-width: 0; max-width: none; overflow: hidden; }
+.arena #game#game .hud-item { min-width: 0; }
+.arena #game#game .hud-item:not([style*="none"]) { display: block !important; }
+.arena #game#game .hud-label { font-size: 0.72rem !important; white-space: nowrap; }
+.arena #game#game .hud-value { font-size: clamp(0.85rem, 4cqi, 1.3rem) !important; white-space: nowrap; }
+.arena #game#game .toolbar { display: flex !important; flex: none !important; flex-flow: row nowrap !important; order: 0 !important; gap: 6px !important; margin: 0 !important; }
+.arena #game#game .btn-tool { justify-content: center; width: 44px; padding: 0; }
+.arena #game#game .btn-tool[data-confirm] { width: auto; padding-inline: 6px; }
+.arena #game#game .btn-tool:not([data-confirm]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.arena:not([data-kind="solo"]) #game#game .btn-tool:not([data-action="pause"]) { display: none; }
+/* Banyak game punya warna HUD sendiri untuk latar gelap halamannya. Di arena semuanya sama supaya selalu terbaca. */
+.arena #game#game .game-bar { border: 0 !important; background: var(--surface) !important; box-shadow: none !important; color: var(--ink); }
+.arena #game#game .hud-item { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.arena #game#game .hud-label { color: var(--ink-soft) !important; text-shadow: none !important; }
+.arena #game#game .hud-value { color: var(--ink) !important; text-shadow: none !important; }
+.arena #game#game .btn-tool { border-color: var(--ink) !important; background: var(--surface) !important; color: var(--ink) !important; box-shadow: none !important; }
+.arena .overlay-card { color: var(--ink); }
+
+.arena #game#game .stage-frame, .is-bot #game#game .stage-frame {
+  container-type: size;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 0;
+  margin: 0 !important;
+  border-width: 0 !important;
+  border-radius: var(--radius-s);
+}
+.arena #game#game .stage, .is-bot #game#game .stage { min-height: 0; }
+.arena #game#game .stage:has(.stage-canvas), .is-bot #game#game .stage:has(.stage-canvas) { padding: 0 !important; }
+.arena #game#game .stage-canvas, .is-bot #game#game .stage-canvas { width: min(100cqw, 100cqh * var(--w) / var(--h)) !important; max-width: none !important; max-height: none !important; }
+.arena #game#game .overlay, .is-bot #game#game .overlay { position: absolute; inset: 0; align-items: safe center; overflow-y: auto; }
+.arena #game#game .stage-frame, .is-bot #game#game .stage-frame { position: relative; }
+.arena #game#game .controls { display: block !important; flex: none; padding: 0 !important; }
+.arena #game#game .controls:empty { display: none !important; }
+
+@media (pointer: coarse) {
+  .arena #game#game { --key-w: clamp(44px, 14cqw, 84px); --key-h: clamp(46px, 9svh, 72px); }
+  .arena #game#game .touch-controls[data-layout="row"] { display: flex !important; }
+  .arena #game#game .touch-controls[data-layout="dpad"] { display: grid !important; }
+  .arena #game#game .touch-btn { margin: 0; }
+}
+
+/* Tic Tac Toe dan Sudoku memakai tombol biasa, jadi papannya diukur dari sisa tinggi panggung. */
+.arena #game#game .ttt { --board: max(150px, min(40rem, 100cqw - 2 * var(--pad-x) - var(--turn-w), 100cqh - var(--own))); }
+.arena #game#game .sdk { --min: 170px; --room: calc(100cqh - 20px); }
+.is-bot #game#game .sdk { --size: min(100cqi, 100cqh - 20px); grid-template: auto / auto; justify-content: center; }
+.is-bot #game#game .sdk > :not(.sdk-board) { display: none; }
+@media (max-width: 599px) and (orientation: portrait) {
+  .arena #game#game:has(.sdk) .stage { padding: 6px; }
+  .arena #game#game .sdk { --room: calc(100cqh - 12px); --sdk-gap: 6px; --key: 44px; --tool: 44px; }
+  .arena:not([data-kind="solo"]) .arena-split:has(.sdk) { grid-template-rows: 106px minmax(0, 1fr); }
+}
+
+/* ---------- Kartu, hitung mundur, reaksi ---------- */
+.arena-card {
+  --sign: var(--game);
+  --sign-on: var(--game-on);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: min(22rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.arena-card[hidden] { display: none; }
+.arena-card[data-kind="win"] { --sign: color-mix(in srgb, var(--ok) 86%, var(--ink)); --sign-on: var(--surface); }
+.arena-card:is([data-kind="lose"], [data-kind="over"]) { --sign: var(--bad); --sign-on: var(--surface); }
+.arena-card[data-kind="draw"] { --sign: var(--aqua); --sign-on: var(--ink); }
+.arena-card[data-kind="paused"] { --sign: var(--carpet); --sign-on: var(--surface); }
+.arena-card[data-kind="count"] { width: 11rem; }
+.arena-card[data-kind="count"] .overlay-title { font-size: 4rem; }
+.arena-card[data-kind="count"] .overlay-text { margin-bottom: 0; }
+.arena-card .btn:disabled { background: var(--ground); box-shadow: none; color: var(--ink-soft); cursor: default; }
+
+.arena-final { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 14px 0; border: 2px solid var(--ink); border-radius: var(--radius-s); overflow: hidden; }
+.arena-final > div { display: grid; align-content: start; padding: 8px 6px; }
+.arena-final > div + div { border-left: 2px solid var(--ink); }
+.arena-final span { overflow: hidden; color: var(--ink-soft); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+.arena-final b { font-family: var(--font-display); font-size: 1.35rem; font-weight: 400; line-height: 1.25; }
+.arena-final small { color: var(--ok); font-weight: 600; }
+
+.arena-pop { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.arena-toast { position: absolute; top: 68px; left: 50%; max-width: calc(100vw - 24px); margin: 0; padding: 8px 14px; border: 2px solid var(--ink); border-radius: var(--radius-s); background: var(--coin); color: var(--ink); font-weight: 600; line-height: 1.3; transform: translateX(-50%); }
+.arena-emoji { position: absolute; bottom: 18%; left: 25%; font-size: clamp(2.4rem, 9vmin, 5rem); line-height: 1; animation: arena-float 1.8s var(--ease) both; }
+.arena-emoji[data-side="foe"] { left: 72%; }
+@keyframes arena-float {
+  from { opacity: 0; transform: translateY(20px) scale(0.6); }
+  20% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-120px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-emoji { animation: none; }
+}
+
+/* ---------- HP tegak: layar lawan di atas, layarmu di bawah dan lebih besar ---------- */
+@media (orientation: portrait) {
+  .arena:not([data-kind="solo"]) .arena-split { grid-template: minmax(0, 32fr) minmax(0, 68fr) / minmax(0, 1fr); }
+  .arena-screen { order: -1; border-bottom: var(--edge) solid var(--game); border-left: 0; }
+  .arena-foe-card { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 4px 16px; padding-bottom: 60px; }
+  .arena-status { grid-column: 1 / -1; font-size: 0.8rem; }
+  .arena-mask { width: min(26vw, 17vh); }
+}
+
+@media (max-width: 599px) {
+  /* Sudoku butuh tempat untuk tombol angkanya, jadi sisi teman dibuat pendek: peta di kiri, skor dan reaksi di kanan. */
+  .arena-split:has(.sdk) .arena-foe-card:has(.arena-mask:not([hidden])) { grid-template: 40px / auto 1fr; align-content: start; justify-content: stretch; padding: 8px; }
+  .arena-split:has(.sdk) .arena-mask:not([hidden]) { grid-area: 1 / 1; align-self: start; gap: 1px; width: 86px; }
+  .arena-split:has(.sdk) .arena-mask:not([hidden]) ~ .arena-status, .arena-split:has(.sdk) .arena-foe-card:has(.arena-mask:not([hidden])) .arena-avatar { display: none; }
+  .arena-split:has(.sdk) .arena-foe-card:has(.arena-mask:not([hidden])) ~ .arena-reactions { left: 104px; }
+  .arena-bar { flex-wrap: wrap; gap: 4px 8px; padding: 4px 8px; }
+  .arena-score { font-size: 1.15rem; }
+  .arena-clock { min-width: 62px; padding: 2px 8px; font-size: 1.05rem; }
+  .arena:not([data-kind="solo"]) .arena-tools { order: 1; flex: 1 0 100%; justify-content: center; }
+  .arena-toast { top: 112px; width: max-content; }
+}
+
+/* HP mendatar: bilah dipadatkan supaya layarnya dapat tinggi. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .arena-bar { min-height: 46px; padding-block: 1px; }
+  .arena-reactions { bottom: 4px; }
+  .arena-reactions button { width: 38px; height: 38px; font-size: 1.1rem; }
+}
+
+/* ---------- Halaman game di dalam iframe (lawan AI): hanya layar gamenya ---------- */
+.is-bot, .is-bot body { height: 100%; overflow: hidden; background: var(--carpet-deep); }
+.is-bot :is(#site-nav, .play-head, .play-info, .site-footer, .game-bar, .controls, .overlay) { display: none !important; }
+.is-bot :is(.play-layout, .play-layout.wrap) { display: block !important; width: 100%; max-width: none; height: 100vh; margin: 0; padding: 0 !important; }

@@ -2162,5 +2162,60 @@
   }
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  /** Ronde bayangan: benda yang masih hidup disalin, lalu beberapa bola saja yang ditembakkan supaya ringan. */
+  function rehearse(angle, balls) {
+    const ghost = createRound({ ...round.levelDef, items: [] }, round.diffId);
+    ghost.items = round.items.filter((it) => it.alive).map((it) => ({ ...it, hitBalls: new Set() }));
+    Object.assign(ghost, {
+      launcherX: round.launcherX, turnsLeft: round.turnsLeft, relicReady: round.relicReady, relicCharge: round.relicCharge,
+      ballCount: Math.min(balls, round.ballCount),
+    });
+    ghost.fire(angle);
+    return ghost;
+  }
+
+  // Mencoba banyak sudut di ronde bayangan sambil berpikir, lalu memutar pelontar ke yang paling banyak meruntuhkan.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    const slack = 1 - ai.skill;
+    if (brain.round !== round || brain.turn !== round.turnsLeft) {
+      brain = { round, turn: round.turnsLeft, wait: 0.7 + slack ** 2 * (6 + ai.rand() * 4), tries: Math.round(1 + 110 * ai.skill ** 3.5), best: { value: -1 }, ghost: null, goal: null, fast: false };
+    }
+    if (round.phase === 'shoot' && !brain.fast && round.pendingLaunch === 0 && ai.level !== 'easy') {
+      brain.fast = true;
+      round.toggleSpeed();
+    }
+    if (round.phase !== 'aim') return;
+    brain.wait -= dt;
+    if (brain.wait > 0) {
+      const until = performance.now() + 3; // jangan sampai menahan layar pemain
+      for (let n = 0; n < 40 + 160 * ai.skill && performance.now() < until; n++) {
+        const { ghost } = brain;
+        if (!ghost) {
+          if (brain.tries-- <= 0) break;
+          brain.angle = brain.best.value > 0 && ai.rand() < 0.35 ? brain.best.angle + (ai.rand() - 0.5) * 0.08 : MIN_ANGLE + (MAX_ANGLE - MIN_ANGLE) * ai.rand();
+          brain.ghost = rehearse(clamp(brain.angle, MIN_ANGLE, MAX_ANGLE), 2 + Math.round(ai.skill * 3));
+          break;
+        }
+        ghost.update(1 / 60);
+        if (ghost.phase === 'shoot' && ghost.shotElapsed < 7) continue;
+        const left = ghost.done && ghost.result === 'win' ? -20 : ghost.targetsRemaining();
+        const value = 5000 + ghost.score - left * 160;
+        if (value > brain.best.value) brain.best = { value, angle: brain.angle };
+        brain.ghost = null;
+      }
+      return;
+    }
+    if (brain.goal === null) brain.goal = clamp((brain.best.angle || -1.2) + (ai.rand() + ai.rand() - 1) * slack ** 2 * 0.7, MIN_ANGLE, MAX_ANGLE);
+    const turn = brain.goal - round.aimAngle;
+    const most = (0.8 + 1.8 * ai.skill) * dt;
+    round.setAim(round.aimAngle + clamp(turn, -most, most));
+    if (Math.abs(turn) > most) return;
+    round.fire();
+    syncHud();
+  });
+
   shell.ready();
 })();

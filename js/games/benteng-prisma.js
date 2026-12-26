@@ -1963,5 +1963,93 @@
   });
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  /** Lintasan bola sampai kembali ke garis pelontar, dengan bata yang ada sekarang. */
+  function foresee(b) {
+    let { x, y, vx, vy } = b;
+    const speed = Math.hypot(vx, vy) || 1;
+    const dt = 4 / speed;
+    const broken = new Set();
+    let time = 0;
+    let jump = 0;
+    for (; time < 6; time += dt) {
+      x += vx * dt;
+      y += vy * dt;
+      if (x - b.r < WALL_L) vx = Math.abs(vx);
+      else if (x + b.r > WALL_R) vx = -Math.abs(vx);
+      if (y - b.r < WALL_T) vy = Math.abs(vy);
+      if (vy > 0 && y + b.r >= paddle.y - paddle.h / 2) break;
+      for (const p of portals) {
+        const into = Math.hypot(x - p.a.x, y - p.a.y) < p.r + b.r * 0.4;
+        if (time < jump || (!into && Math.hypot(x - p.b.x, y - p.b.y) >= p.r + b.r * 0.4)) continue;
+        ({ x, y } = into ? p.b : p.a);
+        jump = time + 0.35;
+      }
+      if (boss && boss.hp > 0 && Math.hypot(x - boss.x, y - boss.y) < boss.r + b.r) {
+        broken.add(boss);
+        vy = y > boss.y ? Math.abs(vy) : -Math.abs(vy);
+      }
+      for (const br of bricks) {
+        if (!br.alive || broken.has(br) || Math.abs(br.y + br.h / 2 - y) > br.h / 2 + b.r) continue;
+        const hit = collideCircleRect(x, y, b.r, br.x, br.y, br.w, br.h);
+        if (!hit) continue;
+        if (br.type !== 'S') broken.add(br);
+        if (Math.abs(hit.nx) > Math.abs(hit.ny)) vx = hit.nx > 0 ? Math.abs(vx) : -Math.abs(vx);
+        else vy = hit.ny > 0 ? Math.abs(vy) : -Math.abs(vy);
+        break;
+      }
+    }
+    return { x, time, hits: broken.size };
+  }
+
+  // Mengejar bola yang paling cepat jatuh, memilih sisi pelontar yang memantulkannya ke bata, dan mengambil kapsul bila sempat.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    const slack = 1 - ai.skill;
+    if (brain.bricks !== bricks) brain = { bricks, x: paddle.x, look: 0, target: W / 2, ball: null, wait: 0.8 };
+    if (balls.some((b) => b.stuck)) {
+      brain.wait -= dt;
+      if (brain.wait > 0) return;
+      brain.wait = 0.5 + slack;
+      launchStuckBalls();
+    }
+    brain.look -= dt;
+    if (brain.look <= 0) {
+      brain.look = 0.05 + slack * 0.25;
+      let next = null;
+      if (brain.ball && brain.ball.vy < 0) brain.up = true;
+      for (const b of balls) {
+        const path = b.stuck || (b.vy < 0 && ai.level === 'easy') ? null : foresee(b);
+        if (path && (!next || path.time < next.time)) next = { ...path, ball: b };
+      }
+      if (next) {
+        // Satu bola turun, satu keputusan: titik pukul di pelontar dan melesetnya tidak berubah-ubah.
+        if (brain.ball !== next.ball || brain.up || next.ball.vy < 0) {
+          brain.ball = next.ball;
+          brain.up = next.ball.vy < 0;
+          brain.miss = (ai.rand() + ai.rand() + ai.rand() - 1.5) * slack ** 1.2 * 105;
+          brain.side = (ai.rand() - 0.5) * 0.7;
+          brain.most = -Infinity;
+          brain.tries = Math.round(26 * ai.skill ** 3);
+        }
+        for (let n = 0; n < 5 && !brain.up && brain.tries > 0 && next.time > 0.15; n++, brain.tries--) {
+          const side = (ai.rand() - 0.5) * 1.5;
+          const a = -Math.PI / 2 + side * 1.08;
+          const speed = Math.hypot(next.ball.vx, next.ball.vy);
+          const path = foresee({ x: next.x, y: paddle.y - paddle.h / 2 - BALL_R - 1, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: BALL_R });
+          const value = path.hits + path.hits ** 2 * 0.2 - path.time * 0.4; // kombo panjang lebih berharga
+          if (value > brain.most) Object.assign(brain, { most: value, side });
+        }
+        brain.target = next.x + brain.miss - brain.side * paddle.w / 2;
+        const drop = powerups.find((p) => p.y < paddle.y && (paddle.y - p.y) / p.vy + 0.35 < next.time);
+        if (drop && ai.level !== 'easy') brain.target = drop.x;
+      }
+    }
+    const most = (170 + 560 * ai.skill) * dt;
+    brain.x += clamp(brain.target - brain.x, -most, most);
+    pointerTargetX = clamp(brain.x, WALL_L + paddle.w / 2, WALL_R - paddle.w / 2);
+  });
+
   shell.ready();
 })();

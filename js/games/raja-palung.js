@@ -718,6 +718,91 @@
     drawHUD();
   }
 
+  /* ---------- AI ----------
+     Beberapa kali per detik membandingkan sembilan arah: menjauhi pemangsa, ranjau, dan lava, sambil mendekati mangsa.
+     every: jeda berpikir (detik). look: sejauh apa bahaya diperkirakan (detik). blind: peluang lengah.
+     rest: peluang diam sejenak. dash: seberapa rajin melesat atau mengaum. */
+  const BRAIN = {
+    easy: { every: 0.5, look: 0.25, blind: 0.6, rest: 0.56, dash: 0.04 },
+    medium: { every: 0.24, look: 0.55, blind: 0.36, rest: 0.36, dash: 0.2 },
+    hard: { every: 0.09, look: 0.95, blind: 0.01, rest: 0, dash: 0.8 },
+  };
+  const brain = { sea: null, wait: 0, prey: null };
+
+  const drift = (f, t) => f.x + (f.speed * f.dir + sea.current * 0.32) * Math.max(0, t - f.warning);
+
+  /** Seberapa berbahaya berenang ke arah (dx, dy) selama `look` detik. */
+  function peril(dx, dy, look) {
+    const h = sea.hero;
+    const pace = (238 + 9 * sea.level) / (dx && dy ? Math.SQRT2 : 1);
+    let sum = 0;
+    for (let t = Math.max(0.08, h.shield - 0.2); t <= look; t += 0.09) {
+      const x = clamp(h.x + (dx * pace + sea.current) * t, h.r, W - h.r);
+      const y = clamp(h.y + dy * pace * t, TOP + h.r, BOTTOM - h.r);
+      for (const f of sea.fish) {
+        if (f.kind !== 'hunter' || (f.x - x) * f.dir > 60) continue;
+        const room = Math.hypot(drift(f, t) - x, (f.y - y) * 1.32) - (h.r + f.r) * 0.78;
+        if (room < 34) sum += (room < 0 ? 70 : 34 - room) * (1.3 - t);
+      }
+      for (const d of sea.hazards) {
+        const left = d.timer - t;
+        if (left > 0.3 || left < -(d.vent ? 0.6 : 0.27)) continue;
+        const room = Math.hypot(x - d.x, d.vent ? 0 : y - d.y) - d.r - h.r * 0.55;
+        if (room < 14) sum += (14 - room) * 1.2;
+      }
+    }
+    return sum;
+  }
+
+  /** Mangsa yang paling cepat sampai ke mulut. Sasaran misi zona ini didahulukan. */
+  function choosePrey() {
+    const h = sea.hero;
+    let best = null;
+    for (const f of sea.fish) {
+      if (f.kind === 'hunter') continue;
+      let time = 0;
+      for (let i = 0; i < 2; i++) time = Math.hypot(drift(f, time) - h.x, f.y - h.y) / 240;
+      const x = drift(f, time);
+      if (x < 0 || x > W) continue;
+      const cost = time * (f.kind === sea.hunt.target ? 0.45 : f.kind === 'prey' ? 1 : 0.7) - (brain.prey === f ? 0.15 : 0);
+      if (!best || cost < best.cost) best = { f, x, y: f.y, cost };
+    }
+    brain.prey = best && best.f;
+    return best || { x: W / 2, y: (TOP + BOTTOM) / 2, cost: 9 };
+  }
+
+  shell.bot((dt, ai) => {
+    const mind = BRAIN[ai.level];
+    if (brain.sea !== sea) Object.assign(brain, { sea, wait: 0, prey: null }); // ronde baru
+    if ((brain.wait -= dt) > 0) return;
+    brain.wait = mind.every;
+    const h = sea.hero;
+    const goal = choosePrey();
+    const look = ai.rand() < mind.blind ? 0 : mind.look;
+    let best = null;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const reach = 240 * Math.min(0.12, mind.every) / (dx && dy ? Math.SQRT2 : 1);
+        const risk = peril(dx, dy, look);
+        const cost = risk * 3 + Math.hypot(h.x + dx * reach - goal.x, h.y + dy * reach - goal.y);
+        if (!best || cost < best.cost) best = { dx, dy, risk, cost };
+      }
+    }
+    if (ai.rand() < mind.rest) best = { dx: 0, dy: 0, risk: 0 };
+    ai.hold('ArrowLeft', best.dx < 0);
+    ai.hold('ArrowRight', best.dx > 0);
+    ai.hold('ArrowUp', best.dy < 0);
+    ai.hold('ArrowDown', best.dy > 0);
+
+    if (h.wait > 0 || ai.rand() > mind.dash) return;
+    const near = (item, range) => Math.hypot(item.x - h.x, item.y - h.y) < range;
+    const cornered = look > 0 && best.risk > 60;
+    const worthIt = sea.level === monster
+      ? sea.fish.filter((f) => f.kind !== 'hunter' && near(f, 150)).length > 1
+      : best.risk === 0 && brain.prey && near(goal, 150) && !near(goal, 70);
+    if (cornered || worthIt) ai.press('Space');
+  });
+
   shell.loop(update, render);
   shell.ready();
 })();

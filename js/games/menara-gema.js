@@ -2409,5 +2409,77 @@
     }
   );
 
+  /* ---------- AI ---------- */
+
+  /** Seberapa panjang jalur musuh yang terjangkau dari satu tapak. */
+  function reach(pad) {
+    let hits = 0;
+    for (const road of session.paths) {
+      for (let d = 0; d < road.length; d += 20) {
+        const at = samplePath(road, d);
+        if (Math.hypot(at.x - pad.x, at.y - pad.y) <= 135) hits++;
+      }
+    }
+    return hits;
+  }
+
+  // Tiap beberapa saat memilih satu hal: membangun di tapak terbaik, meningkatkan menara, badai, atau memanggil gelombang.
+  const ORDER = ['seed', 'ice', 'thunder', 'beam', 'thunder', 'beam', 'ice', 'seed'];
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    const slack = 1 - ai.skill;
+    if (brain.session !== session) {
+      const noise = slack ** 2 * 70;
+      const rank = session.pads.map((pad) => ({ pad, value: reach(pad) + (ai.rand() - 0.5) * noise })).sort((a, b) => b.value - a.value);
+      brain = { session, wait: 0.8, pads: rank.map((item) => item.pad), todo: null };
+    }
+    brain.wait -= dt;
+    if (brain.wait > 0) return;
+    if (brain.todo) {
+      brain.todo();
+      brain.todo = null;
+      brain.wait = 0.15 + slack ** 1.5 * (3 + ai.rand() * 3);
+      return;
+    }
+    brain.wait = 0.25;
+    // Tapaknya dipilih dulu, baru tombolnya ditekan sesaat kemudian.
+    const plan = (pad, act) => {
+      session.selectedPad = pad.index;
+      brain.todo = () => act(pad.index);
+    };
+    const { enemies, mana } = session;
+    const far = enemies.reduce((most, e) => Math.max(most, e.progress), 0);
+    if (session.stormCooldown <= 0 && (far > 0.6 + slack * 0.35 || enemies.length > 6 + slack * 8)) {
+      session.activateStorm();
+      return;
+    }
+    if (ai.level !== 'easy' && session.speedMult === 1 && session.waveIndex >= (ai.level === 'hard' ? 0 : 1)) {
+      session.toggleSpeed();
+      return;
+    }
+    const built = brain.pads.filter((pad) => pad.tower);
+    const empty = brain.pads.find((pad) => !pad.tower);
+    if (empty && (built.length < 4 || built.every((pad) => pad.tower.level > 1))) {
+      if (!brain.want) brain.want = ai.rand() < slack * 0.8 ? TOWER_KEYS[Math.floor(ai.rand() * 4)] : ORDER[built.length % ORDER.length];
+      if (mana >= TOWERS[brain.want].cost[0]) {
+        const kind = brain.want;
+        brain.want = null;
+        plan(empty, (index) => session.buildTower(index, kind));
+        return;
+      }
+    } else {
+      const next = built.filter((pad) => pad.tower.level < 3).sort((a, b) => a.tower.level - b.tower.level)[0];
+      if (next && mana >= TOWERS[next.tower.type].cost[next.tower.level]) {
+        plan(next, session.upgradeTower);
+        return;
+      }
+    }
+    const calm = ai.level === 'hard' ? enemies.length <= 3 && far < 0.7 : ai.level === 'medium' && !enemies.length;
+    if (calm && built.length > 1 && session.canCallWave()) {
+      session.launchNextWave(true);
+      syncHud();
+    }
+  });
+
   shell.ready();
 })();

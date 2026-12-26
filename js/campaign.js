@@ -103,6 +103,12 @@
     }
 
     return {
+      /** Battle: pakai level ini walau belum terbuka. Mengembalikan true bila pemain memang sudah boleh memainkannya. */
+      force(number) {
+        level = Math.min(levels.length, Math.max(1, Math.floor(number) || 1));
+        picked = true;
+        return level <= progress().unlocked;
+      },
       get level() { return level; },
       get last() { return level === levels.length; },
       next: () => select(level + 1),

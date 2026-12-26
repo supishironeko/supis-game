@@ -267,7 +267,7 @@
         Pemanggil wajib stop() saat jeda dan akhir ronde. Setelah stop(), minta loop baru. */
     loop(name) {
       try {
-        if (!LOOPS[name] || !open()) return SILENT_LOOP;
+        if (Supis.bot || !LOOPS[name] || !open()) return SILENT_LOOP;
         wake();
         return startLoop(LOOPS[name]);
       } catch (err) {
@@ -301,7 +301,7 @@
     },
     /** pitch: pengali tinggi nada, 1 = normal, 2 = satu oktaf lebih tinggi. */
     play(name, pitch) {
-      if (muted || !volumes.sfx || !SOUNDS[name]) return;
+      if (Supis.bot || muted || !volumes.sfx || !SOUNDS[name]) return;
       try {
         if (!open()) return;
         wake();
@@ -312,7 +312,7 @@
     },
     /** Getaran pendek (milidetik) untuk layar sentuh. Ikut diam saat suara dibisukan. */
     buzz(duration) {
-      if (muted || !navigator.vibrate || !window.matchMedia('(pointer: coarse)').matches) return;
+      if (Supis.bot || muted || !navigator.vibrate || !window.matchMedia('(pointer: coarse)').matches) return;
       navigator.vibrate(duration);
     },
   };

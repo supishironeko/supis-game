@@ -1,5 +1,5 @@
-/* Navigasi bersama: bilah atas dengan menu Game dan saldo gold, menu bawah di HP, panel suara, dan tombol pasang
-   aplikasi. Di halaman masuk isinya hanya logo dan suara.
+/* Navigasi bersama: bilah atas dengan menu Game, Teman, dan saldo gold, menu bawah di HP, panel suara, dan tombol
+   pasang aplikasi. Di halaman masuk isinya hanya logo dan suara.
    Di akhir berkas ada Supis.ui: format riwayat dan aturan gold yang dipakai skrip halaman lain. */
 (function () {
   'use strict';
@@ -7,7 +7,7 @@
   const Supis = window.Supis;
   const { el, sound, games } = Supis;
   const current = document.body.dataset.game || '';
-  const page = current ? 'game' : document.body.className.replace('page-', ''); // 'home', 'account', 'shop', atau 'login'
+  const page = current ? 'game' : document.body.className.replace('page-', ''); // 'home', 'account', 'shop', 'friends', atau 'login'
   const isLogin = page === 'login';
   // Halaman game berada satu tingkat di bawah akar situs, halaman lain tepat di akarnya.
   const base = current ? '../' : '';
@@ -19,6 +19,7 @@
   // Ikon yang hanya dipakai navigasi. Sisanya dari Supis.icon di core.js.
   const EXTRA_ICONS = {
     user: '<circle cx="12" cy="7.500" r="4.500"/><path d="M3 21c0-5 4-8 9-8s9 3 9 8z"/>',
+    friends: '<circle cx="8.500" cy="8" r="4"/><path d="M1 20.500c0-4.500 3-7.500 7.500-7.500s7.500 3 7.500 7.500z"/><path d="M14.500 4.300a4 4 0 1 1 0 7.400 6 6 0 0 0 0-7.400zM16 13.200c4.300-.400 7 2.700 7 7.300h-4.700c0-3-.700-5.300-2.300-7.300z"/>',
     history: '<path d="M5 3h14v18l-3.500-2-3.500 2-3.500-2L5 21zM8 7v2h8V7zm0 4.500v2h8v-2z" fill-rule="evenodd"/>',
     caret: '<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     back: '<path d="M15 4.500 7.500 12l7.500 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -77,6 +78,17 @@
     return items.map((game) => el('li', { 'data-game': game.id }, gameLink(game)));
   }
 
+  /* ---------- Kabar teman ----------
+     Lencana berisi jumlah permintaan teman dan chat yang belum dibaca. Angkanya dari js/social.js, yang dimuat
+     setelah berkas ini, jadi diisi lewat event supis:social. */
+
+  const badges = [];
+  function newsBadge() {
+    const badge = el('span', { class: 'nav-news', hidden: true });
+    badges.push(badge);
+    return badge;
+  }
+
   /* ---------- Bilah atas ---------- */
 
   const logo = el(isLogin ? 'span' : 'a', {
@@ -89,9 +101,13 @@
   const toggle = el('button', { class: 'nav-button nav-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-games', html: icon('menu') + '<span>Game</span>' + icon('caret') });
   const list = el('ul', { class: 'nav-games', id: 'nav-games' }, [
     ...listOf(games),
+    el('li', { class: 'nav-extra' }, el('a', { href: base + 'teman.html' }, ['Teman', newsBadge()])),
     el('li', { class: 'nav-extra' }, el('a', { href: base + 'toko.html' }, 'Toko skin')),
     el('li', { class: 'nav-extra' }, el('a', { href: base + 'akun.html#riwayat' }, 'Riwayat dan akun')),
   ]);
+
+  const friendsLink = el('a', { class: 'nav-button nav-friends', href: base + 'teman.html', 'aria-current': page === 'friends' && 'page', html: icon('friends') + '<span class="nav-friends-label">Teman</span>' });
+  friendsLink.append(newsBadge());
 
   const goldAmount = el('b', {});
   const goldLink = el('a', { class: 'nav-button nav-gold', href: base + 'toko.html', 'aria-current': page === 'shop' && 'page', html: icon('gold') });
@@ -106,7 +122,7 @@
   const nav = el('nav', { class: 'nav-bar wrap', 'aria-label': 'Navigasi utama' }, [logo]);
   // Di HP judul halaman game pindah ke bilah ini. h1 aslinya tetap ada untuk pembaca layar.
   if (current) nav.append(el('span', { class: 'nav-title', 'aria-hidden': 'true' }, games.find((game) => game.id === current).title));
-  if (!isLogin) nav.append(el('div', { class: 'nav-menu' }, [toggle, list]), goldLink, accountLink);
+  if (!isLogin) nav.append(el('div', { class: 'nav-menu' }, [toggle, list]), friendsLink, goldLink, accountLink);
   nav.append(el('div', { class: 'nav-sound' }, [soundButton, soundPanel]));
   document.getElementById('site-nav').replaceChildren(nav);
 
@@ -129,6 +145,22 @@
     goldLink.hidden = !Supis.gate.signedIn();
   }
 
+  function showNews() {
+    const { social } = Supis;
+    const requests = social && social.incoming ? social.incoming.length : 0;
+    const chats = (social && social.unreadCount) || 0;
+    const count = requests + chats;
+    const spoken = [requests && requests + ' permintaan teman', chats && chats + ' chat belum dibaca'].filter(Boolean).join(', ');
+    for (const badge of badges) {
+      badge.hidden = !count;
+      badge.replaceChildren(el('span', { 'aria-hidden': 'true' }, count > 9 ? '9+' : String(count)), el('span', { class: 'visually-hidden' }, ' (' + spoken + ')'));
+    }
+    friendsLink.classList.toggle('has-news', count > 0);
+    friendsLink.title = count ? 'Teman: ' + spoken : 'Teman';
+  }
+
+  document.addEventListener('supis:social', showNews);
+  document.addEventListener('DOMContentLoaded', showNews); // social.js dimuat setelah berkas ini
   document.addEventListener('supis:wallet', showGold);
   document.addEventListener('supis:account', () => {
     showAccount();
@@ -149,11 +181,13 @@
     const tabs = [
       ['home', 'index.html', 'home', 'Beranda'],
       ['shop', 'toko.html', 'shop', 'Toko'],
+      ['friends', 'teman.html', 'friends', 'Teman'],
       ['riwayat', 'akun.html#riwayat', 'history', 'Riwayat'],
       ['akun', 'akun.html#akun', 'user', 'Akun'],
     ].map(([id, href, iconName, label]) => {
       const link = el('a', { href, html: icon(iconName) + '<span>' + label + '</span>' });
       link.dataset.tab = id;
+      if (id === 'friends') link.append(newsBadge());
       return link;
     });
 

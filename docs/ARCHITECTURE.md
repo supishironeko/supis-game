@@ -1,6 +1,6 @@
 # Arsitektur dan kontrak integrasi
 
-Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk urutan skrip yang terbaru. Block Puzzle, Mini Racing, dan Endless Runner ada di [V3.md](V3.md). Wajib login, gold, skin, Fruit Merge, dan Tower Stack ada di [V4.md](V4.md).
+Akun, riwayat, musik, dan PWA dijelaskan di [V2.md](V2.md), termasuk urutan skrip yang terbaru. Block Puzzle, Mini Racing, dan Endless Runner ada di [V3.md](V3.md). Wajib login, gold, skin, Fruit Merge, dan Tower Stack ada di [V4.md](V4.md). Battle, teman, chat, dan lawan AI ada di [V8.md](V8.md); hanya fitur itu yang memakai layanan luar selain Apps Script, yaitu server STUN publik untuk mempertemukan dua browser.
 
 Website statis multi-halaman tanpa build step. Skrip klasik (bukan ES module) dengan satu namespace global `window.Supis`, jadi bisa dibuka langsung dari file maupun dari GitHub Pages.
 

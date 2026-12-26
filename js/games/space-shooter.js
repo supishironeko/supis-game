@@ -1002,6 +1002,80 @@
   }
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
+  /* ---------- AI ----------
+     Beberapa kali per detik pilot membandingkan sembilan arah: seberapa dekat ke bahaya sebentar lagi, dan seberapa pas ke sasaran.
+     every: jeda berpikir (detik). look: sejauh apa bahaya diperkirakan (detik). miss: bidikan meleset (piksel).
+     blind: peluang lengah. trigger: baru menembak bila sasaran sedekat ini (piksel). */
+  const BRAIN = {
+    easy: { every: 0.4, look: 0.3, miss: 64, blind: 0.4, trigger: 46 },
+    medium: { every: 0.28, look: 0.55, miss: 56, blind: 0.22, trigger: 60 },
+    hard: { every: 0.08, look: 1, miss: 6, blind: 0, trigger: W },
+  };
+  const brain = { wait: 0, prey: null, miss: 0 };
+
+  /** Letak musuh t detik lagi, mengikuti ayunannya. */
+  const swayTo = (enemy, t) => enemy.baseX + Math.sin(enemy.phase + enemy.def.swayRate * t) * enemy.sway;
+
+  function threat(mx, my, look) {
+    let sum = 0;
+    const pace = SHIP.speed / (mx && my ? Math.SQRT2 : 1);
+    for (let t = 0.06; t <= look; t += 0.08) {
+      const x = clamp(ship.x + mx * pace * t, SHIP.minX, SHIP.maxX);
+      const y = clamp(ship.y + my * pace * t, SHIP.minY, SHIP.maxY);
+      const close = (ax, ay, reach) => {
+        const room = Math.hypot(ax - x, ay - y) - reach;
+        if (room < 24) sum += (room < 0 ? 60 : 24 - room) * (1.3 - t);
+      };
+      for (const enemy of enemies) if (enemy.on) close(swayTo(enemy, t), enemy.y + enemy.speed * t, enemy.def.body + SHIP.r);
+      for (const bolt of bolts) if (bolt.on) close(bolt.x + bolt.vx * t, bolt.y + bolt.vy * t, SHIP.r + 4);
+    }
+    return sum;
+  }
+
+  /** Musuh yang paling mendesak dan masih sempat ditembak. */
+  function choosePrey() {
+    let best = null;
+    let bestWorth = -Infinity;
+    for (const enemy of enemies) {
+      if (!enemy.on || enemy.y > ship.y - 30) continue;
+      const worth = enemy.y - Math.abs(enemy.x - ship.x) * 0.9 + (enemy === brain.prey ? 40 : 0);
+      if (worth > bestWorth) [best, bestWorth] = [enemy, worth];
+    }
+    return best;
+  }
+
+  shell.bot((dt, ai) => {
+    const mind = BRAIN[ai.level];
+    if (!clock) Object.assign(brain, { wait: 0, prey: null, miss: 0 }); // ronde baru
+    if ((brain.wait -= dt) > 0) return;
+    brain.wait = mind.every;
+
+    const prey = choosePrey();
+    if (prey !== brain.prey) {
+      brain.prey = prey;
+      brain.miss = (ai.rand() + ai.rand() - 1) * mind.miss;
+    }
+    ai.hold('Space', Boolean(prey) && Math.abs(prey.x - ship.x) < mind.trigger);
+    const goal = { x: W / 2, y: SHIP.startY };
+    if (prey) goal.x = swayTo(prey, (ship.y - prey.y) / (SHOT_SPEED + prey.speed) + mind.every / 2) + brain.miss;
+    for (const power of powers) if (power.on && power.y > 120) Object.assign(goal, { x: power.x, y: Math.max(SHIP.minY + 40, power.y) });
+
+    const look = ai.rand() < mind.blind ? 0 : mind.look;
+    let best = [0, 0];
+    let bestCost = Infinity;
+    for (let mx = -1; mx <= 1; mx++) {
+      for (let my = -1; my <= 1; my++) {
+        const reach = SHIP.speed * Math.min(0.12, mind.every);
+        const cost = threat(mx, my, look) * 4 + Math.abs(ship.x + mx * reach - goal.x) + Math.abs(ship.y + my * reach - goal.y) * 0.5;
+        if (cost < bestCost) [best, bestCost] = [[mx, my], cost];
+      }
+    }
+    ai.hold('ArrowLeft', best[0] < 0);
+    ai.hold('ArrowRight', best[0] > 0);
+    ai.hold('ArrowUp', best[1] < 0);
+    ai.hold('ArrowDown', best[1] > 0);
+  });
+
   shell.loop(update, render);
   shell.ready();
 })();

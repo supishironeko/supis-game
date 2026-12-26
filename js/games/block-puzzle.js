@@ -1310,5 +1310,73 @@
   }
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Papan dinilai seperti pemain melihatnya: sedikit ubin, tepi yang rata, dan masih ada ruang untuk balok besar.
+  const BIG = SHAPES.filter((shape) => shape.size === 9 || Math.max(shape.rows, shape.cols) === 5);
+  const brain = { round: '', wait: 0, plan: null };
+
+  function judge(cells) {
+    let rough = 0;
+    let filled = 0;
+    for (let i = 0; i < CELLS; i++) {
+      const isFull = cells[i] > 0;
+      const col = i % SIZE;
+      if (isFull) filled++;
+      if ((col === SIZE - 1 || cells[i + 1] > 0) !== isFull) rough++;
+      if ((i + SIZE >= CELLS || cells[i + SIZE] > 0) !== isFull) rough++;
+      if (!isFull && (col === 0 || i < SIZE)) rough++;
+    }
+    const at = maskOfBoard(cells);
+    const cramped = BIG.filter((shape) => !fitsAnywhere(at, shape)).length;
+    return -rough - filled * 0.4 - cramped * 9;
+  }
+
+  /** Langkah terbaik { slot, spot, value }. depth 2 ikut memikirkan balok sesudahnya. */
+  function bestMove(cells, slots, run, noise, depth) {
+    const at = maskOfBoard(cells);
+    const found = [];
+    for (const slot of slots) {
+      const { shape } = tray[slot];
+      for (const spot of shape.spots) {
+        if (!isFree(at, spot)) continue;
+        const result = applyMove(cells, shape, spot);
+        const lines = result.lines.length;
+        const gain = pointsFor(shape.size, lines, lines ? run + 1 : 0, result.isClean) * 0.3;
+        found.push({ slot, spot, gain, run: lines ? run + 1 : 0, board: result.board, value: gain + judge(result.board) + noise() });
+      }
+    }
+    found.sort((a, b) => b.value - a.value);
+    if (depth < 2 || slots.length < 2) return found[0] || null;
+    found.length = Math.min(found.length, 5);
+    for (const move of found) {
+      const next = bestMove(move.board, slots.filter((slot) => slot !== move.slot), move.run, noise, depth - 1);
+      move.value = next ? move.gain + next.value : move.value - 60;
+    }
+    return found.sort((a, b) => b.value - a.value)[0] || null;
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.round !== round) Object.assign(brain, { round, wait: 1, plan: null });
+    brain.wait -= dt;
+    if (brain.wait > 0 || !canPlay()) return;
+    const { plan } = brain;
+    if (!plan) {
+      const slots = [0, 1, 2].filter((slot) => tray[slot] && tray[slot].fits);
+      brain.plan = bestMove(board, slots, combo, () => (ai.rand() - 0.5) * (1 - ai.skill) * 26, ai.level === 'hard' ? 2 : 1);
+      brain.wait = (3.7 - 3.2 * ai.skill) * (0.6 + 0.8 * ai.rand());
+    } else if (selected !== plan.slot || !ghost.shape) {
+      ai.press('Digit' + (plan.slot + 1));
+      brain.wait = 0.2;
+    } else if (ghost.row !== plan.spot.row || ghost.col !== plan.spot.col) {
+      if (ghost.row !== plan.spot.row) ai.press(ghost.row < plan.spot.row ? 'ArrowDown' : 'ArrowUp');
+      else ai.press(ghost.col < plan.spot.col ? 'ArrowRight' : 'ArrowLeft');
+      brain.wait = 0.16 - 0.1 * ai.skill;
+    } else {
+      place(plan.slot, plan.spot);
+      brain.plan = null;
+    }
+  });
+
   shell.ready();
 })();

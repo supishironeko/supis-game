@@ -55,7 +55,8 @@
   });
 
   let board; // 9 isi: '', 'X', atau 'O'
-  let mode = null;
+  let mode = null; // easy, medium, hard, two, atau net (battle online)
+  let myMark = 'X'; // hanya untuk battle online
   let turn = 'X';
   let starter = 'X';
   let locked = true; // giliran komputer atau ronde hampir selesai
@@ -67,6 +68,7 @@
   const tally = {
     computer: { win: 0, draw: 0, lose: 0 },
     two: { win: 0, draw: 0, lose: 0 },
+    net: { win: 0, draw: 0, lose: 0 },
   };
   let streak = 0;
   let unsavedStreak = 0; // kemenangan yang belum sempat dilaporkan lewat finish
@@ -108,6 +110,7 @@
     if (unsavedStreak) Supis.scores.submit('tictactoe', unsavedStreak);
     unsavedStreak = 0;
     board = Array(9).fill('');
+    netMoves = [];
     locked = true;
     delete grid.dataset.winner;
     tiles.forEach((tile, index) => {
@@ -136,7 +139,7 @@
 
   function showHud(forMode) {
     const two = forMode === 'two';
-    const counts = two ? tally.two : tally.computer;
+    const counts = tallyOf(forMode);
     const labels = two
       ? { win: 'X menang', draw: 'Seri', lose: 'O menang' }
       : { win: 'Menang', draw: 'Seri', lose: 'Kalah' };
@@ -144,7 +147,7 @@
       hudItem(id).querySelector('.hud-label').textContent = labels[id];
       shell.setHud(id, counts[id]);
     }
-    hudItem('streak').style.display = two ? 'none' : '';
+    hudItem('streak').style.display = two || forMode === 'net' ? 'none' : '';
     shell.setHud('streak', forMode === mode ? streak : 0);
   }
 
@@ -152,7 +155,13 @@
 
   /* ---------- Alur ronde ---------- */
 
+  const tallyOf = (id) => tally[id] || tally.computer;
+
   function startRound({ reason, options }) {
+    if (reason === 'battle' && shell.net.active) {
+      startNet();
+      return;
+    }
     const modeChanged = options.mode !== mode;
     if (modeChanged) streak = 0;
     if (modeChanged || reason === 'start') starter = 'X';
@@ -167,8 +176,37 @@
     beginTurn(starter);
   }
 
+  /* ---------- Battle online: tiap pemain mengirim daftar langkahnya sendiri ---------- */
+
+  function startNet() {
+    mode = 'net';
+    myMark = shell.net.first ? 'X' : 'O';
+    roundDone = false;
+    clearBoard();
+    root.inert = false;
+    showHud(mode);
+    beginTurn('X');
+  }
+
+  const movesOf = (mark) => netMoves.filter((move) => move.mark === mark).map((move) => move.index);
+  let netMoves = [];
+
+  shell.net.listen((data) => {
+    if (mode !== 'net' || shell.state !== 'playing' && shell.state !== 'paused' || roundDone) return;
+    const foeMark = myMark === 'X' ? 'O' : 'X';
+    const next = Array.isArray(data.moves) ? data.moves[movesOf(foeMark).length] : undefined;
+    if (turn !== foeMark || !Number.isInteger(next) || next < 0 || next > 8 || board[next]) return;
+    putMark(next, foeMark);
+  });
+
   function beginTurn(mark, spoken) {
     turn = mark;
+    if (mode === 'net') {
+      locked = mark !== myMark;
+      refreshTiles();
+      setStatus(mark, locked ? 'Giliran temanmu' : 'Giliranmu', spoken);
+      return;
+    }
     const computer = mode !== 'two' && mark === 'O';
     locked = computer;
     refreshTiles();
@@ -193,6 +231,8 @@
 
   function putMark(index, mark) {
     board[index] = mark;
+    netMoves.push({ index, mark });
+    if (mode === 'net' && mark === myMark) shell.net.publish({ moves: movesOf(mark) });
     tiles[index].dataset.mark = mark;
     tiles[index].innerHTML = MARKS[mark];
     labelTile(index);
@@ -227,7 +267,12 @@
 
   /** Catat hasil ke hitungan sesi, lalu susun laporan untuk layar akhir. */
   function countResult(winner) {
-    const counts = mode === 'two' ? tally.two : tally.computer;
+    const counts = tallyOf(mode);
+    if (mode === 'net') {
+      const result = !winner ? 'draw' : winner === myMark ? 'win' : 'lose';
+      counts[result] += 1;
+      return { track: false, result, title: { win: 'Kamu menang!', lose: 'Temanmu menang', draw: 'Seri' }[result] };
+    }
     counts[winner === 'X' ? 'win' : winner === 'O' ? 'lose' : 'draw'] += 1;
 
     if (mode === 'two') {

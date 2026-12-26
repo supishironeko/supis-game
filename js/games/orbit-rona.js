@@ -902,6 +902,87 @@
     status();
   }
 
+  /* ---------- AI ---------- */
+
+  /** Warna yang terlihat di rantai setelah satu bola disisipkan, dan skor yang didapat bila berderet tiga atau lebih. */
+  function insert(row, index, tone, streak) {
+    const next = row.slice();
+    next.splice(index, 0, tone);
+    let gain = 0, chained = 0, at = index;
+    for (;;) {
+      let from = at, to = at + 1;
+      while (from > 0 && next[from - 1] === next[at]) from--;
+      while (to < next.length && next[to] === next[at]) to++;
+      if (to - from < 3) break;
+      gain += (to - from) * (30 + 5 * Math.min(5, streak)) + chained++ * 100;
+      next.splice(from, to - from);
+      at = from;
+      if (!from || from >= next.length || next[from] !== next[from - 1]) break;
+    }
+    return { row: next, gain };
+  }
+
+  /** Nilai menembak satu warna ke sudut ini. far: ikut membayangkan tembakan berikutnya. */
+  function worth(at, color, after, far) {
+    const { chain } = round;
+    const { hit, index } = round.aim(at);
+    if (hit < 0 || round.hidden(chain[hit])) return -1;
+    const row = chain.map(b => (round.hidden(b) ? -9 : b.color));
+    const tone = color === WILD ? row[hit] : color;
+    const { row: rest, gain } = insert(row, index, tone, round.streak);
+    let value = gain - (color === WILD && gain < 120 ? 40 : 0);
+    if (gain && [index - 1, index].some(i => chain[i] && chain[i].nova)) value += 60;
+    if (!gain && row[hit] === tone) value += 25;
+    if (gain && index < 5) value += 15; // yang terdepan paling dekat ke gerbang
+    if (far) {
+      // Selama gerbang masih jauh, bola tambahan nanti menjadi skor. Kombo yang panjang lebih sayang diputus.
+      if (!gain && chain[0].s < round.route.length * 0.45) value += 55 - round.streak * 12;
+      let best = 0;
+      for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === after) best = Math.max(best, insert(rest, i, after, gain ? round.streak + 1 : 0).gain);
+      }
+      value += best * 0.8;
+    }
+    return value;
+  }
+
+  // Memindai rantai saat pelontar siap, menukar bila warna berikutnya lebih berguna, lalu memutar bidikan.
+  let brain = {};
+  if (window.Supis.bot) shell.bot((dt, ai) => {
+    if (brain.round !== round) brain = { round, wait: 0.9 };
+    const slack = 1 - ai.skill;
+    brain.wait -= dt;
+    if (round.shot || buffered || brain.wait > 0) return;
+    if (!brain.plan) {
+      const best = { value: -2 };
+      const far = ai.rand() < ai.skill * 2 - 0.8;
+      for (const swap of [false, true]) {
+        const [color, after] = swap ? [round.next, round.current] : [round.current, round.next];
+        if (swap && ai.level === 'easy') continue;
+        for (const b of round.chain) {
+          if (ai.rand() < slack * 0.6) continue; // bola yang luput dari perhatian
+          const value = worth(Math.atan2(b.y - Y, b.x - X), color, after, far) + ai.rand() * slack * 60 - swap * 5;
+          if (value > best.value) Object.assign(best, { value, target: b, swap });
+        }
+      }
+      if (best.value < 0) return;
+      if (best.swap) command(true);
+      brain.plan = best;
+      brain.error = (ai.rand() + ai.rand() - 1) * slack * 0.3;
+      return;
+    }
+    const { target } = brain.plan;
+    if (!round.chain.includes(target)) { brain.plan = null; return; }
+    const goal = Math.atan2(target.y - Y, target.x - X) + brain.error;
+    const turn = Math.atan2(Math.sin(goal - angle), Math.cos(goal - angle));
+    const most = (0.8 + 5 * ai.skill) * dt;
+    angle += clamp(turn, -most, most);
+    if (Math.abs(turn) > 0.02) return;
+    command(false);
+    brain.plan = null;
+    brain.wait = 0.2 + slack ** 2 * (6 + ai.rand() * 5);
+  });
+
   shell.ready();
   shell.loop(update, render);
 })();

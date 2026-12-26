@@ -1,0 +1,399 @@
+/* Teman, chat, dan undangan battle. Dimuat di semua halaman kecuali halaman masuk.
+   Bagian pertama dipakai di mana saja (js/social-ui.js dan js/navigation.js), bagian kedua hanya di teman.html.
+   Warnanya sengaja tidak memakai --game, supaya kabar dari teman tampil sama di game mana pun. */
+
+/* ---------- Lencana di navigasi ---------- */
+.nav-news {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 2px solid var(--carpet-deep);
+  border-radius: 11px;
+  background: var(--coral);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nav-friends { position: relative; }
+.nav-friends[aria-current] { color: var(--coin); }
+.nav-friends .nav-news { position: absolute; top: -1px; left: 24px; }
+.tab-bar a { position: relative; }
+.tab-bar .nav-news { position: absolute; top: 2px; left: calc(50% + 4px); }
+.nav-extra .nav-news { border-color: transparent; }
+
+@media (min-width: 760px) {
+  .nav-friends .nav-news { position: static; }
+}
+
+@media (max-width: 759px) {
+  .nav-friends-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* HP tegak: tautan Teman sudah ada di menu bawah. */
+@media (max-width: 699px) and (orientation: portrait) {
+  body:has(> .tab-bar) .nav-friends { display: none; }
+}
+
+/* Halaman game di HP: koin logonya mengalah, supaya judul game dan tautan Teman sama-sama muat. */
+@media (max-width: 599px) {
+  .page-game .logo > svg { display: none; }
+  .page-game .nav-bar { gap: 2px; }
+  .page-game .nav-friends { padding: 0; }
+}
+
+@media (max-width: 374px) {
+  .page-game .nav-friends:not(.has-news) { display: none; }
+  .page-game .nav-bar:has(.has-news) .nav-gold { display: none; }
+}
+
+/* ---------- Potongan bersama ---------- */
+
+/* Kepingan huruf depan, seperti koin main yang bergerigi. */
+.chip {
+  --tone: var(--coral);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: var(--edge) solid var(--ink);
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 3px var(--tone), inset 0 0 0 5px color-mix(in srgb, var(--ink) 45%, var(--tone));
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.chip[data-tone="1"] { --tone: var(--coin); }
+.chip[data-tone="2"] { --tone: var(--aqua); }
+.chip[data-tone="3"] { --tone: #b9a4f5; }
+
+.lamp { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 0.875rem; line-height: 1.3; }
+.lamp::before { content: ""; width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50%; background: var(--line); }
+.lamp[data-on="true"] { color: var(--ink); font-weight: 600; }
+.lamp[data-on="true"]::before { background: #45dd80; box-shadow: 0 0 0 2px color-mix(in srgb, #45dd80 40%, transparent); }
+
+.who { display: grid; min-width: 0; line-height: 1.3; }
+.who b { overflow-wrap: anywhere; font-weight: 600; }
+.row-error { grid-column: 1 / -1; color: var(--bad); font-size: 0.9rem; font-weight: 500; line-height: 1.35; }
+
+/* ---------- Pemberitahuan ---------- */
+.social-toasts {
+  position: fixed;
+  top: calc(var(--nav-h) + var(--safe-t) + 10px);
+  right: max(12px, var(--safe-r));
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  width: min(24rem, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.social-toast {
+  --focus: var(--ink);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px 12px;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.35;
+  box-shadow: 0 5px 0 var(--ink);
+  pointer-events: auto;
+  animation: toast-in 0.28s var(--ease);
+}
+.social-toast[data-kind="invite"] { background: var(--coin); }
+.social-toast p { min-width: 0; overflow-wrap: anywhere; }
+.social-toast small { display: block; font-size: 0.875rem; }
+.social-toast .game-icon { width: 44px; height: 44px; border: 2px solid var(--ink); }
+.social-toast[data-kind="invite"] .toast-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
+.social-toast[data-kind="invite"] .btn-primary { background: var(--surface); }
+.social-toast[data-kind="invite"] .btn:not(.btn-primary) { background: transparent; }
+
+.social-toast[data-kind="chat"] { grid-template-columns: auto minmax(0, 1fr) auto; padding: 8px 6px 8px 10px; }
+.toast-text { display: -webkit-box; overflow: hidden; font-size: 0.95rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.social-toast[data-kind="chat"] p b { display: block; }
+.social-toast[data-kind="chat"] .toast-actions { display: flex; }
+.social-toast[data-kind="chat"] .btn { padding-inline: 12px; }
+.toast-close, .chat-close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: inherit; cursor: pointer; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-14px); } }
+
+.has-arena .social-toasts { top: calc(var(--safe-t) + 68px); }
+
+/* Di HP undangan menutupi bilah atas, bukan papan permainannya. */
+@media (max-width: 599px) {
+  .social-toasts { right: 12px; }
+  .page-game .social-toasts { top: calc(var(--safe-t) + 4px); }
+  html:not(.has-arena) .page-game .social-toast[data-kind="invite"] { gap: 6px 10px; padding: 8px 10px 10px; }
+  html:not(.has-arena) .page-game .social-toast .game-icon { width: 36px; height: 36px; }
+  html:not(.has-arena) .page-game .social-toast small { display: none; }
+  .has-arena .social-toasts { top: calc(var(--safe-t) + 112px); }
+}
+
+/* ---------- Panel chat ----------
+   Laptop: di sudut kanan bawah. HP: lembar dari bawah, permainan di atasnya tetap terlihat. */
+.chat-panel {
+  --focus: var(--ink);
+  position: fixed;
+  right: max(16px, var(--safe-r));
+  bottom: 16px;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  width: 23rem;
+  height: min(33rem, calc(100dvh - var(--nav-h) - 32px));
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  box-shadow: 0 6px 0 var(--ink);
+  animation: chat-in 0.24s var(--ease);
+}
+@keyframes chat-in { from { transform: translateY(40px); opacity: 0; } }
+
+.chat-head { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 4px 6px 12px; border-bottom: var(--edge) solid var(--ink); background: var(--coral); }
+.chat-head .chip { width: 40px; height: 40px; }
+.chat-who { flex: 1; min-width: 0; line-height: 1.2; }
+.chat-who h2 { overflow: hidden; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.chat-head .lamp { color: var(--ink); font-weight: 500; }
+.chat-head .lamp[data-on="true"]::before { box-shadow: none; }
+
+.chat-log { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; background: var(--ground); }
+.chat-log:focus-visible { outline-offset: -4px; }
+.chat-log > :first-child { margin-top: auto; }
+.chat-day { align-self: center; padding: 1px 10px; border-radius: 4px; background: var(--carpet); color: var(--surface); font-size: 0.8rem; }
+.chat-empty { display: grid; justify-items: center; gap: 12px; margin-block: auto; padding: 8px; text-align: center; }
+
+/* Pesannya berbentuk sobekan tiket: satu sudut dipotong ke arah pengirimnya. */
+.chat-message { display: grid; justify-items: start; gap: 2px; max-width: 84%; align-self: flex-start; }
+.chat-text { padding: 7px 12px; border: 2px solid var(--ink); border-radius: var(--radius-s) var(--radius-s) var(--radius-s) 0; background: var(--surface); line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-message[data-mine="true"] { align-self: flex-end; justify-items: end; }
+.chat-message[data-mine="true"] .chat-text { border-radius: var(--radius-s) var(--radius-s) 0; background: var(--coin); }
+.chat-meta { color: var(--ink-soft); font-size: 0.8rem; line-height: 1.3; }
+.chat-message[data-state="sending"] .chat-text { border-style: dashed; }
+.chat-message[data-state="failed"] .chat-text { border-color: var(--bad); background: var(--surface); }
+.chat-message[data-state="failed"] .chat-meta { color: var(--bad); font-weight: 500; text-align: right; }
+
+.chat-quick { display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.chat-quick::-webkit-scrollbar { display: none; }
+.chat-quick button { flex: none; min-height: 44px; padding: 4px 12px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface); font-size: 0.9rem; font-weight: 500; cursor: pointer; touch-action: manipulation; }
+.chat-quick button:focus-visible { outline-offset: -3px; }
+.chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px 6px; }
+.chat-form input { min-width: 0; min-height: 46px; padding: 8px 12px; border: 2px solid var(--ink-soft); border-radius: var(--radius-s); background: var(--surface); font-size: max(16px, 1rem); }
+.chat-form input:focus-visible { outline-offset: 1px; }
+.chat-form .btn { margin-bottom: 4px; }
+.chat-note { padding: 0 12px 10px; color: var(--ink-soft); font-size: 0.8rem; line-height: 1.35; }
+
+@media (hover: hover) {
+  .chat-quick button:hover { border-color: var(--ink-soft); background: var(--ground); }
+  .chat-close:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .toast-close:hover { background: var(--ground); }
+}
+
+@media (max-width: 699px) {
+  .chat-panel {
+    right: 0;
+    bottom: var(--lift, 0px);
+    left: 0;
+    width: auto;
+    height: min(58dvh, calc(var(--room, 100dvh) - 8px));
+    padding-bottom: var(--safe-b);
+    border-width: var(--edge) 0 0;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+    box-shadow: none;
+  }
+  .has-arena .chat-panel { height: min(50dvh, calc(var(--room, 100dvh) - 8px)); }
+}
+
+/* HP mendatar: panel setinggi layar di sisi kanan, layar permainanmu di kiri tetap terlihat. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .chat-panel { top: 0; right: 0; bottom: var(--lift, 0px); left: auto; width: min(21rem, 48vw); height: auto; border-width: 0 0 0 var(--edge); border-radius: 0; box-shadow: none; }
+  .chat-head { min-height: 46px; padding-block: 0; }
+  .chat-head .chip, .chat-note { display: none; }
+}
+
+/* ---------- Dialog: pilih teman dan pilih game ---------- */
+.social-dialog {
+  --focus: var(--ink);
+  width: min(94vw, 30rem);
+  max-width: none;
+  max-height: min(91dvh, 44rem);
+  padding: 0;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+}
+.social-dialog[open] { display: flex; flex-direction: column; }
+.social-dialog::backdrop { background: #021b29d9; }
+.social-dialog[data-dialog="game"] { width: min(94vw, 46rem); }
+.social-sign { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; border-bottom: var(--edge) solid var(--ink); background: var(--coral); }
+.social-sign h2 { min-width: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
+.social-sign .btn { flex: none; }
+.social-body { padding: 14px 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.social-state { padding-block: 14px; }
+.social-foot { display: flex; padding-top: 14px; }
+.social-foot .btn { flex: 1; }
+.pick-about { padding-bottom: 12px; line-height: 1.45; }
+.pick-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 0 12px; border-top: 2px solid var(--line); }
+.pick-row.is-picked { margin-inline: -8px; padding-inline: 8px; border: 2px solid var(--ink); border-radius: var(--radius-s); background: color-mix(in srgb, var(--coin) 26%, var(--surface)); }
+.pick-row.is-picked + .pick-row { border-top-color: transparent; }
+.pick-row .btn[aria-disabled="true"], .person .btn[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
+
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 8px; }
+.game-grid a { display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: center; gap: 6px; height: 100%; min-height: 6rem; padding: 10px 4px 8px; border: 2px solid var(--line); border-radius: var(--radius-s); font-size: 0.9rem; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none; }
+.game-grid .game-icon { width: 46px; height: 46px; }
+.game-grid a:hover { border-color: var(--game-deep); background: var(--game-tint); }
+
+/* ================= Halaman Teman ================= */
+
+.friends-head { --focus: var(--coin); position: relative; overflow: hidden; background: var(--carpet); color: var(--surface); }
+.friends-head-row { display: grid; gap: 16px; padding-block: 20px 22px; }
+.friends-head h1 { font-size: clamp(1.7rem, 8vw, 2.8rem); }
+.friends-head h1 + p { max-width: 48ch; margin-top: 8px; }
+
+/* Kartu pemain arcade. ID-nya ditulis per huruf seperti inisial di layar high score. */
+.pass {
+  --focus: var(--ink);
+  position: relative;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 29rem;
+  padding: 12px 14px 14px;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--coin);
+  color: var(--ink);
+}
+.pass h2 { font-size: 0.95rem; line-height: 1.2; }
+.pass-letters { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.pass-letters span { padding: 0.18em 0; border-radius: 5px; background: var(--carpet-deep); color: var(--coin); font-family: var(--font-display); font-size: clamp(1.35rem, 7vw, 2.1rem); line-height: 1.2; text-align: center; }
+.pass-letters span:nth-child(-n + 2) { color: var(--aqua); }
+.pass-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.pass-actions .btn { flex: 1 1 8rem; }
+.pass-actions .btn-primary { background: var(--surface); }
+.pass-actions .btn:not(.btn-primary) { background: transparent; }
+.pass-status { margin-top: 2px; font-size: 0.9rem; font-weight: 500; line-height: 1.4; }
+
+.friends-page { padding-block: 22px 12px; }
+.friends-notice { display: grid; justify-items: start; gap: 8px; margin: 0 0 22px; border-width: var(--edge); }
+.friends-main, .friends-people { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 30px; }
+.friends-block { min-width: 0; outline: none; }
+.friends-block h2 { font-size: 1.25rem; line-height: 1.3; }
+.block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.block-head p { color: var(--ink-soft); font-size: 0.95rem; }
+
+#find label { display: block; margin: 6px 0 4px; font-weight: 500; }
+.find-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.find-form input { min-width: 0; min-height: 48px; padding: 8px 12px; border: 2px solid var(--ink-soft); border-radius: var(--radius-s); background: var(--surface); font-size: max(16px, 1rem); }
+.find-form input[aria-invalid="true"] { border-color: var(--bad); }
+.find-form .btn { min-width: 5.5rem; margin-bottom: 4px; }
+
+/* ---------- Baris pemain ---------- */
+.people { display: grid; gap: 12px; margin-top: 10px; }
+.person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.person.is-new { background: color-mix(in srgb, var(--coin) 38%, var(--surface)); }
+.person-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.person-actions .btn { flex: 1 1 auto; }
+.who-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.who-id { color: var(--ink-soft); font-size: 0.875rem; }
+.tag { font-size: 0.95rem; font-weight: 500; }
+.news-dot { padding: 2px 7px; border-radius: 4px; background: var(--coral); font-size: 0.8rem; font-weight: 700; }
+.person-ask { flex: 1 0 100%; font-weight: 600; }
+.person-remove { padding-inline: 8px; color: var(--ink-soft); font-size: 0.95rem; }
+/* Hanya satu tombol atau keterangan: cukup satu baris. */
+.person.is-line { grid-template-columns: auto minmax(0, 1fr) auto; }
+.person.is-line .person-actions { grid-column: auto; }
+.friend { border-width: var(--edge); border-bottom-width: 7px; border-radius: var(--radius-m) var(--radius-m) 6px 6px; }
+.friend .who b { font-size: 1.1rem; }
+
+/* Papan skor kecil: menang, kalah, seri. */
+.versus { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: var(--radius-s); overflow: hidden; background: var(--carpet); color: var(--surface); text-align: center; }
+.versus > div { display: grid; padding: 5px 10px 6px; background: var(--carpet-deep); }
+.versus dt { font-size: 0.8rem; line-height: 1.3; }
+.versus dd { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.15; }
+.versus > :first-child dd { color: var(--coin); }
+.versus > :last-child dd { color: var(--aqua); }
+.versus.is-empty { display: block; background: none; color: var(--ink-soft); font-size: 0.95rem; text-align: left; }
+
+.people-empty { display: grid; justify-items: start; gap: 12px; max-width: 46ch; margin-top: 10px; padding: 16px; border: 2px dashed var(--ink-soft); border-radius: var(--radius-s); }
+
+/* ---------- Peringkat, memakai .board dari account.css ---------- */
+.rank { align-self: start; min-width: 0; }
+.rank-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; }
+.rank-head h2 { color: var(--coin); font-family: var(--font-display); font-size: 1.35rem; font-weight: 400; }
+.rank-head .filter { flex: 1 1 12rem; }
+.rank-head select { width: 100%; color: var(--ink); }
+.rank table { table-layout: fixed; }
+.rank :is(th, td) { height: 40px; }
+.rank thead th { height: auto; }
+.rank :is(th, td):first-child { width: 3.2rem; }
+.rank :is(th, td):nth-child(2) { text-align: left; }
+.rank :is(th, td):last-child { width: 7rem; }
+.rank tbody th { font-weight: 500; }
+.rank-name { overflow-wrap: anywhere; }
+.rank-place, .rank-score { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.rank-place { color: var(--aqua); }
+.rank-score { color: var(--coin); }
+.rank tr[data-mine] > * { background: var(--coin); color: var(--ink); border-color: var(--coin); }
+.rank tr[data-mine] > :first-child { padding-left: 8px; border-radius: 6px 0 0 6px; }
+.rank tr[data-mine] > :last-child { padding-right: 8px; border-radius: 0 6px 6px 0; }
+.rank tr[data-mine] th { font-weight: 700; }
+.rank-you { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: var(--ink); color: var(--surface); font-size: 0.8rem; font-weight: 600; }
+.rank .rank-gap td { height: 24px; padding: 0; color: var(--aqua); text-align: center; }
+.rank-empty { display: grid; justify-items: start; gap: 12px; padding: 14px 0 18px; }
+
+/* HP: Tantang, Chat, dan Hapus tetap satu baris. */
+@media (max-width: 479px) {
+  .friend:not([data-asking]) .person-actions { flex-wrap: nowrap; }
+  .friend .person-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
+}
+
+@media (min-width: 480px) {
+  .rank-head .filter { max-width: 18rem; }
+  .person { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .versus { grid-column: auto; min-width: 13rem; }
+  .versus.is-empty { min-width: 0; text-align: right; }
+  .person:not(.friend) .person-actions { grid-column: auto; }
+  .person-ask { flex: 1 1 100%; }
+  .friend .person-actions .btn { flex: 0 1 auto; min-width: 7rem; }
+  .person-remove { margin-left: auto; }
+}
+
+@media (min-width: 760px) {
+  .friends-head-row { grid-template-columns: minmax(0, 1fr) minmax(0, 29rem); align-items: center; gap: 32px; padding-block: 26px; }
+  .friends-head::before { content: ""; position: absolute; inset: 0 0 0 auto; width: calc(max(0px, (100vw - 80rem) / 2) + 33rem); background: url("../assets/images/carpet.svg") right top / 22rem auto; }
+}
+
+@media (min-width: 960px) {
+  .friends-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem; }
+  .friends-page { padding-block: 2rem 1rem; }
+}
+
+@media (max-width: 359px) {
+  .friends-main .rank { padding-inline: 10px; }
+  .rank :is(th, td):first-child { width: 2.4rem; }
+  .rank :is(th, td):last-child { width: 5.8rem; }
+}

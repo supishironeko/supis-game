@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Teman - SUPIS GAME</title>
+  <meta name="description" content="Tambah teman, chat, tantang battle, dan lihat peringkat di SUPIS GAME.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Main bareng di SUPIS GAME">
+  <meta property="og:description" content="Tambah teman, chat, tantang battle, dan lihat peringkat di SUPIS GAME.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/tokens.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/forms.css?v=8">
+  <link rel="stylesheet" href="css/account.css?v=8">
+  <link rel="stylesheet" href="css/social.css?v=8">
+  <script>
+    // Link undangan (?id=SP...) disimpan dulu, karena gerbang login di bawah membuang bagian ? dari alamatnya.
+    try {
+      const invited = new URLSearchParams(location.search).get('id');
+      if (invited) sessionStorage.setItem('supis:invited', invited.slice(0, 20));
+    } catch (err) { /* sessionStorage diblokir: link tetap jalan selama sudah login */ }
+  </script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/gate.js?v=8"></script>
+</head>
+<body class="page-friends">
+  <header id="site-nav"><a class="logo wrap" href="index.html">SUPIS GAME</a></header>
+
+  <main>
+    <div class="friends-head">
+      <div class="wrap friends-head-row">
+        <div>
+          <h1>Main bareng teman</h1>
+          <p>Bagikan ID-mu, tambah teman, lalu tantang mereka.</p>
+        </div>
+        <section id="my-id" class="pass" aria-label="ID pemainmu" hidden></section>
+      </div>
+    </div>
+
+    <div class="wrap friends-page">
+      <noscript><p class="notice">Halaman ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang.</p></noscript>
+      <div id="friends-notice"></div>
+
+      <div id="friends-main" class="friends-main" hidden>
+        <div class="friends-people">
+          <section id="requests" class="friends-block" aria-labelledby="requests-title" hidden></section>
+          <section id="find" class="friends-block" aria-labelledby="find-title"></section>
+          <section id="friend-list" class="friends-block" aria-labelledby="friend-title" tabindex="-1"></section>
+        </div>
+        <section id="rank" class="board rank" aria-labelledby="rank-title"></section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Pemain lain hanya melihat nama dan ID-mu, tidak pernah emailmu. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
+  </footer>
+
+  <script src="js/core.js?v=8"></script>
+  <script src="js/sound.js?v=8"></script>
+  <script src="js/music.js?v=8"></script>
+  <script src="js/account.js?v=8"></script>
+  <script src="js/wallet.js?v=8"></script>
+  <script src="js/skins.js?v=8"></script>
+  <script src="js/navigation.js?v=8"></script>
+  <script src="js/social.js?v=8"></script>
+  <script src="js/social-ui.js?v=8"></script>
+  <script src="js/pwa.js?v=8"></script>
+  <script src="js/friends-page.js?v=8"></script>
+</body>
+</html>

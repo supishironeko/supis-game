@@ -3,7 +3,7 @@
    Naikkan VERSION bila daftar SHELL berubah. Isi file lain diperbarui sendiri. */
 'use strict';
 
-const VERSION = 'v7.1';
+const VERSION = 'v8';
 // Domain github.io dipakai bersama proyek lain, jadi hanya cache berawalan ini yang boleh disentuh.
 const PREFIX = 'supis-game-';
 const CACHE = PREFIX + VERSION;
@@ -17,6 +17,7 @@ const SHELL = [
   'masuk.html',
   'akun.html',
   'toko.html',
+  'teman.html',
   'games/tambang-kilau.html',
   'games/pusaran-permata.html',
   'games/gelembung-sihir.html',
@@ -49,6 +50,8 @@ const SHELL = [
   'css/style.css',
   'css/homepage.css',
   'css/games.css',
+  'css/battle.css',
+  'css/social.css',
   'css/account.css',
   'css/login.css',
   'css/shop.css',
@@ -80,6 +83,10 @@ const SHELL = [
   'js/wallet.js',
   'js/skins.js',
   'js/navigation.js',
+  'js/social.js',
+  'js/rtc.js',
+  'js/social-ui.js',
+  'js/battle.js',
   'js/pwa.js',
   'js/scenes.js',
   'js/forms.js',
@@ -87,6 +94,7 @@ const SHELL = [
   'js/login-page.js',
   'js/account-page.js',
   'js/shop-page.js',
+  'js/friends-page.js',
   'js/skins/tambang-kilau.js',
   'js/skins/pusaran-permata.js',
   'js/skins/gelembung-sihir.js',

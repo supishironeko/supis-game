@@ -25,7 +25,7 @@ SUPIS GAME berisi 28 game arcade yang bisa dimainkan di browser. Masuk dengan us
 | [Raja Palung](games/raja-palung.html) | Tumbuh dari ikan kecil menjadi monster melewati lima zona. Gunakan Aum untuk menyedot mangsa dan menetralkan bahaya |
 | [Embun Langit](games/embun-langit.html) | Potong tali untuk membangunkan bunga di 24 taman. Bawa dua biji bintang melewati angin, jamur pantul, duri dan portal |
 | Snake | Apel 10 poin, koin bonus 30 poin. Ular makin cepat |
-| Tic Tac Toe | Lawan komputer (Easy, Medium, Hard) atau teman. Rekornya kemenangan beruntun |
+| Tic Tac Toe | Lawan komputer (Easy, Medium, Hard) atau teman, di satu perangkat atau online. Rekornya kemenangan beruntun |
 | Space Shooter | Gelombang musuh tanpa akhir, tiga nyawa, tiga jenis bonus |
 | Flappy Bird Clone | Satu poin per pipa. Celah makin sempit |
 | Sudoku | Easy, Medium, Hard. Setiap puzzle punya tepat satu solusi. Rekornya waktu tercepat |
@@ -37,6 +37,9 @@ SUPIS GAME berisi 28 game arcade yang bisa dimainkan di browser. Masuk dengan us
 
 ## Fitur
 
+- Tiga mode: Solo, Lawan AI (Santai, Tangguh, Jago), dan Lawan Teman. Battle tampil satu layar penuh yang dibagi dua. Di Tic Tac Toe, mode solonya sudah melawan komputer.
+- Tiap pemain punya ID (contoh `SP7K2M9Q`). Cari teman lewat ID atau nama di halaman [Teman](teman.html), lalu tantang, chat, kirim reaksi, dan bicara lewat mic. Mic dan layar teman butuh jaringan yang mengizinkan sambungan langsung.
+- Peringkat battle dan peringkat tiap game.
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.
 - Wajib login dengan username bebas. Setelah [pembaruan Apps Script](backend/SETUP.md), riwayat, rekor, gold, skin yang dibeli, dan bintang terbaik bisa diakses dari perangkat lain.
 - Tujuh belas game berlevel (10 game versi 7, 5 game versi 6, Orbit Rona, dan Embun Langit) menyimpan bintang terbaik per level. Lima belas game terbaru masing-masing punya tiga pilihan tingkat kesulitan dan tema visual unik.

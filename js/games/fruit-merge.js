@@ -1223,5 +1223,53 @@
   }
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Memilih tempat jatuh dari yang terlihat: menyentuh buah yang sama, menyiapkan rantai, dan menjaga tumpukan tetap rendah.
+  const brain = { round: '', drops: -1, wait: 0, goal: W / 2 };
+
+  function judgeDrop(level, x) {
+    const r = RADII[level];
+    const y = landingY(world.bodies, x, r, -H);
+    // Buah besar di kiri, buah kecil di kanan, supaya yang berdekatan tingkatnya saling bertemu.
+    let value = y * 0.14 - Math.abs(x - (BOX.right - 80 - level * 70)) * 0.02;
+    if (y - r < BOX.line + 12) value -= 60;
+    for (const body of world.bodies) {
+      const gap = Math.hypot(body.x - x, body.y - y) - r - body.r;
+      if (gap > 14) continue;
+      if (body.level === level) {
+        value += (gap < 3 ? 55 : 20) + level * 6;
+        const grown = RADII[Math.min(LAST, level + 1)];
+        if (world.bodies.some((other) => other.level === level + 1 && Math.hypot(other.x - body.x, other.y - body.y) < other.r + grown + 8)) value += 30;
+      } else if (body.level < level) {
+        value -= 5 + (level - body.level) * 4; // jangan menimbun buah kecil
+      } else {
+        value += body.level === level + 1 ? 10 : -(body.level - level);
+      }
+    }
+    return value;
+  }
+
+  shell.bot((dt, ai) => {
+    if (!canPlay()) return;
+    if (brain.round !== round || brain.drops !== drops) {
+      Object.assign(brain, { round, drops, wait: (2.9 - 2.6 * ai.skill) * (0.6 + 0.8 * ai.rand()) });
+      brain.goal = 0;
+    }
+    brain.wait -= dt;
+    if (brain.wait > 0 || cooldown > 0) return;
+    if (!brain.goal) {
+      let best = -Infinity;
+      for (let x = aimLimit(current, 0); x <= aimLimit(current, W); x += 8) {
+        const value = judgeDrop(current, x) + (ai.rand() - 0.5) * (1 - ai.skill) * 130;
+        if (value > best) [best, brain.goal] = [value, x];
+      }
+      brain.goal = aimLimit(current, brain.goal + (ai.rand() + ai.rand() - 1) * (1 - ai.skill) * 60);
+    }
+    const step = (240 + 300 * ai.skill) * dt;
+    aimAt(aim + clamp(brain.goal - aim, -step, step));
+    if (Math.abs(brain.goal - aim) < 1) requestDrop();
+  });
+
   shell.ready();
 })();

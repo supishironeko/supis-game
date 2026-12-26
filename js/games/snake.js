@@ -511,6 +511,85 @@
     'dpad'
   );
 
+  /* ---------- AI ----------
+     Sekali tiap langkah ular: cari jalur terpendek ke makanan, lalu periksa apakah sesudahnya masih ada jalan ke ekor.
+     drift: peluang melamun, yaitu lurus terus beberapa langkah. lapse: peluang telat belok satu langkah. look: 0 hanya mengejar, 1 mencari jalur, 2 juga memeriksa ruang. */
+  const BRAIN = {
+    easy: { drift: 0.42, lapse: 0.14, look: 0 },
+    medium: { drift: 0.17, lapse: 0.03, look: 1 },
+    hard: { drift: 0.05, lapse: 0.006, look: 2 },
+  };
+  const brain = { head: null, drift: 0 }; // head: kepala saat terakhir berpikir
+
+  const at = (cell) => cell.y * GRID + cell.x;
+  const beside = (cell, name) => ({ x: cell.x + DIRS[name].x, y: cell.y + DIRS[name].y });
+  const inside = (cell) => cell.x >= 0 && cell.y >= 0 && cell.x < GRID && cell.y < GRID;
+
+  /** Semua kotak yang bisa dicapai kepala. Kotak badan boleh dilewati bila ekornya sudah pergi saat ular sampai di sana. */
+  function explore(snake) {
+    const busy = new Int16Array(FULL);
+    const steps = new Int16Array(FULL).fill(-1);
+    const from = new Int16Array(FULL).fill(-1);
+    snake.forEach((cell, i) => (busy[at(cell)] = snake.length - i));
+    const line = [snake[0]];
+    steps[at(snake[0])] = 0;
+    for (const cell of line) {
+      for (const name in DIRS) {
+        const next = beside(cell, name);
+        if (!inside(next) || steps[at(next)] >= 0 || busy[at(next)] > steps[at(cell)] + 1) continue;
+        steps[at(next)] = steps[at(cell)] + 1;
+        from[at(next)] = at(cell);
+        line.push(next);
+      }
+    }
+    return { steps, from, room: line.length };
+  }
+
+  /** Jalur dari kepala ke target, kotak pertama lebih dulu. */
+  function route(map, target) {
+    const way = [];
+    for (let i = at(target); map.steps[i] > 0; i = map.from[i]) way.unshift({ x: i % GRID, y: Math.floor(i / GRID) });
+    return way;
+  }
+
+  const hasExit = (snake) => explore(snake).steps[at(snake[snake.length - 1])] > 0;
+
+  function bestTurn(mind) {
+    const head = cells[0];
+    const open = Object.keys(DIRS).filter((name) => {
+      const next = beside(head, name);
+      return inside(next) && !cells.slice(0, -1).some((cell) => same(cell, next));
+    });
+    if (!open.length) return null;
+    if (brain.drift > 0 && open.some((name) => DIRS[name] === dir)) return null;
+    const map = explore(cells);
+    const worthIt = bonus && map.steps[at(bonus)] > 0 && map.steps[at(bonus)] * interval() < bonus.left - 0.3;
+    const target = worthIt ? bonus : food;
+    const far = (name) => Math.abs(head.x + DIRS[name].x - target.x) + Math.abs(head.y + DIRS[name].y - target.y);
+    if (!mind.look) return open.sort((a, b) => far(a) - far(b))[0];
+    const way = map.steps[at(target)] > 0 ? route(map, target) : [];
+    const after = way.slice().reverse().concat(cells).slice(0, cells.length + 1);
+    if (way.length && (mind.look < 2 || hasExit(after))) return open.find((name) => same(beside(head, name), way[0]));
+    // Makanan belum aman: pilih arah yang paling lega, sebisanya masih menyambung ke ekor dan lewat jalan memutar.
+    const worth = (name) => {
+      const moved = [beside(head, name)].concat(cells.slice(0, -1));
+      const next = explore(moved);
+      return next.room + (mind.look < 2 ? 0 : (next.steps[at(moved[moved.length - 1])] > 0 ? 1000 : 0) + far(name) * 0.5);
+    };
+    return open.map((name) => ({ name, value: worth(name) })).sort((a, b) => b.value - a.value)[0].name;
+  }
+
+  shell.bot((dt, ai) => {
+    if (ending || cells[0] === brain.head || !food) return;
+    brain.head = cells[0];
+    const mind = BRAIN[ai.level];
+    if (cells.length === 3) brain.drift = 0; // ronde baru
+    if (ai.rand() < mind.lapse) return;
+    if (brain.drift-- <= 0) brain.drift = ai.rand() < mind.drift ? 2 + Math.floor(ai.rand() * 5) : 0;
+    const name = bestTurn(mind);
+    if (name && DIRS[name] !== dir) turn(name);
+  });
+
   shell.ready();
   shell.loop(update, render);
 })();

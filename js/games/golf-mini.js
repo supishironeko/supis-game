@@ -2467,5 +2467,129 @@
   }
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  /** Gulirkan bola bayangan dengan fisika yang sama dengan update, lalu nilai hasilnya: lubang, koin, dan sisa jarak. */
+  function foresee(angle, power, at) {
+    const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * power;
+    const o = { x: ball.x, y: ball.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
+    const found = new Set();
+    const inside = (b) => o.x >= b.x && o.x <= b.x + b.w && o.y >= b.y && o.y <= b.y + b.h;
+    let value = 0;
+    let lip = 0;
+    let warp = 0;
+    for (let frame = 0; frame < 360; frame++) {
+      const steps = Math.max(5, Math.min(20, Math.ceil(Math.hypot(o.vx, o.vy) / 180)));
+      const sdt = 1 / 60 / steps;
+      for (let i = 0; i < steps; i++) {
+        lip -= sdt;
+        warp -= sdt;
+        for (const push of [level.slopes, level.boosts]) for (const b of push || []) {
+          if (!inside(b)) continue;
+          o.vx += Math.cos(b.angle) * b.force * sdt;
+          o.vy += Math.sin(b.angle) * b.force * sdt;
+        }
+        const sand = isInSand(o.x, o.y);
+        let sp = Math.hypot(o.vx, o.vy) || 1;
+        const keep = Math.min(920, Math.max(0, sp * Math.exp(-(sand ? 5.2 : 1.05) * sdt) - (sand ? 210 : 42) * sdt)) / sp;
+        o.vx *= keep;
+        o.vy *= keep;
+        o.x += o.vx * sdt;
+        o.y += o.vy * sdt;
+        for (const w of level.walls) collideSegment(o, w.x1, w.y1, w.x2, w.y2, BALL_R + WALL_HALF, 0.86);
+        for (const b of level.blocks || []) collideBox(o, b.x, b.y, b.w, b.h, BALL_R, 0.86);
+        for (const b of level.bumpers || []) collideCircle(o, b.x, b.y, b.r, BALL_R, b.bounce || 1.22);
+        for (const m of level.movers || []) {
+          const s = getMoverState(m, at + frame / 60 + sdt * i);
+          if (m.type === 'slide') collideBox(o, s.x, s.y, s.w, s.h, BALL_R, 0.88, s.vx, s.vy);
+          else {
+            collideCircle(o, m.x, m.y, 11, BALL_R, 0.9);
+            const along = ((o.x - m.x) * s.ca + (o.y - m.y) * s.sa) * m.speed;
+            collideSegment(o, s.x1, s.y1, s.x2, s.y2, BALL_R + (m.halfW || 7), 0.88, -s.sa * along, s.ca * along);
+          }
+        }
+        for (const p of level.warps || []) {
+          const go = Math.hypot(o.x - p.ax, o.y - p.ay) <= p.r + 2;
+          if (warp > 0 || (!go && Math.hypot(o.x - p.bx, o.y - p.by) > p.r + 2)) continue;
+          const out = go && p.exitAngle !== undefined ? p.exitAngle : Math.atan2(o.vy, o.vx);
+          const fast = Math.max(195, Math.hypot(o.vx, o.vy));
+          Object.assign(o, { x: go ? p.bx : p.ax, y: go ? p.by : p.ay, vx: Math.cos(out) * fast, vy: Math.sin(out) * fast });
+          warp = 0.48;
+        }
+        for (const c of coins) {
+          if (c.taken || found.has(c) || Math.hypot(o.x - c.x, o.y - c.y) > BALL_R + 12) continue;
+          found.add(c);
+          value += 260;
+        }
+        const dx = level.cup.x - o.x;
+        const dy = level.cup.y - o.y;
+        const far = Math.hypot(dx, dy);
+        sp = Math.hypot(o.vx, o.vy);
+        if (far < diff.cupR + 5 && far > 0.2 && sp < diff.maxCaptureSpeed * 1.4) {
+          const pull = 235 * (1 - far / (diff.cupR + 5)) * sdt;
+          o.vx += (dx / far) * pull;
+          o.vy += (dy / far) * pull;
+        }
+        if (far <= diff.captureR) {
+          if (sp <= diff.maxCaptureSpeed) return value + 1500;
+          if (lip <= 0) {
+            const turn = dx * o.vy - dy * o.vx >= 0 ? 0.22 : -0.22;
+            const { vx, vy } = o;
+            o.vx = (vx * Math.cos(turn) - vy * Math.sin(turn)) * 0.72;
+            o.vy = (vx * Math.sin(turn) + vy * Math.cos(turn)) * 0.72;
+            lip = 0.22;
+          }
+        }
+        if (i % 4 === 0 && isInWater(o.x, o.y)) return value - 1200;
+      }
+      if (Math.hypot(o.vx, o.vy) < STOP_SPEED) break;
+    }
+    return value - Math.hypot(level.cup.x - o.x, level.cup.y - o.y);
+  }
+
+  // Waktu pukul ditentukan dulu. Sebelum itu AI membandingkan pukulan bayangan, lalu mengayun bidikan ke yang terbaik.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    if (brain.coins !== coins) brain = { coins };
+    if (phase !== 'aim') return;
+    const slack = 1 - ai.skill;
+    if (!brain.at) Object.assign(brain, { at: simTime + 1.8 + slack + ai.rand(), best: { value: -Infinity }, goal: null });
+    const left = brain.at - simTime;
+    if (left > 0.7) {
+      if (ai.level === 'easy' && ai.rand() < 0.6) return;
+      const until = performance.now() + 3; // jangan sampai menahan layar pemain
+      for (let n = ai.level === 'hard' ? 2 : 1; n > 0 && performance.now() < until; n--) {
+        const { best } = brain;
+        const pick = ai.rand();
+        const straight = Math.atan2(level.cup.y - ball.y, level.cup.x - ball.x);
+        const angle = pick < 0.35 && best.angle !== undefined ? best.angle + (ai.rand() - 0.5) * 0.14
+          : pick < 0.5 ? straight + (ai.rand() - 0.5) * 0.3 : ai.rand() * TAU;
+        const power = pick < 0.35 && best.power ? clampPower(best.power + (ai.rand() - 0.5) * 0.2) : 0.1 + ai.rand() * 0.9;
+        const value = foresee(angle, power, brain.at);
+        if (value > best.value) brain.best = { value, angle, power };
+      }
+      return;
+    }
+    if (!brain.goal) {
+      const miss = slack ** 2 * 0.8;
+      brain.goal = {
+        angle: brain.best.angle + (ai.rand() + ai.rand() - 1) * miss,
+        power: clampPower(brain.best.power + (ai.rand() + ai.rand() - 1) * miss),
+      };
+    }
+    kbAimActive = true;
+    const share = Math.min(1, dt / Math.max(dt, left));
+    const turn = brain.goal.angle - aimAngle;
+    aimAngle += Math.atan2(Math.sin(turn), Math.cos(turn)) * share;
+    aimPower += (brain.goal.power - aimPower) * share;
+    if (left > dt / 2) return;
+    fireShot(aimAngle, aimPower);
+    brain.at = 0;
+  });
+
+  function clampPower(value) {
+    return Math.max(0.08, Math.min(1, value));
+  }
+
   shell.ready();
 })();

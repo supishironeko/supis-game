@@ -2524,6 +2524,103 @@
     return false;
   });
 
+  /* ---------- AI ----------
+     Meriamnya menembak sendiri, jadi AI cukup mengurus gerak: menjauh dari musuh dan peluru, sambil memungut kristal XP.
+     every: jeda berpikir (detik). look: sejauh apa bahaya diperkirakan (detik). blind: peluang lengah. rest: peluang diam sejenak.
+     fear: jarak aman ke musuh (piksel). rash: peluang nekat mendekati musuh tiap 1,5 detik. pick: lama memilih kartu upgrade (detik). */
+  const BRAIN = {
+    easy: { every: 0.6, look: 0.3, blind: 0.75, rest: 0.45, fear: 6, rash: 0.6, pick: 3.4, dash: false },
+    medium: { every: 0.26, look: 0.5, blind: 0.35, rest: 0.15, fear: 24, rash: 0.2, pick: 1.8, dash: false },
+    hard: { every: 0.09, look: 0.8, blind: 0, rest: 0, fear: 60, rash: 0, pick: 0.5, dash: true },
+  };
+  const FAVORITES = ['multishot', 'firerate', 'chain', 'orbit', 'magnet', 'heal'];
+  const brain = { state: null, wait: 0, pick: 0, mood: 0, rash: false };
+
+  /** Perkiraan letak musuh t detik lagi. Penyerbu melesat lurus di garis merahnya, yang lain mengejar. */
+  function enemyAt(e, t) {
+    if (e.dashState === 'telegraph' || e.dashState === 'dashing') {
+      const run = 320 * (e.dashState === 'dashing' ? t : Math.max(0, t - e.dashTimer));
+      return [e.x + Math.cos(e.dashAngle) * run, e.y + Math.sin(e.dashAngle) * run];
+    }
+    const away = Math.hypot(state.hero.x - e.x, state.hero.y - e.y) || 1;
+    const run = e.type === 'shooter' ? 0 : Math.min(away, e.speed * t);
+    return [e.x + ((state.hero.x - e.x) / away) * run, e.y + ((state.hero.y - e.y) / away) * run];
+  }
+
+  function peril(dx, dy, mind) {
+    const h = state.hero;
+    const pace = h.speed / (dx && dy ? Math.SQRT2 : 1);
+    let sum = 0;
+    for (let t = 0.08; t <= mind.look; t += 0.12) {
+      const x = clamp(h.x + dx * pace * t, ARENA.x + h.r + 4, ARENA.x + ARENA.w - h.r - 4);
+      const y = clamp(h.y + dy * pace * t, ARENA.y + h.r + 4, ARENA.y + ARENA.h - h.r - 4);
+      for (const e of state.enemies) {
+        const [ex, ey] = enemyAt(e, t);
+        const room = Math.hypot(ex - x, ey - y) - e.r - h.r;
+        if (room < mind.fear) sum += (mind.fear - room + (room < 0 ? 60 : 0)) * (1.2 - t);
+      }
+      for (const b of state.enemyBullets) {
+        const room = Math.hypot(b.x + b.vx * t - x, b.y + b.vy * t - y) - b.r - h.r;
+        if (room < 16) sum += (room < 0 ? 90 : 16 - room) * (1.2 - t);
+      }
+    }
+    return sum;
+  }
+
+  /** Kristal atau medkit yang paling berharga dibanding jaraknya. Bila tidak ada, kembali ke tengah. */
+  function chooseGoal() {
+    const h = state.hero;
+    let best = { x: W / 2, y: ARENA.y + ARENA.h / 2, worth: 0 };
+    const weigh = (item, value) => {
+      const worth = value / (60 + Math.hypot(item.x - h.x, item.y - h.y));
+      if (worth > best.worth) best = { x: item.x, y: item.y, worth };
+    };
+    for (const g of state.gems) if (!g.magnetized) weigh(g, 20 + g.xp);
+    for (const m of state.medkits) if (h.hp < h.maxHp) weigh(m, 120);
+    return best;
+  }
+
+  function chooseCard(ai) {
+    const { cards } = state.upgradeMenu;
+    if (ai.level === 'easy') return Math.floor(ai.rand() * cards.length);
+    const rank = (card) => (card.id === 'heal' && state.hero.hp < state.hero.maxHp * 0.5 ? -1 : FAVORITES.indexOf(card.id));
+    return cards.reduce((best, card, i) => (rank(card) < rank(cards[best]) ? i : best), 0);
+  }
+
+  function think(dt, ai) {
+    const mind = BRAIN[ai.level];
+    if (brain.state !== state) Object.assign(brain, { state, wait: 0, pick: 0, mood: 0 }); // ronde baru
+    if (state.upgradeMenu.active) {
+      brain.pick += dt;
+      if (brain.pick < mind.pick) return;
+      brain.pick = 0;
+      ai.press('Digit' + (chooseCard(ai) + 1));
+      return;
+    }
+    if ((brain.wait -= dt) > 0) return;
+    brain.wait = mind.every;
+    if ((brain.mood -= mind.every) <= 0) Object.assign(brain, { mood: 1.5, rash: ai.rand() < mind.rash });
+    const h = state.hero;
+    const goal = (brain.rash && findNearestEnemy(h.x, h.y)) || chooseGoal();
+    const lazy = brain.rash || ai.rand() < mind.blind;
+    let best = null;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const reach = 24 / (dx && dy ? Math.SQRT2 : 1);
+        const risk = lazy ? 0 : peril(dx, dy, mind);
+        const cost = risk + Math.hypot(h.x + dx * reach - goal.x, h.y + dy * reach - goal.y) * 0.8;
+        if (!best || cost < best.cost) best = { dx, dy, risk, cost };
+      }
+    }
+    if (!brain.rash && ai.rand() < mind.rest) best = { dx: 0, dy: 0, risk: 0 };
+    ai.hold('ArrowLeft', best.dx < 0);
+    ai.hold('ArrowRight', best.dx > 0);
+    ai.hold('ArrowUp', best.dy < 0);
+    ai.hold('ArrowDown', best.dy > 0);
+    if (mind.dash && best.risk > 220 && h.dashCd <= 0) ai.press('Space');
+  }
+  if (Supis.bot) shell.bot(think);
+
   shell.loop(update, render);
   shell.ready();
 })();

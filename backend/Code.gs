@@ -1,8 +1,8 @@
 /**
- * Backend SUPIS GAME: login, riwayat bermain, gold, dan skin (Google Apps Script, terikat ke Google Sheet).
+ * Backend SUPIS GAME: login, riwayat bermain, gold, skin, teman, chat, dan battle (Google Apps Script, terikat ke Google Sheet).
  *
  * Cara memasang: lihat backend/SETUP.md
- * Kontrak API: lihat docs/V2.md dan docs/V4.md
+ * Kontrak API: lihat docs/V2.md, docs/V4.md, dan docs/V8.md
  * Jangan pernah menaruh password, email, ID spreadsheet, atau pepper di file ini.
  */
 
@@ -10,14 +10,21 @@ var SHEET_USERS = 'Users';
 var SHEET_SESSIONS = 'Sessions';
 var SHEET_LOG = 'Log';
 var SHEET_HISTORY = 'History';
-var SHEET_PURCHASES = 'Purchases'; // dibuat sendiri saat pembelian pertama
+// Tab di bawah ini dibuat sendiri saat pertama kali dibutuhkan.
+var SHEET_PURCHASES = 'Purchases';
+var SHEET_FRIENDS = 'Friends';
+var SHEET_MESSAGES = 'Messages';
+var SHEET_BATTLES = 'Battles';
 
 var HEADERS = {
   Users: ['user_id', 'created_at', 'name', 'email', 'salt', 'pass_hash', 'last_login_at', 'login_count', 'status'],
   Sessions: ['token_hash', 'user_id', 'created_at', 'expires_at', 'revoked'],
   Log: ['time', 'email', 'event', 'ok', 'note'],
   History: ['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at'],
-  Purchases: ['user_id', 'game', 'skin', 'price', 'bought_at']
+  Purchases: ['user_id', 'game', 'skin', 'price', 'bought_at'],
+  Friends: ['from_id', 'to_id', 'status', 'created_at', 'updated_at'], // satu baris per pasangan, status: pending, friend, none
+  Messages: ['message_id', 'from_id', 'to_id', 'text', 'sent_at'],
+  Battles: ['battle_id', 'round', 'host_id', 'guest_id', 'game', 'level', 'host_score', 'guest_score', 'winner', 'played_at']
 };
 
 /**
@@ -122,7 +129,7 @@ var SKINS = {
   'fruit-merge': { jeli: 100, planet: 150, mahkota: 250 },
   'tower-stack': { kue: 100, es: 150, candi: 250 }
 };
-var FEATURES = ['history', 'gold', 'skins', 'levels'];
+var FEATURES = ['history', 'gold', 'skins', 'levels', 'social'];
 var RESULTS = ['win', 'lose', 'draw', 'over'];
 
 var PROP_PEPPER = 'AUTH_PEPPER';
@@ -145,6 +152,42 @@ var MAX_SECONDS = 604800;
 
 var CLEANUP_EVERY = 21600; // detik
 var LOG_KEEP = 5000;
+var MESSAGE_KEEP = 5000;
+
+// Username disimpan sebagai alamat di domain yang tidak mungkin ada, sama dengan DOMAIN di js/account.js.
+var USERNAME_DOMAIN = '@pemain.invalid';
+var ID_LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+// Batas per pengguna: [banyaknya, dalam berapa detik]
+var LIMIT_FRIENDS = [120, 600];
+var LIMIT_FIND = [60, 600];
+var LIMIT_ADD = [30, 3600];
+var LIMIT_CHAT = [30, 60];
+var LIMIT_CHATLOG = [200, 600];
+var LIMIT_BATTLE = [20, 600];
+var LIMIT_RECORD = [60, 3600]; // battle yang dicatat, per tuan rumah
+
+var MAX_FRIENDS = 100; // termasuk permintaan yang belum dijawab
+var MAX_FOUND = 8;
+var CHAT_MAX = 300;
+var CHAT_LOG = 60;
+var MAX_SLOT = 14336; // karakter JSON
+var MAX_INVITES = 5;
+var BOARD_ROWS = 20;
+var BOARD_RANKS = 1500; // supaya muat di satu kunci cache (100 KB)
+
+// Lama simpan di cache, dalam detik.
+var KEEP_SESSION = 120;
+var KEEP_FRIENDS = 300;
+var KEEP_PERSON = 600;
+var KEEP_BOX = 21600;
+var KEEP_LOG = 3600;
+var KEEP_BATTLE = 7200;
+var KEEP_BOARD = 300;
+var KEEP_ONLINE = 90;
+var TOUCH_EVERY = 30000; // ms
+var INVITE_TIME = 120000; // ms
+var REVOKED = '-';
 
 var NAME_MIN = 2;
 var NAME_MAX = 60;
@@ -156,6 +199,9 @@ var ERROR_LOGIN = 'Email atau password salah.';
 var ERROR_LOCKED = 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.';
 var ERROR_SESSION = 'Sesimu sudah berakhir. Masuk lagi, ya.';
 var ERROR_PASSWORD = 'Password harus 8 sampai 128 karakter dan berisi minimal 1 huruf dan 1 angka.';
+var ERROR_LIMIT = 'Terlalu sering. Coba lagi sebentar lagi.';
+var ERROR_NOT_FRIEND = 'Kalian belum berteman.';
+var ERROR_BATTLE = 'Battle ini sudah tidak ada.';
 var ERROR_BUSY = 'Server sedang sibuk. Coba lagi sebentar lagi.';
 var ERROR_SERVER = 'Ada masalah di server. Coba lagi sebentar lagi.';
 
@@ -193,7 +239,18 @@ var ACTIONS = {
   changepassword: handleChangePassword_,
   savehistory: handleSaveHistory_,
   history: handleHistory_,
-  buy: handleBuy_
+  buy: handleBuy_,
+  poll: social_(handlePoll_),
+  friends: social_(handleFriends_, LIMIT_FRIENDS),
+  findplayer: social_(handleFindPlayer_, LIMIT_FIND),
+  addfriend: social_(handleAddFriend_, LIMIT_ADD),
+  answerfriend: social_(handleAnswerFriend_),
+  removefriend: social_(handleRemoveFriend_),
+  sendchat: social_(handleSendChat_, LIMIT_CHAT),
+  chatlog: social_(handleChatLog_, LIMIT_CHATLOG),
+  newbattle: social_(handleNewBattle_, LIMIT_BATTLE),
+  battle: social_(handleBattle_),
+  leaderboard: social_(handleLeaderboard_)
 };
 
 /** Semua permintaan berupa POST JSON, dikirim sebagai text/plain supaya tidak kena CORS preflight. */
@@ -302,6 +359,7 @@ function handleLogout_(body) {
     var found = findSession_(sessions, body.token);
     if (found) {
       sessions.getRange(found.rowNumber, 5).setValue(true);
+      forgetSessions_([String(found.row[0])]);
       var user = findUserById_(getRequiredSheet_(ss, SHEET_USERS), String(found.row[1]));
       appendLog_(ss, user ? unsanitizeFromSheet_(user.row[3]) : '', 'logout', true, '');
     }
@@ -585,6 +643,709 @@ function readPurchases_(sheet, userId) {
 }
 
 /* =========================================================
+   TEMAN, CHAT, DAN BATTLE (docs/V8.md)
+   user_id dan email pemain lain tidak pernah dikirim. Yang keluar hanya ID pemain dan nama.
+   Semua waktu di jawaban berupa milidetik.
+   ========================================================= */
+
+/** Bungkus aksi yang butuh sesi: fn(me, body). limit: [banyaknya, detik] per pengguna. */
+function social_(fn, limit) {
+  return function (body) {
+    var me = identify_(body.token);
+    if (!me) return error_(ERROR_SESSION, 'session');
+    if (limit && overLimit_(fn.name + me.u, 1, limit[0], limit[1])) return error_(ERROR_LIMIT, 'limit');
+    return fn(me, body);
+  };
+}
+
+function parse_(text) {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    return null;
+  }
+}
+
+function isPlain_(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Tab yang boleh belum ada. Hanya dipanggil di dalam lock, tepat sebelum menulis. */
+function openSheet_(ss, name) {
+  return ss.getSheetByName(name) || ensureSheet_(ss, name, HEADERS[name]);
+}
+
+/* ---------- Pemain ---------- */
+
+/** ID pemain dari user_id, rumus yang sama dengan Supis.social.idOf. '' bila bukan u-<uuid>. */
+function playerId_(userId) {
+  var hex = /^u-([0-9a-f]{8})/i.exec(String(userId));
+  if (!hex) return '';
+  var bits = parseInt(hex[1], 16) >>> 2;
+  var out = '';
+  for (var i = 0; i < 6; i++) {
+    out = ID_LETTERS.charAt(bits & 31) + out;
+    bits >>>= 5;
+  }
+  return 'SP' + out;
+}
+
+/** Rapikan ID yang diketik orang: huruf kecil, O untuk 0, I atau L untuk 1. '' bila bukan ID. */
+function cleanPlayerId_(value) {
+  if (typeof value !== 'string') return '';
+  var id = value.trim().toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
+  return /^SP[0-9A-HJKMNP-TV-Z]{6}$/.test(id) ? id : '';
+}
+
+/** Baris Users menjadi { u: user_id, id, username ('' untuk akun lama), full }. Hanya untuk dipakai di server. */
+function person_(row) {
+  var email = normalizeEmail_(unsanitizeFromSheet_(row[3]));
+  var at = email.length - USERNAME_DOMAIN.length;
+  return {
+    u: String(row[0]),
+    id: playerId_(row[0]),
+    username: at > 0 && email.slice(at) === USERNAME_DOMAIN ? email.slice(0, at) : '',
+    full: unsanitizeFromSheet_(row[2])
+  };
+}
+
+/** Nama asli akun lama hanya untuk dirinya sendiri dan temannya (close). */
+function nameOf_(person, close) {
+  return person.username || (close && person.full) || 'Pemain ' + person.id;
+}
+
+function readPeople_(ss) {
+  return readRows_(getRequiredSheet_(ss, SHEET_USERS), 1, HEADERS.Users.length).filter(isActive_).map(person_).filter(function (person) {
+    return person.id;
+  });
+}
+
+/** Cari satu pemain aktif, atau null. by: 'id' (ID pemain) atau 'u' (user_id). */
+function findPerson_(ss, by, value) {
+  var cache = CacheService.getScriptCache();
+  var key = 'person_' + value;
+  var saved = parse_(cache.get(key));
+  if (saved) return saved;
+  var person = readPeople_(ss).filter(function (item) {
+    return item[by] === value;
+  })[0] || null;
+  if (person) cache.put(key, JSON.stringify(person), KEEP_PERSON);
+  return person;
+}
+
+/** Tandai pemain sedang online. last: isi kunci online_ yang baru dibaca. */
+function touch_(me, last) {
+  var now = Date.now();
+  if (now - (Number(last) || 0) >= TOUCH_EVERY) CacheService.getScriptCache().put('online_' + me.u, String(now), KEEP_ONLINE);
+}
+
+/* ---------- Pertemanan ---------- */
+
+/** [{ row, from, to, status, created, at }] dari semua pasangan. */
+function readFriendRows_(ss) {
+  return readRows_(ss.getSheetByName(SHEET_FRIENDS), 1, 5).map(function (row, i) {
+    return { row: i + 2, from: String(row[0]), to: String(row[1]), status: String(row[2]), created: toIso_(row[3]), at: Date.parse(toIso_(row[4])) || 0 };
+  });
+}
+
+function pairOf_(rows, a, b) {
+  return rows.filter(function (item) {
+    return (item.from === a && item.to === b) || (item.from === b && item.to === a);
+  }).pop() || null;
+}
+
+/** Hubungan dilihat dari userId: none, friend, incoming, atau outgoing. */
+function relationOf_(item, userId) {
+  if (!item) return 'none';
+  if (item.status === 'friend') return 'friend';
+  if (item.status !== 'pending') return 'none';
+  return item.from === userId ? 'outgoing' : 'incoming';
+}
+
+/** user_id semua teman, lewat cache. */
+function friendsOf_(userId) {
+  var cache = CacheService.getScriptCache();
+  var saved = parse_(cache.get('friends_' + userId));
+  if (saved) return saved;
+  var list = readFriendRows_(SpreadsheetApp.getActiveSpreadsheet()).filter(function (item) {
+    return item.status === 'friend' && (item.from === userId || item.to === userId);
+  }).map(function (item) {
+    return item.from === userId ? item.to : item.from;
+  });
+  cache.put('friends_' + userId, JSON.stringify(list), KEEP_FRIENDS);
+  return list;
+}
+
+/** user_id teman dari ID pemainnya, atau '' bila bukan teman. */
+function friendById_(me, value) {
+  var id = cleanPlayerId_(value);
+  return (id && friendsOf_(me.u).filter(function (userId) {
+    return playerId_(userId) === id;
+  })[0]) || '';
+}
+
+/** Tulis status satu pasangan dan kabari kotak kedua pemain. Hanya dipanggil di dalam lock. */
+function saveFriend_(ss, rows, item, from, to, status) {
+  var time = Date.now();
+  var now = new Date(time).toISOString();
+  var sheet = openSheet_(ss, SHEET_FRIENDS);
+  if (item) {
+    sheet.getRange(item.row, 1, 1, 5).setValues([[from, to, status, item.created || now, now]]);
+    item.from = from;
+    item.to = to;
+    item.status = status;
+  } else {
+    writeRows_(sheet, [[from, to, status, now, now]]);
+    rows.push({ from: from, to: to, status: status });
+  }
+  [[from, to], [to, from]].forEach(function (pair) {
+    CacheService.getScriptCache().remove('friends_' + pair[0]);
+    var box = readBox_(pair[0]);
+    if (!box) return;
+    box.f = Math.max(time, box.f + 1);
+    box.r = countRequests_(rows, pair[0]);
+    if (status !== 'friend') {
+      delete box.c[playerId_(pair[1])];
+      delete box.s[playerId_(pair[1])];
+    }
+    writeBox_(pair[0], box);
+  });
+}
+
+function countRequests_(rows, userId) {
+  return rows.filter(function (item) {
+    return item.status === 'pending' && item.to === userId;
+  }).length;
+}
+
+/* ---------- Kotak pemain: satu kunci cache per pemain, supaya poll tidak membaca sheet ----------
+   { f: kapan daftar teman berubah, r: jumlah permintaan masuk, i: undangan battle,
+     c: { <id>: pesan terakhir dari dia }, s: { <id>: pesan terakhir untuk dia } }
+   Hanya ditulis di dalam lock. Bila hilang, disusun lagi dari sheet (undangannya tidak ikut). */
+
+function readBox_(userId) {
+  return parse_(CacheService.getScriptCache().get('box_' + userId));
+}
+
+function writeBox_(userId, box) {
+  CacheService.getScriptCache().put('box_' + userId, JSON.stringify(box), KEEP_BOX);
+}
+
+function getBox_(userId) {
+  return readBox_(userId) || withLock_(function () {
+    return readBox_(userId) || buildBox_(SpreadsheetApp.getActiveSpreadsheet(), userId);
+  });
+}
+
+function buildBox_(ss, userId) {
+  var rows = readFriendRows_(ss);
+  var box = { f: 0, r: countRequests_(rows, userId), c: {}, s: {}, i: [] };
+  var friends = {};
+  rows.forEach(function (item) {
+    if (item.from !== userId && item.to !== userId) return;
+    box.f = Math.max(box.f, item.at);
+    if (item.status === 'friend') friends[item.from === userId ? item.to : item.from] = true;
+  });
+  readRows_(ss.getSheetByName(SHEET_MESSAGES), 2, 4).forEach(function (row) {
+    var from = String(row[0]);
+    var to = String(row[1]);
+    var other = to === userId ? from : from === userId ? to : '';
+    if (!friends[other]) return;
+    var times = to === userId ? box.c : box.s;
+    var id = playerId_(other);
+    times[id] = Math.max(times[id] || 0, Date.parse(toIso_(row[3])) || 0);
+  });
+  writeBox_(userId, box);
+  return box;
+}
+
+function handlePoll_(me) {
+  var saved = CacheService.getScriptCache().getAll(['box_' + me.u, 'online_' + me.u]);
+  var box = parse_(saved['box_' + me.u]) || getBox_(me.u);
+  touch_(me, saved['online_' + me.u]);
+  return { ok: true, now: Date.now(), friendsAt: box.f, requests: box.r, chats: box.c, invites: openInvites_(box.i) };
+}
+
+/** Undangan yang belum lewat 2 menit, belum dijawab, dan belum dibatalkan pengirimnya. */
+function openInvites_(invites) {
+  var fresh = freshInvites_(invites);
+  if (!fresh.length) return [];
+  var keys = [];
+  fresh.forEach(function (invite) {
+    keys.push('battle_' + invite.battle, 'battle_' + invite.battle + '_h', 'battle_' + invite.battle + '_g');
+  });
+  var saved = CacheService.getScriptCache().getAll(keys);
+  return fresh.filter(function (invite) {
+    var key = 'battle_' + invite.battle;
+    var room = parse_(saved[key]);
+    var host = parse_(saved[key + '_h']);
+    return room && !room.joined && !saved[key + '_g'] && !(host && host.s.left);
+  });
+}
+
+function freshInvites_(invites) {
+  return invites.filter(function (invite) {
+    return Date.now() - invite.at < INVITE_TIME;
+  });
+}
+
+function handleFriends_(me) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var box = getBox_(me.u);
+  var people = {};
+  readPeople_(ss).forEach(function (person) {
+    people[person.u] = person;
+  });
+  // friendsAt dan requests sama dengan di poll, supaya klien tahu daftarnya sudah yang terbaru.
+  var answer = { ok: true, friendsAt: box.f, requests: box.r, me: { id: me.id, name: nameOf_(me, true) }, friends: [], incoming: [], outgoing: [] };
+  var tally = {};
+  readFriendRows_(ss).forEach(function (item) {
+    var other = item.from === me.u ? item.to : item.to === me.u ? item.from : '';
+    var relation = relationOf_(item, me.u);
+    if (!people[other] || relation === 'none') return;
+    var entry = { id: people[other].id, name: nameOf_(people[other], relation === 'friend') };
+    if (relation === 'friend') {
+      Object.assign(entry, { online: false, win: 0, lose: 0, draw: 0, chatAt: Math.max(box.c[entry.id] || 0, box.s[entry.id] || 0) });
+      tally[other] = entry;
+    }
+    answer[relation === 'friend' ? 'friends' : relation].push(entry);
+  });
+
+  var keys = Object.keys(tally);
+  if (keys.length) {
+    var online = CacheService.getScriptCache().getAll(keys.map(function (userId) {
+      return 'online_' + userId;
+    }));
+    keys.forEach(function (userId) {
+      tally[userId].online = Date.now() - (Number(online['online_' + userId]) || 0) < KEEP_ONLINE * 1000;
+    });
+    readRows_(ss.getSheetByName(SHEET_BATTLES), 3, 7).forEach(function (row) {
+      var host = String(row[0]) === me.u;
+      if (!host && String(row[1]) !== me.u) return;
+      var entry = tally[String(row[host ? 1 : 0])];
+      var winner = String(row[6]);
+      if (entry) entry[winner === 'draw' ? 'draw' : (winner === 'host') === host ? 'win' : 'lose'] += 1;
+    });
+  }
+  return answer;
+}
+
+/** ID persis, atau potongan username. Akun lama yang memakai email asli hanya ditemukan lewat ID. */
+function handleFindPlayer_(me, body) {
+  var q = typeof body.q === 'string' ? body.q.trim().slice(0, 40) : '';
+  var id = cleanPlayerId_(q);
+  var word = q.toLowerCase();
+  if (word.length < 3) return error_('Tulis ID pemain, atau paling sedikit 3 huruf username.', 'invalid');
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var found = [];
+  readPeople_(ss).forEach(function (person) {
+    var at = person.username.indexOf(word);
+    if (person.id !== id && at === -1) return;
+    // ID yang sama persis, username yang sama persis, awalan, lalu sisanya.
+    found.push({ person: person, order: person.id === id ? 0 : person.username === word ? 1 : at === 0 ? 2 : 3 });
+  });
+  found.sort(function (a, b) {
+    return a.order - b.order || (a.person.username < b.person.username ? -1 : 1);
+  });
+  var rows = found.length ? readFriendRows_(ss) : [];
+  return {
+    ok: true,
+    players: found.slice(0, MAX_FOUND).map(function (item) {
+      var person = item.person;
+      var relation = person.u === me.u ? 'self' : relationOf_(pairOf_(rows, me.u, person.u), me.u);
+      return { id: person.id, name: nameOf_(person, relation === 'self' || relation === 'friend'), relation: relation };
+    })
+  };
+}
+
+/** Jalankan change(rows, item, relation, other) di dalam lock untuk pasangan saya dan pemain ber-ID body.id. */
+function withPair_(me, body, change) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var id = cleanPlayerId_(body.id);
+  if (id && id === me.id) return error_('Itu ID kamu sendiri.', 'self');
+  var other = id && findPerson_(ss, 'id', id);
+  if (!other) return error_('Pemain dengan ID itu tidak ditemukan.', 'unknown');
+  return withLock_(function () {
+    var rows = readFriendRows_(ss);
+    var item = pairOf_(rows, me.u, other.u);
+    return change(ss, rows, item, relationOf_(item, me.u), other.u);
+  });
+}
+
+/** Jawaban gagal bila teman dan permintaan yang dikirim pengguna ini sudah penuh, selain itu null. */
+function friendsFull_(rows, userId) {
+  var count = rows.filter(function (row) {
+    return (row.status === 'friend' && (row.from === userId || row.to === userId)) || (row.status === 'pending' && row.from === userId);
+  }).length;
+  return count < MAX_FRIENDS ? null : error_('Teman dan permintaanmu sudah ' + MAX_FRIENDS + '. Hapus salah satu dulu.', 'full');
+}
+
+function handleAddFriend_(me, body) {
+  return withPair_(me, body, function (ss, rows, item, relation, other) {
+    if (relation === 'friend' || relation === 'outgoing') return { ok: true, relation: relation };
+    var full = friendsFull_(rows, me.u);
+    if (full) return full;
+    if (relation === 'incoming') {
+      saveFriend_(ss, rows, item, other, me.u, 'friend');
+      return { ok: true, relation: 'friend' };
+    }
+    saveFriend_(ss, rows, item, me.u, other, 'pending');
+    return { ok: true, relation: 'outgoing' };
+  });
+}
+
+function handleAnswerFriend_(me, body) {
+  return withPair_(me, body, function (ss, rows, item, relation, other) {
+    if (relation === 'incoming') {
+      var full = body.accept === true ? friendsFull_(rows, me.u) : null;
+      if (full) return full;
+      relation = body.accept === true ? 'friend' : 'none';
+      saveFriend_(ss, rows, item, other, me.u, relation);
+    } else if (relation !== (body.accept === true ? 'friend' : 'none')) {
+      return error_('Permintaan pertemanan itu sudah tidak ada.', 'gone');
+    }
+    return { ok: true, relation: relation };
+  });
+}
+
+function handleRemoveFriend_(me, body) {
+  return withPair_(me, body, function (ss, rows, item, relation) {
+    if (relation !== 'none') saveFriend_(ss, rows, item, item.from, item.to, 'none');
+    return { ok: true, relation: 'none' };
+  });
+}
+
+/* ---------- Chat ---------- */
+
+/** Buang karakter kontrol, pembalik arah tulisan, dan emoji yang terpotong. Penyambung emoji (200d) dibiarkan. */
+function cleanChat_(text) {
+  if (typeof text !== 'string') return '';
+  return text
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
+    .replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufffe\uffff]/g, '')
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '')
+    .replace(/ +/g, ' ')
+    .trim()
+    .replace(/^'/, '\u2019'); // tanda petik pertama dibuang Sheets
+}
+
+function logKey_(a, b) {
+  return 'log_' + (a < b ? a + '_' + b : b + '_' + a);
+}
+
+/** Aman diulang: pesan dikenali dari pengirim dan id-nya. */
+function handleSendChat_(me, body) {
+  var id = body.id;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/.test(id)) return error_('Pesan tidak valid.', 'invalid');
+  var text = cleanChat_(body.text);
+  if (!text) return error_('Pesannya masih kosong.', 'invalid');
+  if (text.length > CHAT_MAX) return error_('Pesan paling panjang ' + CHAT_MAX + ' huruf.', 'invalid');
+  var other = friendById_(me, body.to);
+  if (!other) return error_(ERROR_NOT_FRIEND, 'friend');
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return withLock_(function () {
+    var sheet = openSheet_(ss, SHEET_MESSAGES);
+    var last = sheet.getLastRow();
+    var from = Math.max(2, last - 499); // pengulangan selalu datang tidak lama setelah kiriman pertamanya
+    var sent = last < 2 ? [] : sheet.getRange(from, 1, last - from + 1, 5).getValues().filter(function (row) {
+      return String(row[0]) === id && String(row[1]) === me.u;
+    });
+    if (sent.length) return { ok: true, message: { id: id, at: Date.parse(toIso_(sent[0][4])) || Date.now() } };
+
+    var at = Date.now();
+    writeRows_(sheet, [[id, me.u, other, sanitizeForSheet_(text), new Date(at).toISOString()]]);
+
+    var cache = CacheService.getScriptCache();
+    var log = parse_(cache.get(logKey_(me.u, other)));
+    if (log) {
+      log.push({ id: id, from: me.u, text: text, at: at });
+      cache.put(logKey_(me.u, other), JSON.stringify(log.slice(-CHAT_LOG)), KEEP_LOG);
+    }
+    [[other, 'c', me.id], [me.u, 's', playerId_(other)]].forEach(function (item) {
+      var box = readBox_(item[0]);
+      if (!box) return; // disusun dari sheet saat pemiliknya poll lagi
+      box[item[1]][item[2]] = at;
+      writeBox_(item[0], box);
+    });
+    return { ok: true, message: { id: id, at: at } };
+  });
+}
+
+function handleChatLog_(me, body) {
+  var other = friendById_(me, body.with);
+  if (!other) return error_(ERROR_NOT_FRIEND, 'friend');
+  var cache = CacheService.getScriptCache();
+  var key = logKey_(me.u, other);
+  var log = parse_(cache.get(key)) || withLock_(function () { // di dalam lock, supaya pesan yang baru masuk tidak terlewat
+    var list = readRows_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_MESSAGES), 1, 5).filter(function (row) {
+      return (String(row[1]) === me.u && String(row[2]) === other) || (String(row[1]) === other && String(row[2]) === me.u);
+    }).slice(-CHAT_LOG).map(function (row) {
+      return { id: String(row[0]), from: String(row[1]), text: unsanitizeFromSheet_(row[3]), at: Date.parse(toIso_(row[4])) || 0 };
+    });
+    cache.put(key, JSON.stringify(list), KEEP_LOG);
+    return list;
+  });
+  return {
+    ok: true,
+    messages: log.map(function (item) {
+      return { id: item.id, mine: item.from === me.u, text: item.text, at: item.at };
+    })
+  };
+}
+
+/* ---------- Battle ----------
+   battle_<id>   : data tetap { id, game, level, options, minutes, seed, at, h, g, joined, kept }, h dan g: { u, id, name }
+   battle_<id>_h : { t: terakhir terlihat, s: slot } milik tuan rumah, battle_<id>_g milik tamu
+   battle_<id>_r : ronde terakhir yang sudah dicatat
+   Tiap slot hanya ditulis pemiliknya, dan data tetap hanya berubah sekali (saat tamu bergabung), jadi tidak perlu lock. */
+
+/** Pilihan game: objek datar berisi teks pendek, atau null bila tidak valid. */
+function cleanOptions_(options) {
+  if (options === undefined || options === null) return {};
+  if (!isPlain_(options)) return null;
+  var keys = Object.keys(options);
+  var valid = keys.length <= 8 && keys.every(function (key) {
+    return /^[A-Za-z][A-Za-z0-9_-]{0,19}$/.test(key) && typeof options[key] === 'string' && /^[A-Za-z0-9 ._-]{0,24}$/.test(options[key]);
+  });
+  return valid ? options : null;
+}
+
+function handleNewBattle_(me, body) {
+  var game = String(body.game || '');
+  if (!Object.prototype.hasOwnProperty.call(GAMES, game)) return error_('Game ini belum ada di server.', 'unknown');
+  var levels = GAMES[game].levels;
+  var level = levels ? body.level : 1;
+  var options = cleanOptions_(body.options);
+  if (typeof level !== 'number' || level % 1 !== 0 || level < 1 || level > (levels || 1)) return error_('Level itu tidak ada.', 'invalid');
+  if (!options || [1, 3, 5].indexOf(body.minutes) === -1) return error_('Pengaturan battle tidak valid.', 'invalid');
+  var other = friendById_(me, body.to);
+  if (!other) return error_(ERROR_NOT_FRIEND, 'friend');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var foe = findPerson_(ss, 'u', other);
+  if (!foe) return error_('Akun temanmu sedang tidak aktif.', 'unknown');
+
+  var room = {
+    id: Utilities.getUuid(), game: game, level: level, options: options, minutes: body.minutes,
+    seed: Math.floor(Math.random() * 4294967296), at: Date.now(),
+    h: { u: me.u, id: me.id, name: nameOf_(me, true) },
+    g: { u: foe.u, id: foe.id, name: nameOf_(foe, true) }
+  };
+  CacheService.getScriptCache().put('battle_' + room.id, JSON.stringify(room), KEEP_BATTLE);
+  return withLock_(function () {
+    var box = readBox_(foe.u) || buildBox_(ss, foe.u);
+    // Undangan baru menggantikan undangan lama dari orang yang sama.
+    box.i = freshInvites_(box.i).filter(function (invite) {
+      return invite.from.id !== me.id;
+    }).concat({
+      battle: room.id, from: { id: room.h.id, name: room.h.name }, game: game, level: level, options: options, minutes: room.minutes, at: room.at
+    }).slice(-MAX_INVITES);
+    writeBox_(foe.u, box);
+    return { ok: true, battle: room.id };
+  });
+}
+
+function handleBattle_(me, body) {
+  var gone = error_(ERROR_BATTLE, 'gone');
+  if (typeof body.id !== 'string' || !/^[A-Za-z0-9-]{8,40}$/.test(body.id)) return gone;
+  var slot = body.slot === undefined ? null : body.slot;
+  if (slot !== null && (!isPlain_(slot) || JSON.stringify(slot).length > MAX_SLOT)) return error_('Data battle tidak valid.', 'invalid');
+
+  var cache = CacheService.getScriptCache();
+  var key = 'battle_' + body.id;
+  var saved = cache.getAll([key, key + '_h', key + '_g', key + '_r', 'online_' + me.u]);
+  var room = parse_(saved[key]);
+  if (!room || (room.h.u !== me.u && room.g.u !== me.u)) return gone;
+  var host = room.h.u === me.u;
+  var mine = parse_(saved[key + (host ? '_h' : '_g')]);
+  var foe = parse_(saved[key + (host ? '_g' : '_h')]);
+  var now = Date.now();
+  touch_(me, saved['online_' + me.u]);
+
+  if (mine && (mine.s.left || mine.s.declined)) return gone; // yang sudah keluar atau menolak tidak kembali lagi
+  if (!room.joined) {
+    if (body.accept === false) { // tamu menolak, atau tuan rumah membatalkan
+      cache.put(key + (host ? '_h' : '_g'), JSON.stringify({ t: now, s: host ? { left: true } : { declined: true } }), KEEP_BATTLE);
+      return { ok: true, battle: battleView_(room, host), foe: null, foeSeen: null };
+    }
+    var late = now - room.at;
+    if (host && late > INVITE_TIME + 30000) return gone; // tuan rumah diberi waktu menutup layar menunggunya sendiri
+    if (!host && (late > INVITE_TIME || (foe && foe.s.left))) return gone;
+  }
+
+  if (slot) {
+    // Kiriman lama yang datang terlambat tidak menimpa yang lebih baru.
+    var old = mine && mine.s.peer === slot.peer && Number(slot.v) < Number(mine.s.v);
+    mine = { t: now, s: old ? mine.s : slot };
+    cache.put(key + (host ? '_h' : '_g'), JSON.stringify(mine), KEEP_BATTLE);
+    if (!host && !room.joined) room.joined = now;
+    if (room.joined && now - (room.kept || 0) > 600000) {
+      room.kept = now;
+      cache.put(key, JSON.stringify(room), KEEP_BATTLE);
+    }
+  }
+  if (mine && foe) recordBattle_(room, host ? mine.s : foe.s, host ? foe.s : mine.s, saved[key + '_r']);
+  return { ok: true, battle: battleView_(room, host), foe: foe ? foe.s : null, foeSeen: foe ? Math.max(0, now - foe.t) : null };
+}
+
+function battleView_(room, host) {
+  var foe = host ? room.g : room.h;
+  return {
+    id: room.id, game: room.game, level: room.level, options: room.options, minutes: room.minutes, seed: room.seed,
+    host: host, foe: { id: foe.id, name: foe.name }
+  };
+}
+
+function cleanFinal_(slot, game) {
+  var end = slot.final;
+  if (!isPlain_(end) || typeof end.round !== 'number' || end.round % 1 !== 0 || end.round < 1 || end.round > 9999) return null;
+  if (typeof end.score !== 'number' || !isFinite(end.score) || RESULTS.indexOf(end.result) === -1) return null;
+  // Skor battle Sudoku dan Embun Langit punya hitungan sendiri, jadi batasnya tidak lebih kecil dari 100.000.
+  var score = Math.min(Math.max(GAMES[game].max, 100000), Math.max(0, end.score));
+  var time = typeof end.time === 'number' && end.time >= 0 && end.time <= 3600 ? end.time : 0; // detik sampai tuntas
+  return { round: end.round, score: score, cleared: end.cleared === true, time: time, result: end.result };
+}
+
+/** 'host', 'guest', 'draw', atau '' bila kedua hasil tidak cocok. */
+function battleWinner_(game, host, guest) {
+  if (game === 'tictactoe') {
+    var both = host.result + '-' + guest.result;
+    return { 'win-lose': 'host', 'lose-win': 'guest', 'draw-draw': 'draw' }[both] || '';
+  }
+  if (host.cleared !== guest.cleared) return host.cleared ? 'host' : 'guest';
+  if (host.score !== guest.score) return host.score > guest.score ? 'host' : 'guest';
+  if (!host.cleared || host.time === guest.time) return 'draw';
+  return host.time < guest.time ? 'host' : 'guest'; // sama-sama tuntas: yang lebih cepat
+}
+
+/** Catat ronde yang sudah selesai di kedua sisi, sekali saja. Kegagalan mencatat tidak boleh memutus battle,
+    dan akan dicoba lagi pada sinkronisasi berikutnya. */
+function recordBattle_(room, hostSlot, guestSlot, done) {
+  var host = cleanFinal_(hostSlot, room.game);
+  var guest = cleanFinal_(guestSlot, room.game);
+  if (!host || !guest || host.round !== guest.round || Number(done) >= host.round) return;
+  var winner = battleWinner_(room.game, host, guest);
+  if (!winner) return;
+  try {
+    withLock_(function () {
+      var cache = CacheService.getScriptCache();
+      var key = 'battle_' + room.id + '_r';
+      if (Number(cache.get(key)) >= host.round) return;
+      var sheet = openSheet_(SpreadsheetApp.getActiveSpreadsheet(), SHEET_BATTLES);
+      var known = readRows_(sheet, 1, 2).some(function (row) {
+        return String(row[0]) === room.id && Number(row[1]) === host.round;
+      });
+      if (!known && !overLimit_('record_' + room.h.u, 1, LIMIT_RECORD[0], LIMIT_RECORD[1])) {
+        writeRows_(sheet, [[room.id, host.round, room.h.u, room.g.u, room.game, room.level, Math.round(host.score), Math.round(guest.score), winner, new Date().toISOString()]]);
+      }
+      cache.put(key, String(host.round), KEEP_BATTLE);
+    });
+  } catch (err) {
+    if (!err || !err.busy) console.error(err && err.stack ? err.stack : String(err));
+  }
+}
+
+/* ---------- Peringkat ---------- */
+
+/** game: id game, '<game>-<mode>' untuk game yang rekornya dipisah per mode, atau 'battle'. */
+function handleLeaderboard_(me, body) {
+  var game = String(body.game || '');
+  if (boardKeys_().indexOf(game) === -1) return error_('Peringkat ini tidak ada.', 'unknown');
+  var board = parse_(CacheService.getScriptCache().get('board_' + game)) || buildBoards_(game);
+  var friends = friendsOf_(me.u);
+  var rank = board.ranks.map(function (item) {
+    return item[0];
+  }).indexOf(me.u);
+  return {
+    ok: true,
+    rows: board.top.map(function (item) {
+      var mine = item.u === me.u;
+      return { id: item.id, name: nameOf_(item, mine || friends.indexOf(item.u) !== -1), score: item.score, mine: mine };
+    }),
+    me: rank === -1 ? null : { rank: rank + 1, score: board.ranks[rank][1] }
+  };
+}
+
+function boardKeys_() {
+  var keys = ['battle'];
+  Object.keys(GAMES).forEach(function (id) {
+    keys.push(id);
+    if (GAMES[id].keyByMode) GAMES[id].modes.forEach(function (mode) {
+      keys.push(id + '-' + mode);
+    });
+  });
+  return keys;
+}
+
+/** History cukup dibaca sekali untuk peringkat semua game, lalu masing-masing disimpan di cache. */
+function buildBoards_(wanted) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var lists = wanted === 'battle' ? { battle: battleWins_(ss) } : gameBests_(ss);
+  var people = {};
+  readPeople_(ss).forEach(function (person) {
+    people[person.u] = person;
+  });
+  var values = {};
+  var boards = {};
+  Object.keys(lists).forEach(function (key) {
+    var low = key !== 'battle' && GAMES[Object.prototype.hasOwnProperty.call(GAMES, key) ? key : key.slice(0, key.lastIndexOf('-'))].order === 'low';
+    var ranks = Object.keys(lists[key]).filter(function (userId) {
+      return people[userId];
+    }).map(function (userId) {
+      return [userId, lists[key][userId]];
+    }).sort(function (a, b) {
+      return low ? a[1] - b[1] : b[1] - a[1];
+    }).slice(0, BOARD_RANKS);
+    boards[key] = {
+      ranks: ranks,
+      top: ranks.slice(0, BOARD_ROWS).map(function (item) {
+        return Object.assign({ score: item[1] }, people[item[0]]);
+      })
+    };
+    values['board_' + key] = JSON.stringify(boards[key]);
+  });
+  CacheService.getScriptCache().putAll(values, KEEP_BOARD);
+  return boards[wanted];
+}
+
+/** { <kunci>: { <user_id>: skor terbaik } }, aturannya sama dengan bestScores_. */
+function gameBests_(ss) {
+  var lists = {};
+  boardKeys_().forEach(function (key) {
+    if (key !== 'battle') lists[key] = {};
+  });
+  readRows_(getRequiredSheet_(ss, SHEET_HISTORY), 2, 5).forEach(function (row) {
+    var id = String(row[1]);
+    if (!Object.prototype.hasOwnProperty.call(GAMES, id)) return;
+    var game = GAMES[id];
+    var score = toNumber_(row[4]);
+    if (score === null || score <= 0 || (game.winOnly && String(row[3]) !== 'win')) return;
+    var userId = String(row[0]);
+    var keys = [id];
+    if (game.keyByMode) {
+      if (!lists[id + '-' + row[2]]) return;
+      keys.push(id + '-' + row[2]);
+    }
+    keys.forEach(function (key) {
+      var best = lists[key][userId];
+      if (best === undefined || (game.order === 'high' ? score > best : score < best)) lists[key][userId] = score;
+    });
+  });
+  return lists;
+}
+
+function battleWins_(ss) {
+  var wins = {};
+  readRows_(ss.getSheetByName(SHEET_BATTLES), 3, 7).forEach(function (row) {
+    var winner = row[6] === 'host' ? String(row[0]) : row[6] === 'guest' ? String(row[1]) : '';
+    if (winner) wins[winner] = (wins[winner] || 0) + 1;
+  });
+  return wins;
+}
+
+/* =========================================================
    SESI
    ========================================================= */
 
@@ -629,13 +1390,50 @@ function revokeOtherSessions_(ss, userId, keepHash) {
   var sessions = getRequiredSheet_(ss, SHEET_SESSIONS);
   var last = sessions.getLastRow();
   if (last < 2) return;
+  var gone = [];
   var revoked = sessions.getRange(2, 1, last - 1, 5).getValues().map(function (row) {
-    return [isTrue_(row[4]) || (String(row[1]) === userId && String(row[0]) !== keepHash)];
+    if (isTrue_(row[4])) return [true];
+    var other = String(row[1]) === userId && String(row[0]) !== keepHash;
+    if (other) gone.push(String(row[0]));
+    return [other];
   });
   sessions.getRange(2, 5, revoked.length, 1).setValues(revoked);
+  forgetSessions_(gone);
 }
 
-/** Beberapa jam sekali: buang sesi yang sudah mati dan pangkas Log. Hanya dipanggil di dalam lock. */
+/* poll dan battle dipanggil terus, jadi sesinya diingat sebentar di cache. Aksi lain tetap membaca sheet. */
+
+/** Pemilik token sebagai person_ ditambah until, atau null. */
+function identify_(token) {
+  if (!isTokenLike_(token)) return null;
+  var cache = CacheService.getScriptCache();
+  var key = 'sess_' + hashToken_(token);
+  var saved = cache.get(key);
+  if (saved === REVOKED) return null;
+  var known = parse_(saved);
+  if (known && known.until > Date.now()) return known;
+
+  var session = readSession_(SpreadsheetApp.getActiveSpreadsheet(), token);
+  if (!session) return null;
+  var me = person_(session.user);
+  me.until = Date.parse(session.expiresAt);
+  var keep = Math.min(KEEP_SESSION, Math.floor((me.until - Date.now()) / 1000));
+  // Diperiksa lagi: bisa saja pemainnya keluar saat sheet sedang dibaca.
+  if (keep >= 1 && cache.get(key) !== REVOKED) cache.put(key, JSON.stringify(me), keep);
+  return me;
+}
+
+/** Sesi yang dicabut ditandai, bukan dihapus dari cache, supaya permintaan yang sedang berjalan tidak menghidupkannya lagi. */
+function forgetSessions_(hashes) {
+  if (!hashes.length) return;
+  var values = {};
+  hashes.forEach(function (hash) {
+    values['sess_' + hash] = REVOKED;
+  });
+  CacheService.getScriptCache().putAll(values, KEEP_SESSION * 3);
+}
+
+/** Beberapa jam sekali: buang sesi yang sudah mati, pangkas Log dan Messages. Hanya dipanggil di dalam lock. */
 function cleanUpSometimes_(ss) {
   var cache = CacheService.getScriptCache();
   if (cache.get('cleaned')) return;
@@ -656,9 +1454,14 @@ function cleanUpSometimes_(ss) {
     }
   }
 
-  var log = ss.getSheetByName(SHEET_LOG);
-  var extra = log ? log.getLastRow() - 1 - LOG_KEEP : 0;
-  if (extra > 0) log.deleteRows(2, extra);
+  trimSheet_(ss.getSheetByName(SHEET_LOG), LOG_KEEP);
+  trimSheet_(ss.getSheetByName(SHEET_MESSAGES), MESSAGE_KEEP);
+}
+
+/** Sisakan sekian baris terbaru. */
+function trimSheet_(sheet, keep) {
+  var extra = sheet ? sheet.getLastRow() - 1 - keep : 0;
+  if (extra > 0) sheet.deleteRows(2, extra);
 }
 
 /* =========================================================
@@ -760,6 +1563,12 @@ function writeRows_(sheet, rows) {
     });
   }));
   range.setValues(rows);
+}
+
+/** Semua baris isi, kolom from sampai from + width - 1. sheet boleh null: tabnya belum pernah dibutuhkan. */
+function readRows_(sheet, from, width) {
+  var last = sheet ? sheet.getLastRow() : 0;
+  return last < 2 ? [] : sheet.getRange(2, from, last - 1, width).getValues();
 }
 
 /** Baris terakhir yang cocok, atau null. */

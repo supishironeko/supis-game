@@ -1827,6 +1827,78 @@
   // Rekor dari server bisa datang di tengah permainan.
   document.addEventListener('supis:account', () => shell.setHud('best', Supis.scores.text(ID)));
 
+  /* ---------- AI ----------
+     Baca beberapa baris rintangan di depan, pilih jalur yang paling mudah, lalu lompat atau meluncur tepat waktu.
+     see: jumlah baris yang dibaca. react: jeda sebelum bertindak di baris baru (detik). early: lompat terlalu cepat atau telat (detik).
+     slip: peluang lengah di satu baris. coins: seberapa tertarik mengejar koin. */
+  const BRAIN = {
+    easy: { see: 1, react: 0.42, early: 0.2, slip: 0.12, coins: 0 },
+    medium: { see: 2, react: 0.24, early: 0.13, slip: 0.06, coins: 0.12 },
+    hard: { see: 4, react: 0.1, early: 0.05, slip: 0.012, coins: 0.3 },
+  };
+  const LOOK = 45; // meter, sejauh rintangan masih terbaca di layar
+  const EFFORT = { '.': 0, L: 0.5, H: 0.4 };
+  const brain = { row: null, wait: 0, offset: 0, asleep: false, done: false, lane: 1 };
+
+  /** Baris rintangan yang belum lewat: [{ first, z, end, row: '.T.' }] */
+  function rowsAhead(count) {
+    const rows = [];
+    for (const item of obstacles) {
+      if (item.z + item.def.depth + HIT_Z < dist) continue;
+      if (item.z - dist > LOOK) break;
+      let row = rows[rows.length - 1];
+      if (!row || row.z !== item.z) {
+        if (rows.length === count) break;
+        rows.push((row = { first: item, z: item.z, end: item.z, row: ['.', '.', '.'] }));
+      }
+      for (let i = 0; i < item.span; i++) row.row[item.lane + 1 + i] = item.def.type;
+      row.end = Math.max(row.end, item.z + item.def.depth);
+    }
+    return rows;
+  }
+
+  const coinsNear = (lane, from, to) => pickups.reduce((sum, item) => sum + (item.kind !== 'gone' && item.x === (lane - 1) * LANE && item.z > from && item.z < to ? (item.kind === 'coin' ? 1 : 6) : 0), 0);
+
+  /** Biaya termurah mulai dari jalur `lane` di baris ke-i, beserta jalur yang dipilih. */
+  function cheapest(rows, i, lane, before, from, greed) {
+    if (i === rows.length) return { cost: 0, lane };
+    const { row, z, end } = rows[i];
+    let best = { cost: Infinity, lane };
+    for (let to = 0; to < 3; to++) {
+      if (row[to] === 'T') continue;
+      let cost = Math.abs(to - lane) * 0.3 + EFFORT[row[to]] - greed * coinsNear(to, from + 2, end);
+      if (needed(before, lane, row, to) > (z - from) / speed) cost += 30; // tidak akan sempat
+      cost += cheapest(rows, i + 1, to, row, end, greed).cost;
+      if (cost < best.cost) best = { cost, lane: to };
+    }
+    return best;
+  }
+
+  shell.bot((dt, ai) => {
+    const mind = BRAIN[ai.level];
+    if (!clock) brain.row = null; // ronde baru
+    const rows = rowsAhead(mind.see);
+    if (ending || !rows.length) return;
+    const next = rows[0];
+    if (next.first !== brain.row) {
+      Object.assign(brain, { row: next.first, wait: mind.react * (0.6 + ai.rand() * 0.8), offset: (ai.rand() * 2 - 1) * mind.early, asleep: ai.rand() < mind.slip, done: false });
+      brain.lane = cheapest(rows, 0, runner.lane + 1, '...', dist, mind.coins).lane;
+    }
+    if ((brain.wait -= dt) > 0 || brain.asleep) return;
+    const lane = runner.lane + 1;
+    if (brain.lane !== lane) {
+      if (runner.move >= 1) steer(Math.sign(brain.lane - lane));
+      return;
+    }
+    const type = next.row[lane];
+    const time = ((next.z + next.end) / 2 - dist) / speed + brain.offset;
+    if (brain.done || (type !== 'L' && type !== 'H')) return;
+    if (time > (type === 'L' ? JUMP_TIME / 2 : 0.26)) return;
+    brain.done = true;
+    if (type === 'L') jump();
+    else slide();
+  });
+
   shell.loop(update, render);
   shell.ready();
 })();

@@ -2250,5 +2250,105 @@
 
   /* ---------- Mulai Loop & Siap ---------- */
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  /** Sel tempat peluru akan menempel bila ditembakkan ke sudut ini, memakai langkah yang sama dengan update. */
+  function foresee(angle) {
+    let x = CANNON_X + Math.cos(angle) * 28;
+    let y = CANNON_Y + Math.sin(angle) * 28;
+    let vx = Math.cos(angle) * 7;
+    const vy = Math.sin(angle) * 7;
+    while (y - R > ceilingY) {
+      x += vx;
+      y += vy;
+      if (x - R <= WALL_LEFT) { x = WALL_LEFT + R; vx = Math.abs(vx); }
+      else if (x + R >= WALL_RIGHT) { x = WALL_RIGHT - R; vx = -Math.abs(vx); }
+      const near = Math.floor((y - ceilingY - R) / ROW_H);
+      let hit = null;
+      let best = (R * 1.78) ** 2;
+      for (let r = Math.max(0, near - 1); r <= Math.min(MAX_ROWS - 1, near + 2); r++) {
+        const side = Math.floor((x - cellX(r, 0)) / D);
+        for (let c = Math.max(0, side); c <= Math.min(rowCols(r) - 1, side + 1); c++) {
+          const d2 = grid[r][c] ? (x - cellX(r, c)) ** 2 + (y - cellY(r)) ** 2 : Infinity;
+          if (d2 <= best) { best = d2; hit = [r, c]; }
+        }
+      }
+      if (hit) return findSnapCell(x, y, hit[0], hit[1]);
+    }
+    return findSnapCell(x, ceilingY + R, -1, -1);
+  }
+
+  /** Nilai satu warna di satu sel: yang meletup, yang longsor, bintang, dan bom. */
+  function worth([row, col], color) {
+    const around = getNeighbors(row, col).filter(([r, c]) => grid[r][c]);
+    const kinds = around.map(([r, c]) => grid[r][c]);
+    const tones = color === 'rainbow' ? [...new Set(kinds.filter((k) => k.type === 'normal').map((k) => k.color))] : [color];
+    let value = kinds.filter((k) => k.type === 'star').length * 9 + kinds.filter((k) => k.type === 'bomb').length * 7;
+    const gone = new Set();
+    for (const tone of tones) {
+      const cluster = collectSameColorCluster(row, col, tone);
+      if (cluster.length < 3 && color !== 'rainbow') {
+        value += (cluster.length - 1) * 1.2 + kinds.filter((k) => k.frozen && k.color === tone).length;
+        continue;
+      }
+      for (const [r, c] of cluster) {
+        const cell = grid[r][c];
+        if (cell && cell.frozen) value += 1;
+        else gone.add(r + ',' + c);
+      }
+    }
+    if (!gone.size) return cellY(row) + D >= DANGER_Y ? -40 : value - row * 0.12;
+    // Yang masih tergantung ke langit-langit. Sisanya ikut longsor.
+    const held = new Set();
+    const queue = [];
+    const hold = (r, c) => {
+      const key = r + ',' + c;
+      if (!grid[r][c] || held.has(key) || gone.has(key)) return;
+      held.add(key);
+      queue.push([r, c]);
+    };
+    for (let c = 0; c < rowCols(0); c++) hold(0, c);
+    while (queue.length) for (const [r, c] of getNeighbors(...queue.pop())) hold(r, c);
+    grid.forEach((line, r) => line.forEach((cell, c) => {
+      if (cell && !held.has(r + ',' + c)) value += cell.type === 'star' ? 12 : gone.has(r + ',' + c) ? 1.5 : 2;
+    }));
+    return value + 4;
+  }
+
+  // Menilai beberapa sudut tiap langkah, menukar ramuan bila perlu, lalu memutar kuali ke sudut terbaik.
+  let brain = {};
+  if (Supis.bot) shell.bot((dt, ai) => {
+    if (brain.grid !== grid) brain = { grid, wait: 0.8 };
+    const slack = 1 - ai.skill;
+    if (activeProj || pendingEndCheck || !currentShot) return;
+    brain.wait -= dt;
+    if (!brain.best) Object.assign(brain, { best: { value: -Infinity }, tried: 0, seen: new Map() });
+    const total = Math.round(6 + 100 * ai.skill ** 2);
+    for (let n = 0; n < 3 && brain.tried < total; n++, brain.tried++) {
+      const angle = MIN_ANGLE + (MAX_ANGLE - MIN_ANGLE) * (brain.tried + ai.rand()) / total;
+      const cell = foresee(angle);
+      if (!cell) continue;
+      for (const shot of [currentShot, nextShot]) {
+        const swap = shot !== currentShot;
+        if (swap && (!shot || ai.level === 'easy')) continue;
+        const key = cell + ':' + shot.color;
+        if (!brain.seen.has(key)) brain.seen.set(key, worth(cell, shot.color) + ai.rand() * slack ** 2 * 18);
+        const value = brain.seen.get(key) - (swap ? 0.5 : 0);
+        if (value > brain.best.value) brain.best = { value, angle, swap };
+      }
+    }
+    if (brain.tried < total || brain.wait > 0) return;
+    if (brain.goal === undefined) {
+      if (brain.best.swap) swapShots();
+      brain.goal = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, brain.best.angle + (ai.rand() + ai.rand() - 1) * slack ** 2 * 0.3));
+    }
+    const turn = brain.goal - aimAngle;
+    const most = (0.7 + 2.4 * ai.skill) * dt;
+    aimAngle += Math.max(-most, Math.min(most, turn));
+    if (Math.abs(turn) > most) return;
+    fireShot();
+    brain = { grid, wait: 0.15 + slack * (1 + ai.rand() * 1.5) };
+  });
+
   shell.ready();
 })();

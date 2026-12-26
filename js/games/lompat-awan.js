@@ -1947,6 +1947,90 @@
     drawCanvasHud(ctx, round, t);
   }
 
+  /* ---------- AI ----------
+     Hitung awan mana yang masih terjangkau saat Piko turun, lalu geser ke titik mendaratnya.
+     miss: titik mendarat bisa meleset sejauh ini (piksel), diacak tiap pantulan. every: jeda berpikir (detik).
+     save: peluang ingat memakai Lompat Udara.
+     stars: 0 hanya naik, 1 mengambil bintang yang dekat, 2 tidak melewatkan bintang, menginjak drone,
+     dan memantul lagi di pegas yang sama untuk kombo. */
+  const BRAIN = {
+    easy: { every: 0.3, miss: 140, save: 0.3, stars: 0 },
+    medium: { every: 0.13, miss: 66, save: 0.75, stars: 1 },
+    hard: { every: 0.04, miss: 10, save: 1, stars: 2 },
+  };
+  const brain = { round: null, wait: 0, miss: 0, lastVy: 0, save: true, springs: 0, top: 0, since: 0, x: W / 2 };
+
+  /** Detik sampai Piko turun melewati ketinggian y bila sekarang melaju ke atas secepat vy. */
+  function fallTime(p, vy, y) {
+    const inside = vy * vy + 2 * GRAVITY * (p.y - y);
+    return inside < 0 ? -1 : (vy + Math.sqrt(inside)) / GRAVITY;
+  }
+
+  /** Pijakan terbaik yang masih terjangkau, atau null. */
+  function chooseCloud(vy, stars) {
+    const p = round.player;
+    const star = stars > 1 && round.world.stars.find((item) => !item.collected && item.y > round.camY + 90 && item.y < round.camY + H);
+    let best = null;
+    for (const plat of round.world.platforms) {
+      if (plat.broken || plat.y < round.camY + 6 || plat.y > round.camY + H) continue;
+      const time = fallTime(p, vy, plat.y);
+      if (time < 0.03) continue;
+      if (plat.type === 'storm' && stormState(plat, round.time + time) !== 'safe') continue;
+      const x = plat.type === 'moving' ? plat.baseX + Math.sin((round.time + time) * plat.speed + plat.phase) * plat.range : plat.x;
+      const away = Math.abs(wrapDeltaX(p.x, x));
+      if (away > time * 285 + plat.w * 0.35) continue;
+      let worth = plat.y * 2.2 - away * 0.6 + ({ spring: 75, summit: 500, fragile: -18, storm: -60 }[plat.type] || 0);
+      if (stars > 1 && plat.type === 'spring' && brain.springs < 4) worth += 460;
+      if (star && plat.y > star.y) worth -= 700; // jangan melewati bintang yang belum diambil
+      if (!best || worth > best.worth) best = { plat, x, worth };
+    }
+    if (stars < 2 || vy > 200) return best;
+    for (const d of round.world.drones) {
+      const time = d.alive ? fallTime(p, vy, d.y + 12) : -1;
+      const x = d.baseX + Math.sin((round.time + time) * d.speed + d.phase) * d.range;
+      if (time > 0.05 && d.y > round.camY + 20 && Math.abs(wrapDeltaX(p.x, x)) < time * 260 && !(star && d.y > star.y)) return { plat: d, x, worth: 0 };
+    }
+    return best;
+  }
+
+  function think(dt, ai) {
+    const mind = BRAIN[ai.level];
+    const p = round.player;
+    if (brain.round !== round) Object.assign(brain, { round, wait: 0, miss: 0, lastVy: 0, save: true, springs: 0, top: 0, since: 0, x: p.x }); // ronde baru
+    if (p.vy > brain.lastVy + 200) {
+      brain.miss = (ai.rand() + ai.rand() - 1) * mind.miss;
+      brain.save = ai.rand() < mind.save;
+      brain.springs = p.vy > STOMP_VY ? brain.springs + 1 : 0;
+    }
+    brain.lastVy = p.vy;
+    if (round.maxAlt > brain.top + 20) Object.assign(brain, { top: round.maxAlt, since: round.time });
+    const stars = round.time - brain.since > 5 ? Math.min(1, mind.stars) : mind.stars; // terlalu lama di satu tempat: naik saja
+    if ((brain.wait -= dt) <= 0) {
+      brain.wait = mind.every;
+      const cloud = chooseCloud(p.vy, stars);
+      brain.x = wrapX((cloud ? cloud.x : W / 2) + brain.miss);
+      if (stars && p.vy > 160) {
+        const prize = round.world.stars.concat(round.world.powerups, round.world.coins).find((item) => !item.collected && item.y - p.y > -10 && item.y - p.y < 130 && Math.abs(wrapDeltaX(p.x, item.x)) < 110);
+        if (prize) brain.x = prize.x;
+      }
+      if (p.vy > 0 && !p.power) {
+        // Drone di atas kepala dihindari, yang di bawah kaki boleh diinjak.
+        const drone = round.world.drones.find((d) => d.alive && d.y > p.y + PLAYER_R && d.y < p.y + 110 && Math.abs(wrapDeltaX(p.x, d.x)) < 50);
+        if (drone && stars) brain.x = wrapX(p.x + (wrapDeltaX(p.x, drone.x) > 0 ? -90 : 90));
+      }
+      // Lompat Udara: penyelamat saat jatuh, atau tambahan tinggi di puncak lompatan bila ada awan yang lebih atas.
+      if (p.airReady && !p.power && brain.save) {
+        const lost = p.vy < -60 && !cloud;
+        const higher = stars === 1 && p.vy < 120 && p.vy > -60 && chooseCloud(Math.max(p.vy + 260, DASH_VY), stars);
+        if (lost || (higher && (!cloud || higher.plat.y > cloud.plat.y + 60))) ai.press('Space');
+      }
+    }
+    const dx = wrapDeltaX(p.x, brain.x);
+    ai.hold('ArrowLeft', dx < -7);
+    ai.hold('ArrowRight', dx > 7);
+  }
+  if (Supis.bot) shell.bot(think);
+
   shell.loop((dt) => {
     const keys = shell.keys;
     updateRound(round, dt, {

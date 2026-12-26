@@ -318,6 +318,7 @@ const mockShell = {
   options: { diff: 'normal' },
   setHud(id, val) { hudState[id] = val; },
   onKey(fn) { keyHandler = fn; },
+  bot() {},
   loop(up, ren) { loopUpdate = up; loopRender = ren; },
   ready() { mountConfig.onReady(); },
   finish(res) { finishedEnd = res; mockShell.state = 'over'; },

@@ -2324,6 +2324,119 @@
     ctx.restore();
   }
 
+  /* ---------- AI ----------
+     Tiap masuk kotak baru (atau tertahan di tempat): sebar jalur ke seluruh labirin lewat kotak yang aman dari penjaga, lalu menuju butir terdekat.
+     margin: selisih waktu minimal terhadap penjaga di tiap kotak (detik). blind: peluang lupa melihat penjaga.
+     stray: peluang salah belok. rest: peluang berhenti berpikir sebentar. dash: Lompat Kilat saat terjepit.
+     hunt: 1 mengejar penjaga yang ketakutan, 2 juga menyimpan Lentera Super sampai penjaga berkumpul. */
+  const BRAIN = {
+    easy: { margin: 0.02, blind: 0.5, stray: 0.34, rest: 0.18, dash: 0.15, hunt: 0 },
+    medium: { margin: 0.15, blind: 0.12, stray: 0.1, rest: 0.05, dash: 0.6, hunt: 1 },
+    hard: { margin: 0.18, blind: 0.01, stray: 0.008, rest: 0.02, dash: 1, hunt: 2 },
+  };
+  const NAMES = Object.keys(DIRS);
+  const brain = { cell: '', rest: 0, stay: 0 };
+  const cellOf = (who) => [clampCell(who.x, COLS), clampCell(who.y, ROWS)];
+  const clampCell = (value, size) => Math.max(0, Math.min(size - 1, Math.floor(value)));
+
+  const dotAt = (i) => dots[Math.floor(i / COLS)][i % COLS];
+
+  /** Jarak dari satu kotak ke semua kotak lain. allow(kotak, langkah) menyaring kotak yang boleh dilewati. */
+  function spread([c0, r0], allow) {
+    const steps = new Int16Array(COLS * ROWS).fill(-1);
+    const from = new Int16Array(COLS * ROWS).fill(-1);
+    const line = [r0 * COLS + c0];
+    steps[line[0]] = 0;
+    for (const i of line) {
+      const c = i % COLS;
+      const r = Math.floor(i / COLS);
+      for (const d of DIR_LIST) {
+        if (!canEnterCell(c + d.dx, r + d.dy, c, r, true, false)) continue;
+        const next = (r + d.dy) * COLS + ((c + d.dx + COLS) % COLS); // terowongan menyambung kiri dan kanan
+        if (steps[next] >= 0 || (allow && !allow(next, steps[i] + 1))) continue;
+        steps[next] = steps[i] + 1;
+        from[next] = i;
+        line.push(next);
+      }
+    }
+    return { steps, from, line };
+  }
+
+  /** Detik tercepat penjaga mana pun sampai di tiap kotak. */
+  function guardTimes() {
+    const pace = (LEVELS[currentLevelIdx].ghostSpeed || 3.8) * diff.ghostMult;
+    const times = new Float32Array(COLS * ROWS).fill(99);
+    for (const g of ghosts) {
+      if (g.state !== 'active') continue;
+      const { steps } = spread(cellOf(g));
+      for (let i = 0; i < times.length; i++) if (steps[i] >= 0) times[i] = Math.min(times[i], g.releaseTimer + (steps[i] - 0.6) / pace);
+    }
+    return times;
+  }
+
+  /** Kotak tujuan: penjaga yang ketakutan, relik, atau butir terdekat yang jalurnya aman. */
+  function chooseCell(map, mind) {
+    if (mind.hunt && superTimer > 0.8) {
+      let near = null;
+      for (const g of ghosts) {
+        const [c, r] = cellOf(g);
+        const steps = map.steps[r * COLS + c];
+        if (g.state === 'frightened' && steps > 0 && steps < Math.min(9, superTimer * 4) && (!near || steps < near.steps)) near = { steps, i: r * COLS + c };
+      }
+      if (near) return near.i;
+    }
+    if (relic && mind.hunt && map.steps[relic.r * COLS + relic.c] > 0) return relic.r * COLS + relic.c;
+    const left = map.line.filter((i) => map.steps[i] > 0 && dotAt(i) > 0);
+    if (mind.hunt < 2 || superTimer > 0) return left[0];
+    const lantern = left.find((i) => dotAt(i) === 2);
+    const crowd = ghosts.filter((g) => g.state === 'active' && Math.hypot(g.x - player.x, g.y - player.y) < 6).length;
+    if (lantern !== undefined && crowd > 1 && map.steps[lantern] < 7) return lantern;
+    return left.find((i) => dotAt(i) === 1) || lantern;
+  }
+
+  function think(dt, ai) {
+    const mind = BRAIN[ai.level];
+    if (readyFreeze > 0 || !player) {
+      brain.cell = '';
+      brain.rest = 0;
+      return;
+    }
+    if ((brain.rest -= dt) > 0) return;
+    const [c, r] = cellOf(player);
+    const key = c + ',' + r + (superTimer > 0 ? 's' : '');
+    const guards = ghosts.filter((g) => g.state === 'active' && Math.hypot(g.x - player.x, g.y - player.y) < 2.4);
+    brain.stay += dt;
+    if (key === brain.cell && brain.stay < 0.25 && !(guards.length && mind.margin > 0.1)) return;
+    brain.cell = key;
+    brain.stay = 0;
+    if (ai.rand() < mind.rest) {
+      brain.rest = 0.25 + ai.rand() * 0.35;
+      return;
+    }
+    const open = NAMES.filter((name) => canEnterCell(c + DIRS[name].dx, r + DIRS[name].dy, c, r, true, false));
+    if (ai.rand() < mind.stray) {
+      setDesiredDir(open[Math.floor(ai.rand() * open.length)]);
+      return;
+    }
+
+    const times = guardTimes();
+    const lazy = ai.rand() < mind.blind;
+    const safe = (i, steps) => lazy || times[i] > steps / PLAYER_BASE_SPEED + mind.margin;
+    const map = spread([c, r], safe);
+    let to = chooseCell(map, mind);
+    if (to === undefined) {
+      // Tidak ada butir yang aman: lari ke kotak yang paling lama aman.
+      to = map.line.reduce((best, i) => (times[i] - map.steps[i] * 0.05 > times[best] - map.steps[best] * 0.05 ? i : best), map.line[0]);
+      if (guards.length && map.line.length < 6 && player.invulnTimer <= 0 && ai.rand() < mind.dash) ai.press('Space');
+    }
+    while (map.steps[to] > 1) to = map.from[to];
+    const dc = ((to % COLS) - c + COLS + 1) % COLS - 1;
+    const dr = Math.floor(to / COLS) - r;
+    const name = NAMES.find((item) => DIRS[item].dx === dc && DIRS[item].dy === dr);
+    if (name) setDesiredDir(name);
+  }
+  if (Supis.bot) shell.bot(think);
+
   /* ---------- Inisialisasi ---------- */
   loadLevel(0, false);
   shell.loop(update, render);

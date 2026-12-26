@@ -1309,5 +1309,28 @@
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Menekan saat lantai hampir sejajar. Bedanya dengan mesin: waktu tekannya selalu meleset sedikit.
+  const brain = { clock: 0, level: 0, error: 0, pass: 0 };
+
+  shell.bot((dt, ai) => {
+    if (clock < brain.clock) brain.level = 0;
+    brain.clock = clock;
+    if (ending) return;
+    if (brain.level !== moving.level) {
+      brain.level = moving.level;
+      const spread = 0.182 - 0.165 * ai.skill; // detik
+      brain.error = (ai.rand() + ai.rand() + ai.rand() - 1.5) * 2 * spread;
+      brain.pass = ai.rand() < (1 - ai.skill) * 0.5 ? 1 : 0; // ragu, tunggu lewat sekali lagi
+    }
+    const speed = (moving.offset - moving.lastOffset) / dt;
+    if (!speed) return;
+    const left = -moving.offset / speed; // detik sampai sejajar, negatif bila sudah lewat
+    if (left > brain.error || left < brain.error - 0.05) return;
+    if (brain.pass-- > 0) brain.error = brain.error < 0 ? -brain.error : brain.error;
+    else press();
+  });
+
   shell.ready();
 })();

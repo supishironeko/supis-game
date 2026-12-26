@@ -1434,5 +1434,90 @@
 
   shell.onKey(handleKey);
   shell.loop(update, render);
+  /* ---------- AI ---------- */
+
+  // Hanya memakai yang terlihat: angka yang sudah terbuka, bendera, dan jumlah ranjau.
+  const brain = { grid: null, wait: 0, goal: null };
+
+  /** { safe, mines, risk }: kotak yang pasti aman, pasti ranjau, dan perkiraan bahaya kotak lain di tepi. */
+  function deduce(useSubsets) {
+    const safe = new Set();
+    const mines = new Set();
+    const risk = new Map();
+    const clues = [];
+    for (const cell of grid.flat()) {
+      if (!cell.revealed || cell.coral || !cell.adj) continue;
+      const hidden = [];
+      let need = cell.adj;
+      forNeighbors(cell.r, cell.c, (nb) => {
+        if (nb.flagged) need--;
+        else if (!nb.coral && !nb.revealed) hidden.push(nb);
+      });
+      if (hidden.length) clues.push({ hidden, need });
+    }
+    for (let changed = true; changed;) {
+      const before = safe.size + mines.size;
+      for (const clue of clues) {
+        clue.need -= clue.hidden.filter((cell) => mines.has(cell)).length;
+        clue.hidden = clue.hidden.filter((cell) => !mines.has(cell) && !safe.has(cell));
+        if (clue.need <= 0) for (const cell of clue.hidden) safe.add(cell);
+        else if (clue.need === clue.hidden.length) for (const cell of clue.hidden) mines.add(cell);
+      }
+      changed = safe.size + mines.size > before;
+      if (changed || !useSubsets) continue;
+      for (const a of clues) {
+        for (const b of clues) {
+          if (!a.hidden.length || b.hidden.length <= a.hidden.length || !a.hidden.every((cell) => b.hidden.includes(cell))) continue;
+          const rest = b.hidden.filter((cell) => !a.hidden.includes(cell));
+          if (b.need === a.need) for (const cell of rest) safe.add(cell);
+          else if (b.need - a.need === rest.length) for (const cell of rest) mines.add(cell);
+        }
+      }
+      changed = safe.size + mines.size > before;
+    }
+    for (const { hidden, need } of clues) for (const cell of hidden) risk.set(cell, Math.max(risk.get(cell) || 0, need / hidden.length));
+    return { safe, mines, risk };
+  }
+
+  function pickAction(ai) {
+    const hidden = grid.flat().filter((cell) => !cell.coral && !cell.revealed && !cell.flagged);
+    const any = (list) => list[Math.floor(ai.rand() * list.length)];
+    if (!revealedSafe) return { cell: grid[cursorR][cursorC], act: digCell };
+    if (ai.rand() < (1 - ai.skill) ** 2 * 0.16) return { cell: any(hidden), act: digCell }; // salah hitung
+    const { safe, mines, risk } = deduce(ai.level !== 'easy');
+    const near = (list) => [...list].sort((a, b) => Math.hypot(a.r - cursorR, a.c - cursorC) - Math.hypot(b.r - cursorR, b.c - cursorC))[0];
+    if (mines.size && ai.rand() < 0.3) return { cell: near(mines), act: toggleFlag };
+    if (safe.size) return { cell: near(safe), act: digCell };
+    if (radars > 0 && ai.level !== 'easy') return { act: activateRadar };
+    const elsewhere = (totalMines - flaggedCount - mines.size) / Math.max(1, hidden.length - mines.size);
+    let best = null;
+    for (const cell of hidden) {
+      if (mines.has(cell)) continue;
+      const value = (risk.has(cell) ? risk.get(cell) : elsewhere) + ai.rand() * (1 - ai.skill) * 0.4;
+      if (!best || value < best.value) best = { cell, value, act: digCell };
+    }
+    return best;
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.grid !== grid) Object.assign(brain, { grid, wait: 0.8, goal: null });
+    brain.wait -= dt;
+    if (brain.wait > 0) return;
+    if (!brain.goal) {
+      brain.goal = pickAction(ai);
+      brain.wait = (4.2 - 3.8 * ai.skill) * (0.6 + 0.8 * ai.rand());
+      return;
+    }
+    const { cell, act } = brain.goal;
+    if (cell && (cell.r !== cursorR || cell.c !== cursorC)) {
+      cursorR += Math.sign(cell.r - cursorR);
+      cursorC += Math.sign(cell.c - cursorC);
+      brain.wait = 0.07;
+      return;
+    }
+    brain.goal = null;
+    act(cursorR, cursorC);
+  });
+
   shell.ready();
 })();

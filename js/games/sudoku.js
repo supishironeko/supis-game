@@ -14,6 +14,7 @@
   const ALL_DIGITS = 0x1ff;
   const TIME_LIMIT_MS = 250; // batas total pembuatan puzzle
   const NODE_LIMIT = 3000; // batas langkah satu kali pengecekan solusi
+  const BATTLE_TRIES = 4; // battle: batasnya jumlah percobaan, supaya hasilnya sama di perangkat cepat dan lambat
 
   const rowOf = (i) => Math.floor(i / 9);
   const colOf = (i) => i % 9;
@@ -107,12 +108,15 @@
   }
 
   /** Hapus angka satu per satu selama solusinya tetap tunggal.
-      Bila waktu habis, puzzle yang ada tetap sah, hanya petunjuknya lebih banyak. */
-  function generate(level) {
+      Bila waktu habis, puzzle yang ada tetap sah, hanya petunjuknya lebih banyak.
+      isBattle: tidak melihat jam, jadi benih acak yang sama selalu menghasilkan puzzle yang sama. */
+  function generate(level, isBattle) {
     const { min, max } = LEVELS[level];
-    const deadline = performance.now() + TIME_LIMIT_MS;
+    const deadline = isBattle ? Infinity : performance.now() + TIME_LIMIT_MS;
     let best = null;
+    let tries = 0;
     do {
+      tries++;
       const solution = search(new Array(81).fill(0), { limit: 1, random: true }).solution;
       const givens = solution.slice();
       const target = min + Math.floor(Math.random() * (max - min + 1));
@@ -124,7 +128,7 @@
         else givens[i] = solution[i];
       }
       if (!best || count < best.count) best = { level, givens, solution, count, revealed: false, solved: false };
-    } while (best.count > max && performance.now() < deadline);
+    } while (best.count > max && performance.now() < deadline && !(isBattle && tries >= BATTLE_TRIES));
     return best;
   }
 
@@ -504,6 +508,30 @@
     shell.setHud('filled', countFilled(values) + '/81');
   }
 
+  /* ---------- Battle ---------- */
+
+  const PUBLISH_MS = 1500;
+  let publishedAt = -PUBLISH_MS;
+  let publishTimer = 0;
+  let published = '';
+
+  /** Nilai battle: kotak kosong yang sudah terisi benar. Teman hanya menerima letak yang terisi, tanpa angkanya. */
+  function report() {
+    shell.live(puzzle.revealed ? 0 : values.filter((value, i) => !puzzle.givens[i] && value === puzzle.solution[i]).length);
+    if (!shell.net.active || publishTimer) return;
+    publishTimer = setTimeout(publish, Math.max(0, publishedAt + PUBLISH_MS - performance.now()));
+  }
+
+  function publish() {
+    publishTimer = 0;
+    if (!puzzle || !shell.net.active) return;
+    const mask = values.map((value, i) => (puzzle.givens[i] ? 1 : value ? 2 : 0)).join('');
+    if (mask === published) return;
+    published = mask;
+    publishedAt = performance.now();
+    shell.net.publish({ mask });
+  }
+
   /* ---------- Aksi pemain ---------- */
 
   function canPlay() {
@@ -530,6 +558,7 @@
     }
     render();
     save();
+    report();
   }
 
   function rejectGiven() {
@@ -664,6 +693,7 @@
     showTime();
     revealing = true;
     puzzle.revealed = true;
+    report();
     say('Ini solusinya.');
     render();
     revealTimer = setTimeout(finishGiveUp, REVEAL_MS);
@@ -725,7 +755,7 @@
     // Restart memakai tingkat puzzle itu sendiri, walau pilihan di layar akhir sudah diganti.
     if (reason === 'restart' && puzzle) restartPuzzle();
     else if (reason === 'start' && options.resume === 'continue') continuePuzzle(options.difficulty);
-    else newPuzzle(options.difficulty);
+    else newPuzzle(options.difficulty, reason === 'battle');
     view.inert = false;
     showLevel(puzzle.level);
     select(selected);
@@ -733,11 +763,12 @@
     showTime();
     saving = !puzzle.detached;
     if (saving) writeSave();
+    report();
   }
 
-  function newPuzzle(level) {
+  function newPuzzle(level, isBattle) {
     saveKey = profileKey();
-    puzzle = generate(level);
+    puzzle = generate(level, isBattle);
     clock.reset();
     resetRound();
     sayHelp();
@@ -876,6 +907,52 @@
     showTime();
     if (performance.now() - savedAt > SAVE_EVERY_MS) save();
   }, 250);
+
+  /* ---------- AI ---------- */
+
+  // AI tahu solusinya, jadi yang dibatasi kecepatannya: mencari satu kotak selama pemain biasa,
+  // mulai dari kotak yang paling mudah, dan sesekali salah isi lalu memperbaikinya.
+  const HARDER = { easy: 1, medium: 1.2, hard: 1.45 };
+  const brain = { puzzle: null, wait: 0, target: -1, digit: 0, slips: [] };
+
+  const candidatesAt = (i) => digitsIn(ALL_DIGITS & ~PEERS[i].reduce((mask, j) => (values[j] ? mask | (1 << (values[j] - 1)) : mask), 0));
+
+  /** Kotak berikutnya: memperbaiki yang salah bila sudah waktunya, atau kotak kosong yang paling mudah di dekat kotak terakhir. */
+  function pickCell(ai) {
+    for (const slip of brain.slips) slip.left -= 1;
+    const empty = values.flatMap((value, i) => (value ? [] : i));
+    const slip = brain.slips.findIndex((item) => item.left <= 0 || !empty.length);
+    if (slip >= 0) return { i: brain.slips.splice(slip, 1)[0].i, effort: 0.7 };
+    let best = null;
+    for (const i of empty) {
+      const options = candidatesAt(i).length;
+      const cost = options * 3 + Math.hypot(rowOf(i) - rowOf(selected), colOf(i) - colOf(selected)) * 0.4 + ai.rand() * 3;
+      if (!best || cost < best.cost) best = { i, cost, effort: 0.6 + 0.2 * Math.min(4, options) };
+    }
+    return best;
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.puzzle !== puzzle) Object.assign(brain, { puzzle, wait: 0.5, target: -1, slips: [] });
+    brain.wait -= dt;
+    if (brain.wait > 0 || !canPlay()) return;
+    if (brain.target >= 0) {
+      enter(brain.digit);
+      brain.target = -1;
+      brain.wait = 0.5;
+      return;
+    }
+    const next = pickCell(ai);
+    if (!next) return;
+    const right = puzzle.solution[next.i];
+    const others = candidatesAt(next.i).filter((digit) => digit !== right);
+    const slips = values[next.i] === 0 && others.length > 0 && ai.rand() < (1 - ai.skill) * 0.2;
+    brain.target = next.i;
+    brain.digit = slips ? others[Math.floor(ai.rand() * others.length)] : right;
+    if (slips) brain.slips.push({ i: next.i, left: 2 + Math.floor(ai.rand() * 5) });
+    select(next.i);
+    brain.wait = (24.6 - 20 * ai.skill) * HARDER[puzzle.level] * next.effort * (0.6 + 0.8 * ai.rand());
+  });
 
   shell.ready();
 })();

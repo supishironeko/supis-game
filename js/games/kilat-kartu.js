@@ -2398,5 +2398,68 @@
     render
   );
 
+  /* ---------- AI ---------- */
+
+  // seen: simbol yang benar-benar pernah terlihat di tiap tempat. AI tidak membaca kartu yang tertutup,
+  // bisa lupa, dan bisa salah tempat setelah kartu bergeser.
+  const brain = { round: null, wait: 0, seen: new Map(), trail: null, peeked: false };
+  const slotOf = (card) => card.col + ',' + card.row;
+
+  /** Semua kartu sedang terlihat: hanya sebagian yang sempat diingat. */
+  function memorize(ai, amount) {
+    const hidden = round.cards.filter((card) => !card.matched);
+    for (const card of hidden) if (ai.rand() < amount / hidden.length) brain.seen.set(slotOf(card), card.symbol);
+  }
+
+  function followSwap(ai) {
+    if (!round.swapTrail || round.swapTrail === brain.trail) return;
+    brain.trail = round.swapTrail;
+    const [a, b] = round.cards.filter((card) => card.swapAnim).map(slotOf);
+    if (!b || ai.rand() > ai.skill) return; // tidak sempat memperhatikan
+    const [first, second] = [brain.seen.get(a), brain.seen.get(b)];
+    brain.seen.set(a, second);
+    brain.seen.set(b, first);
+  }
+
+  /** Kartu yang akan dibuka: pasangan yang diingat, atau yang belum pernah dilihat. */
+  function pickCard(ai) {
+    const closed = round.cards.filter((card) => !card.matched && !card.open && !card.locked);
+    const known = (card) => brain.seen.get(slotOf(card));
+    const isSecond = round.first && !round.second;
+    const mates = isSecond
+      ? closed.filter((card) => known(card) === round.first.symbol)
+      : closed.filter((card) => known(card) && closed.some((other) => other !== card && known(other) === known(card)));
+    if (mates.length) return mates.find((card) => card.bomb > 0) || mates[0];
+    const fresh = closed.filter((card) => !known(card));
+    const list = fresh.length ? fresh : closed;
+    return list[Math.floor(ai.rand() * list.length)];
+  }
+
+  shell.bot((dt, ai) => {
+    if (brain.round !== round) {
+      Object.assign(brain, { round, wait: 0.5, trail: null, peeked: false });
+      brain.seen.clear();
+      memorize(ai, 0.4 + 5.5 * ai.skill);
+    }
+    followSwap(ai);
+    if ((round.flashPeekTimer > 0) !== brain.peeked) {
+      brain.peeked = !brain.peeked;
+      if (brain.peeked) memorize(ai, 5 * ai.skill);
+    }
+    if (round.revealTimer > 0 || round.swapTimer > 0 || round.flashPeekTimer > 0) return;
+    if (round.mismatchTimer > 0 && ai.level !== 'hard') return;
+    brain.wait -= dt;
+    if (brain.wait > 0) return;
+    const emit = (type, data, pitch) => handleEvent(shell, type, data, pitch);
+    if (!round.first && round.peekCharge >= round.peekMax && activatePeek(round, emit)) return;
+    const card = pickCard(ai);
+    if (!card || !flipCard(round, card, emit)) return;
+    if (ai.rand() < 0.35 + 0.65 * ai.skill) brain.seen.set(slotOf(card), card.symbol);
+    const isTurnOver = !(round.first && !round.second);
+    if (isTurnOver) for (const slot of [...brain.seen.keys()]) if (ai.rand() < (1 - ai.skill) * 0.14) brain.seen.delete(slot);
+    brain.wait = (isTurnOver ? 2.6 - 1.6 * ai.skill : 1.8 - 1.5 * ai.skill) * (0.7 + 0.6 * ai.rand());
+    if (!round.done) syncHud(shell, round);
+  });
+
   shell.ready();
 })();
