@@ -1,0 +1,6 @@
+﻿[data-game="rally-bukit"] .stage-canvas {
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}

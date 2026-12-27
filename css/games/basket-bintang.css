@@ -1,0 +1,13 @@
+﻿[data-game="basket-bintang"] .stage { position:relative;touch-action:none;user-select:none }
+[data-game="basket-bintang"] .stage-canvas {cursor:crosshair;touch-action:none}
+.bb-status,.bb-tip {
+  position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font:800 clamp(11px,1.15vw,15px) system-ui;pointer-events:none;
+  color:#ffed99;background:#111032ee;border:1px solid #ffd276;
+  border-radius:20px;padding:5px 11px;
+}
+.bb-status {top:2.5%}
+.bb-tip {bottom:2.5%;color:white;border-color:#7deffc}
+@media(max-width:599px){
+ [data-game="basket-bintang"] .stage-canvas {--w:3 !important;--h:4 !important}
+}

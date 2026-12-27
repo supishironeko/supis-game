@@ -375,6 +375,9 @@
 }
 .stage-frame:has(.level-mission) { position: relative; }
 .overlay:has(.level-mission) { position: absolute; inset: 0; overflow-y: auto; align-items: safe center; }
+/* Kartu yang lebih tinggi dari layar game: tombol Start dan Lanjut tetap terlihat, isinya yang digulir. */
+.overlay:has(.level-mission) .overlay-card { overflow: clip; }
+.overlay:has(.level-mission) .overlay-card > .overlay-actions { position: sticky; bottom: 0; z-index: 3; background: inherit; }
 @media (max-height: 540px), (max-width: 359px) {
   .level-mission { margin: 6px 8px 0; font-size: .84rem; }
   .level-mission strong { margin-top: 4px; font-size: .91rem; }
@@ -557,7 +560,7 @@ kbd {
 }
 
 /* HP pendek: kartu Game Over dipadatkan supaya tetap muat di layar bersama gold, skin, dan pilihannya. */
-@media (max-width: 599px) and (max-height: 700px) and (orientation: portrait) {
+@media (max-width: 599px) and (max-height: 860px) and (orientation: portrait) {
   .overlay { padding: 6px; }
   .overlay-title { padding: 9px 12px; font-size: 1.2rem; }
   .overlay-badge { padding-block: 3px; }

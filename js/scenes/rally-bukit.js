@@ -1,0 +1,8 @@
+﻿(function(){
+  'use strict';
+  const tire=(x,y)=>`<circle cx="${x}" cy="${y}" r="13" fill="#17263a" stroke="#2f3b5f" stroke-width="3"/><circle cx="${x}" cy="${y}" r="7" fill="#fff2cd"/><circle cx="${x}" cy="${y}" r="4" fill="#494567"/>`;
+  Supis.scenes.define('rally-bukit',{
+    screen:()=>`<defs><linearGradient id="rbSun" x2="0" y2="1"><stop stop-color="#1489d9"/><stop offset=".72" stop-color="#fcf6b0"/><stop offset="1" stop-color="#f8b83f"/></linearGradient></defs><rect x="-120" y="-75" width="440" height="300" fill="url(#rbSun)"/><circle cx="148" cy="38" r="26" fill="#fff6bc"/><path d="M-40 90L36 18L72 78L110 29L207 102V185H-40Z" fill="#529ac1"/><path d="M19 34L36 18L49 40L34 32L30 37Z" fill="white"/><path d="M-12 106Q30 73 92 103T208 60V165H-12Z" fill="#2f8560"/><path d="M-15 104Q62 163 216 70V175H-15Z" stroke="#a0ed3c" stroke-width="9" fill="#81402f"/><g transform="translate(87 74) rotate(-22)"><rect x="-45" y="-6" width="91" height="23" rx="5" fill="#62dc3e" stroke="#12243c" stroke-width="4"/><rect x="-25" y="-25" width="47" height="20" rx="3" fill="#67f6fc" stroke="#142641" stroke-width="4"/><rect x="-30" y="-29" width="54" height="5" fill="#ddfb48"/><rect x="34" y="-4" width="13" height="9" fill="#ffffbb"/>${tire(-27,19)}${tire(27,19)}</g><path d="M11 94L38 88M15 83L30 80" stroke="white" stroke-width="4"/>${[0,1,2].map(i=>`<circle cx="${142+i*22}" cy="${68-i*9}" r="8" fill="#fc9b17" stroke="#ffef68" stroke-width="3"/>`).join('')}`,
+    panel:`<path d="M0 15H196" stroke="#8dd73e" stroke-width="4"/><g transform="scale(.75)">${tire(46,17)}${tire(220,17)}</g><path d="M79 5L90 13L79 21M94 5L105 13L94 21M109 5L120 13L109 21" stroke="#ffca36" fill="none" stroke-width="4"/>`
+  });
+})();

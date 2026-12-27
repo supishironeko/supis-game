@@ -1,0 +1,50 @@
+[data-game="tenis-meja"] .stage { position: relative; touch-action: none; user-select: none; overflow: hidden }
+[data-game="tenis-meja"] .stage-canvas { cursor: grab; touch-action: none; -webkit-touch-callout: none }
+[data-game="tenis-meja"] .stage-canvas:active { cursor: grabbing }
+.tm-board {
+  position: absolute; top: 2.5%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%;
+  display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 4px;
+  padding: 4px; border-radius: 14px; pointer-events: none; color: #f4fbff;
+  font: 800 clamp(11px, 1.15vw, 15px) system-ui;
+  background: linear-gradient(#152244f2, #0a1228f2); border: 1px solid #ffffff30;
+  box-shadow: 0 6px 18px #0006, inset 0 1px 0 #ffffff33;
+}
+.tm-name { padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center }
+.tm-board.is-small .tm-name { display: none }
+.tm-board.is-small { grid-template-columns: auto auto }
+.tm-point {
+  min-width: 1.9em; padding: 2px 6px; border-radius: 9px; text-align: center; color: #10204a;
+  font-size: 1.45em; font-weight: 900; font-variant-numeric: tabular-nums;
+  background: linear-gradient(#ffffff, #cfe2ff); box-shadow: inset 0 -2px 0 #0002;
+}
+.tm-board[data-serve="us"] .tm-point:nth-child(2), .tm-board[data-serve="them"] .tm-point:nth-child(3) { background: linear-gradient(#fff0b0, #ffc23d) }
+.tm-board[data-final="ya"] { border-color: #ffcf4a; box-shadow: 0 0 0 2px #ffcf4a55, 0 0 22px #ffb43c88 }
+.tm-tip {
+  position: absolute; bottom: 2.5%; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font: 800 clamp(11px, 1.15vw, 15px) system-ui; color: #fff; padding: 6px 13px; border-radius: 20px;
+  background: #0a1228ea; border: 1px solid #ffffff55;
+}
+.tm-tip[hidden] { display: none }
+.tm-tip[data-spin="atas"] { border-color: #ff9a3d; color: #ffd0a0; box-shadow: 0 0 14px #ff9a3d66 }
+.tm-tip[data-spin="bawah"] { border-color: #4fc3ff; color: #c2ebff; box-shadow: 0 0 14px #4fc3ff66 }
+.tm-tip[data-spin="samping"] { border-color: #d58bff; color: #efd6ff; box-shadow: 0 0 14px #d58bff66 }
+.tm-call {
+  position: absolute; top: 14%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0;
+  font: 900 clamp(19px, 3.4vw, 46px) system-ui; letter-spacing: .01em; color: #fff;
+  text-shadow: 0 2px 0 #0b1430, 0 0 18px #0b1430, 0 0 4px #0b1430; transition: opacity .22s;
+}
+.tm-call.is-on { opacity: 1; animation: tm-pop .3s cubic-bezier(.2, 1.7, .4, 1) }
+.tm-call[data-tone="hebat"] { color: #8dffc4; font-size: clamp(15px, 2.3vw, 30px) }
+.tm-call[data-tone="redup"] { color: #d3def2; font-size: clamp(14px, 2vw, 26px) }
+.tm-call[data-tone="smes"] { color: #ffdf5e; font-size: clamp(26px, 5vw, 66px); font-style: italic }
+.tm-call[data-tone="poin"] { color: #ffe27a }
+.tm-call[data-tone="jurus"] { color: #ffb3f0; font-size: clamp(16px, 2.7vw, 36px) }
+.tm-veil {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, #0000 45%, #050a1ecc 100%);
+}
+@keyframes tm-pop { from { transform: scale(.55) } }
+@media (prefers-reduced-motion: reduce) { .tm-call.is-on { animation: none } }
+@media (max-width: 599px) {
+  [data-game="tenis-meja"] .stage-canvas { --w: 3 !important; --h: 4 !important }
+}
