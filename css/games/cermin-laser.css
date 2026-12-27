@@ -1,0 +1,66 @@
+/* Cermin Laser - ungu gelap, kaca, dan cahaya neon. */
+
+body[data-game="cermin-laser"] {
+  --night: #241038;
+  --night-soft: #4b2a6b;
+  --neon: #ff6bd6;
+  --neon-deep: #8a1468;
+  --paper: #fffaff;
+
+  background:
+    radial-gradient(circle at 15% 10%, rgba(214, 51, 168, 0.24), transparent 42%),
+    radial-gradient(circle at 88% 20%, rgba(69, 217, 255, 0.22), transparent 44%),
+    linear-gradient(180deg, #fff4fc 0%, #f3e2f5 58%, #e4cdea 100%);
+  color: var(--night);
+}
+
+body[data-game="cermin-laser"] .play-head h1 { color: var(--night); }
+body[data-game="cermin-laser"] .play-head p:not(.notice) { color: #5a4466; }
+body[data-game="cermin-laser"] .hud-label { color: #8a1468; font-weight: 600; }
+body[data-game="cermin-laser"] .hud-value { color: var(--night); }
+
+body[data-game="cermin-laser"] .btn-tool {
+  border-color: var(--night);
+  background: var(--paper);
+  color: var(--night);
+}
+
+body[data-game="cermin-laser"] .btn-tool:hover:not(:disabled) { background: #ffe0f6; }
+
+body[data-game="cermin-laser"] .btn-tool:disabled {
+  border-color: rgba(36, 16, 56, 0.24);
+  background: rgba(255, 250, 255, 0.5);
+  color: rgba(36, 16, 56, 0.45);
+}
+
+body[data-game="cermin-laser"] .stage-frame {
+  border-color: var(--night);
+  background: var(--night);
+  box-shadow: 0 0 0 2px var(--neon), 0 14px 30px rgba(36, 16, 56, 0.3);
+}
+
+body[data-game="cermin-laser"] .stage-frame:has(.stage-canvas) { background: var(--night); }
+body[data-game="cermin-laser"] .stage-canvas { touch-action: none; cursor: pointer; }
+body[data-game="cermin-laser"] .overlay { background: rgba(16, 6, 30, 0.66); }
+
+body[data-game="cermin-laser"] .overlay-card {
+  border-color: var(--night);
+  background: var(--paper);
+  color: var(--night);
+  box-shadow: 0 0 0 2px var(--neon), 0 16px 34px rgba(16, 6, 30, 0.42);
+}
+
+body[data-game="cermin-laser"] .overlay[data-kind="ready"] .overlay-card { --sign: var(--night); --sign-on: #ffd0f3; }
+body[data-game="cermin-laser"] .overlay-title { border-bottom: 3px solid var(--neon); }
+body[data-game="cermin-laser"] .level-select { border: 1px solid rgba(255, 107, 214, 0.5); background: var(--night-soft); color: #ffffff; }
+body[data-game="cermin-laser"] .level-select b { color: var(--neon); }
+
+body[data-game="cermin-laser"] .how-to {
+  padding: 16px 18px;
+  border: 2px solid rgba(36, 16, 56, 0.18);
+  border-radius: var(--radius-m);
+  background: rgba(255, 250, 255, 0.9);
+}
+
+body[data-game="cermin-laser"] .how-to dt { color: var(--neon-deep); font-weight: 600; }
+body[data-game="cermin-laser"] .map-head { border-bottom: 3px solid var(--neon); background: var(--night); color: #ffffff; }

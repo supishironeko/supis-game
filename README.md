@@ -1,11 +1,16 @@
 # SUPIS GAME
 
-SUPIS GAME berisi 54 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
+SUPIS GAME berisi 59 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
 | Game | Cara menang atau mencetak skor |
 | --- | --- |
+| [Hoki Neon](games/hoki-neon.html) | 3D. Hoki meja penuh cahaya melawan 50 robot jagoan |
+| [Heli Penolong](games/heli-penolong.html) | Terbangkan helikopter, angkat warga, dan padamkan api di 50 misi |
+| [Parkir Kilat](games/parkir-kilat.html) | Geser mobil yang menghalangi dan keluarkan mobilmu dari 50 parkiran |
+| [Cermin Laser](games/cermin-laser.html) | Putar cermin, campur warna sinar, dan nyalakan kristal di 50 ruang |
+| [Solitaire Istana](games/solitaire-istana.html) | Solitaire aturan resmi yang selalu bisa diselesaikan, sambil memugar istana di 50 babak |
 | [Tenis Meja](games/tenis-meja.html) | 3D. Baca putaran bola dan kalahkan 50 penantang di lima arena |
 | [Basket Bintang](games/basket-bintang.html) | 3D. Kejar kombo bersih di 50 lapangan |
 | [Rally Bukit](games/rally-bukit.html) | Taklukkan 50 bukit terjal tanpa terbalik dan kehabisan bensin |
@@ -72,7 +77,7 @@ SUPIS GAME berisi 54 game arcade yang bisa dimainkan di browser. Masuk dengan us
 - Semua game memberi gold sesuai skornya. Tarifnya tertulis di toko.
 - Hadiah harian, tiga misi per hari, roda keberuntungan, level pemain, dan prestasi. Aturannya di [HADIAH.md](docs/HADIAH.md).
 - Beranda dengan panggung game unggulan, rak per kategori, pencarian, favorit, dan tombol Kejutkan aku.
-- Toko menyediakan 208 skin untuk 52 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
+- Toko menyediakan 228 skin untuk 57 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
 - Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.

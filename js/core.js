@@ -256,6 +256,7 @@
   const STEP = 1 / 60;
   const END_GUARD_MS = 450;
   const GAME_KEYS = ['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  const LAST_CALL = 2500; // ms, lihat lastCall
 
   /** Pasang game ke elemen #game. Lihat docs/ARCHITECTURE.md untuk semua opsi. */
   Supis.mount = function (config) {
@@ -270,6 +271,7 @@
     const keys = new Set();
 
     let state = 'ready';
+    let bell = null; // bel battle sedang berbunyi, lihat lastCall
     let playedMs = 0; // waktu bermain ronde ini, tanpa jeda
     let playingSince = 0;
     let guardUntil = 0;
@@ -561,6 +563,8 @@
       playingSince = performance.now();
       state = next;
       root.dataset.state = next;
+      bell = null;
+      delete root.dataset.bell;
       if (next !== 'playing') keys.clear();
       if (pauseButton) {
         pauseButton.disabled = next !== 'playing' && next !== 'paused';
@@ -649,12 +653,36 @@
       begin('battle');
     }
 
+    const hudScore = () => ('score' in hudValues ? readNumber(hudValues.score) : campaign ? 0 : null);
+
+    /** Bel battle. Kendali berhenti, tetapi gerak yang sudah berjalan boleh selesai sebentar: animasi skakmat, bola yang
+        masih melayang, atau kereta terakhir. Bila berujung menang, rondenya tetap tuntas.
+        true selama masih ditunggu. Sesudahnya panggil timeUp(). */
+    function lastCall() {
+      if (!campaign || !hasLoop || state !== 'playing') return false;
+      if (!bell) {
+        bell = { until: performance.now() + LAST_CALL, score: hudScore() };
+        root.dataset.bell = 'true';
+        keys.clear();
+        // Lepaskan seretan dan tombol yang masih ditahan, sama seperti jeda lalu lanjut.
+        if (config.onPause) config.onPause();
+        if (config.onResume) config.onResume();
+      }
+      return performance.now() < bell.until;
+    }
+
+    for (const type of ['pointerdown', 'pointermove', 'touchstart', 'click']) {
+      window.addEventListener(type, (event) => {
+        if (bell && frame.contains(event.target)) event.stopImmediatePropagation();
+      }, true);
+    }
+
     /** Waktu battle habis: skor saat ini jadi hasil rondenya. */
     function timeUp() {
       if (state !== 'playing' && state !== 'paused') return;
       if (state === 'playing' && config.onPause) config.onPause();
       if (state === 'paused') setState('playing');
-      const score = 'score' in hudValues ? readNumber(hudValues.score) : campaign ? 0 : null;
+      const score = hudScore();
       finish({ result: campaign ? 'lose' : 'over', title: 'Waktu habis', score, track: score !== null });
     }
 
@@ -671,6 +699,8 @@
         track : false bila ronde ini tidak perlu masuk riwayat */
     function finish(end) {
       if (state !== 'playing') return false;
+      // Sesudah bel hanya kemenangan yang mengubah hasil. Skornya tidak pernah lebih kecil dari saat bel berbunyi.
+      if (bell && end.result !== 'win') end = { result: 'lose', title: 'Waktu habis', score: Math.max(bell.score, end.score || 0) };
       setState('over');
       if (!samePlayer()) return false;
       const won = campaign && end.result === 'win';
@@ -759,7 +789,7 @@
 
     /* Input: keyboard dan tombol sentuh masuk lewat jalur yang sama */
     function press(code, info) {
-      if (state !== 'playing') return false;
+      if (state !== 'playing' || bell) return false;
       keys.add(code);
       let handled = false;
       for (const handler of keyHandlers) handled = handler(code, info) === true || handled;
@@ -793,7 +823,9 @@
         if (performance.now() < guardUntil) holdGuard();
         return;
       }
-      if (press(event.code, { repeat: event.repeat, virtual: false, key: event.key })) event.preventDefault();
+      const used = press(event.code, { repeat: event.repeat, virtual: false, key: event.key });
+      // Selama bermain, Spasi dan panah tidak menggulir halaman walau gamenya tidak memakainya.
+      if (used || (state === 'playing' && !onControl && GAME_KEYS.includes(event.code))) event.preventDefault();
       else if (event.code === 'KeyF' && !event.repeat && !isTyping(event.target) && !document.querySelector('dialog[open]')) setFull(!full); // game yang memakai F didahulukan
     });
     window.addEventListener('pointerdown', () => {
@@ -854,7 +886,7 @@
         if (state === 'playing') {
           pending += elapsed;
           while (pending >= STEP - 1e-6 && state === 'playing') {
-            if (thinker) think(STEP);
+            if (thinker && !bell) think(STEP);
             if (state !== 'playing') break;
             update(STEP);
             pending -= STEP;
@@ -905,7 +937,7 @@
 
     const host = {
       root, stage, frame, toolbar, game, campaign, options, optionDefs, hudValues, readNumber,
-      begin, beginBattle, timeUp, pause, resume, toReady,
+      begin, beginBattle, lastCall, timeUp, pause, resume, toReady,
       get state() { return state; },
       get canThink() { return Boolean(thinker); },
       get level() { return campaign ? campaign.level : 1; },

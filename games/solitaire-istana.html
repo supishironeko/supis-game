@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Solitaire Istana - SUPIS GAME</title>
+  <meta name="description" content="Main Solitaire Istana di browser: susun kartu solitaire dan pugar istana di 50 babak.">
+  <meta name="theme-color" content="#062c35">
+  <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SUPIS GAME">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Solitaire Istana - SUPIS GAME">
+  <meta property="og:description" content="Main Solitaire Istana di browser: susun kartu solitaire dan pugar istana di 50 babak.">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/tokens.css?v=15">
+  <link rel="stylesheet" href="../css/style.css?v=15">
+  <link rel="stylesheet" href="../css/games.css?v=15">
+  <link rel="stylesheet" href="../css/games/solitaire-istana.css?v=15">
+  <link rel="stylesheet" href="../css/battle.css?v=15">
+  <link rel="stylesheet" href="../css/social.css?v=15">
+  <link rel="stylesheet" href="../css/rewards.css?v=15">
+  <script src="../js/config.js?v=15"></script>
+  <script src="../js/gate.js?v=15"></script>
+</head>
+<body class="page-game" data-game="solitaire-istana">
+  <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
+
+  <main class="play-layout wrap">
+    <div class="play-head">
+      <h1>Solitaire Istana</h1>
+      <p>Susun kartu solitaire dan pugar istana di 50 babak.</p>
+      <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
+    </div>
+
+    <section id="game" aria-label="Area permainan Solitaire Istana"></section>
+
+    <div class="play-info">
+      <section class="how-to" aria-labelledby="how-to-title">
+        <h2 id="how-to-title">Cara bermain</h2>
+        <h3>Tujuan</h3>
+        <p>Susun seluruh 52 kartu ke 4 tumpukan fondasi dari As (A) hingga Raja (K) sesuai jenisnya. Di 7 kolom meja, kartu disusun menurun berselang warna merah dan hitam, dan kolom kosong hanya boleh diisi Raja (K). Setiap babak yang tuntas ikut memugar Istana Nusantara di latar hingga megah sempurna.</p>
+        <h3>Kontrol</h3>
+        <dl>
+          <div class="for-keyboard">
+            <dt>Keyboard</dt>
+            <dd>Panah untuk berpindah kolom, <kbd>Spasi</kbd> atau <kbd>Enter</kbd> untuk memindah kartu atau membuka stok, <kbd>Z</kbd> untuk Urungkan, <kbd>H</kbd> untuk Petunjuk, dan <kbd>A</kbd> untuk Kirim Otomatis.</dd>
+          </div>
+          <div>
+            <dt>Mouse / sentuh</dt>
+            <dd>Ketuk kartu untuk memindah otomatis, atau seret satu kartu maupun tumpukan ke kolom tujuan. Ketuk tumpukan stok di kiri atas atau tombol bawah untuk mengambil kartu, Urungkan, Petunjuk, dan Selesaikan Otomatis.</dd>
+          </div>
+          <div>
+            <dt>Jeda</dt>
+            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <h3>Skor</h3>
+        <p>Membuka kartu tertutup memberi +15, memindah dari buangan ke meja +10, dan menaikkan kartu ke fondasi +30 ditambah bonus beruntun. Setiap kartu hanya dihitung sekali per pencapaian, ditambah bonus kemenangan, efisiensi langkah, dan kecepatan di akhir babak.</p>
+        <p data-gold-rule></p>
+        <h3>Akhir permainan</h3>
+        <p>Babak selesai dengan kemenangan saat ke-52 kartu tersusun lengkap di 4 fondasi (1 sampai 3 bintang sesuai langkah). Babak 1 sampai 3 memakai Ambil 1, sedangkan Babak 4 sampai 5 memakai Ambil 3. Jika buntu, gunakan Urungkan atau Restart.</p>
+      </section>
+      <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+  </footer>
+
+  <script src="../js/core.js?v=15"></script>
+  <script src="../js/sound.js?v=15"></script>
+  <script src="../js/account.js?v=15"></script>
+  <script src="../js/wallet.js?v=15"></script>
+  <script src="../js/campaign.js?v=15"></script>
+  <script src="../js/skins.js?v=15"></script>
+  <script src="../js/navigation.js?v=15"></script>
+  <script src="../js/social.js?v=15"></script>
+  <script src="../js/rtc.js?v=15"></script>
+  <script src="../js/social-ui.js?v=15"></script>
+  <script src="../js/rewards.js?v=15"></script>
+  <script src="../js/battle.js?v=15"></script>
+  <script src="../js/pwa.js?v=15"></script>
+  <script src="../js/skins/solitaire-istana.js?v=15"></script>
+  <script src="../js/games/solitaire-istana.js?v=15"></script>
+</body>
+</html>

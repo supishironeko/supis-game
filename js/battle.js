@@ -14,6 +14,7 @@
   const COUNTDOWN = 3;
   const FOE_GONE = 30000; // teman dianggap terputus
   const GRACE = 20000; // menunggu hasil teman setelah waktu habis
+  const AI_GRACE = 4000; // menunggu hasil AI, lebih lama dari bel di core.js
   const INVITE_WAIT = 120000;
   const REACTIONS = ['😂', '🔥', '👍', '😭', '😎'];
   const AI_NAMES = { easy: 'Robo Santai', medium: 'Robo Tangguh', hard: 'Robo Jago' };
@@ -37,6 +38,7 @@
 
   function attachBot(host) {
     document.documentElement.classList.add('is-bot');
+    const ring = () => (host.lastCall() ? setTimeout(ring, 100) : host.timeUp()); // bel: gerak terakhir boleh selesai
     let live = 0;
     let sentAt = 0;
     const rule = RULES[host.game.id] || {};
@@ -48,7 +50,7 @@
       if (type === 'start') host.beginBattle(round);
       else if (type === 'pause') host.pause();
       else if (type === 'resume') host.resume();
-      else if (type === 'time') host.timeUp();
+      else if (type === 'time') ring();
     });
     return {
       active: true,
@@ -404,12 +406,13 @@
         if (room.stopFoe) room.stopFoe();
       }
       if (!room.doneMine) {
+        if (host.lastCall()) return; // kemenangan yang sudah terjadi boleh menyelesaikan animasinya
         room.doneMine = true;
         host.timeUp();
         if (!room.mine) room.mine = { score: room.live.me, cleared: false };
         settle();
       }
-      if (!room.doneFoe && room.left < -(room.kind === 'friend' ? GRACE / 1000 : 1.5)) {
+      if (!room.doneFoe && room.left < -(room.kind === 'friend' ? GRACE : AI_GRACE) / 1000) {
         room.doneFoe = true;
         settle();
       }
@@ -425,7 +428,7 @@
       room.result = end.result;
       showScores();
       if (room.changed) room.changed(true);
-      if (room.doneMine) return; // waktunya habis, tick() yang melanjutkan
+      if (room.doneMine || room.left <= 0) return; // waktunya habis, tick() yang melanjutkan
       if (rule.once || (game.id === 'sudoku' && attempt.cleared)) {
         room.doneMine = true;
         settle();

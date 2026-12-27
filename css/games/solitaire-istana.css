@@ -1,0 +1,219 @@
+/* Solitaire Istana - Tema Meja Zamrud Kerajaan dan Pemugaran Istana Nusantara. */
+
+body[data-game="solitaire-istana"] {
+  --istana-dark: #072226;
+  --istana-mid: #0f4c45;
+  --istana-gold: #e2ad38;
+  --istana-gold-bright: #ffe27a;
+  --istana-cream: #fcf7eb;
+
+  background:
+    radial-gradient(circle at 16% 12%, rgba(255, 226, 122, 0.28), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(15, 118, 110, 0.18), transparent 44%),
+    linear-gradient(180deg, #eff6f2 0%, #dcebe3 55%, #c7dfd5 100%);
+  color: var(--istana-dark);
+}
+
+body[data-game="solitaire-istana"] .play-head h1 {
+  color: var(--istana-dark);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+body[data-game="solitaire-istana"] .play-head p:not(.notice) {
+  color: #1f4f4b;
+}
+
+body[data-game="solitaire-istana"] .hud-label {
+  color: #245c56;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="solitaire-istana"] .hud-value {
+  color: var(--istana-dark);
+}
+
+body[data-game="solitaire-istana"] .btn-tool {
+  border-color: var(--istana-mid);
+  background: #ffffff;
+  color: var(--istana-dark);
+}
+
+body[data-game="solitaire-istana"] .btn-tool:hover:not(:disabled) {
+  background: #e3f4ee;
+  border-color: var(--istana-gold);
+}
+
+body[data-game="solitaire-istana"] .btn-tool:disabled {
+  border-color: rgba(15, 76, 69, 0.24);
+  background: rgba(255, 255, 255, 0.5);
+  color: rgba(15, 76, 69, 0.45);
+}
+
+body[data-game="solitaire-istana"] .stage-frame {
+  border-color: #2c1a0c;
+  background: #0b2b22;
+  box-shadow:
+    0 0 0 2px var(--istana-gold),
+    0 12px 28px rgba(7, 34, 38, 0.28);
+}
+
+body[data-game="solitaire-istana"] .stage-frame:has(.stage-canvas) {
+  background: #0b2b22;
+}
+
+body[data-game="solitaire-istana"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+body[data-game="solitaire-istana"] .overlay {
+  background: rgba(7, 24, 24, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="solitaire-istana"] .overlay-card {
+  border-color: var(--istana-dark);
+  background: var(--istana-cream);
+  color: var(--istana-dark);
+  box-shadow:
+    0 0 0 2px var(--istana-gold-bright),
+    0 16px 34px rgba(7, 24, 24, 0.44);
+}
+
+body[data-game="solitaire-istana"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--istana-mid);
+  --sign-on: #fff8e2;
+}
+
+body[data-game="solitaire-istana"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #147a4c;
+  --sign-on: #fffdf5;
+}
+
+body[data-game="solitaire-istana"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #a82a36;
+  --sign-on: #fff6f7;
+}
+
+body[data-game="solitaire-istana"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #1c4e63;
+  --sign-on: #f2fbff;
+}
+
+body[data-game="solitaire-istana"] .overlay-title {
+  border-bottom: 3px solid var(--istana-gold);
+}
+
+body[data-game="solitaire-istana"] .level-select {
+  background: var(--istana-mid);
+  color: #fff8e4;
+  border: 1px solid rgba(255, 226, 122, 0.5);
+}
+
+body[data-game="solitaire-istana"] .level-select b {
+  color: var(--istana-gold-bright);
+}
+
+body[data-game="solitaire-istana"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffd454 0%, #dc9818 100%);
+  color: #211200;
+  border-color: #2c1a0c;
+}
+
+body[data-game="solitaire-istana"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffe27d 0%, #e8a724 100%);
+}
+
+body[data-game="solitaire-istana"] .how-to {
+  background: rgba(255, 253, 246, 0.9);
+  padding: 16px 18px;
+  border: 2px solid rgba(15, 76, 69, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="solitaire-istana"] .how-to h2,
+body[data-game="solitaire-istana"] .how-to h3 {
+  color: var(--istana-mid);
+}
+
+body[data-game="solitaire-istana"] .how-to dt {
+  color: #7d4c0e;
+  font-weight: 600;
+}
+
+body[data-game="solitaire-istana"] .level-map {
+  border-color: var(--istana-dark);
+  background: var(--istana-cream);
+  color: var(--istana-dark);
+}
+
+body[data-game="solitaire-istana"] .map-head {
+  background: var(--istana-mid);
+  color: #fff7df;
+  border-bottom: 3px solid var(--istana-gold);
+}
+
+body[data-game="solitaire-istana"] .level-tile {
+  background: #14574e;
+  border-color: var(--istana-dark);
+}
+
+body[data-game="solitaire-istana"] .level-tile[aria-current] {
+  background: #b8323e;
+  box-shadow: 0 0 0 3px var(--istana-gold-bright);
+}
+
+@media (max-width: 599px) {
+  body[data-game="solitaire-istana"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--istana-gold),
+      0 6px 16px rgba(7, 34, 38, 0.22);
+  }
+  body[data-game="solitaire-istana"] .overlay {
+    padding: 8px;
+  }
+  body[data-game="solitaire-istana"] .overlay:has(.level-mission) {
+    position: static;
+    inset: auto;
+    overflow: visible;
+  }
+  body[data-game="solitaire-istana"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.18rem;
+  }
+  body[data-game="solitaire-istana"] .level-mission {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    line-height: 1.28;
+  }
+  body[data-game="solitaire-istana"] .level-mission strong {
+    margin-top: 4px;
+    font-size: 0.92rem;
+  }
+  body[data-game="solitaire-istana"] .overlay-text {
+    margin-top: 5px;
+    font-size: 0.82rem;
+    line-height: 1.28;
+  }
+  body[data-game="solitaire-istana"] .arena-option {
+    margin-top: 6px;
+  }
+  body[data-game="solitaire-istana"] .overlay-skin {
+    min-height: 34px;
+    margin-top: 4px;
+    font-size: 0.84rem;
+  }
+  body[data-game="solitaire-istana"] .overlay-actions {
+    padding: 8px 12px 10px;
+  }
+  body[data-game="solitaire-istana"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="solitaire-istana"] .how-to {
+    padding: 12px 14px;
+  }
+}

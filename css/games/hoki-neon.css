@@ -1,0 +1,47 @@
+[data-game="hoki-neon"] .stage { position: relative; touch-action: none; user-select: none; overflow: hidden }
+[data-game="hoki-neon"] .stage-canvas { cursor: none; touch-action: none; -webkit-touch-callout: none }
+[data-game="hoki-neon"] #game:not([data-state="playing"]) .stage-canvas { cursor: default }
+.hk-board {
+  position: absolute; top: 2%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%;
+  display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 5px; padding: 4px;
+  border-radius: 14px; pointer-events: none; color: #fff; font: 800 clamp(11px, 1.1vw, 15px) system-ui;
+  background: #080720e6; border: 1px solid #ffffff38; box-shadow: 0 0 22px #6a4bff66, inset 0 0 14px #6a4bff33;
+}
+.hk-name { padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center }
+.hk-point {
+  min-width: 1.9em; padding: 1px 6px; border-radius: 9px; text-align: center; font-size: 1.45em; font-weight: 900;
+  font-variant-numeric: tabular-nums; background: #000a; color: var(--me); border: 1px solid; box-shadow: 0 0 12px -2px;
+}
+.hk-point:nth-child(3) { color: var(--foe) }
+.hk-board[data-final="ya"] { border-color: #ffd84a; box-shadow: 0 0 0 2px #ffd84a55, 0 0 24px #ffb43caa }
+.hk-board.is-wide { left: 1.5%; transform: none }
+.hk-board.is-small .hk-name { display: none }
+.hk-board.is-small { grid-template-columns: auto auto }
+.hk-meter {
+  position: absolute; left: 50%; bottom: 1.6%; width: min(34%, 220px); height: 7px; margin-left: calc(min(34%, 220px) / -2);
+  border-radius: 6px; overflow: hidden; background: #0009; border: 1px solid #ffffff44; pointer-events: none;
+}
+.hk-meter[hidden], .hk-tip[hidden] { display: none }
+.hk-bar { height: 100%; background: linear-gradient(90deg, var(--me), #fff); transform: scaleX(0); transform-origin: left; transition: transform .15s }
+.hk-meter[data-full="ya"] { box-shadow: 0 0 14px #ffb43c }
+.hk-meter[data-full="ya"] .hk-bar { background: linear-gradient(90deg, #ff7a1a, #ffe14a) }
+.hk-tip {
+  position: absolute; bottom: 4.6%; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font: 800 clamp(11px, 1.1vw, 15px) system-ui; color: #fff; padding: 5px 13px; border-radius: 20px;
+  background: #080720e6; border: 1px solid #ffffff55;
+}
+.hk-call {
+  position: absolute; top: 34%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0; color: #fff;
+  font: 900 clamp(18px, 3vw, 40px) system-ui; text-shadow: 0 2px 0 #0b0628, 0 0 20px #0b0628, 0 0 5px #0b0628; transition: opacity .22s;
+}
+.hk-call.is-on { opacity: 1; animation: hk-pop .32s cubic-bezier(.2, 1.7, .4, 1) }
+.hk-call[data-tone="gol"] { font-size: clamp(32px, 6vw, 78px); color: #fff; text-shadow: 0 0 8px #fff, 0 0 26px #2ff0ff, 0 0 60px #7a5bff, 0 4px 0 #1c1060 }
+.hk-call[data-tone="super"] { top: 20%; font-size: clamp(18px, 3vw, 38px); font-style: italic; color: #ffd24a; text-shadow: 0 0 22px #ff5a1f, 0 3px 0 #5a1404 }
+.hk-call[data-tone="jurus"] { font-size: clamp(16px, 2.5vw, 34px); color: #ff9ae0 }
+.hk-call[data-tone="redup"] { font-size: clamp(15px, 2.2vw, 28px); color: #cfd6f5 }
+.hk-glare { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(ellipse at 50% 45%, transparent 30%, var(--c, #fff) 130%) }
+@keyframes hk-pop { from { transform: scale(.5) } }
+@media (prefers-reduced-motion: reduce) { .hk-call.is-on { animation: none } }
+@media (max-width: 599px) {
+  [data-game="hoki-neon"] .stage-canvas { --w: 3 !important; --h: 4 !important }
+}

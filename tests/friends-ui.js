@@ -314,7 +314,9 @@ async function chatPanel(page, base, size) {
   await page.click('.social-toast[data-kind="chat"] .btn');
   await page.waitForSelector('.chat-panel:visible');
   assert.equal(await page.locator('.social-toast').count(), 0);
-  assert.equal(await page.locator('.nav-friends .nav-news').innerText().then((text) => text.trim()[0]), '1', 'chat jadi terbaca');
+  // Chat baru dianggap terbaca setelah isinya selesai dimuat, jadi tunggu lencananya turun.
+  await page.waitForFunction(() => document.querySelector('.nav-friends .nav-news').innerText.trim()[0] === '1', null, { timeout: 5000 })
+    .catch(() => assert.fail('chat harus jadi terbaca'));
   assert.deepEqual(await page.evaluate(() => fake.social.calls.pop()), ['pace', 4000]);
   await targets(page, '.chat-panel');
   await page.fill('#chat-input', 'Siap!');

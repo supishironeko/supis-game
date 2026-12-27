@@ -37,7 +37,6 @@
       title: 'Hoki Neon',
       category: 'olahraga',
       tagline: 'Hoki meja penuh cahaya melawan 50 jagoan arena.',
-      draft: true, // rilis v15
       levels: 50,
       scores: [{ key: 'hoki-neon', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -53,7 +52,6 @@
       title: 'Solitaire Istana',
       category: 'strategi',
       tagline: 'Susun kartu solitaire dan pugar istana di 50 babak.',
-      draft: true, // rilis v15
       levels: 50,
       scores: [{ key: 'solitaire-istana', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -69,7 +67,6 @@
       title: 'Parkir Kilat',
       category: 'puzzle',
       tagline: 'Geser mobil yang menghalangi dan keluarkan mobilmu dari 50 parkiran.',
-      draft: true, // rilis v15
       levels: 50,
       scores: [{ key: 'parkir-kilat', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 110, max: 35 },
@@ -85,7 +82,6 @@
       title: 'Cermin Laser',
       category: 'puzzle',
       tagline: 'Putar cermin, belokkan laser, dan nyalakan kristal di 50 ruang.',
-      draft: true, // rilis v15
       levels: 50,
       scores: [{ key: 'cermin-laser', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 110, max: 35 },
@@ -101,7 +97,6 @@
       title: 'Heli Penolong',
       category: 'refleks',
       tagline: 'Terbangkan helikopter dan selamatkan warga di 50 misi.',
-      draft: true, // rilis v15
       levels: 50,
       scores: [{ key: 'heli-penolong', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 130, max: 35 },

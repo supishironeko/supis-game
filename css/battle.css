@@ -216,3 +216,22 @@
 .is-bot, .is-bot body { height: 100%; overflow: hidden; background: var(--carpet-deep); }
 .is-bot :is(#site-nav, .play-head, .play-info, .site-footer, .game-bar, .controls, .overlay) { display: none !important; }
 .is-bot :is(.play-layout, .play-layout.wrap) { display: block !important; width: 100%; max-width: none; height: 100vh; margin: 0; padding: 0 !important; }
+
+/* Bel: waktu habis, gerak terakhir masih boleh selesai (lastCall di core.js). */
+:is(.arena, .is-bot) #game[data-bell] .stage-frame::after {
+  content: "Waktu habis!";
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 50%;
+  padding: 5px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--coin);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

@@ -1,0 +1,67 @@
+/* Parkir Kilat - aspal malam, garis kuning, dan lampu parkir. */
+
+body[data-game="parkir-kilat"] {
+  --asphalt: #1b2238;
+  --asphalt-soft: #33405f;
+  --lane: #ffc928;
+  --lane-deep: #6b4a00;
+  --paper: #fffaf0;
+
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 201, 40, 0.32), transparent 42%),
+    radial-gradient(circle at 88% 20%, rgba(63, 141, 240, 0.18), transparent 44%),
+    linear-gradient(180deg, #fff9e8 0%, #f6ebcb 58%, #ecdcae 100%);
+  color: var(--asphalt);
+}
+
+body[data-game="parkir-kilat"] .play-head h1 { color: var(--asphalt); }
+body[data-game="parkir-kilat"] .play-head p:not(.notice) { color: #4a4b58; }
+body[data-game="parkir-kilat"] .hud-label { color: #6b4a00; font-weight: 600; }
+body[data-game="parkir-kilat"] .hud-value { color: var(--asphalt); }
+
+body[data-game="parkir-kilat"] .btn-tool {
+  border-color: var(--asphalt);
+  background: var(--paper);
+  color: var(--asphalt);
+}
+
+body[data-game="parkir-kilat"] .btn-tool:hover:not(:disabled) { background: #ffeaa6; }
+
+body[data-game="parkir-kilat"] .btn-tool:disabled {
+  border-color: rgba(27, 34, 56, 0.24);
+  background: rgba(255, 250, 240, 0.5);
+  color: rgba(27, 34, 56, 0.45);
+}
+
+body[data-game="parkir-kilat"] .stage-frame {
+  border-color: var(--asphalt);
+  background: var(--asphalt);
+  box-shadow: 0 0 0 2px var(--lane), 0 14px 30px rgba(27, 34, 56, 0.3);
+}
+
+body[data-game="parkir-kilat"] .stage-frame:has(.stage-canvas) { background: var(--asphalt); }
+body[data-game="parkir-kilat"] .stage-canvas { touch-action: none; cursor: grab; }
+body[data-game="parkir-kilat"] .stage-canvas:active { cursor: grabbing; }
+body[data-game="parkir-kilat"] .overlay { background: rgba(14, 19, 36, 0.66); }
+
+body[data-game="parkir-kilat"] .overlay-card {
+  border-color: var(--asphalt);
+  background: var(--paper);
+  color: var(--asphalt);
+  box-shadow: 0 0 0 2px var(--lane), 0 16px 34px rgba(8, 12, 26, 0.42);
+}
+
+body[data-game="parkir-kilat"] .overlay[data-kind="ready"] .overlay-card { --sign: var(--asphalt); --sign-on: #ffe27a; }
+body[data-game="parkir-kilat"] .overlay-title { border-bottom: 3px solid var(--lane); }
+body[data-game="parkir-kilat"] .level-select { border: 1px solid rgba(255, 201, 40, 0.5); background: var(--asphalt-soft); color: #ffffff; }
+body[data-game="parkir-kilat"] .level-select b { color: var(--lane); }
+
+body[data-game="parkir-kilat"] .how-to {
+  padding: 16px 18px;
+  border: 2px solid rgba(27, 34, 56, 0.18);
+  border-radius: var(--radius-m);
+  background: rgba(255, 252, 244, 0.9);
+}
+
+body[data-game="parkir-kilat"] .how-to dt { color: var(--lane-deep); font-weight: 600; }
+body[data-game="parkir-kilat"] .map-head { border-bottom: 3px solid var(--lane); background: var(--asphalt); color: #ffffff; }
