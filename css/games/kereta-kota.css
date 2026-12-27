@@ -1,0 +1,7 @@
+﻿[data-game="kereta-kota"] .stage-canvas {
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-game="kereta-kota"] .stage-frame { background: #123448; }

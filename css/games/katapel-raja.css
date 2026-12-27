@@ -1,0 +1,6 @@
+﻿[data-game="katapel-raja"] .stage-canvas {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+[data-game="katapel-raja"] .stage-canvas:active { cursor: grabbing; }
