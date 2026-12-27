@@ -1,0 +1,225 @@
+/* Domino Raja - Tema Meja Gaple Zamrud, Kayu Pos Ronda, dan Aksen Emas Kerajaan. */
+
+body[data-game="domino-raja"] {
+  --meja-dark: #072026;
+  --meja-mid: #0e4742;
+  --kayu-dark: #331b0b;
+  --emas: #e5ae37;
+  --emas-cerah: #ffe37d;
+  --krem: #fbf6e9;
+
+  background:
+    radial-gradient(circle at 15% 12%, rgba(255, 224, 125, 0.28), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(14, 116, 110, 0.18), transparent 44%),
+    linear-gradient(180deg, #eff6f2 0%, #dcebe3 55%, #c9dfd6 100%);
+  color: var(--meja-dark);
+}
+
+body[data-game="domino-raja"] .play-head h1 {
+  color: var(--meja-dark);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+body[data-game="domino-raja"] .play-head p:not(.notice) {
+  color: #214e4a;
+}
+
+body[data-game="domino-raja"] .hud-label {
+  color: #275e58;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="domino-raja"] .hud-value {
+  color: var(--meja-dark);
+}
+
+body[data-game="domino-raja"] .btn-tool {
+  border-color: var(--meja-mid);
+  background: #ffffff;
+  color: var(--meja-dark);
+}
+
+body[data-game="domino-raja"] .btn-tool:hover:not(:disabled) {
+  background: #e3f4ee;
+  border-color: var(--emas);
+}
+
+body[data-game="domino-raja"] .btn-tool:disabled {
+  border-color: rgba(14, 71, 66, 0.24);
+  background: rgba(255, 255, 255, 0.5);
+  color: rgba(14, 71, 66, 0.45);
+}
+
+body[data-game="domino-raja"] .stage-frame {
+  border-color: var(--kayu-dark);
+  background: #0b241d;
+  box-shadow:
+    0 0 0 2px var(--emas),
+    0 12px 28px rgba(7, 32, 38, 0.28);
+}
+
+body[data-game="domino-raja"] .stage-frame:has(.stage-canvas) {
+  background: #0b241d;
+}
+
+body[data-game="domino-raja"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+body[data-game="domino-raja"] .overlay {
+  background: rgba(7, 24, 22, 0.7);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="domino-raja"] .overlay-card {
+  border-color: var(--meja-dark);
+  background: var(--krem);
+  color: var(--meja-dark);
+  box-shadow:
+    0 0 0 2px var(--emas-cerah),
+    0 16px 34px rgba(7, 24, 22, 0.44);
+}
+
+body[data-game="domino-raja"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--meja-mid);
+  --sign-on: #fff8e2;
+}
+
+body[data-game="domino-raja"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #147a4c;
+  --sign-on: #fffdf5;
+}
+
+body[data-game="domino-raja"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #a82a36;
+  --sign-on: #fff6f7;
+}
+
+body[data-game="domino-raja"] .overlay[data-kind="draw"] .overlay-card {
+  --sign: #7a5219;
+  --sign-on: #fff8e6;
+}
+
+body[data-game="domino-raja"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #1c4e63;
+  --sign-on: #f2fbff;
+}
+
+body[data-game="domino-raja"] .overlay-title {
+  border-bottom: 3px solid var(--emas);
+}
+
+body[data-game="domino-raja"] .level-select {
+  background: var(--meja-mid);
+  color: #fff8e4;
+  border: 1px solid rgba(255, 227, 125, 0.5);
+}
+
+body[data-game="domino-raja"] .level-select b {
+  color: var(--emas-cerah);
+}
+
+body[data-game="domino-raja"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffd454 0%, #dc9818 100%);
+  color: #211200;
+  border-color: var(--kayu-dark);
+}
+
+body[data-game="domino-raja"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffe27d 0%, #e8a724 100%);
+}
+
+body[data-game="domino-raja"] .how-to {
+  background: rgba(255, 253, 246, 0.9);
+  padding: 16px 18px;
+  border: 2px solid rgba(14, 71, 66, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="domino-raja"] .how-to h2,
+body[data-game="domino-raja"] .how-to h3 {
+  color: var(--meja-mid);
+}
+
+body[data-game="domino-raja"] .how-to dt {
+  color: #7d4c0e;
+  font-weight: 600;
+}
+
+body[data-game="domino-raja"] .level-map {
+  border-color: var(--meja-dark);
+  background: var(--krem);
+  color: var(--meja-dark);
+}
+
+body[data-game="domino-raja"] .map-head {
+  background: var(--meja-mid);
+  color: #fff7df;
+  border-bottom: 3px solid var(--emas);
+}
+
+body[data-game="domino-raja"] .level-tile {
+  background: #14574e;
+  border-color: var(--meja-dark);
+}
+
+body[data-game="domino-raja"] .level-tile[aria-current] {
+  background: #b8323e;
+  box-shadow: 0 0 0 3px var(--emas-cerah);
+}
+
+@media (max-width: 599px) {
+  body[data-game="domino-raja"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--emas),
+      0 6px 16px rgba(7, 32, 38, 0.22);
+  }
+  body[data-game="domino-raja"] .overlay {
+    padding: 8px;
+  }
+  body[data-game="domino-raja"] .overlay:has(.level-mission) {
+    position: static;
+    inset: auto;
+    overflow: visible;
+  }
+  body[data-game="domino-raja"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.18rem;
+  }
+  body[data-game="domino-raja"] .level-mission {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    line-height: 1.28;
+  }
+  body[data-game="domino-raja"] .level-mission strong {
+    margin-top: 4px;
+    font-size: 0.92rem;
+  }
+  body[data-game="domino-raja"] .overlay-text {
+    margin-top: 5px;
+    font-size: 0.82rem;
+    line-height: 1.28;
+  }
+  body[data-game="domino-raja"] .arena-option {
+    margin-top: 6px;
+  }
+  body[data-game="domino-raja"] .overlay-skin {
+    min-height: 34px;
+    margin-top: 4px;
+    font-size: 0.84rem;
+  }
+  body[data-game="domino-raja"] .overlay-actions {
+    padding: 8px 12px 10px;
+  }
+  body[data-game="domino-raja"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="domino-raja"] .how-to {
+    padding: 12px 14px;
+  }
+}

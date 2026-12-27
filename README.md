@@ -6,6 +6,11 @@ SUPIS GAME berisi 49 game arcade yang bisa dimainkan di browser. Masuk dengan us
 
 | Game | Cara menang atau mencetak skor |
 | --- | --- |
+| [Tenis Meja](games/tenis-meja.html) | 3D. Baca putaran bola dan kalahkan 50 penantang di lima arena |
+| [Basket Bintang](games/basket-bintang.html) | 3D. Kejar kombo bersih di 50 lapangan |
+| [Rally Bukit](games/rally-bukit.html) | Taklukkan 50 bukit terjal tanpa terbalik dan kehabisan bensin |
+| [Domino Raja](games/domino-raja.html) | Gaple lawan komputer yang tidak mengintip, sendiri atau berpasangan di 50 meja |
+| [Pancing Juara](games/pancing-juara.html) | Lempar kail, adu tarik, dan lengkapi 60 ikan dari lima perairan |
 | [Irama Kilat](games/irama-kilat.html) | Ketuk, tahan, dan geser nada di 50 lagu orisinal, dari koplo sampai synthwave |
 | [Mahjong Naga](games/mahjong-naga.html) | Pasangkan ubin Nusantara dan bongkar 50 bangunan ubin berlapis |
 | [Perang Laut](games/perang-laut.html) | Cari armada lawan dengan meriam, sonar, torpedo, dan serangan udara di 50 perairan |

@@ -1,0 +1,396 @@
+/* Pancing Juara: tema perairan Nusantara (toska jernih, biru samudra, kayu hangat, emas senja). */
+
+body[data-game="pancing-juara"] {
+  --water-ink: #072936;
+  --water-deep: #0b3c50;
+  --water-mid: #146c85;
+  --water-bright: #2ec4b6;
+  --gold-warm: #f6c453;
+  --cream: #f4fbfe;
+  --wood: #7a421a;
+
+  background:
+    radial-gradient(circle at 82% 8%, rgba(246, 196, 83, 0.34), transparent 42%),
+    radial-gradient(circle at 12% 24%, rgba(46, 196, 182, 0.24), transparent 46%),
+    linear-gradient(180deg, #e2f6fb 0%, #c8eaf4 54%, #a8d9e8 100%);
+  color: var(--water-ink);
+}
+
+body[data-game="pancing-juara"] .play-head h1 {
+  color: var(--water-ink);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+body[data-game="pancing-juara"] .play-head p:not(.notice) {
+  color: #184e61;
+}
+
+body[data-game="pancing-juara"] .hud-label {
+  color: #15566c;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="pancing-juara"] .hud-value {
+  color: var(--water-ink);
+}
+
+body[data-game="pancing-juara"] .btn-tool {
+  border-color: var(--water-ink);
+  background: var(--cream);
+  color: var(--water-ink);
+}
+
+body[data-game="pancing-juara"] .btn-tool:hover:not(:disabled) {
+  background: #d7f3fa;
+  border-color: var(--water-mid);
+}
+
+body[data-game="pancing-juara"] .btn-tool:disabled {
+  border-color: rgba(7, 41, 54, 0.22);
+  background: rgba(244, 251, 254, 0.5);
+  color: rgba(7, 41, 54, 0.45);
+}
+
+body[data-game="pancing-juara"] .stage-frame {
+  border-color: var(--water-ink);
+  background: #0a3448;
+  box-shadow:
+    0 0 0 2px var(--gold-warm),
+    0 12px 28px rgba(6, 36, 48, 0.28);
+}
+
+body[data-game="pancing-juara"] .stage-frame:has(.stage-canvas) {
+  background: #0a3448;
+}
+
+body[data-game="pancing-juara"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+body[data-game="pancing-juara"] .overlay {
+  background: rgba(6, 30, 44, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="pancing-juara"] .overlay-card {
+  border-color: var(--water-ink);
+  background: #f7fcfe;
+  color: var(--water-ink);
+  box-shadow:
+    0 0 0 2px var(--gold-warm),
+    0 16px 34px rgba(4, 24, 34, 0.4);
+}
+
+body[data-game="pancing-juara"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: #0c445c;
+  --sign-on: #fff6dc;
+}
+
+body[data-game="pancing-juara"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #0e7a6d;
+  --sign-on: #f6fffe;
+}
+
+body[data-game="pancing-juara"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #b63628;
+  --sign-on: #fff6f2;
+}
+
+body[data-game="pancing-juara"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #8a5018;
+  --sign-on: #fff8e6;
+}
+
+body[data-game="pancing-juara"] .overlay-title {
+  border-bottom: 3px solid var(--gold-warm);
+}
+
+body[data-game="pancing-juara"] .level-select {
+  background: #0c445c;
+  color: #f4fbfe;
+  border: 1px solid rgba(246, 196, 83, 0.55);
+}
+
+body[data-game="pancing-juara"] .level-select b {
+  color: var(--gold-warm);
+}
+
+body[data-game="pancing-juara"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #1ea896 0%, #0d7377 100%);
+  color: #ffffff;
+  border-color: var(--water-ink);
+  text-shadow: 0 1px 2px rgba(4, 30, 36, 0.35);
+}
+
+body[data-game="pancing-juara"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #27bfa9 0%, #118a8f 100%);
+}
+
+body[data-game="pancing-juara"] .how-to {
+  background: rgba(247, 252, 254, 0.88);
+  padding: 16px 18px;
+  border: 2px solid rgba(7, 41, 54, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="pancing-juara"] .how-to h2,
+body[data-game="pancing-juara"] .how-to h3 {
+  color: var(--water-ink);
+}
+
+body[data-game="pancing-juara"] .how-to dt {
+  color: var(--wood);
+  font-weight: 600;
+}
+
+body[data-game="pancing-juara"] .level-map {
+  border-color: var(--water-ink);
+  background: #f7fcfe;
+  color: var(--water-ink);
+}
+
+body[data-game="pancing-juara"] .map-head {
+  background: #0c445c;
+  color: #fff6dc;
+  border-bottom: 3px solid var(--gold-warm);
+}
+
+body[data-game="pancing-juara"] .level-tile {
+  background: #14546e;
+  border-color: var(--water-ink);
+}
+
+body[data-game="pancing-juara"] .level-tile[aria-current] {
+  background: #17898c;
+  box-shadow: 0 0 0 3px var(--gold-warm);
+}
+
+/* ---------- Dialog Buku Koleksi 60 Ikan ---------- */
+dialog.pj-book {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(86vh, 720px);
+  padding: 0;
+  border: 3px solid var(--water-ink);
+  border-radius: 16px;
+  background: #f4fbfe;
+  color: var(--water-ink);
+  box-shadow: 0 0 0 2px var(--gold-warm), 0 18px 42px rgba(4, 24, 34, 0.48);
+  overflow: hidden;
+}
+
+dialog.pj-book::backdrop {
+  background: rgba(4, 22, 34, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+.pj-book-wrap {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 720px);
+}
+
+.pj-book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #0b3c50;
+  color: #fff8e6;
+  border-bottom: 3px solid var(--gold-warm);
+}
+
+.pj-book-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.pj-book-count {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #b8eef7;
+}
+
+.pj-book-close {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid #f6c453;
+  border-radius: 10px;
+  background: #135a74;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pj-book-close:hover {
+  background: #187292;
+}
+
+.pj-book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #dff3f9;
+  border-bottom: 1px solid rgba(7, 41, 54, 0.16);
+}
+
+.pj-book-tab {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 2px solid rgba(7, 41, 54, 0.25);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--water-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pj-book-tab.is-active {
+  background: #0c4c64;
+  color: #fff6d6;
+  border-color: #072936;
+  box-shadow: inset 0 -2px 0 var(--gold-warm);
+}
+
+.pj-book-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.pj-fish-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 10px;
+  border: 2px solid rgba(7, 41, 54, 0.18);
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.pj-fish-card.is-locked {
+  background: #e7f1f5;
+  border-style: dashed;
+}
+
+.pj-fish-card[data-rarity="legenda"]:not(.is-locked) {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+}
+
+.pj-fish-card[data-rarity="langka"]:not(.is-locked) {
+  border-color: #7c3aed;
+  background: linear-gradient(180deg, #faf5ff 0%, #f3e8ff 100%);
+}
+
+.pj-fish-thumb {
+  width: 100%;
+  max-width: 124px;
+  height: 62px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #0d455e 0%, #072636 100%);
+  display: block;
+}
+
+.pj-fish-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--water-ink);
+}
+
+.pj-fish-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pj-fish-badge[data-rarity="biasa"] { background: #e2e8f0; color: #334155; }
+.pj-fish-badge[data-rarity="jarang"] { background: #ccfbf1; color: #0f766e; }
+.pj-fish-badge[data-rarity="langka"] { background: #ede9fe; color: #6d28d9; }
+.pj-fish-badge[data-rarity="legenda"] { background: #fef08a; color: #92400e; }
+
+.pj-fish-meta {
+  font-size: 0.74rem;
+  color: #2f5d6e;
+  line-height: 1.25;
+}
+
+@media (max-width: 599px) {
+  body[data-game="pancing-juara"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--gold-warm),
+      0 6px 16px rgba(6, 36, 48, 0.22);
+  }
+  body[data-game="pancing-juara"] .overlay {
+    padding: 8px;
+  }
+  body[data-game="pancing-juara"] .overlay-card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  body[data-game="pancing-juara"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.2rem;
+  }
+  body[data-game="pancing-juara"] .level-mission {
+    margin: 7px 12px 0;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="pancing-juara"] .level-mission strong {
+    margin-top: 5px;
+    font-size: 0.96rem;
+  }
+  body[data-game="pancing-juara"] .overlay-text {
+    margin: 6px 12px 0;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="pancing-juara"] .arena-option {
+    margin: 6px 12px 0;
+  }
+  body[data-game="pancing-juara"] .overlay-skin {
+    min-height: 36px;
+    margin: 4px 12px 0;
+    font-size: 0.88rem;
+  }
+  body[data-game="pancing-juara"] .overlay-actions {
+    padding: 8px 12px 10px;
+    gap: 8px;
+  }
+  body[data-game="pancing-juara"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="pancing-juara"] .how-to {
+    padding: 12px 14px;
+  }
+  .pj-book-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+  .pj-book-tab {
+    font-size: 0.76rem;
+    padding: 6px 6px;
+  }
+}
