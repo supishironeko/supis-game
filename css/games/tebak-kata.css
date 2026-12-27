@@ -1,0 +1,46 @@
+/* Tebak Kata: canvas mengikuti ruang yang tersedia, dihitung di js/games/tebak-kata.js. */
+
+body[data-game="tebak-kata"] {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(255, 224, 130, 0.45), transparent 38%),
+    radial-gradient(circle at 6% 92%, rgba(64, 150, 92, 0.32), transparent 46%),
+    linear-gradient(180deg, #e9f6dd 0%, #d3ecd0 55%, #bfe0c4 100%);
+}
+[data-game="tebak-kata"] .stage-frame { border-color: #1f4a30; box-shadow: 0 0 0 2px #ffd97a, 0 14px 32px rgba(20, 60, 36, 0.32); }
+[data-game="tebak-kata"] .overlay { background: rgba(14, 42, 28, 0.6); }
+[data-game="tebak-kata"] .overlay-card {
+  border-color: #1f4a30;
+  background: radial-gradient(circle at 50% 0, #ffffff, #f8f3df);
+  color: #20301f;
+  box-shadow: 0 0 0 2px #ffd97a, 0 18px 40px rgba(6, 24, 14, 0.45);
+}
+[data-game="tebak-kata"] .overlay-title { border-bottom: 3px solid #ffd97a; }
+[data-game="tebak-kata"] .overlay[data-kind="ready"] .overlay-card { --sign: #246b41; --sign-on: #fff6d6; }
+[data-game="tebak-kata"] .overlay-actions { flex-wrap: wrap; }
+
+/* Kata harian tidak memakai level petualangan. */
+[data-game="tebak-kata"] #game[data-mode="harian"] .overlay:not([data-kind="paused"]) .level-mission { display: none; }
+
+.tk-lambang { margin: 8px 0; padding: 0; list-style: none; }
+.tk-lambang li { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.tk-lambang b { flex: none; width: 30px; height: 30px; border-radius: 7px; color: #fff; line-height: 30px; text-align: center; }
+.tk-lambang [data-nilai="2"] { background: #2f8a4a; }
+.tk-lambang [data-nilai="1"] { background: #eda81f; color: #3b2500; }
+.tk-lambang [data-nilai="0"] { background: #646d78; }
+.tk-salin { position: fixed; top: 0; left: 0; opacity: 0; }
+
+/* Penggaris tak terlihat: sebesar ruang yang boleh dipakai canvas di susunan halaman saat ini. */
+.tk-ukur {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  width: calc(100cqw - var(--beside) - 2 * var(--frame));
+  height: min(var(--max-h), 100svh - var(--around) - var(--pad));
+}
+[data-game="tebak-kata"] #game { position: relative; }
+
+/* HP mendatar: tidak ada tombol di kanan, jadi seluruh sisanya untuk papan. */
+@media (min-width: 480px) and (orientation: landscape) and (pointer: coarse), (min-width: 480px) and (max-width: 1100px) and (max-height: 520px) {
+  body[data-game="tebak-kata"] #game { --beside: calc(var(--left) + var(--gap)); }
+  body[data-game="tebak-kata"] #game.game-shell { grid-template-columns: var(--left) minmax(0, 1fr); }
+}
