@@ -117,7 +117,6 @@
       title: 'Irama Kilat',
       category: 'refleks',
       tagline: 'Ketuk ikuti irama lagu orisinal, dari dangdut koplo sampai synthwave.',
-      draft: true, // rilis v13
       levels: 50,
       scores: [{ key: 'irama-kilat', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -133,7 +132,6 @@
       title: 'Mahjong Naga',
       category: 'puzzle',
       tagline: 'Pasangkan ubin dan bongkar 50 bangunan ubin yang megah.',
-      draft: true, // rilis v13
       levels: 50,
       scores: [{ key: 'mahjong-naga', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -149,7 +147,6 @@
       title: 'Perang Laut',
       category: 'strategi',
       tagline: 'Cari dan tenggelamkan armada lawan di 50 perairan berkabut.',
-      draft: true, // rilis v13
       levels: 50,
       scores: [{ key: 'perang-laut', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -165,7 +162,6 @@
       title: 'Katapel Raja',
       category: 'aksi',
       tagline: 'Bidik katapel dan runtuhkan 50 benteng raksasa.',
-      draft: true, // rilis v13
       levels: 50,
       scores: [{ key: 'katapel-raja', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
@@ -181,7 +177,6 @@
       title: 'Kereta Kota',
       category: 'puzzle',
       tagline: 'Pasang rel, atur sinyal, dan antar semua penumpang di 50 kota.',
-      draft: true, // rilis v13
       levels: 50,
       scores: [{ key: 'kereta-kota', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
