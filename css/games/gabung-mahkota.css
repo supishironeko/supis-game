@@ -1,0 +1,141 @@
+/* Gabung Mahkota: tema Bengkel Penempa Mahkota, kayu hangat, emas kerajaan, dan beludru gelap. */
+
+body[data-game="gabung-mahkota"] {
+  --royal-dark: #24150d;
+  --royal-wood: #3d2416;
+  --royal-gold: #f2c230;
+  --royal-gold-deep: #8c5e00;
+  --royal-cream: #fffaf0;
+
+  background:
+    radial-gradient(circle at 14% 12%, rgba(242, 194, 48, 0.2), transparent 46%),
+    radial-gradient(circle at 86% 18%, rgba(168, 85, 247, 0.14), transparent 46%),
+    linear-gradient(180deg, #faf4e4 0%, #f1e6cc 56%, #e6d5b2 100%);
+  color: var(--royal-dark);
+}
+
+body[data-game="gabung-mahkota"] .play-head h1 {
+  color: var(--royal-dark);
+  text-shadow: 0 2px 0 rgba(255, 250, 236, 0.9);
+}
+
+body[data-game="gabung-mahkota"] .play-head p:not(.notice) {
+  color: #5c4024;
+}
+
+body[data-game="gabung-mahkota"] .hud-label {
+  color: #6b4c26;
+  font-weight: 600;
+}
+
+body[data-game="gabung-mahkota"] .hud-value {
+  color: var(--royal-dark);
+}
+
+body[data-game="gabung-mahkota"] .btn-tool {
+  border-color: var(--royal-wood);
+  background: var(--royal-cream);
+  color: var(--royal-dark);
+}
+
+body[data-game="gabung-mahkota"] .btn-tool:hover:not(:disabled) {
+  background: #f7e9c6;
+  border-color: var(--royal-gold-deep);
+}
+
+body[data-game="gabung-mahkota"] .btn-tool:disabled {
+  border-color: rgba(61, 36, 22, 0.22);
+  background: rgba(255, 250, 240, 0.5);
+  color: rgba(61, 36, 22, 0.45);
+}
+
+body[data-game="gabung-mahkota"] .stage-frame {
+  border-color: var(--royal-dark);
+  background: #1d110b;
+  box-shadow:
+    0 0 0 2px var(--royal-gold),
+    0 14px 30px rgba(36, 21, 13, 0.3);
+}
+
+body[data-game="gabung-mahkota"] .stage-frame:has(.stage-canvas) {
+  background: #1d110b;
+}
+
+body[data-game="gabung-mahkota"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body[data-game="gabung-mahkota"] .overlay {
+  background: rgba(22, 12, 7, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="gabung-mahkota"] .overlay-card {
+  border-color: var(--royal-dark);
+  background: var(--royal-cream);
+  color: var(--royal-dark);
+  box-shadow:
+    0 0 0 2px var(--royal-gold),
+    0 16px 36px rgba(16, 8, 4, 0.45);
+}
+
+body[data-game="gabung-mahkota"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--royal-gold);
+  --sign-on: #291b00;
+}
+
+body[data-game="gabung-mahkota"] .overlay[data-kind="over"] .overlay-card {
+  --sign: #b8322a;
+  --sign-on: #fff8f2;
+}
+
+body[data-game="gabung-mahkota"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: var(--royal-wood);
+  --sign-on: #fff3d6;
+}
+
+body[data-game="gabung-mahkota"] .overlay-title {
+  border-bottom: 3px solid var(--royal-dark);
+}
+
+body[data-game="gabung-mahkota"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffd347 0%, #e5a812 100%);
+  color: #261700;
+  border-color: var(--royal-dark);
+}
+
+body[data-game="gabung-mahkota"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffe06b 0%, #f0b61f 100%);
+}
+
+body[data-game="gabung-mahkota"] .how-to {
+  background: rgba(255, 251, 240, 0.88);
+  padding: 16px 18px;
+  border: 2px solid rgba(61, 36, 22, 0.22);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="gabung-mahkota"] .how-to h2,
+body[data-game="gabung-mahkota"] .how-to h3 {
+  color: var(--royal-wood);
+}
+
+body[data-game="gabung-mahkota"] .how-to dt {
+  color: var(--royal-gold-deep);
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  body[data-game="gabung-mahkota"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--royal-gold),
+      0 6px 16px rgba(36, 21, 13, 0.24);
+  }
+  body[data-game="gabung-mahkota"] .how-to {
+    padding: 12px 14px;
+  }
+}

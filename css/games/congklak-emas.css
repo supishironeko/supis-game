@@ -1,0 +1,225 @@
+/* Congklak Emas - Tema Kayu Jati Hangat, Batik Nusantara, dan Emas Berukir. */
+
+body[data-game="congklak-emas"] {
+  --jati-dark: #261309;
+  --jati-mid: #592e14;
+  --jati-warm: #8a4b21;
+  --emas: #e2aa32;
+  --emas-cerah: #ffe07a;
+  --krem: #fbf3e4;
+
+  background:
+    radial-gradient(circle at 14% 12%, rgba(255, 224, 122, 0.34), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(168, 92, 36, 0.16), transparent 44%),
+    linear-gradient(180deg, #faf2e3 0%, #f0e0c4 56%, #e3cca4 100%);
+  color: var(--jati-dark);
+}
+
+body[data-game="congklak-emas"] .play-head h1 {
+  color: var(--jati-mid);
+  text-shadow: 0 2px 0 rgba(255, 248, 230, 0.9);
+}
+
+body[data-game="congklak-emas"] .play-head p:not(.notice) {
+  color: #5c3a21;
+}
+
+body[data-game="congklak-emas"] .hud-label {
+  color: #704626;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="congklak-emas"] .hud-value {
+  color: var(--jati-mid);
+}
+
+body[data-game="congklak-emas"] .btn-tool {
+  border-color: var(--jati-mid);
+  background: #fffaf0;
+  color: var(--jati-mid);
+}
+
+body[data-game="congklak-emas"] .btn-tool:hover:not(:disabled) {
+  background: #f5e5c4;
+  border-color: var(--emas);
+}
+
+body[data-game="congklak-emas"] .btn-tool:disabled {
+  border-color: rgba(89, 46, 20, 0.25);
+  background: rgba(255, 250, 240, 0.45);
+  color: rgba(89, 46, 20, 0.45);
+}
+
+body[data-game="congklak-emas"] .stage-frame {
+  border-color: var(--jati-dark);
+  background: #1a0d06;
+  box-shadow:
+    0 0 0 2px var(--emas),
+    0 12px 28px rgba(38, 19, 9, 0.28);
+}
+
+body[data-game="congklak-emas"] .stage-frame:has(.stage-canvas) {
+  background: #1a0d06;
+}
+
+body[data-game="congklak-emas"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+body[data-game="congklak-emas"] .overlay {
+  background: rgba(26, 13, 6, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="congklak-emas"] .overlay-card {
+  border-color: var(--jati-dark);
+  background: var(--krem);
+  color: var(--jati-dark);
+  box-shadow:
+    0 0 0 2px var(--emas-cerah),
+    0 16px 34px rgba(26, 13, 6, 0.42);
+}
+
+body[data-game="congklak-emas"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--jati-mid);
+  --sign-on: #fff6dc;
+}
+
+body[data-game="congklak-emas"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #1f7a4c;
+  --sign-on: #fffdf5;
+}
+
+body[data-game="congklak-emas"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #a82a36;
+  --sign-on: #fff6f7;
+}
+
+body[data-game="congklak-emas"] .overlay[data-kind="draw"] .overlay-card {
+  --sign: #78501c;
+  --sign-on: #fff7e6;
+}
+
+body[data-game="congklak-emas"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #5e3919;
+  --sign-on: #fff7e6;
+}
+
+body[data-game="congklak-emas"] .overlay-title {
+  border-bottom: 3px solid var(--emas);
+}
+
+body[data-game="congklak-emas"] .level-select {
+  background: var(--jati-mid);
+  color: #fff6df;
+  border: 1px solid rgba(255, 224, 122, 0.48);
+}
+
+body[data-game="congklak-emas"] .level-select b {
+  color: var(--emas-cerah);
+}
+
+body[data-game="congklak-emas"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffd254 0%, #db9816 100%);
+  color: #241200;
+  border-color: var(--jati-dark);
+}
+
+body[data-game="congklak-emas"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffdf7d 0%, #e8a723 100%);
+}
+
+body[data-game="congklak-emas"] .how-to {
+  background: rgba(255, 251, 242, 0.88);
+  padding: 16px 18px;
+  border: 2px solid rgba(89, 46, 20, 0.22);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="congklak-emas"] .how-to h2,
+body[data-game="congklak-emas"] .how-to h3 {
+  color: var(--jati-mid);
+}
+
+body[data-game="congklak-emas"] .how-to dt {
+  color: #854f16;
+  font-weight: 600;
+}
+
+body[data-game="congklak-emas"] .level-map {
+  border-color: var(--jati-dark);
+  background: var(--krem);
+  color: var(--jati-dark);
+}
+
+body[data-game="congklak-emas"] .map-head {
+  background: var(--jati-mid);
+  color: #fff4d6;
+  border-bottom: 3px solid var(--emas);
+}
+
+body[data-game="congklak-emas"] .level-tile {
+  background: #6e3a19;
+  border-color: var(--jati-dark);
+}
+
+body[data-game="congklak-emas"] .level-tile[aria-current] {
+  background: #b8323e;
+  box-shadow: 0 0 0 3px var(--emas-cerah);
+}
+
+@media (max-width: 599px) {
+  body[data-game="congklak-emas"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--emas),
+      0 6px 16px rgba(38, 19, 9, 0.22);
+  }
+  body[data-game="congklak-emas"] .overlay {
+    padding: 8px;
+  }
+  body[data-game="congklak-emas"] .overlay:has(.level-mission) {
+    position: static;
+    inset: auto;
+    overflow: visible;
+  }
+  body[data-game="congklak-emas"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.18rem;
+  }
+  body[data-game="congklak-emas"] .level-mission {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    line-height: 1.28;
+  }
+  body[data-game="congklak-emas"] .level-mission strong {
+    margin-top: 4px;
+    font-size: 0.92rem;
+  }
+  body[data-game="congklak-emas"] .overlay-text {
+    margin-top: 5px;
+    font-size: 0.82rem;
+    line-height: 1.28;
+  }
+  body[data-game="congklak-emas"] .arena-option {
+    margin-top: 6px;
+  }
+  body[data-game="congklak-emas"] .overlay-skin {
+    min-height: 34px;
+    margin-top: 4px;
+    font-size: 0.84rem;
+  }
+  body[data-game="congklak-emas"] .overlay-actions {
+    padding: 8px 12px 10px;
+  }
+  body[data-game="congklak-emas"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="congklak-emas"] .how-to {
+    padding: 12px 14px;
+  }
+}

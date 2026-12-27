@@ -1,0 +1,17 @@
+[data-game="biliar-malam"] .stage {touch-action:none;position:relative}
+[data-game="biliar-malam"] .stage-canvas {cursor:crosshair}
+.biliar-strip {
+  display:flex;gap:6px;align-items:center;justify-content:center;
+  font:700 clamp(11px,1.2vw,14px) system-ui;color:white;background:#102538;
+  border-top:1px solid #ffdb883d;width:100%;padding:2px 0;
+}
+.biliar-strip button {
+  font:inherit;border-radius:9px;min-height:44px;min-width:44px;color:#ffe6ad;
+  background:#203f50;border:1px solid #f3cd8744;padding:0 6px;
+}
+.biliar-strip span {text-align:center;max-width:42%;line-height:1.15}
+.is-bot .biliar-strip {display:none}
+
+[data-game="biliar-malam"] .arena #game#game .stage-canvas {
+  width:min(100cqw,(100cqh - 52px)*var(--w)/var(--h)) !important;
+}

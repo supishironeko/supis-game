@@ -1,0 +1,13 @@
+﻿body[data-game="petualang-gua"] .stage-canvas { touch-action: none; user-select: none; }
+#game [data-layout="cave"] { display: flex; width: 100%; gap: 7px; align-items: center; }
+#game [data-layout="cave"] .touch-btn { width: clamp(45px, 17vw, 76px); height: clamp(48px, 9svh, 72px); }
+#game [data-layout="cave"] [data-code="KeyX"] { margin-left: auto; color: #20203b; background: #7eeeff; font-size: .83rem; font-weight: 900; }
+#game [data-layout="cave"] [data-code="Space"] { background: var(--coin); }
+#game [data-layout="cave"] .is-down { filter: brightness(.74); }
+@media (pointer:fine) and (min-width: 900px) {
+  #game [data-layout="cave"] { display: none; }
+}
+@media (orientation:landscape) and (max-height: 540px) {
+  #game [data-layout="cave"] { display: grid; grid-template-columns: repeat(2, minmax(44px,1fr)); }
+  #game [data-layout="cave"] .touch-btn { width: 100%; }
+}
