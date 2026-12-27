@@ -30,8 +30,9 @@
   let fieldCount = 0;
 
   /** Satu kolom isian: label, input, petunjuk, pesan salah, dan tombol lihat untuk password.
-      action: tombol kecil di dalam kolom, { label, title, run(input) }. */
-  function field({ name, label, check, hint, attrs, action }) {
+      action: tombol kecil di dalam kolom, { label, title, run(input) }.
+      tip(value): saran untuk isian yang boleh dikirim tapi mungkin keliru, atau ''. */
+  function field({ name, label, check, hint, attrs, action, tip }) {
     const id = 'field-' + name + '-' + (fieldCount += 1);
     const input = el('input', Object.assign({ id, name, required: true, 'aria-describedby': id + '-note' }, attrs));
     const note = el('p', { class: 'field-note', id: id + '-note' }, hint || '');
@@ -39,8 +40,10 @@
     let touched = false;
 
     function show(problem) {
-      note.textContent = problem || hint || '';
+      const advice = !problem && tip ? tip(input.value) : '';
+      note.textContent = problem || advice || hint || '';
       note.classList.toggle('is-bad', Boolean(problem));
+      note.classList.toggle('is-tip', Boolean(advice));
       input.setAttribute('aria-invalid', String(Boolean(problem)));
     }
 
@@ -74,6 +77,7 @@
     });
     input.addEventListener('input', () => {
       if (touched) validate();
+      else if (tip) show('');
     });
 
     return { name, input, validate, show, node: el('div', { class: 'field' }, [el('label', { for: id }, label), row, note]) };

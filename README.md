@@ -177,6 +177,7 @@ Untuk menguji login, progres lintas perangkat, pembelian, dan mode offline di Ch
 ```sh
 npm install --no-save --no-package-lock playwright-core
 node tests/arcade.js
+node tests/login.js
 ```
 
 Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md), [docs/V6.md](docs/V6.md), dan [docs/V7.md](docs/V7.md).

@@ -156,7 +156,13 @@ Riwayat, gold, dan skinnya tetap utuh. Untuk akun lama yang memakai email carany
 
 **Memberi atau mencabut skin.** Tab `Purchases` berisi `user_id`, `game`, `skin`, `price`, dan `bought_at`. Untuk memberi skin gratis, tambah satu baris dengan `price` 0. Tulisan `game` dan `skin` harus sama dengan yang ada di `SKINS` di `Code.gs`, misalnya `snake` dan `naga`. Untuk mencabut, hapus barisnya, dan goldnya otomatis kembali. Pemain melihat perubahannya setelah riwayatnya dimuat ulang.
 
-**Terkunci.** Salah password 5 kali membuat akun terkunci 15 menit, lalu terbuka sendiri.
+**Terkunci.** Gagal masuk 5 kali membuat nama itu terkunci 15 menit, lalu terbuka sendiri. Nama lain tidak ikut terkunci.
+
+**Tidak bisa masuk padahal merasa benar.** Lihat baris terbawah di tab `Log`. Kolom `email` berisi nama yang diketik, dan kolom `note` berisi sebabnya:
+
+- `not_found`: nama itu tidak terdaftar. Biasanya pemainnya mengetik email, atau browser mengisinya dengan akun situs lain. Cari username yang benar di tab `Users`.
+- `bad_password`: namanya ada, tapi passwordnya salah. Kalau memang lupa, ikuti langkah **Ada yang lupa password** di atas.
+- `account_disabled`: kolom `status` akun itu bukan `active`.
 
 **Ada yang tidak beres.** Buka Apps Script, menu **Executions** di kiri. Error dari server tercatat di sana. Kalau situs bilang server tidak bisa dihubungi, cek lagi **Who has access** harus **Anyone**.
 

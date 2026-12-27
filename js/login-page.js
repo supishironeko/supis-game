@@ -36,6 +36,8 @@
   }
 
   const storageWorks = canStore();
+  // Diisikan lagi, supaya browser tidak mengisinya dengan akun situs lain di alamat github.io yang sama.
+  const lastName = String(store.get('login:name', '') || '');
   let mode = returning() ? 'login' : 'register';
 
   /* ---------- Username acak ---------- */
@@ -48,6 +50,9 @@
   /* ---------- Form ---------- */
 
   const tidy = (value) => value.trim().toLowerCase();
+  const emailTip = (value) => (value.includes('@') && tidy(value) !== lastName ? 'Akun di sini pakai username, bukan email. Email yang terisi sendiri biasanya milik situs lain.' : '');
+  /** Bagian depan email, sebagai usulan username. */
+  const fromEmail = (value) => (value.includes('@') ? tidy(value).split('@')[0].replace(/[^a-z0-9._]/g, '').slice(0, 20) : value);
 
   function usernameField(options) {
     const item = field(Object.assign({ name: 'username', label: 'Username' }, options, {
@@ -74,7 +79,7 @@
   function loginForm() {
     return form({
       fields: [
-        usernameField({ check: 'login' }),
+        usernameField({ check: 'login', tip: emailTip }),
         field({ name: 'password', label: 'Password', check: 'password', attrs: { type: 'password', autocomplete: 'current-password' } }),
       ],
       submit: 'Masuk',
@@ -126,7 +131,7 @@
   /** Username yang sudah diketik ikut pindah ke tab lain, password tidak. */
   function choose(id) {
     const typed = panel.querySelector('[name="username"]');
-    const name = typed ? typed.value : '';
+    const name = typed && tidy(typed.value) !== lastName ? typed.value : '';
     mode = id;
     for (const item of tabs) {
       item.tab.setAttribute('aria-selected', String(item.id === id));
@@ -134,7 +139,9 @@
     }
     panel.setAttribute('aria-labelledby', 'tab-' + id);
     panel.replaceChildren(id === 'login' ? loginForm() : registerForm());
-    panel.querySelector('[name="username"]').value = name;
+    const input = panel.querySelector('[name="username"]');
+    input.value = id === 'login' ? name || lastName : fromEmail(name);
+    input.dispatchEvent(new Event('input')); // sarannya ikut menyesuaikan
   }
 
   tablist.addEventListener('keydown', (event) => {

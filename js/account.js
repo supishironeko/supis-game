@@ -11,6 +11,8 @@
                             dihitung. Tidak ikut dihapus saat logout, karena server lama tidak mengirim totalnya.
      account:rewards:<profil> : { keys }, kunci hadiah yang sudah diambil menurut server. Hadiah yang belum terkirim
                             ada di antrean atau ronde tertahan, sama seperti ronde biasa.
+     login:name           : username yang terakhir masuk di browser ini, diisikan lagi di halaman masuk
+     login:lock           : { name, until }, nama yang sedang dikunci server
 
    Tab atau cache versi lama bisa masih terbuka dan belum mengenal game baru. Ronde seperti itu tidak boleh dihitung
    0 gold atau dibuang. Versi sampai v7 masih melakukannya di account:gold dan account:held, jadi kedua kunci lama
@@ -43,6 +45,7 @@
   const READ_TIMEOUT = 15000;
   const SAVE_TIMEOUT = 30000;
   const LOGIN_TIMEOUT = 45000; // Apps Script yang baru bangun ditambah hashing bisa lama
+  const LOCK_TIME = 15 * 60000; // sama dengan LOCKOUT_SECONDS di backend/Code.gs
 
   const AFTER_FINISH = 300;
   const AFTER_LOAD = 700;
@@ -112,6 +115,8 @@
 
   // Antrean pengguna itu sengaja dibiarkan, dan dikirim setelah ia login lagi.
   function endSession() {
+    const { user } = store.get('session', null) || {};
+    if (user) store.set('login:name', publicUser(user).username);
     store.set('session', null);
     clearTimeout(timer);
     failures = 0;
@@ -782,7 +787,7 @@
 
   async function enter(action, data) {
     const answer = await call(action, Object.assign({ sessionDays: Supis.config.SESSION_DAYS }, data), LOGIN_TIMEOUT);
-    if (!answer.ok) return { ok: false, error: answer.error };
+    if (!answer.ok) return answer;
     const { token, expiresAt, user } = answer;
     if (!token || !user || !user.id) return { ok: false, error: TEXT.odd };
     store.set('session', { token, expiresAt, user: { id: user.id, name: user.name, email: user.email } });
@@ -801,7 +806,24 @@
     if (answer.ok) return answer;
     if (/email sudah terdaftar/i.test(answer.error)) return { ok: false, error: TEXT.taken };
     if (/format email/i.test(answer.error)) return { ok: false, error: TEXT.username };
-    return { ok: false, error: answer.error.replace(/\bEmail\b/g, 'Username').replace(/\bemail\b/g, 'username') };
+    return Object.assign({}, answer, { error: answer.error.replace(/\bEmail\b/g, 'Username').replace(/\bemail\b/g, 'username') });
+  }
+
+  /** Lima kali gagal mengunci satu nama, dan password yang benar pun ditolak sampai kuncinya habis. Server tidak
+      mengirim sisa waktunya, jadi dihitung dari saat kunci itu pertama terlihat di sini. Bila sebenarnya sudah lebih
+      lama terkunci, jam yang tampil hanya terlalu lambat, tidak pernah terlalu cepat. */
+  function explainLock(name, answer) {
+    const seen = store.get('login:lock', null);
+    const mine = Boolean(seen) && seen.name === name;
+    if (answer.code !== 'locked') {
+      if (mine && !answer.network) store.set('login:lock', null);
+      return answer;
+    }
+    const now = Date.now();
+    const until = mine && seen.until > now && seen.until <= now + LOCK_TIME ? seen.until : now + LOCK_TIME;
+    store.set('login:lock', { name, until });
+    const open = new Date(Math.ceil(until / 60000) * 60000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    return { ok: false, error: 'Login untuk ' + name + ' dikunci sementara karena 5 kali gagal. Selama dikunci, password yang benar pun ditolak. Coba lagi jam ' + open + '.' };
   }
 
   async function register(data) {
@@ -819,10 +841,10 @@
     const password = data && data.password;
     if (!enabled) return refuse(TEXT.disabled);
     if (!username || !password) return refuse(TEXT.login);
-    if (username.includes('@') && !username.endsWith(DOMAIN)) return enter('login', { email: username, password });
+    if (username.includes('@') && !username.endsWith(DOMAIN)) return explainLock(username, await enter('login', { email: username, password }));
     const name = username.replace(DOMAIN, '');
     if (!validUsername(name)) return refuse(TEXT.username);
-    return forUsername(await enter('login', { email: name + DOMAIN, password }));
+    return explainLock(name, forUsername(await enter('login', { email: name + DOMAIN, password })));
   }
 
   async function logout() {
@@ -844,7 +866,7 @@
     if (oldPassword === newPassword) return { ok: false, error: TEXT.samePassword };
     const answer = await call('changePassword', { token: session.token, oldPassword, newPassword }, LOGIN_TIMEOUT);
     if (answer.code === 'session') rejectToken(session.token);
-    return answer.ok ? { ok: true } : { ok: false, error: answer.error };
+    return explainLock(publicUser(session.user).username, answer); // hitungannya jadi satu dengan login
   }
 
   /* ---------- API publik ---------- */

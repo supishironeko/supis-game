@@ -38,6 +38,7 @@
 .field-action:focus-visible { outline-offset: -4px; }
 .field-note { min-height: 1.4em; margin-top: 3px; color: var(--ink-soft); font-size: 0.875rem; line-height: 1.4; }
 .field-note.is-bad, .form-message.is-bad { color: var(--bad); font-weight: 500; }
+.field-note.is-tip { margin-top: 6px; padding: 8px 10px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--coin) 28%, var(--surface)); color: var(--ink); font-weight: 500; }
 .form .btn-primary { min-height: 48px; margin-bottom: 4px; }
 .btn[aria-disabled="true"] { opacity: 0.75; cursor: progress; }
 .form-message { font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
