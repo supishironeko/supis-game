@@ -199,6 +199,37 @@ async function utama() {
   for (let i = 0; i < 5; i++) r.nilaiMutu(0, false);
   assert.equal(r.saran, C.LEVEL[6].saran + 1, 'Lima langkah tepat memberi satu saran');
 
+  /* ---------- Urungkan di duel: tiga kali lawan AI, tidak ada lawan teman ---------- */
+  const susul = (...langkah) => langkah.forEach((l) => r.jalankan(r.mesin.baca(l)));
+  r = C.buatRonde(1, false, { teman: false, hitam: false });
+  r.pasangPapan();
+  susul('g1f3', 'd7d5');
+  for (const sisa of [2, 1, 0]) {
+    const awal = r.mesin.fen();
+    susul('f3e5');
+    assert(!r.bisaUrung(), 'Menunggu AI membalas dulu');
+    susul('d8d6');
+    assert(r.bisaUrung());
+    assert.equal(r.urungkan().length, 2, 'Langkah pemain dan balasannya');
+    assert.equal(r.mesin.fen(), awal, 'Papan kembali persis');
+    assert.equal(r.riwayat.length, 2);
+    assert.equal(r.urung, sisa);
+  }
+  susul('f3e5', 'd8d6');
+  assert(!r.bisaUrung(), 'Jatah lawan AI habis');
+  r = C.buatRonde(1, false, { teman: false, hitam: false });
+  r.pasangPapan();
+  assert(!r.bisaUrung(), 'Belum ada langkah');
+  susul('f2f3', 'e7e5', 'g2g4', 'd8h4');
+  assert.equal(r.usai.hasil, 'lose');
+  assert(!r.bisaUrung(), 'Skakmat tidak bisa diurungkan');
+  for (const hitam of [false, true]) {
+    r = C.buatRonde(1, false, { teman: true, hitam });
+    r.pasangPapan();
+    susul('e2e4', 'e7e5', ...(hitam ? ['g1f3'] : []));
+    assert.equal(r.mesin.giliran, r.kita);
+    assert(!r.bisaUrung(), 'Lawan teman tidak punya urungkan');
+  }
 
   /* ---------- Semua level ---------- */
   const lain = [0, -3, -2, -1].concat(PERFT.map((x, i) => -4 - i));
@@ -221,19 +252,21 @@ async function utama() {
 /* ---------- Layar di DOM tiruan ---------- */
 
 function layar() {
+  const dicetak = []; // semua tulisan yang digambar: [isi, x, y]
   const gradien = { addColorStop(p, c) { assert(p >= 0 && p <= 1 && typeof c === 'string', 'Warna gradien'); } };
   const buatCtx = () => new Proxy({}, {
     get(simpan, nama) {
       if (nama in simpan) return simpan[nama];
       if (String(nama).startsWith('create')) return () => gradien;
       if (nama === 'measureText') return (t) => ({ width: String(t).length * 8 });
+      if (nama === 'fillText') return (t, x, y) => { assert(Number.isFinite(x) && Number.isFinite(y), 'Letak tulisan ' + t); dicetak.push([String(t), x, y]); };
       return (...isi) => { for (const x of isi) if (typeof x === 'number') assert(Number.isFinite(x), 'Angka tidak sah di ctx.' + String(nama)); };
     },
     set(simpan, nama, nilai) { simpan[nama] = nilai; return true; },
   });
   const elemen = () => {
     const pendengar = {};
-    return { width: 740, height: 600, style: { setProperty() {} }, pendengar, append() {}, closest: () => null, setPointerCapture() {}, getContext: buatCtx, addEventListener: (n, f) => { pendengar[n] = f; }, getBoundingClientRect: () => ukuran };
+    return { width: 740, height: 600, style: { setProperty() {} }, setAttribute(nama, nilai) { this[nama] = nilai; }, pendengar, append() {}, closest: () => null, setPointerCapture() {}, getContext: buatCtx, addEventListener: (n, f) => { pendengar[n] = f; }, getBoundingClientRect: () => ukuran };
   };
   let ukuran = { width: 760, height: 600, left: 0, top: 0 };
   const dokumen = { createElement: elemen, addEventListener() {}, currentScript: { src: 'x' }, pendengar: {} };
@@ -251,10 +284,13 @@ function layar() {
   Supis.store = { get: (k, d) => simpanan[k] || d, set: (k, v) => { simpanan[k] = v; } };
   Supis.formatTime = String;
   Supis.el = elemen;
-  Supis.canvas = () => { const canvas = elemen(); return { canvas, ctx: buatCtx(), w: 740, h: 600, setSize(w, h) { this.w = w; this.h = h; }, toLogical: (e) => ({ x: e.x, y: e.y }) }; };
+  let layarGame;
+  Supis.canvas = () => { const canvas = elemen(); return layarGame = { canvas, ctx: buatCtx(), w: 740, h: 600, setSize(w, h) { this.w = w; this.h = h; }, toLogical: (e) => ({ x: e.x, y: e.y }) }; };
+  const duel = { active: false, skill: 'easy', seed: 7 };
+  const net = { active: false, first: true, kiriman: [], publish(x) { this.kiriman.push(x); }, listen(f) { this.terima = f; } };
   Supis.mount = (c) => {
     config = c;
-    return { root: elemen(), stage: { parentElement: elemen() }, state: 'playing', level: 1, setHud(id, v) { assert(v !== undefined && !Number.isNaN(v), 'HUD ' + id); }, onKey: (f) => { tombol = f; }, loop: (u, g) => { gerak = u; gambar = g; }, bot: (f) => { otak = f; }, ready: () => config.onReady(), finish: (x) => { usai = x; } };
+    return { duel, net, root: elemen(), stage: { parentElement: elemen() }, state: 'playing', level: 1, setHud(id, v) { assert(v !== undefined && !Number.isNaN(v), 'HUD ' + id); }, onKey: (f) => { tombol = f; }, loop: (u, g) => { gerak = u; gambar = g; }, bot: (f) => { otak = f; }, ready: () => config.onReady(), finish: (x) => { usai = x; } };
   };
   new Function('window', read('js/skins/catur-raja.js'))(jendela);
   assert.deepEqual(Object.keys(paket.data), info.skins.map((s) => s.id), 'Skin harus cocok dengan config.js');
@@ -289,6 +325,47 @@ function layar() {
       if (level % 10) assert(usai && Number.isFinite(usai.score) && usai.title, 'Teka-teki harus selesai oleh AI');
     }
   }
+
+  // Duel: tombol Urungkan yang tergambar diklik di tiap ukuran layar. Lawan teman tidak punya tombolnya.
+  duel.active = true;
+  const label = () => layarGame.canvas['aria-label'];
+  const pion = () => { for (const kode of ['Enter', 'ArrowUp', 'ArrowUp', 'Enter']) tombol(kode, {}); };
+  const letakTombol = () => { dicetak.length = 0; gambar(waktu += 0.25, 1); return dicetak.find(([t]) => t === 'Urungkan' || t === 'Batal'); };
+  for (const [w, h] of [[1180, 690], [363, 575], [357, 461], [630, 560], [367, 420], [802, 300], [360, 190]]) {
+    const nama = w + 'x' + h + ': ';
+    ukuran = { width: w, height: h, left: 0, top: 0 };
+    usai = null;
+    net.active = false;
+    config.onStart({ reason: 'start', options: {}, level: 1 });
+    for (const sisa of [3, 2, 1, 0]) {
+      assert.match(label(), new RegExp('Giliranmu\\. Urungkan tersisa ' + sisa), nama + 'belum ada langkah');
+      pion();
+      assert.match(label(), /AI berpikir\. Langkah terakhir e2e4/, nama + 'pemain jalan');
+      jalan(1.5);
+      assert.match(label(), /Giliranmu\. Langkah terakhir (?!e2e4)/, nama + 'AI membalas');
+      const [, x, y] = letakTombol();
+      const { w: W, h: H } = layarGame;
+      assert(x > 0 && x < W && y > 0 && y < H && (W - H > 100 ? x > H : y > W), nama + 'tombol di luar papan');
+      const sebelum = label();
+      layarGame.canvas.pendengar.pointerdown({ type: 'pointerdown', pointerId: 1, x, y, preventDefault() {} });
+      jalan(0.5);
+      if (!sisa) assert.equal(label(), sebelum, nama + 'jatah habis, papan tetap');
+      tombol('ArrowDown', {}); tombol('ArrowDown', {});
+    }
+    net.active = true;
+    config.onStart({ reason: 'start', options: {}, level: 1 });
+    pion();
+    net.terima({ seed: 7, ply: 2, move: 'e7e5' });
+    jalan(1);
+    assert.equal(label(), 'Papan catur. Kamu putih. Giliranmu. Langkah terakhir e7e5.', nama + 'lawan teman');
+    assert.equal(letakTombol(), undefined, nama + 'tanpa tombol saat lawan teman');
+    assert.equal(tombol('KeyU', {}), false);
+    assert.equal(tombol('Backspace', {}), false);
+    assert.match(label(), /Langkah terakhir e7e5/);
+    assert.deepEqual(net.kiriman.splice(0).map((k) => [k.seed, k.ply, k.move]), [[7, 1, 'e2e4']]);
+  }
+  duel.active = net.active = false;
+
   usai = null;
   config.onStart({ reason: 'battle', options: {}, level: 3 });
   // Acak bersama saat battle hanya boleh dipakai untuk langkah lawan, tidak untuk percikan dan pecahan bidak

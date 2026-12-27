@@ -8,6 +8,7 @@ const { serve } = require('./lib');
 
 const shots = process.argv.includes('--shots') && process.argv[process.argv.indexOf('--shots') + 1];
 const board = '.stage-canvas';
+const press = (page, { x, y }) => (page.viewportSize().width < 500 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
 const waitLabel = (page, part) => page.waitForFunction((text) => document.querySelector('.stage-canvas')?.getAttribute('aria-label').includes(text), part, { timeout: 20000 });
 
 // Klik pusat petak di papan asli. Layar HP menghadap hitam pada partai pertama.
@@ -27,10 +28,18 @@ async function move(page, move, black) {
       };
     });
   }, { move, black });
-  for (const { x, y } of [from, to]) {
-    if (page.viewportSize().width < 500) await page.touchscreen.tap(x, y);
-    else await page.mouse.click(x, y);
-  }
+  for (const spot of [from, to]) await press(page, spot);
+}
+
+// Tombol Urungkan: di atas panel "Kamu" di laptop, di kanan panel itu di HP.
+async function undo(page) {
+  await press(page, await page.locator(board).evaluate((canvas) => {
+    const box = canvas.getBoundingClientRect();
+    const w = Number(canvas.style.getPropertyValue('--w')), h = Number(canvas.style.getPropertyValue('--h'));
+    const top = Math.max(42, Math.min(92, (h - w + 4) * 0.42));
+    const [x, y] = w > h ? [(w + h + 14) / 2, h - Math.min(130, h * 0.26) - 35] : [w - 60, (top + w + h - 3) / 2];
+    return { x: box.left + box.width * x / w, y: box.top + box.height * y / h };
+  }));
 }
 
 (async () => {
@@ -71,6 +80,14 @@ async function move(page, move, black) {
         await waitLabel(current, 'Giliranmu');
         await move(current, m, Boolean(i % 2));
         await both((p) => waitLabel(p, 'Langkah terakhir ' + m));
+        if (i !== 1) continue;
+        await both(async (p) => { // lawan teman: papan milik berdua, jadi tidak ada urungkan
+          const before = await p.locator(board).getAttribute('aria-label');
+          await p.keyboard.press('u');
+          await p.keyboard.press('Backspace');
+          assert.equal(await p.locator(board).getAttribute('aria-label'), before);
+          assert.doesNotMatch(before, /Urungkan/);
+        });
       }
       return both(async (p) => {
         await p.waitForSelector('[data-arena="rematch"]');
@@ -114,17 +131,33 @@ async function move(page, move, black) {
       const rows = site.app.sheets.get('Battles').rows.slice(1);
       assert.deepEqual(rows.map((row) => [row[4], row[1], row[8]]), [['catur-raja', 1, 'guest'], ['catur-raja', 2, 'draw']]);
       console.log('Tukar warna, remis tiga pengulangan, dan kedua hasil di server lulus.');
-      await a.goto(url);
-      assert(await a.isChecked('input[name="arena-mode"][value="ai"]'));
-      await a.click('[data-action="primary"]');
-      await waitLabel(a, 'Kamu putih. Giliranmu');
-      assert.equal(await a.locator('.arena-frame').count(), 0);
-      await move(a, 'e2e4', false);
-      await waitLabel(a, 'AI berpikir');
-      await waitLabel(a, 'Giliranmu');
-      assert.match(await a.locator(board).getAttribute('aria-label'), /terakhir [a-h][78][a-h][56]/);
+      await both(async (p) => {
+        await p.goto(url);
+        assert(await p.isChecked('input[name="arena-mode"][value="ai"]'));
+        await p.click('[data-action="primary"]');
+        await waitLabel(p, 'Kamu putih. Giliranmu. Urungkan tersisa 3');
+        assert.equal(await p.locator('.arena-frame').count(), 0);
+        const turn = async () => {
+          await move(p, 'e2e4', false);
+          await waitLabel(p, 'AI berpikir');
+          await waitLabel(p, 'Giliranmu');
+          assert.match(await p.locator(board).getAttribute('aria-label'), /terakhir [a-h][78][a-h][56]/);
+        };
+        for (const [left, back] of [[2, undo], [1, undo], [0, () => p.keyboard.press('u')]]) {
+          await turn();
+          await back(p);
+          await waitLabel(p, 'Giliranmu. Urungkan tersisa ' + left);
+        }
+        await turn(); // jatah habis: papan tidak berubah lagi
+        const before = await p.locator(board).getAttribute('aria-label');
+        await undo(p);
+        await p.keyboard.press('u');
+        await p.waitForTimeout(300);
+        assert.equal(await p.locator(board).getAttribute('aria-label'), before);
+      });
+      await shot('lawan-ai');
       assert.deepEqual(errors, []);
-      console.log('Mesin catur membalas di papan yang sama tanpa iframe.');
+      console.log('Mesin catur membalas di papan yang sama tanpa iframe. Urungkan berlaku tiga kali lawan AI, tidak ada lawan teman.');
     } catch (error) {
       await shot('gagal');
       console.error(errors, await both((p) => p.locator(board + ', .arena-card').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') || el.textContent))));

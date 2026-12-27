@@ -1026,11 +1026,12 @@
   const POIN_TEKA = [0, 220, 450, 760];
   const RANTAI_SARAN = 5; // sekian langkah tepat berturut-turut memberi satu saran
   const NYAWA = 3;
+  const URUNG_AI = 3; // jatah urungkan per partai lawan AI. Lawan teman tidak punya, karena papannya milik berdua
   const BATAS_BATTLE = 16; // battle: juri menilai setelah sekian langkah, supaya satu ronde muat dalam semenit
 
   function buatRonde(nomor, battle, duel) {
     const lv = duel
-      ? { jenis: 'duel', fen: AWAL, hitam: duel.hitam, babak: 0, saran: 0, urung: 0, jam: 0 }
+      ? { jenis: 'duel', fen: AWAL, hitam: duel.hitam, babak: 0, saran: 0, urung: duel.teman ? 0 : URUNG_AI, jam: 0 }
       : LEVEL[nomor - 1];
     const mesin = buatMesin();
     const r = {
@@ -1081,7 +1082,7 @@
     /** Jalankan satu langkah sah milik siapa pun. Mengembalikan kejadiannya untuk layar. */
     r.jalankan = function (m) {
       const milikKita = mesin.giliran === r.kita;
-      if (milikKita && !duel) {
+      if (milikKita && lv.urung) {
         r.jejak.push({ n: r.riwayat.length, skor: r.skor, langkah: r.langkah, rebut: r.rebut, hilang: r.hilang, skak: r.skak, rantai: r.rantai });
       }
       const bidak = mesin.B[asalDari(m)];
@@ -1342,10 +1343,25 @@
     for (const b of bidakTampil) if (b.t >= b.lama) [b.x, b.y] = titik(b.sq);
   }
 
+  /** Tinggi panel pemain di duel dan letak panel kita. Dipakai panelnya dan tombolnya. */
+  function ruangDuel() {
+    const h = L.lebar ? Math.min(130, L.H * 0.26) : L.atas - 4;
+    return { h, bawah: L.lebar ? L.H - h - 3 : L.by + L.u * 8 + L.b + 3 };
+  }
+
   function susunTombol() {
-    if (r.duel) { L.tombol = []; return; }
+    if (r.duel && r.duel.teman) { L.tombol = []; return; }
     const t = [];
-    if (L.lebar) {
+    if (r.duel) {
+      const { bawah } = ruangDuel();
+      if (L.lebar) { // di antara daftar langkah dan panel kita
+        const h = jepit(L.H * 0.085, 44, 56);
+        t.push({ id: 'urung', x: L.px + 2, y: bawah - h - 8, w: L.panel - 4, h });
+      } else { // di kanan panel kita
+        const tinggi = L.H - bawah - 2, h = jepit(tinggi - 10, 40, 50), w = jepit(L.W * 0.4, 92, 150);
+        t.push({ id: 'urung', x: L.W - w - 10, y: bawah + (tinggi - h) / 2, w, h });
+      }
+    } else if (L.lebar) {
       const h = jepit(L.H * 0.085, 44, 56), w = L.panel, x = L.px;
       if (w >= 190) {
         t.push({ id: 'saran', x, y: L.H - h - 4, w: (w - 8) / 2, h }, { id: 'urung', x: x + (w + 8) / 2, y: L.H - h - 4, w: (w - 8) / 2, h });
@@ -2090,7 +2106,7 @@
       return true;
     }
     if (!r.duel && code === 'KeyH') { saran(); return true; }
-    if (!r.duel && (code === 'KeyU' || code === 'Backspace')) { urung(); return true; }
+    if (!(r.duel && r.duel.teman) && (code === 'KeyU' || code === 'Backspace')) { urung(); return true; }
     return false;
   });
 
@@ -2104,7 +2120,8 @@
     if (r.duel) {
       const warna = r.kita ? 'hitam' : 'putih';
       const terakhir = r.riwayat.length ? ' Langkah terakhir ' + tulis(r.riwayat.at(-1)) + '.' : '';
-      canvas.setAttribute('aria-label', 'Papan catur. Kamu ' + warna + '. ' + statusDuel() + '.' + terakhir);
+      const sisa = r.duel.teman ? '' : ' Urungkan tersisa ' + r.urung + '.';
+      canvas.setAttribute('aria-label', 'Papan catur. Kamu ' + warna + '. ' + statusDuel() + '.' + terakhir + sisa);
       return;
     }
     if (canvas.setAttribute) canvas.setAttribute('aria-label', 'Papan catur');
@@ -2345,8 +2362,8 @@
   function panelDuel() {
     const s = PEMANDANGAN[r.lv.babak];
     const x = L.lebar ? L.px : 2, w = L.lebar ? L.panel : L.W - 4;
-    const h = L.lebar ? Math.min(130, L.H * 0.26) : L.atas - 4;
-    const yBawah = L.lebar ? L.H - h - 3 : L.by + L.u * 8 + L.b + 3;
+    const { h, bawah: yBawah } = ruangDuel();
+    const tombol = L.tombol[0]; // urungkan, hanya saat lawan AI
     const riwayat = r.riwayat;
     const terakhir = riwayat.length ? tulis(riwayat[riwayat.length - 1]) : 'Putih mulai';
     const warna = r.mesin.skak() ? '#ff9289' : '#ffde85';
@@ -2374,11 +2391,15 @@
         const lebar = w * 0.55 - u - 12, tengah = y + tinggi / 2;
         tulisan(info, x + u + 8, tengah - (baki.length ? 10 : 0), 15, '#fff3d4', 'left', 700, lebar);
         gambarBaki(baki, x + u + 8, tengah - 2, lebar, Math.min(26, tinggi / 2));
-        tulisan(kita ? terakhir : statusDuel(), x + w - 10, tengah, 16, kita ? s.tepi : warna, 'right', 700, w * 0.42);
+        if (!tombol) tulisan(kita ? terakhir : statusDuel(), x + w - 10, tengah, 16, kita ? s.tepi : warna, 'right', 700, w * 0.42);
+        else if (!kita) { // kanan panel kita dipakai tombol, jadi langkah terakhir ditulis di bawah status
+          tulisan(statusDuel(), x + w - 10, tengah - 10, 16, warna, 'right', 700, w * 0.42);
+          tulisan(terakhir, x + w - 10, tengah + 11, 14, s.tepi, 'right', 600, w * 0.42);
+        }
       }
     }
     if (!L.lebar) return;
-    const y = h + 10, tinggi = yBawah - y - 8;
+    const y = h + 10, tinggi = (tombol ? tombol.y : yBawah) - y - 8;
     kotak(x, y, w, tinggi, 10);
     ctx.fillStyle = s.panel;
     ctx.fill();
