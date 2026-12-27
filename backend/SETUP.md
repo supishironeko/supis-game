@@ -83,7 +83,7 @@ Satu pembaruan `Code.gs` mencakup seluruh 13 game, pembelian skin, gold, progres
 
 Tab `Purchases` muncul sendiri di Sheet saat ada yang membeli skin untuk pertama kali.
 
-Sebelum server diperbarui, pemain tetap bisa masuk, bermain, mendapat gold, dan membeli skin. Progres dan pembelian yang belum tersinkron hanya tersedia di browser tersebut. Jangan hapus data situs sebelum sinkronisasi selesai. Browser menampung hingga 1.000 ronde yang ditolak karena server masih lama.
+Sebelum server diperbarui, pemain tetap bisa masuk, bermain, mendapat gold, dan membeli skin. Progres dan pembelian yang belum tersinkron hanya tersedia di browser tersebut. Jangan hapus data situs sebelum sinkronisasi selesai. Browser menampung hingga 2.000 ronde yang ditolak karena server masih lama.
 
 ## Pembaruan versi 8
 
@@ -102,6 +102,16 @@ Tab `Friends`, `Messages`, dan `Battles` muncul sendiri saat pertama kali dibutu
 
 Undangan dan jalannya battle hanya disimpan sementara di cache Google, bukan di Sheet. Kalau cache itu dibersihkan Google di tengah battle, kedua pemain melihat "Battle ini sudah tidak ada" dan tinggal membuat yang baru.
 
+## Pembaruan versi 10
+
+Versi ini menambah hadiah (peti harian, misi, roda, prestasi) dan membuat server menerima game yang belum terdaftar. Caranya sama seperti pembaruan versi 8. Setelah **Deploy**, buka URL `/exec` dan pastikan `features` memuat `hadiah` dan `gamebaru`.
+
+- Hadiah tercatat di tab `History` dengan `game` berisi `hadiah` dan `score` berisi jumlah goldnya. Kalau barisnya dihapus, goldnya ikut hilang.
+- Kolom ke-10 bernama `gold` muncul sendiri di tab `History` saat ada ronde dari game yang belum terdaftar. Isinya gold ronde itu. Untuk game lain kolomnya kosong.
+- Selama belum dipasang, hadiah, game baru, dan level 21 ke atas tersimpan di browser pemain dan goldnya tetap terhitung.
+
+Aturan lengkapnya ada di [`docs/HADIAH.md`](../docs/HADIAH.md).
+
 ## Kalau Code.gs berubah
 
 Menyimpan kode saja belum cukup. Situs masih memakai versi lama sampai kamu melakukan ini:
@@ -112,9 +122,9 @@ Menyimpan kode saja belum cukup. Situs masih memakai versi lama sampai kamu mela
 
 URL-nya tetap sama. Jangan pakai **New deployment**, karena URL-nya jadi baru dan `config.js` harus diganti lagi.
 
-Kalau suatu saat ada game baru di `js/config.js`, tambahkan juga di daftar `GAMES` bagian atas `Code.gs`. Selama belum ada di daftar itu, rondenya hanya tersimpan di browser pemain.
+Game baru di `js/config.js` tidak perlu memasang `Code.gs` lagi, asal mengikuti aturan di [`docs/HADIAH.md`](../docs/HADIAH.md): gold paling banyak 60 per ronde dan skin dengan harga standar.
 
-Sama halnya dengan tarif gold dan harga skin. Daftar `GOLD` dan `SKINS` di `Code.gs` harus sama persis dengan `js/config.js`, karena server menghitung ulang gold dan harga sendiri. Tes di bagian paling bawah halaman ini langsung gagal kalau ada yang berbeda.
+Untuk game yang sudah ada di `GAMES`, tarif gold dan harga skinnya dihitung server. Daftar `GOLD` dan `SKINS` di `Code.gs` harus sama persis dengan `js/config.js`, karena server menghitung ulang gold dan harga sendiri. Tes di bagian paling bawah halaman ini langsung gagal kalau ada yang berbeda.
 
 ## Pemakaian sehari-hari
 
@@ -123,7 +133,7 @@ Sama halnya dengan tarif gold dan harga skin. Daftar `GOLD` dan `SKINS` di `Code
 **Melihat riwayat satu orang.** Tab `History` memakai `user_id`, bukan email. Cara gampangnya, buat tab baru, tulis emailnya di `A1` (untuk akun username: `username@pemain.invalid`, misalnya `budi@pemain.invalid`), lalu tempel ini di `A2`:
 
 ```
-=FILTER(History!A2:I; History!B2:B=XLOOKUP(A1; Users!D2:D; Users!A2:A))
+=FILTER(History!A2:J; History!B2:B=XLOOKUP(A1; Users!D2:D; Users!A2:A))
 ```
 
 Kalau muncul error rumus, ganti tanda `;` dengan `,`. Itu tergantung pengaturan bahasa Sheet.
@@ -178,7 +188,8 @@ Login ini cukup aman untuk situs game kecil. Jangan pakai untuk data penting.
 
 ```
 node backend/test/mock-test.js
+node tests/rewards.js
 node tests/social.js
 ```
 
-Yang kedua memakai Chrome dan `playwright-core`, dengan server tiruan di komputer sendiri.
+Yang ketiga memakai Chrome dan `playwright-core`, dengan server tiruan di komputer sendiri.

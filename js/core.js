@@ -91,10 +91,14 @@
 
   /* ---------- Gold ---------- */
 
-  /** Gold untuk satu ronde, dihitung dari entri riwayatnya. Rumus yang sama ada di backend/Code.gs. */
+  /** Gold untuk satu ronde, dihitung dari entri riwayatnya. Rumus yang sama ada di backend/Code.gs.
+      Hadiah (docs/HADIAH.md) bernilai skornya. Ronde dari game yang belum dikenal halaman ini memakai gold yang
+      dicatat bersamanya, supaya tab versi lama tidak menghitungnya 0. */
   Supis.goldFor = function (entry) {
+    if (entry.game === 'hadiah') return Math.min(100, Math.max(0, Math.floor(entry.score || 0)));
     const game = Supis.games.find((item) => item.id === entry.game);
-    const rule = game && game.gold;
+    if (!game) return Math.min(60, Math.max(0, Math.floor(entry.gold || 0)));
+    const rule = game.gold;
     if (!rule) return 0;
     if (rule.win) return (entry.result === 'win' && rule.win[entry.mode]) || 0;
     return Math.min(rule.max, Math.max(0, Math.floor((entry.score || 0) / rule.per)));

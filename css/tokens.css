@@ -163,6 +163,41 @@
   --game-tint: #fff9df;
 }
 
+[data-game="irama-kilat"] {
+  --game: #ff3d9a;
+  --game-deep: #8a0f52;
+  --game-on: #ffffff;
+  --game-tint: #ffe6f3;
+}
+
+[data-game="mahjong-naga"] {
+  --game: #2fa66a;
+  --game-deep: #0f5232;
+  --game-on: #ffffff;
+  --game-tint: #e5f6ed;
+}
+
+[data-game="perang-laut"] {
+  --game: #2a7de1;
+  --game-deep: #0d3c78;
+  --game-on: #ffffff;
+  --game-tint: #e4f0fd;
+}
+
+[data-game="katapel-raja"] {
+  --game: #c65a2e;
+  --game-deep: #6d2a0c;
+  --game-on: #ffffff;
+  --game-tint: #fcece4;
+}
+
+[data-game="kereta-kota"] {
+  --game: #e8463f;
+  --game-deep: #7d1512;
+  --game-on: #ffffff;
+  --game-tint: #fde9e8;
+}
+
 [data-game="tambang-kilau"] {
   --game: #f0a828;
   --game-deep: #8d5504;

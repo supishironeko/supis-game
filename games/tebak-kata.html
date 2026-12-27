@@ -16,14 +16,15 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css?v=9">
-  <link rel="stylesheet" href="../css/style.css?v=9">
-  <link rel="stylesheet" href="../css/games.css?v=9">
-  <link rel="stylesheet" href="../css/games/tebak-kata.css?v=9">
-  <link rel="stylesheet" href="../css/battle.css?v=9">
-  <link rel="stylesheet" href="../css/social.css?v=9">
-  <script src="../js/config.js?v=9"></script>
-  <script src="../js/gate.js?v=9"></script>
+  <link rel="stylesheet" href="../css/tokens.css?v=10">
+  <link rel="stylesheet" href="../css/style.css?v=10">
+  <link rel="stylesheet" href="../css/games.css?v=10">
+  <link rel="stylesheet" href="../css/games/tebak-kata.css?v=10">
+  <link rel="stylesheet" href="../css/battle.css?v=10">
+  <link rel="stylesheet" href="../css/social.css?v=10">
+  <link rel="stylesheet" href="../css/rewards.css?v=10">
+  <script src="../js/config.js?v=10"></script>
+  <script src="../js/gate.js?v=10"></script>
 </head>
 <body class="page-game" data-game="tebak-kata">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -41,27 +42,33 @@
       <section class="how-to" aria-labelledby="how-to-title">
         <h2 id="how-to-title">Cara bermain</h2>
         <h3>Tujuan</h3>
-        <p>ISI: tujuan game.</p>
+        <p>Temukan kata rahasia dari warna dan lambang tiap huruf di 50 level. Bos memberi dua kata sekaligus.</p>
+        <ul class="tk-lambang">
+          <li><b data-nilai="2">A</b> Hijau dan centang: huruf dan tempatnya tepat.</li>
+          <li><b data-nilai="1">B</b> Kuning dan panah: hurufnya ada, tempatnya lain.</li>
+          <li><b data-nilai="0">C</b> Abu dan garis: hurufnya tidak ada.</li>
+        </ul>
+        <p>Pilih Kata harian untuk satu kata baru tiap hari. Tekan Bagikan untuk menyalin hasilnya tanpa membocorkan jawaban.</p>
         <h3>Kontrol</h3>
         <dl>
           <div class="for-keyboard">
             <dt>Keyboard</dt>
-            <dd>ISI</dd>
+            <dd>Ketik hurufnya, <kbd>Enter</kbd> untuk menebak, <kbd>Backspace</kbd> untuk menghapus, <kbd>1</kbd> sampai <kbd>4</kbd> untuk bantuan</dd>
           </div>
           <div>
             <dt>Mouse / sentuh</dt>
-            <dd>ISI</dd>
+            <dd>Ketuk papan ketik di layar</dd>
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+            <dd>Tombol Jeda atau <kbd>Esc</kbd></dd>
           </div>
         </dl>
         <h3>Skor</h3>
-        <p>ISI</p>
+        <p>Huruf hijau dan kuning yang baru memberi poin. Makin cepat dan makin sedikit tebakan, makin besar poinnya. Bantuan dibayar dengan poin ronde.</p>
         <p data-gold-rule></p>
         <h3>Akhir permainan</h3>
-        <p>ISI</p>
+        <p>Ronde selesai saat semua kata terjawab, kesempatan habis, atau waktu habis. Kata yang tidak ada di daftar tidak mengurangi kesempatan.</p>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
@@ -71,19 +78,20 @@
     <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
   </footer>
 
-  <script src="../js/core.js?v=9"></script>
-  <script src="../js/sound.js?v=9"></script>
-  <script src="../js/account.js?v=9"></script>
-  <script src="../js/wallet.js?v=9"></script>
-  <script src="../js/campaign.js?v=9"></script>
-  <script src="../js/skins.js?v=9"></script>
-  <script src="../js/navigation.js?v=9"></script>
-  <script src="../js/social.js?v=9"></script>
-  <script src="../js/rtc.js?v=9"></script>
-  <script src="../js/social-ui.js?v=9"></script>
-  <script src="../js/battle.js?v=9"></script>
-  <script src="../js/pwa.js?v=9"></script>
-  <script src="../js/skins/tebak-kata.js?v=9"></script>
-  <script src="../js/games/tebak-kata.js?v=9"></script>
+  <script src="../js/core.js?v=10"></script>
+  <script src="../js/sound.js?v=10"></script>
+  <script src="../js/account.js?v=10"></script>
+  <script src="../js/wallet.js?v=10"></script>
+  <script src="../js/campaign.js?v=10"></script>
+  <script src="../js/skins.js?v=10"></script>
+  <script src="../js/navigation.js?v=10"></script>
+  <script src="../js/social.js?v=10"></script>
+  <script src="../js/rtc.js?v=10"></script>
+  <script src="../js/social-ui.js?v=10"></script>
+  <script src="../js/rewards.js?v=10"></script>
+  <script src="../js/battle.js?v=10"></script>
+  <script src="../js/pwa.js?v=10"></script>
+  <script src="../js/skins/tebak-kata.js?v=10"></script>
+  <script src="../js/games/tebak-kata.js?v=10"></script>
 </body>
 </html>

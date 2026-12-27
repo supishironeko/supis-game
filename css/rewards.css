@@ -1,0 +1,406 @@
+/* Hadiah: loket di beranda (#rewards), galeri prestasi di halaman akun (#prestasi), dan kabar kecil di semua halaman.
+   Kontrak: docs/HADIAH.md. Semua gerak hanya memakai transform dan opacity, dan mati bila pemain meminta sedikit gerak. */
+
+/* ---------- Potongan bersama ---------- */
+.meter { display: block; flex: 1; min-width: 0; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, currentColor 18%, transparent); }
+.meter > span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--coin-deep), var(--coin)); transform-origin: left; transition: transform 0.6s var(--ease); }
+.mission-line { display: flex; align-items: center; gap: 10px; }
+.mission-count { flex: none; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.mission-gold, .mission-done { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font-variant-numeric: tabular-nums; }
+.mission-gold .icon { width: 18px; height: 18px; color: var(--coin); }
+.mission-done { gap: 6px; color: var(--aqua); font-size: 0.875rem; }
+.mission-done .icon { width: 16px; height: 16px; }
+
+/* Lencana level: koin bergerigi dengan bilah XP. */
+.rank { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rank-face {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff3c4 0 8%, var(--coin) 42%, var(--coin-deep));
+  box-shadow: inset 0 0 0 3px #ffe08a, inset 0 0 0 5px color-mix(in srgb, var(--ink) 35%, var(--coin-deep)), 0 3px 0 var(--ink);
+  color: var(--ink);
+  line-height: 1;
+}
+.rank-face small { font-size: 0.6rem; font-weight: 700; }
+.rank-face b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; }
+.rank-info { display: grid; gap: 4px; min-width: 0; width: 11rem; line-height: 1.2; }
+.rank-info strong { font-weight: 600; }
+.rank-info small { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.xp-bar { display: block; height: 10px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--carpet); }
+.xp-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--aqua), var(--coin)); transform-origin: left; transition: transform 0.7s var(--ease); }
+
+/* ---------- Loket ---------- */
+.rewards { padding-block: 6px 26px; background: var(--carpet); color: var(--surface); }
+
+.counter {
+  --focus: var(--coin);
+  position: relative;
+  padding: 26px 14px 14px;
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius-l);
+  background: radial-gradient(90% 70% at 50% 0, #11606f, transparent 75%), var(--carpet-deep);
+  box-shadow: inset 0 0 0 3px var(--coin-deep), 0 6px 0 var(--ink);
+}
+
+/* Deretan lampu di atas loket, menyala bergantian. */
+.counter::before, .counter::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 22px;
+  left: 22px;
+  height: 8px;
+  background: radial-gradient(circle, #fff7d6 0 1.5px, var(--coin) 2px 3px, transparent 3.6px) 0 0 / 28px 8px;
+  animation: lamp 1.6s ease-in-out infinite alternate;
+}
+.counter::after { background-position: 14px 0; animation-delay: -1.6s; }
+@keyframes lamp { from { opacity: 0.25; } to { opacity: 1; } }
+
+.counter-sign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.counter-sign h2 { color: var(--coin); font-family: var(--font-display); font-size: clamp(1.3rem, 5.6vw, 2rem); font-weight: 400; line-height: 1.1; }
+
+.counter-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; }
+.counter-tab {
+  position: relative;
+  min-height: 44px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-s);
+  background: var(--carpet);
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.counter-tab[aria-pressed="true"] { border-color: var(--ink); background: var(--coin); color: var(--ink); }
+.tab-dot { position: absolute; top: 6px; right: 8px; width: 10px; height: 10px; border: 2px solid var(--carpet-deep); border-radius: 50%; background: var(--coral); }
+
+.counter-body { display: grid; gap: 12px; margin-top: 12px; }
+.booth-box {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid color-mix(in srgb, var(--aqua) 26%, transparent);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--carpet) 55%, transparent);
+  overflow: hidden;
+}
+.booth-box h3 { font-size: 1.05rem; line-height: 1.25; }
+.booth-note { margin-top: -6px; color: var(--aqua); font-size: 0.875rem; line-height: 1.35; }
+.booth-action { width: 100%; }
+.booth-action:disabled { border-color: transparent; background: var(--carpet); box-shadow: none; color: var(--aqua); cursor: default; transform: none; }
+
+.counter-awards { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 8px; border-radius: var(--radius-s); text-decoration: none; }
+.counter-awards span { text-decoration: underline; text-underline-offset: 4px; }
+.counter-awards b { font-weight: 600; }
+.counter-awards.is-ready { color: var(--coin); }
+.counter-awards .icon:last-child { width: 14px; height: 14px; }
+
+@media (max-width: 699px) {
+  .counter[data-open="harian"] .booth-box:not([data-booth="harian"]),
+  .counter[data-open="misi"] .booth-box:not([data-booth="misi"]),
+  .counter[data-open="roda"] .booth-box:not([data-booth="roda"]) { display: none; }
+  .booth-box h3 { display: none; }
+  .booth-note { margin-top: 0; }
+}
+
+@media (max-width: 479px) {
+  .rank { width: 100%; }
+  .rank-face { width: 50px; height: 50px; }
+  .rank-info { flex: 1; width: auto; }
+}
+
+@media (min-width: 700px) {
+  .counter { padding: 30px 20px 14px; }
+  .counter-tabs { display: none; }
+  .counter-body { grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .booth-box { padding: 16px; }
+  .booth-box[data-booth="harian"] { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1000px) {
+  .counter-body { grid-template-columns: 1.18fr 1.12fr 0.9fr; }
+  .booth-box[data-booth="harian"] { grid-column: auto; }
+  .booth-box { grid-template-rows: auto auto 1fr auto; }
+  .booth-box .booth-action { align-self: end; }
+}
+
+/* ---------- Peti ---------- */
+.chests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.chest-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--carpet-deep) 70%, transparent);
+  line-height: 1.2;
+}
+.chest-slot:last-child { grid-column: span 2; }
+.chest-day { font-size: 0.75rem; white-space: nowrap; }
+.chest-art { display: block; width: min(100%, 58px); }
+.chest-slot:last-child .chest-art { width: min(100%, 72px); }
+.chest-sum { display: inline-flex; align-items: center; gap: 4px; min-height: 18px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.chest-sum .icon { width: 14px; height: 14px; color: var(--coin); }
+.chest-slot.is-done { color: var(--aqua); }
+.chest-slot.is-done .chest-art { opacity: 0.55; }
+.chest-slot.is-done .chest-sum .icon { color: inherit; }
+.chest-slot.is-now { border-color: var(--coin); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--coin) 42%, transparent), transparent 72%), var(--carpet-deep); }
+.chest-slot.is-now .chest-art { animation: chest-call 2.6s ease-in-out infinite; }
+@keyframes chest-call {
+  0%, 62%, 100% { transform: none; }
+  68% { transform: translateY(-4px) rotate(-5deg); }
+  76% { transform: translateY(-4px) rotate(5deg); }
+  84% { transform: translateY(-2px) rotate(-3deg); }
+  92% { transform: none; }
+}
+
+.chest { --wood: #a8663a; --shade: #7a4322; --band: #d8b27a; width: 100%; overflow: visible; }
+:is([data-tier="3"], [data-tier="4"]) .chest { --wood: #2f8f97; --shade: #1a626b; --band: #cfe9ec; }
+:is([data-tier="5"], [data-tier="6"]) .chest { --wood: #d9503f; --shade: #9a2c20; --band: #ffd27a; }
+[data-tier="7"] .chest { --wood: #6a3fc4; --shade: #452190; --band: #ffc531; }
+.chest .wood { fill: var(--wood); }
+.chest .shade { fill: var(--shade); }
+.chest .band, .chest-lock path { fill: var(--band); }
+.chest .shine { fill: #ffffff; opacity: 0.28; }
+.chest .edge { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
+.chest-lock path { stroke: var(--ink); stroke-width: 2.500; }
+.chest-lock .hole { fill: var(--ink); stroke: none; }
+.chest-inside { fill: #2a1408; stroke: var(--ink); stroke-width: 3.5; opacity: 0; }
+.chest-gold { fill: var(--coin); stroke: var(--coin-deep); stroke-width: 2; opacity: 0; }
+.chest-lid { transform-origin: 40px 14px; transition: transform 0.42s cubic-bezier(0.2, 1.5, 0.4, 1); }
+:is(.is-open, .prize.is-open) .chest-lid { transform: translateY(-9px) scaleY(0.5); }
+:is(.is-open, .prize.is-open) .chest-inside { opacity: 1; }
+.prize.is-open .chest-gold { opacity: 1; }
+.is-open .chest-lock { opacity: 0; }
+
+/* ---------- Panggung hadiah ---------- */
+.prize {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, #1b7f90 96%, transparent), color-mix(in srgb, var(--carpet-deep) 97%, transparent) 72%);
+  text-align: center;
+  cursor: pointer;
+  animation: prize-in 0.2s ease-out;
+}
+.prize.is-leaving { opacity: 0; transition: opacity 0.2s; }
+@keyframes prize-in { from { opacity: 0; } }
+
+.prize-rays {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 520px;
+  height: 520px;
+  margin: -260px;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--coin) 60%, transparent) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%);
+  mask: radial-gradient(circle, #000 12%, transparent 62%);
+  opacity: 0;
+  transition: opacity 0.5s;
+  animation: rays 16s linear infinite;
+}
+.prize.is-open .prize-rays { opacity: 0.75; }
+@keyframes rays { to { transform: rotate(1turn); } }
+
+.prize-art { position: relative; width: 104px; }
+.prize.is-shut .prize-art { animation: chest-shake 0.6s ease-in both; }
+.prize.is-open .prize-art { animation: prize-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes chest-shake {
+  0% { transform: scale(0.7); }
+  30% { transform: scale(1) rotate(-6deg); }
+  45% { transform: rotate(6deg); }
+  60% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+  90% { transform: scale(1.08, 0.9) rotate(-3deg); }
+  100% { transform: scale(1.1, 0.84); }
+}
+@keyframes prize-pop { from { transform: scale(0.8, 1.2); } }
+.prize-coin .icon { width: 92px; height: 92px; color: var(--coin); filter: drop-shadow(0 4px 0 var(--ink)); }
+.prize-text { position: relative; display: flex; align-items: baseline; gap: 8px; color: var(--coin); font-family: var(--font-display); line-height: 1.1; }
+.prize-gold { min-width: 1.9em; font-size: 2.6rem; font-weight: 400; text-shadow: 0 3px 0 var(--ink); }
+.prize-note { position: relative; max-width: 24ch; font-size: 0.95rem; line-height: 1.35; }
+.prize :is(.prize-text, .prize-note) { opacity: 0; }
+.prize.is-open :is(.prize-text, .prize-note) { opacity: 1; animation: rise 0.4s 0.08s var(--ease) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+.coins { position: absolute; top: 42%; left: 50%; }
+.coins i, .coin-fly {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border: 2px solid var(--coin-deep);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c4 0 18%, var(--coin) 45%);
+}
+.coins i { opacity: 0; }
+.prize.is-open .coins i { animation: coin-burst 1s var(--d) cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+@keyframes coin-burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  15% { opacity: 1; }
+  60% { opacity: 1; transform: translate(var(--x), var(--y)) scale(var(--s)); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 90px)) scale(var(--s)); }
+}
+.coin-fly { position: fixed; z-index: 70; pointer-events: none; }
+
+/* ---------- Misi ---------- */
+.missions { display: grid; align-content: start; gap: 8px; }
+.mission {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 8px 12px;
+  border-left: 5px solid color-mix(in srgb, var(--aqua) 55%, transparent);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--carpet-deep) 78%, transparent);
+  line-height: 1.3;
+}
+.mission-body { display: grid; gap: 6px; min-width: 0; }
+.mission-body :is(a, b) { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.mission-body a { text-underline-offset: 3px; }
+.mission.is-ready { border-color: var(--coin); background: linear-gradient(90deg, color-mix(in srgb, var(--coin) 24%, transparent), transparent), var(--carpet-deep); }
+.mission.is-done { border-color: transparent; }
+.mission.is-done .mission-body { opacity: 0.6; }
+.mission .btn { padding-inline: 10px; }
+.mission .btn .icon { width: 18px; height: 18px; }
+
+/* ---------- Roda ---------- */
+.wheel { position: relative; width: min(100%, 15.5rem); aspect-ratio: 1; margin: 4px auto 0; }
+.wheel-rim, .wheel-disc { position: absolute; }
+.wheel-rim { inset: 0; }
+.wheel-disc { inset: 7.27%; will-change: transform; }
+.wheel :is(.wheel-rim, .wheel-disc) svg { width: 100%; height: 100%; }
+.wheel-disc text { font-family: var(--font-display); font-size: 15px; }
+.wheel-disc .is-thin { font-size: 10px; }
+.bulb { fill: #fff2bf; animation: lamp 1.2s ease-in-out infinite alternate; }
+.bulb[data-odd="1"] { animation-delay: -1.2s; }
+.is-spinning .bulb { animation-duration: 0.22s; }
+.is-spinning .bulb[data-odd="1"] { animation-delay: -0.22s; }
+.wheel-hub { position: absolute; inset: 39%; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; background: var(--surface); box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); }
+.wheel-hub .icon { width: 78%; height: 78%; color: var(--coin-deep); }
+.wheel-needle { position: absolute; top: -3%; left: 50%; width: 11%; margin-left: -5.5%; transform-origin: 50% 30%; filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.3)); }
+.wheel-side { display: grid; gap: 10px; align-self: end; }
+.wheel-side .booth-note { margin: 0; text-align: center; }
+
+/* ---------- Prestasi ---------- */
+.awards-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; justify-items: start; }
+.awards-head, .awards-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; width: 100%; }
+.awards-status { color: var(--ink-soft); }
+.awards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+.award {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  line-height: 1.3;
+}
+.award-body { display: grid; gap: 3px; min-width: 0; }
+.award-body b { overflow-wrap: anywhere; font-weight: 600; }
+.award-text { color: var(--ink-soft); font-size: 0.875rem; }
+.award .btn { padding-inline: 10px; }
+.award .btn .icon { width: 18px; height: 18px; }
+.award .mission-gold .icon { color: var(--coin-deep); }
+.award .mission-done { color: var(--ok); }
+.award.is-ready { border-color: var(--ink); background: linear-gradient(100deg, color-mix(in srgb, var(--coin) 38%, var(--surface)), var(--surface) 70%); }
+
+.medal {
+  --rim: #a5673a;
+  --face: #e0a06b;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #ffffff 0 6%, var(--face) 40%, var(--rim));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--face) 60%, #ffffff);
+  color: var(--ink);
+}
+.medal .icon { width: 22px; height: 22px; }
+[data-tone="perak"] .medal { --rim: #8ea3ad; --face: #dbe6ea; }
+[data-tone="emas"] .medal, .reward-note .medal { --rim: var(--coin-deep); --face: var(--coin); }
+.award:not(.is-done, .is-ready) .medal { --rim: var(--line); --face: var(--ground); border-color: var(--ink-soft); color: var(--ink-soft); }
+
+@media (min-width: 700px) {
+  .awards { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 10px; }
+}
+
+@media (max-width: 374px) {
+  .counter { padding-inline: 10px; }
+  .award, .mission { gap: 9px; padding-inline: 9px; }
+  .mission.is-ready { grid-template-columns: minmax(0, 1fr); padding-block: 9px 12px; }
+  .medal { width: 40px; height: 40px; }
+}
+
+/* ---------- Kabar kecil, menempel di bilah navigasi ---------- */
+.reward-news {
+  position: fixed;
+  top: calc(var(--safe-t) + (var(--nav-h) - 52px) / 2);
+  right: 0;
+  left: 0;
+  z-index: 61;
+  display: grid;
+  justify-items: center;
+  padding-inline: 8px;
+  pointer-events: none;
+}
+.reward-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  max-width: min(27rem, 100%);
+  height: 52px;
+  padding: 0 4px 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 26px;
+  background: linear-gradient(100deg, #ffe9a8, var(--surface) 60%);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink);
+  line-height: 1.2;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: note-in 0.42s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.reward-note p { min-width: 0; padding-right: 8px; }
+.reward-note :is(b, p span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reward-note b { font-size: 0.95rem; }
+.reward-note p span { font-size: 0.8rem; }
+.reward-note .medal { width: 38px; height: 38px; }
+.reward-note .medal .icon { width: 18px; height: 18px; }
+.reward-note .btn { min-height: 44px; padding: 0 14px 0 10px; border-radius: 22px; box-shadow: none; }
+.reward-note .btn .icon { width: 18px; height: 18px; }
+.reward-note.is-leaving { opacity: 0; transform: translateY(-16px); transition: opacity 0.18s, transform 0.18s; }
+@keyframes note-in { from { opacity: 0; transform: translateY(-40px) scale(0.94); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rewards *, .rewards *::before, .rewards *::after, .awards-box *, .reward-note { animation: none !important; transition: none !important; }
+}

@@ -12,6 +12,15 @@
     SESSION_DAYS: 30,
   };
 
+  /* Rak di beranda, berurutan. Setiap game menulis salah satu id ini di `category`. */
+  Supis.categories = [
+    { id: 'aksi', label: 'Aksi', text: 'Serang, menghindar, dan bertahan.' },
+    { id: 'refleks', label: 'Refleks', text: 'Satu gerakan, tepat waktu.' },
+    { id: 'puzzle', label: 'Puzzle', text: 'Cocokkan, susun, dan habiskan.' },
+    { id: 'strategi', label: 'Strategi', text: 'Pikir dulu, baru jalan.' },
+    { id: 'olahraga', label: 'Olahraga', text: 'Bidik, pukul, dan salip.' },
+  ];
+
   /* scores[].key    : kunci LocalStorage untuk rekor
      scores[].order  : 'high' = makin besar makin baik, 'low' = makin kecil makin baik
      scores[].format : 'number' atau 'time' (detik)
@@ -24,10 +33,90 @@
      karena saldo pemain dihitung ulang dari riwayatnya. */
   Supis.games = [
     {
+      id: 'irama-kilat',
+      title: 'Irama Kilat',
+      category: 'refleks',
+      tagline: 'Ketuk ikuti irama lagu orisinal, dari dangdut koplo sampai synthwave.',
+      draft: true, // rilis v13
+      levels: 50,
+      scores: [{ key: 'irama-kilat', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Panggung Kayu', price: 0, effect: '' },
+        { id: 'perak', name: 'Panggung Laser', price: 100, effect: 'Sinar laser mengikuti ketukan' },
+        { id: 'safir', name: 'Panggung Hujan', price: 150, effect: 'Tetes cahaya biru di tiap nada' },
+        { id: 'mahkota', name: 'Panggung Raja', price: 250, effect: 'Kembang api emas saat kombo' },
+      ],
+    },
+    {
+      id: 'mahjong-naga',
+      title: 'Mahjong Naga',
+      category: 'puzzle',
+      tagline: 'Pasangkan ubin dan bongkar 50 bangunan ubin yang megah.',
+      draft: true, // rilis v13
+      levels: 50,
+      scores: [{ key: 'mahjong-naga', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Ubin Gading', price: 0, effect: '' },
+        { id: 'perak', name: 'Ubin Giok', price: 100, effect: 'Ubin hijau tembus cahaya' },
+        { id: 'safir', name: 'Ubin Porselen', price: 150, effect: 'Lukisan biru yang berkilau' },
+        { id: 'mahkota', name: 'Ubin Naga Emas', price: 250, effect: 'Naga emas melintas saat berpasangan' },
+      ],
+    },
+    {
+      id: 'perang-laut',
+      title: 'Perang Laut',
+      category: 'strategi',
+      tagline: 'Cari dan tenggelamkan armada lawan di 50 perairan berkabut.',
+      draft: true, // rilis v13
+      levels: 50,
+      scores: [{ key: 'perang-laut', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Armada Baja', price: 0, effect: '' },
+        { id: 'perak', name: 'Armada Bajak', price: 100, effect: 'Layar hitam dan meriam berasap' },
+        { id: 'safir', name: 'Armada Hantu', price: 150, effect: 'Kapal tembus pandang berkabut' },
+        { id: 'mahkota', name: 'Armada Kerajaan', price: 250, effect: 'Kapal berukir emas dan umbul' },
+      ],
+    },
+    {
+      id: 'katapel-raja',
+      title: 'Katapel Raja',
+      category: 'aksi',
+      tagline: 'Bidik katapel dan runtuhkan 50 benteng raksasa.',
+      draft: true, // rilis v13
+      levels: 50,
+      scores: [{ key: 'katapel-raja', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Batu Kali', price: 0, effect: '' },
+        { id: 'perak', name: 'Batu Lahar', price: 100, effect: 'Batu membara dengan jejak api' },
+        { id: 'safir', name: 'Batu Es', price: 150, effect: 'Serpihan es saat menghantam' },
+        { id: 'mahkota', name: 'Batu Kilat Emas', price: 250, effect: 'Petir emas di tiap hantaman' },
+      ],
+    },
+    {
+      id: 'kereta-kota',
+      title: 'Kereta Kota',
+      category: 'puzzle',
+      tagline: 'Pasang rel, atur sinyal, dan antar semua penumpang di 50 kota.',
+      draft: true, // rilis v13
+      levels: 50,
+      scores: [{ key: 'kereta-kota', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Kereta Merah', price: 0, effect: '' },
+        { id: 'perak', name: 'Kereta Uap', price: 100, effect: 'Kepulan uap dan bara di tungku' },
+        { id: 'safir', name: 'Kereta Malam', price: 150, effect: 'Lampu jendela dan rel menyala' },
+        { id: 'mahkota', name: 'Kereta Istana', price: 250, effect: 'Gerbong emas dan karpet merah' },
+      ],
+    },
+    {
       id: 'dek-naga',
       title: 'Dek Naga',
+      category: 'strategi',
       tagline: 'Susun kartu, rangkai kombo, dan taklukkan 50 penjaga naga.',
-      draft: true, // rilis v10
       levels: 50,
       scores: [{ key: 'dek-naga', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 200, max: 35 },
@@ -41,8 +130,8 @@
     {
       id: 'lereng-neon',
       title: 'Lereng Neon',
+      category: 'refleks',
       tagline: 'Bola 3D meluncur di lereng cahaya. Seberapa jauh kamu bertahan?',
-      draft: true, // rilis v10
       scores: [{ key: 'lereng-neon', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 60 },
       skins: [
@@ -55,8 +144,8 @@
     {
       id: 'boling-kilau',
       title: 'Boling Kilau',
+      category: 'olahraga',
       tagline: 'Boling 3D di 50 arena, dari aula neon sampai stasiun bintang.',
-      draft: true, // rilis v10
       levels: 50,
       scores: [{ key: 'boling-kilau', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -70,8 +159,8 @@
     {
       id: 'tebas-buah',
       title: 'Tebas Buah',
+      category: 'refleks',
       tagline: 'Tebas buah yang beterbangan, kejar kombo, jauhi bom.',
-      draft: true, // rilis v10
       scores: [{ key: 'tebas-buah', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 60 },
       skins: [
@@ -84,8 +173,8 @@
     {
       id: 'juragan-warung',
       title: 'Juragan Warung',
+      category: 'strategi',
       tagline: 'Dari gerobak kecil jadi kerajaan kuliner dalam 50 hari.',
-      draft: true, // rilis v10
       levels: 50,
       scores: [{ key: 'juragan-warung', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 200, max: 35 },
@@ -99,8 +188,8 @@
     {
       id: 'ludo-raja',
       title: 'Ludo Raja',
+      category: 'strategi',
       tagline: 'Lempar dadu, kejar lawan, dan pulangkan empat bidakmu.',
-      draft: true, // rilis v10
       levels: 50,
       scores: [{ key: 'ludo-raja', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
@@ -114,6 +203,7 @@
     {
       id: 'catur-raja',
       title: 'Catur Raja',
+      category: 'strategi',
       tagline: 'Catur lawan komputer, dari pemula sampai grandmaster, di 50 tantangan.',
       draft: true, // rilis v11
       levels: 50,
@@ -129,6 +219,7 @@
     {
       id: 'biliar-malam',
       title: 'Biliar Malam',
+      category: 'olahraga',
       tagline: 'Biliar dengan pantulan halus di 50 meja klub malam.',
       draft: true, // rilis v11
       levels: 50,
@@ -144,6 +235,7 @@
     {
       id: 'pinball-galaksi',
       title: 'Pinball Galaksi',
+      category: 'aksi',
       tagline: 'Pinball kosmik penuh lampu, multiball, dan jackpot.',
       draft: true, // rilis v11
       scores: [{ key: 'pinball-galaksi', label: 'Rekor', order: 'high', format: 'number' }],
@@ -158,6 +250,7 @@
     {
       id: 'adu-penalti',
       title: 'Adu Penalti',
+      category: 'olahraga',
       tagline: 'Adu penalti 3D. Tendang, tepis, dan angkat piala di 50 laga.',
       draft: true, // rilis v11
       levels: 50,
@@ -173,6 +266,7 @@
     {
       id: 'tebak-kata',
       title: 'Tebak Kata',
+      category: 'strategi',
       tagline: 'Tebak kata Indonesia dalam enam kali coba. Ada kata baru tiap hari.',
       draft: true, // rilis v11
       levels: 50,
@@ -188,6 +282,7 @@
     {
       id: 'congklak-emas',
       title: 'Congklak Emas',
+      category: 'strategi',
       tagline: 'Congklak tradisional lawan 50 jagoan dari seluruh Nusantara.',
       draft: true, // rilis v12
       levels: 50,
@@ -203,6 +298,7 @@
     {
       id: 'layang-raja',
       title: 'Layang Raja',
+      category: 'olahraga',
       tagline: 'Adu layangan di langit sore. Tarik, ulur, dan putuskan benang lawan.',
       draft: true, // rilis v12
       levels: 50,
@@ -218,6 +314,7 @@
     {
       id: 'balap-langit',
       title: 'Balap Langit',
+      category: 'olahraga',
       tagline: 'Balap 3D di lintasan awan dengan drift, turbo, dan 50 lomba.',
       draft: true, // rilis v12
       levels: 50,
@@ -233,6 +330,7 @@
     {
       id: 'petualang-gua',
       title: 'Petualang Gua',
+      category: 'aksi',
       tagline: 'Lompat, panjat, dan rebut harta di 50 gua penuh jebakan.',
       draft: true, // rilis v12
       levels: 50,
@@ -248,6 +346,7 @@
     {
       id: 'gabung-mahkota',
       title: 'Gabung Mahkota',
+      category: 'puzzle',
       tagline: 'Geser dan gabungkan permata sampai jadi mahkota raja.',
       draft: true, // rilis v12
       scores: [{ key: 'gabung-mahkota', label: 'Rekor', order: 'high', format: 'number' }],
@@ -262,6 +361,7 @@
     {
       id: 'tambang-kilau',
       title: 'Tambang Kilau',
+      category: 'refleks',
       tagline: 'Ayunkan capit, tarik emas & kristal, dan taklukkan 50 lorong tambang.',
       levels: 50,
       scores: [{ key: 'tambang-kilau', label: 'Rekor', order: 'high', format: 'number' }],
@@ -276,6 +376,7 @@
     {
       id: 'pusaran-permata',
       title: 'Pusaran Permata',
+      category: 'puzzle',
       tagline: 'Tukar permata, picu ledakan berantai, dan tuntaskan 50 ruang bazar.',
       levels: 50,
       scores: [{ key: 'pusaran-permata', label: 'Rekor', order: 'high', format: 'number' }],
@@ -290,6 +391,7 @@
     {
       id: 'gelembung-sihir',
       title: 'Gelembung Sihir',
+      category: 'puzzle',
       tagline: 'Bidik ramuan sewarna, runtuhkan gugus gelembung di 50 ruang alkimia.',
       levels: 50,
       scores: [{ key: 'gelembung-sihir', label: 'Rekor', order: 'high', format: 'number' }],
@@ -304,6 +406,7 @@
     {
       id: 'panah-angin',
       title: 'Panah Angin',
+      category: 'olahraga',
       tagline: 'Tarik busur, baca arah angin, dan bidik sasaran di 50 ujian panahan.',
       levels: 50,
       scores: [{ key: 'panah-angin', label: 'Rekor', order: 'high', format: 'number' }],
@@ -318,6 +421,7 @@
     {
       id: 'koki-kilat',
       title: 'Koki Kilat',
+      category: 'refleks',
       tagline: 'Racik pesanan pasar malam dengan cepat dan taklukkan 50 giliran sibuk.',
       levels: 50,
       scores: [{ key: 'koki-kilat', label: 'Rekor', order: 'high', format: 'number' }],
@@ -332,6 +436,7 @@
     {
       id: 'taktik-ranjau',
       title: 'Taktik Ranjau',
+      category: 'strategi',
       tagline: 'Pindai peta sonar, tandai ranjau, dan bersihkan 50 sektor samudra.',
       levels: 50,
       scores: [{ key: 'taktik-ranjau', label: 'Rekor', order: 'high', format: 'number' }],
@@ -346,6 +451,7 @@
     {
       id: 'labirin-cahaya',
       title: 'Labirin Cahaya',
+      category: 'aksi',
       tagline: 'Kumpulkan butir cahaya, hindari penjaga, dan kuasai 50 labirin neon.',
       levels: 50,
       scores: [{ key: 'labirin-cahaya', label: 'Rekor', order: 'high', format: 'number' }],
@@ -360,6 +466,7 @@
     {
       id: 'golf-mini',
       title: 'Golf Mini',
+      category: 'olahraga',
       tagline: 'Tarik, pantulkan di dinding pulau tropis, dan selesaikan 50 lubang.',
       levels: 50,
       scores: [{ key: 'golf-mini', label: 'Rekor', order: 'high', format: 'number' }],
@@ -374,6 +481,7 @@
     {
       id: 'jatuh-warna',
       title: 'Jatuh Warna',
+      category: 'puzzle',
       tagline: 'Susun balok jatuh, pecahkan batu permata, dan selesaikan 50 misi.',
       levels: 50,
       scores: [{ key: 'jatuh-warna', label: 'Rekor', order: 'high', format: 'number' }],
@@ -388,6 +496,7 @@
     {
       id: 'serbu-bintang',
       title: 'Serbu Bintang',
+      category: 'aksi',
       tagline: 'Bertahan di arena 360°, naik level, pilih upgrade, dan kalahkan 50 sektor bos.',
       levels: 50,
       scores: [{ key: 'serbu-bintang', label: 'Rekor', order: 'high', format: 'number' }],
@@ -402,6 +511,7 @@
     {
       id: 'benteng-prisma',
       title: 'Benteng Prisma',
+      category: 'aksi',
       tagline: 'Pecahkan kaca kristal, tangkap power-up, dan taklukkan 50 benteng neon.',
       levels: 50,
       scores: [{ key: 'benteng-prisma', label: 'Rekor', order: 'high', format: 'number' }],
@@ -416,6 +526,7 @@
     {
       id: 'menara-gema',
       title: 'Menara Gema',
+      category: 'strategi',
       tagline: 'Bangun menara sihir dan tahan serbuan monster di 50 peta rimba.',
       levels: 50,
       scores: [{ key: 'menara-gema', label: 'Rekor', order: 'high', format: 'number' }],
@@ -430,6 +541,7 @@
     {
       id: 'laga-pantul',
       title: 'Laga Pantul',
+      category: 'aksi',
       tagline: 'Bidik sudut pantulan, gandakan bola, dan runtuhkan 50 ruang kuil.',
       levels: 50,
       scores: [{ key: 'laga-pantul', label: 'Rekor', order: 'high', format: 'number' }],
@@ -444,6 +556,7 @@
     {
       id: 'kilat-kartu',
       title: 'Kilat Kartu',
+      category: 'puzzle',
       tagline: 'Cocokkan kartu simbol, jinakkan bom & gembok di 50 tantangan kilat.',
       levels: 50,
       scores: [{ key: 'kilat-kartu', label: 'Rekor', order: 'high', format: 'number' }],
@@ -458,6 +571,7 @@
     {
       id: 'lompat-awan',
       title: 'Lompat Awan',
+      category: 'refleks',
       tagline: 'Lompati awan, aktifkan roket udara, dan taklukkan 50 puncak langit.',
       levels: 50,
       scores: [{ key: 'lompat-awan', label: 'Rekor', order: 'high', format: 'number' }],
@@ -472,6 +586,7 @@
     {
       id: 'orbit-rona',
       title: 'Orbit Rona',
+      category: 'puzzle',
       tagline: 'Bidik bola sewarna dan putus rantainya di 50 lintasan.',
       levels: 50,
       scores: [{ key: 'orbit-rona', label: 'Rekor', order: 'high', format: 'number' }],
@@ -486,6 +601,7 @@
     {
       id: 'raja-palung',
       title: 'Raja Palung',
+      category: 'aksi',
       tagline: 'Buru ikan kecil, hindari pemangsa, lalu tumbuh jadi monster laut.',
       scores: [{ key: 'raja-palung', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 60 },
@@ -499,6 +615,7 @@
     {
       id: 'embun-langit',
       title: 'Embun Langit',
+      category: 'puzzle',
       tagline: 'Putuskan tali dan ayunkan embun ke bunga di 50 taman.',
       levels: 50,
       scores: [{ key: 'embun-langit', label: 'Rekor', order: 'high', format: 'number' }],
@@ -513,6 +630,7 @@
     {
       id: 'snake',
       title: 'Snake',
+      category: 'aksi',
       tagline: 'Makan, memanjang, jangan tabrak diri sendiri.',
       scores: [{ key: 'snake', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 20, max: 60 },
@@ -526,6 +644,7 @@
     {
       id: 'tictactoe',
       title: 'Tic Tac Toe',
+      category: 'strategi',
       tagline: 'Tiga sejajar lawan komputer atau teman di sebelahmu.',
       scores: [{ key: 'tictactoe', label: 'Menang beruntun', order: 'high', format: 'number' }],
       gold: { win: { easy: 1, medium: 2, hard: 5 } },
@@ -533,6 +652,7 @@
     {
       id: 'space-shooter',
       title: 'Space Shooter',
+      category: 'aksi',
       tagline: 'Tahan gelombang musuh dengan tiga nyawa.',
       scores: [{ key: 'space-shooter', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 60 },
@@ -546,6 +666,7 @@
     {
       id: 'flappy-bird',
       title: 'Flappy Bird Clone',
+      category: 'refleks',
       tagline: 'Satu tombol, banyak pipa, refleks yang menentukan.',
       scores: [{ key: 'flappy-bird', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 1, max: 60 },
@@ -559,6 +680,7 @@
     {
       id: 'sudoku',
       title: 'Sudoku',
+      category: 'strategi',
       tagline: 'Isi 81 kotak dengan logika, dari Easy sampai Hard.',
       scores: [
         { key: 'sudoku-easy', label: 'Easy', order: 'low', format: 'time' },
@@ -570,6 +692,7 @@
     {
       id: 'block-puzzle',
       title: 'Block Puzzle',
+      category: 'puzzle',
       tagline: 'Susun balok, penuhi baris atau kolom, jangan sampai kehabisan ruang.',
       scores: [{ key: 'block-puzzle', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 30, max: 60 },
@@ -583,6 +706,7 @@
     {
       id: 'mini-racing',
       title: 'Mini Racing',
+      category: 'olahraga',
       tagline: 'Pilih mobil atau motor, simpan nitro untuk saat yang tepat.',
       scores: [{ key: 'mini-racing', label: 'Rekor', order: 'high', format: 'number' }],
       modes: { car: 'Mobil', bike: 'Motor' },
@@ -597,6 +721,7 @@
     {
       id: 'endless-runner',
       title: 'Endless Runner',
+      category: 'refleks',
       tagline: 'Lari di tiga jalur, lompat, meluncur, dan kumpulkan koin.',
       scores: [{ key: 'endless-runner', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 90, max: 60 },
@@ -610,6 +735,7 @@
     {
       id: 'fruit-merge',
       title: 'Fruit Merge',
+      category: 'puzzle',
       tagline: 'Jatuhkan buah, gabungkan yang sama, sampai jadi durian raksasa.',
       scores: [{ key: 'fruit-merge', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 100, max: 60 },
@@ -623,6 +749,7 @@
     {
       id: 'tower-stack',
       title: 'Tower Stack',
+      category: 'refleks',
       tagline: 'Satu ketukan per lantai. Makin pas, makin tinggi menaranya.',
       scores: [{ key: 'tower-stack', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 5, max: 60 },

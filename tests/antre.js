@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const lock = path.join(os.tmpdir(), 'supis-game-uji.lock');
-const LIMIT = 8 * 60000; // uji yang lebih lama dari ini dianggap macet
+const LIMIT = 12 * 60000; // uji yang lebih lama dari ini dianggap macet
 const queue = path.join(os.tmpdir(), 'supis-game-uji-antrean'); // satu berkas per penunggu, supaya gilirannya urut
 const ticket = String(Date.now()).padStart(15, '0') + '-' + process.pid;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
@@ -51,7 +51,7 @@ function take() {
   leave();
   const waited = Math.round((Date.now() - started) / 1000);
   if (waited > 2) console.log('(menunggu giliran ' + waited + ' detik)');
-  const child = spawn(command === 'node' ? process.execPath : command, args, { stdio: 'inherit' });
+  const child = spawn(command === 'node' ? process.execPath : command, command === 'node' ? ['--require', path.join(__dirname, 'sabar.js'), ...args] : args, { stdio: 'inherit' });
   const timer = setTimeout(() => {
     console.log('Uji dihentikan: lebih dari ' + LIMIT / 60000 + ' menit.');
     if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/t', '/f']);

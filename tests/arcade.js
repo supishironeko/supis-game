@@ -7,7 +7,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright-core');
-const { load } = require('../backend/test/mock-test');
+const { load, downgrade } = require('../backend/test/mock-test');
 const root = path.join(__dirname, '..');
 const app = load();
 app.context.setup();
@@ -74,6 +74,7 @@ async function player(browser, mobile) {
 async function campaign(page) {
   const before = app.context.GAMES['embun-langit'];
   delete app.context.GAMES['embun-langit']; // seperti server sebelum pembaruan
+  const upgrade = downgrade(app);
   await page.tap('.level-select');
   assert.equal(await page.locator('.level-tile').count(), 50);
   assert.equal(await page.locator('.level-tile:disabled').count(), 49);
@@ -102,6 +103,7 @@ async function campaign(page) {
   await page.waitForSelector(ready);
   assert.equal(await page.locator('[data-hud="level"]').innerText(), '2/50');
   app.context.GAMES['embun-langit'] = before;
+  upgrade();
   await page.evaluate(() => Supis.account.refresh());
   assert.deepEqual(await page.evaluate(() => [Supis.account.held, Supis.wallet.balance, Supis.account.history()[0].mode]), [0, 9, 'lv1-s3']);
   console.log('Login, kunci level, jeda, sentuh, menang, lanjut, muat ulang, dan sinkronisasi setelah pembaruan lulus.');

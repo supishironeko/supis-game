@@ -32,6 +32,11 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'irama-kilat': '<path d="M9 3l11-2v14.500a3.500 3 0 1 1-2.500-2.800V6L11.500 7.200v11.300a3.500 3 0 1 1-2.500-2.800z"/>',
+    'mahjong-naga': '<path d="M6 2h13v17H6zM3 5h2v15h11v2H3zM12.500 5l-4 5.500 4 5.500 4-5.500z" fill-rule="evenodd"/>',
+    'perang-laut': '<path d="M2 14h20l-3 6H5zM11 2h2v3h5v3h-5v2h6v3H5v-3h6V8H6V5h5z"/>',
+    'katapel-raja': '<path d="M4 2h3v5a5 5 0 0 0 10 0V2h3v5a8 8 0 0 1-6.500 7.850V22h-3v-7.150A8 8 0 0 1 4 7z"/><circle cx="12" cy="5" r="2.500"/>',
+    'kereta-kota': '<path d="M7 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3l3 4h-3l-2-3H9l-2 3H4l3-4a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm0 3v5h10V5zm1.500 7.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zm7 0a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z" fill-rule="evenodd"/>',
     'dek-naga': '<path d="M3 6.500 10 4l4.500 13-7 2.500zM12 4h9v14h-5L12.500 7.500z"/>',
     'lereng-neon': '<path d="M2 21 14 9l8 12z"/><circle cx="15" cy="5" r="3.500"/>',
     'boling-kilau': '<path d="M8 2a2.500 2.500 0 0 1 2.500 2.500c0 2-1 2.500-.5 4.500s2 3 2 6.500S10.500 22 8 22s-4-3-4-6.500S5.500 11 6 9 5.500 6.500 5.500 4.500A2.500 2.500 0 0 1 8 2z"/><circle cx="17.500" cy="17" r="5"/>',

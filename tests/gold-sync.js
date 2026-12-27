@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
-const { load } = require('../backend/test/mock-test');
+const { load, downgrade } = require('../backend/test/mock-test');
 
 const root = path.join(__dirname, '..');
 const NEW_GAME = 'golf-mini';
@@ -53,6 +53,7 @@ async function run() {
     };
     const rules = app.context.GAMES[NEW_GAME];
     delete app.context.GAMES[NEW_GAME]; // Code.gs belum di-deploy ulang
+    const upgrade = downgrade(app);
 
     const login = await open(false);
     await login.evaluate(() => Supis.account.register({ username: 'uji.gold', password: 'Rahasia123' }));
@@ -98,6 +99,7 @@ async function run() {
     console.log('Gold yang terlanjur 0 di versi 7 pulih saat halaman dibuka.');
 
     app.context.GAMES[NEW_GAME] = rules;
+    upgrade();
     await refresh(healed);
     await healed.waitForFunction(() => Supis.account.held === 0 && Supis.account.pending === 0);
     assert.deepEqual(await state(healed), [360, 0]);

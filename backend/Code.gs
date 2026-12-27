@@ -2,7 +2,7 @@
  * Backend SUPIS GAME: login, riwayat bermain, gold, skin, teman, chat, dan battle (Google Apps Script, terikat ke Google Sheet).
  *
  * Cara memasang: lihat backend/SETUP.md
- * Kontrak API: lihat docs/V2.md, docs/V4.md, dan docs/V8.md
+ * Kontrak API: lihat docs/V2.md, docs/V4.md, docs/V8.md, dan docs/HADIAH.md
  * Jangan pernah menaruh password, email, ID spreadsheet, atau pepper di file ini.
  */
 
@@ -21,7 +21,7 @@ var HEADERS = {
   Users: ['user_id', 'created_at', 'name', 'email', 'salt', 'pass_hash', 'last_login_at', 'login_count', 'status'],
   Sessions: ['token_hash', 'user_id', 'created_at', 'expires_at', 'revoked'],
   Log: ['time', 'email', 'event', 'ok', 'note'],
-  History: ['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at'],
+  History: ['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at', 'gold'], // gold hanya terisi untuk game yang belum ada di GAMES
   Purchases: ['user_id', 'game', 'skin', 'price', 'bought_at'],
   Friends: ['from_id', 'to_id', 'status', 'created_at', 'updated_at'], // satu baris per pasangan, status: pending, friend, none
   Messages: ['message_id', 'from_id', 'to_id', 'text', 'sent_at'],
@@ -39,6 +39,11 @@ var HEADERS = {
  */
 var LEVELS = ['easy', 'medium', 'hard'];
 var GAMES = {
+  'irama-kilat': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'mahjong-naga': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'perang-laut': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'katapel-raja': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'kereta-kota': { levels: 50, order: 'high', min: 0, max: 10000000 },
   'dek-naga': { levels: 50, order: 'high', min: 0, max: 10000000 },
   'lereng-neon': { modes: [], order: 'high', min: 0, max: 10000000 },
   'boling-kilau': { levels: 50, order: 'high', min: 0, max: 10000000 },
@@ -90,6 +95,11 @@ var GAMES = {
  * Harga dan saldo selalu dihitung di sini, angka dari browser tidak dipakai.
  */
 var GOLD = {
+  'irama-kilat': { per: 120, max: 35 },
+  'mahjong-naga': { per: 120, max: 35 },
+  'perang-laut': { per: 120, max: 35 },
+  'katapel-raja': { per: 150, max: 35 },
+  'kereta-kota': { per: 120, max: 35 },
   'dek-naga': { per: 200, max: 35 },
   'lereng-neon': { per: 120, max: 60 },
   'boling-kilau': { per: 120, max: 35 },
@@ -136,6 +146,11 @@ var GOLD = {
   'tower-stack': { per: 5, max: 60 }
 };
 var SKINS = {
+  'irama-kilat': { perak: 100, safir: 150, mahkota: 250 },
+  'mahjong-naga': { perak: 100, safir: 150, mahkota: 250 },
+  'perang-laut': { perak: 100, safir: 150, mahkota: 250 },
+  'katapel-raja': { perak: 100, safir: 150, mahkota: 250 },
+  'kereta-kota': { perak: 100, safir: 150, mahkota: 250 },
   'dek-naga': { perak: 100, safir: 150, mahkota: 250 },
   'lereng-neon': { perak: 100, safir: 150, mahkota: 250 },
   'boling-kilau': { perak: 100, safir: 150, mahkota: 250 },
@@ -179,8 +194,29 @@ var SKINS = {
   'fruit-merge': { jeli: 100, planet: 150, mahkota: 250 },
   'tower-stack': { kue: 100, es: 150, candi: 250 }
 };
-var FEATURES = ['history', 'gold', 'skins', 'levels', 'social', 'bonus'];
+var FEATURES = ['history', 'gold', 'skins', 'levels', 'social', 'bonus', 'hadiah', 'gamebaru'];
 var RESULTS = ['win', 'lose', 'draw', 'over'];
+
+/**
+ * Game yang belum terdaftar di GAMES tetap diterima, supaya file ini tidak perlu dipasang ulang tiap ada game baru.
+ * Goldnya memakai angka dari klien (kolom gold di History), paling banyak NEW_GAME_GOLD per ronde.
+ */
+var NEW_GAME = { free: true, levels: 50, order: 'high', min: 0, max: 10000000 };
+var NEW_GAME_ID = /^(?=.{3,24}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+var NEW_GAME_GOLD = 60;
+var NEW_GAME_SKINS = { perak: 100, safir: 150, mahkota: 250 };
+
+/**
+ * Hadiah dicatat sebagai entri riwayat dengan game semu 'hadiah' dan skor = goldnya. 12 huruf terakhir id-nya adalah
+ * kunci hadiah, dan tiap kunci hanya diterima sekali per akun: '<jenis>-<yyyymmdd>' atau 'pre-<8 huruf>'.
+ */
+var REWARD = 'hadiah';
+var REWARD_ID = /^hadiah-[A-Z0-9]{4,12}-(?:(har|mi1|mi2|mi3|rod)-(\d{8})|(pre)-[a-z0-9]{8})$/;
+var REWARD_KEY = 12;
+var REWARD_GOLD = { har: [10, 50], mi1: [15, 40], mi2: [15, 40], mi3: [15, 40], rod: [5, 100], pre: [20, 100] };
+var REWARD_FROM = Date.UTC(2026, 11, 25); // sebelum ini belum ada hadiah
+var REWARD_ONCE_MAX = 80; // prestasi per akun, lebih banyak dari daftar di js/rewards.js
+var REWARD_DAYS = 62; // kunci harian yang dikirim ke klien
 
 var PROP_PEPPER = 'AUTH_PEPPER';
 var PROP_SESSION_DAYS = 'SESSION_DAYS';
@@ -215,6 +251,7 @@ var LIMIT_ADD = [30, 3600];
 var LIMIT_CHAT = [30, 60];
 var LIMIT_CHATLOG = [200, 600];
 var LIMIT_BATTLE = [20, 600];
+var LIMIT_BOARD = [30, 600]; // peringkat yang belum ada di cache
 var LIMIT_RECORD = [60, 3600]; // battle yang dicatat, per tuan rumah
 
 var MAX_FRIENDS = 100; // termasuk permintaan yang belum dijawab
@@ -468,33 +505,69 @@ function handleSaveHistory_(body) {
   var good = {};
   var saved = [];
   var rejected = [];
+  var early = []; // hadiah bertanggal lebih dari sehari di depan (jam perangkat maju): klien mencoba lagi nanti
   entries.forEach(function (entry) {
     var clean = cleanEntry_(entry, now);
-    if (clean) good[clean.id] = clean;
+    if (clean && clean.early) {
+      early.push(clean.id);
+      rejected.push(clean.id);
+    } else if (clean) good[clean.id] = clean;
     else if (entry && typeof entry.id === 'string') rejected.push(entry.id);
   });
   saved = Object.keys(good);
   // games: supaya klien tahu apakah ronde ditolak karena isinya salah atau karena gamenya belum dikenal di sini.
-  if (!saved.length) return { ok: true, saved: [], rejected: rejected, games: Object.keys(GAMES) };
+  var answer = function () {
+    var out = { ok: true, saved: saved, rejected: rejected, games: knownGames_() };
+    if (early.length) out.early = early;
+    return out;
+  };
+  if (!saved.length) return answer();
 
   return withLock_(function () {
     var history = getRequiredSheet_(ss, SHEET_HISTORY);
     var known = savedEntryIds_(history, session.userId);
-    var rows = saved.filter(function (id) {
+    var taken = rewardKeys_(Object.keys(known));
+    saved = saved.filter(function (id) {
+      if (known[id] || good[id].game !== REWARD || takeReward_(taken, id)) return true;
+      rejected.push(id);
+      return false;
+    });
+    var fresh = saved.filter(function (id) {
       return !known[id];
-    }).map(function (id) {
+    });
+    var rows = fresh.map(function (id) {
       var e = good[id];
       return [e.id, session.userId, e.game, e.mode, e.result, e.score === null ? '' : e.score, e.seconds, e.at, now.toISOString()];
     });
+    var priced = fresh.some(function (id) {
+      return good[id].gold !== undefined;
+    });
+    if (priced) rows.forEach(function (row, i) {
+      row.push(good[fresh[i]].gold === undefined ? '' : good[fresh[i]].gold);
+    });
     if (rows.length) {
       if (overLimit_('rows_' + session.userId, rows.length, MAX_NEW_ENTRIES, 21600)) return error_('Riwayat yang dikirim terlalu banyak. Sisanya dikirim nanti.', 'limit');
+      if (priced) ensureGoldColumn_(history);
       writeRows_(history, rows);
     }
-    return { ok: true, saved: saved, rejected: rejected, games: Object.keys(GAMES) };
+    return answer();
   });
 }
 
-/** Entri yang sudah diperiksa, atau null bila tidak akan pernah bisa diterima. */
+/** Aturan satu game: dari GAMES, aturan umum untuk game yang belum terdaftar, atau null bila id-nya tidak wajar.
+    Akhiran tingkat dilarang karena '<game>-<mode>' adalah kunci peringkat. */
+function rulesOf_(id) {
+  if (typeof id !== 'string') return null;
+  if (Object.prototype.hasOwnProperty.call(GAMES, id)) return GAMES[id];
+  if (!NEW_GAME_ID.test(id) || /-(easy|medium|hard)$/.test(id) || [REWARD, 'battle', 'constructor'].indexOf(id) !== -1) return null;
+  return NEW_GAME;
+}
+
+/** Dikirim ke klien sebagai games: ronde game di daftar ini yang tetap ditolak berarti isinya rusak. */
+function knownGames_() {
+  return Object.keys(GAMES).concat(REWARD);
+}
+
 // Level dan bintang berbagi kolom mode, jadi tidak perlu mengubah tabel History lama.
 function campaignMode_(game, mode, result) {
   var parts = typeof mode === 'string' && /^lv([1-9]\d?)-s([0-3])$/.exec(mode);
@@ -503,13 +576,19 @@ function campaignMode_(game, mode, result) {
   return result === (stars ? 'win' : 'lose') ? { level: Number(parts[1]), stars: stars } : null;
 }
 
+/** Entri yang sudah diperiksa, atau null bila tidak akan pernah bisa diterima. */
 function cleanEntry_(entry, now) {
   if (!entry || typeof entry !== 'object') return null;
   if (typeof entry.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$/.test(entry.id)) return null;
-  if (typeof entry.game !== 'string' || !Object.prototype.hasOwnProperty.call(GAMES, entry.game)) return null;
-  var game = GAMES[entry.game];
+  if (entry.game === REWARD) return cleanReward_(entry, now);
+  var game = rulesOf_(entry.game);
+  if (!game || entry.id.indexOf(REWARD + '-') === 0) return null; // awalan itu khusus hadiah
   var mode = entry.mode === undefined || entry.mode === null ? '' : entry.mode;
-  if (game.levels) {
+  if (game.free) {
+    // Tanpa gold, rondenya dikembalikan supaya ditahan klien, bukan disimpan dengan 0 gold.
+    if (typeof mode !== 'string' || !/^[a-z0-9-]{0,16}$/.test(mode) || typeof entry.gold !== 'number' || !(entry.gold >= 0)) return null;
+    if (/^lv\d/.test(mode) && !campaignMode_(game, mode, entry.result)) return null;
+  } else if (game.levels) {
     var stage = campaignMode_(game, mode, entry.result);
     if (!stage || typeof entry.score !== 'number') return null;
     if (entry.game === 'embun-langit' && entry.score !== stage.stars * 300) return null;
@@ -525,13 +604,63 @@ function cleanEntry_(entry, now) {
   if (typeof entry.seconds !== 'number' || !isFinite(entry.seconds)) return null;
   var seconds = Math.min(MAX_SECONDS, Math.max(0, Math.round(entry.seconds)));
 
-  if (typeof entry.at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?(Z|[+-]\d\d:\d\d)$/.test(entry.at)) return null;
-  var time = Date.parse(entry.at);
-  if (isNaN(time)) return null;
+  var at = cleanTime_(entry.at, now);
+  if (!at) return null;
+  var clean = { id: entry.id, game: entry.game, mode: mode, result: entry.result, score: score, seconds: seconds, at: at };
+  if (game.free) clean.gold = Math.min(NEW_GAME_GOLD, Math.floor(entry.gold));
+  return clean;
+}
+
+/** Waktu entri sebagai ISO, atau '' bila tulisannya rusak. */
+function cleanTime_(at, now) {
+  if (typeof at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?(Z|[+-]\d\d:\d\d)$/.test(at)) return '';
+  var time = Date.parse(at);
+  if (isNaN(time)) return '';
   // Jam perangkat bisa salah. Rondenya tetap sah, jadi waktunya diganti jam server.
   if (time > now.getTime() || time < Date.UTC(2024, 0, 1)) time = now.getTime();
+  return new Date(time).toISOString();
+}
 
-  return { id: entry.id, game: entry.game, mode: mode, result: entry.result, score: score, seconds: seconds, at: new Date(time).toISOString() };
+/** Hadiah: pola id, tanggal yang benar-benar ada, dan jumlah gold sesuai jenisnya. */
+function cleanReward_(entry, now) {
+  var parts = REWARD_ID.exec(entry.id);
+  var at = cleanTime_(entry.at, now);
+  if (!parts || !at || entry.result !== 'over' || entry.mode) return null;
+  var range = REWARD_GOLD[parts[1] || parts[3]];
+  if (typeof entry.score !== 'number' || entry.score % 1 !== 0 || entry.score < range[0] || entry.score > range[1]) return null;
+  var clean = { id: entry.id, game: REWARD, mode: '', result: 'over', score: entry.score, seconds: 0, at: at };
+  if (!parts[2]) return clean;
+  var day = rewardDay_(parts[2]);
+  if (!(day >= REWARD_FROM)) return null;
+  // Tanggalnya hari lokal pemain, yang bisa sehari lebih maju dari UTC.
+  if (day > now.getTime() + 86400000) clean.early = true;
+  return clean;
+}
+
+/** '20261227' menjadi milidetik UTC, atau NaN bila tanggalnya tidak ada. */
+function rewardDay_(text) {
+  var time = Date.UTC(Number(text.slice(0, 4)), Number(text.slice(4, 6)) - 1, Number(text.slice(6)));
+  return new Date(time).toISOString().slice(0, 10).replace(/-/g, '') === text ? time : NaN;
+}
+
+/** { <kunci>: true } dari id entri yang sudah tersimpan. */
+function rewardKeys_(ids) {
+  var keys = Object.create(null);
+  ids.forEach(function (id) {
+    if (id.indexOf(REWARD + '-') === 0) keys[id.slice(-REWARD_KEY)] = true;
+  });
+  return keys;
+}
+
+/** Pakai satu kunci hadiah. false bila sudah pernah diambil atau prestasinya melewati batas. */
+function takeReward_(taken, id) {
+  var key = id.slice(-REWARD_KEY);
+  var once = Object.keys(taken).filter(function (item) {
+    return item.indexOf('pre-') === 0;
+  }).length;
+  if (taken[key] || (key.indexOf('pre-') === 0 && once >= REWARD_ONCE_MAX)) return false;
+  taken[key] = true;
+  return true;
 }
 
 /** Riwayat terbaru, ringkasan semua ronde, rekor, total gold, dan skin satu pengguna. */
@@ -551,8 +680,21 @@ function handleHistory_(body) {
     bests: bestScores_(entries),
     gold: totalGold_(entries) + bonusGold_(ss, session.userId),
     purchases: readPurchases_(ss.getSheetByName(SHEET_PURCHASES), session.userId),
-    games: Object.keys(GAMES)
+    rewards: claimedRewards_(entries),
+    games: knownGames_()
   };
+}
+
+/** Kunci hadiah yang sudah diambil: semua prestasi, dan yang harian dari dua bulan terakhir. */
+function claimedRewards_(entries) {
+  var ids = entries.filter(function (entry) {
+    return entry.game === REWARD;
+  }).map(function (entry) {
+    return entry.id;
+  });
+  return Object.keys(rewardKeys_(ids)).filter(function (key) {
+    return key.indexOf('pre-') === 0 || rewardDay_(key.slice(4)) > Date.now() - REWARD_DAYS * 86400000;
+  });
 }
 
 function savedEntryIds_(history, userId) {
@@ -579,12 +721,13 @@ function readEntries_(history, userId) {
   });
   if (first === -1) return [];
 
-  return history.getRange(first + 2, 1, end - first + 1, 8).getValues()
+  var width = Math.min(HEADERS.History.length, history.getMaxColumns()); // kolom gold baru ada bila pernah dibutuhkan
+  return history.getRange(first + 2, 1, end - first + 1, width).getValues()
     .filter(function (row) {
       return String(row[1]) === userId;
     })
     .map(function (row) {
-      return {
+      var entry = {
         id: String(row[0]),
         game: String(row[2]),
         mode: String(row[3]),
@@ -593,21 +736,33 @@ function readEntries_(history, userId) {
         seconds: toNumber_(row[6]) || 0,
         at: toIso_(row[7])
       };
+      var rules = rulesOf_(entry.game);
+      if (rules && rules.free) entry.gold = Math.min(NEW_GAME_GOLD, Math.max(0, Math.floor(toNumber_(row[9]) || 0)));
+      return entry;
     })
     .filter(function (entry) {
-      return entry.at && Object.prototype.hasOwnProperty.call(GAMES, entry.game); // baris yang rusak karena diedit tangan dilewati
+      return entry.at && (entry.game === REWARD || rulesOf_(entry.game)); // baris yang rusak karena diedit tangan dilewati
     });
+}
+
+/** Sheet lama hanya punya 9 kolom. Hanya dipanggil di dalam lock. */
+function ensureGoldColumn_(history) {
+  var width = HEADERS.History.length;
+  var missing = width - history.getMaxColumns();
+  if (missing > 0) history.insertColumnsAfter(width - missing, missing);
+  if (String(history.getRange(1, width, 1, 1).getValues()[0][0]) !== 'gold') history.getRange(1, width).setValue('gold');
 }
 
 function summarize_(entries) {
   var summary = { plays: 0, seconds: 0, games: {} };
   entries.forEach(function (entry) {
+    if (entry.game === REWARD) return; // hadiah bukan ronde
     var game = summary.games[entry.game] || (summary.games[entry.game] = { plays: 0, wins: 0, lastAt: '' });
     summary.plays += 1;
     summary.seconds += entry.seconds;
     game.plays += 1;
     if (entry.result === 'win') game.wins += 1;
-    var rules = GAMES[entry.game];
+    var rules = rulesOf_(entry.game);
     if (rules.levels && entry.result === 'win') {
       var stage = campaignMode_(rules, entry.mode, entry.result);
       if (stage) {
@@ -623,8 +778,8 @@ function summarize_(entries) {
 function bestScores_(entries) {
   var bests = {};
   entries.forEach(function (entry) {
-    var game = GAMES[entry.game];
-    if (entry.score === null || entry.score <= 0 || (game.winOnly && entry.result !== 'win') || (game.keyByMode && !entry.mode)) return;
+    var game = rulesOf_(entry.game);
+    if (!game || entry.score === null || entry.score <= 0 || (game.winOnly && entry.result !== 'win') || (game.keyByMode && !entry.mode)) return;
     var key = game.keyByMode ? entry.game + '-' + entry.mode : entry.game;
     var best = bests[key];
     if (best === undefined || (game.order === 'high' ? entry.score > best : entry.score < best)) bests[key] = entry.score;
@@ -638,8 +793,9 @@ function bestScores_(entries) {
 
 /** Rumus yang sama dengan Supis.goldFor di js/core.js. */
 function goldFor_(entry) {
+  if (entry.game === REWARD) return Math.min(100, Math.max(0, Math.floor(entry.score || 0)));
   var rule = GOLD[entry.game];
-  if (!rule) return 0;
+  if (!rule) return Math.min(NEW_GAME_GOLD, Math.max(0, Math.floor(entry.gold || 0)));
   if (rule.win) return (entry.result === 'win' && rule.win[entry.mode]) || 0;
   return Math.min(rule.max, Math.max(0, Math.floor((entry.score || 0) / rule.per)));
 }
@@ -670,7 +826,8 @@ function handleBuy_(body) {
   if (!session) return error_(ERROR_SESSION, 'session');
   var game = String(body.game || '');
   var skin = String(body.skin || '');
-  var prices = Object.prototype.hasOwnProperty.call(SKINS, game) ? SKINS[game] : {};
+  var rules = rulesOf_(game);
+  var prices = Object.prototype.hasOwnProperty.call(SKINS, game) ? SKINS[game] : rules && rules.free ? NEW_GAME_SKINS : {};
   if (!Object.prototype.hasOwnProperty.call(prices, skin)) return error_('Skin ini belum ada di server.', 'unknown');
   if (overLimit_('buy_' + session.userId, 1, MAX_BUY_CALLS, 600)) return error_('Terlalu sering membeli. Coba lagi nanti.', 'limit');
 
@@ -1178,9 +1335,10 @@ function cleanOptions_(options) {
 
 function handleNewBattle_(me, body) {
   var game = String(body.game || '');
-  if (!Object.prototype.hasOwnProperty.call(GAMES, game)) return error_('Game ini belum ada di server.', 'unknown');
-  var levels = GAMES[game].levels;
-  var level = levels ? body.level : 1;
+  var rules = rulesOf_(game);
+  if (!rules) return error_('Game ini belum ada di server.', 'unknown');
+  var levels = rules.levels;
+  var level = levels && !(rules.free && body.level === undefined) ? body.level : 1;
   var options = cleanOptions_(body.options);
   if (typeof level !== 'number' || level % 1 !== 0 || level < 1 || level > (levels || 1)) return error_('Level itu tidak ada.', 'invalid');
   if (!options || [1, 3, 5].indexOf(body.minutes) === -1) return error_('Pengaturan battle tidak valid.', 'invalid');
@@ -1266,7 +1424,7 @@ function cleanFinal_(slot, game) {
   if (!isPlain_(end) || typeof end.round !== 'number' || end.round % 1 !== 0 || end.round < 1 || end.round > 9999) return null;
   if (typeof end.score !== 'number' || !isFinite(end.score) || RESULTS.indexOf(end.result) === -1) return null;
   // Skor battle Sudoku dan Embun Langit punya hitungan sendiri, jadi batasnya tidak lebih kecil dari 100.000.
-  var score = Math.min(Math.max(GAMES[game].max, 100000), Math.max(0, end.score));
+  var score = Math.min(Math.max(rulesOf_(game).max, 100000), Math.max(0, end.score));
   var time = typeof end.time === 'number' && end.time >= 0 && end.time <= 3600 ? end.time : 0; // detik sampai tuntas
   return { round: end.round, score: score, cleared: end.cleared === true, time: time, result: end.result };
 }
@@ -1315,8 +1473,10 @@ function recordBattle_(room, hostSlot, guestSlot, done) {
 /** game: id game, '<game>-<mode>' untuk game yang rekornya dipisah per mode, atau 'battle'. */
 function handleLeaderboard_(me, body) {
   var game = String(body.game || '');
-  if (boardKeys_().indexOf(game) === -1) return error_('Peringkat ini tidak ada.', 'unknown');
-  var board = parse_(CacheService.getScriptCache().get('board_' + game)) || buildBoards_(game);
+  if (boardKeys_().indexOf(game) === -1 && !rulesOf_(game)) return error_('Peringkat ini tidak ada.', 'unknown');
+  var board = parse_(CacheService.getScriptCache().get('board_' + game));
+  if (!board && overLimit_('board_' + me.u, 1, LIMIT_BOARD[0], LIMIT_BOARD[1])) return error_(ERROR_LIMIT, 'limit');
+  board = board || buildBoards_(game);
   var friends = friendsOf_(me.u);
   var rank = board.ranks.map(function (item) {
     return item[0];
@@ -1342,10 +1502,11 @@ function boardKeys_() {
   return keys;
 }
 
-/** History cukup dibaca sekali untuk peringkat semua game, lalu masing-masing disimpan di cache. */
+/** History cukup dibaca sekali untuk peringkat semua game terdaftar, lalu masing-masing disimpan di cache.
+    Game yang belum terdaftar disusun sendiri saat diminta. */
 function buildBoards_(wanted) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var lists = wanted === 'battle' ? { battle: battleWins_(ss) } : gameBests_(ss);
+  var lists = wanted === 'battle' ? { battle: battleWins_(ss) } : gameBests_(ss, wanted);
   var people = {};
   readPeople_(ss).forEach(function (person) {
     people[person.u] = person;
@@ -1353,7 +1514,7 @@ function buildBoards_(wanted) {
   var values = {};
   var boards = {};
   Object.keys(lists).forEach(function (key) {
-    var low = key !== 'battle' && GAMES[Object.prototype.hasOwnProperty.call(GAMES, key) ? key : key.slice(0, key.lastIndexOf('-'))].order === 'low';
+    var low = key !== 'battle' && (rulesOf_(key) || GAMES[key.slice(0, key.lastIndexOf('-'))]).order === 'low';
     var ranks = Object.keys(lists[key]).filter(function (userId) {
       return people[userId];
     }).map(function (userId) {
@@ -1374,15 +1535,16 @@ function buildBoards_(wanted) {
 }
 
 /** { <kunci>: { <user_id>: skor terbaik } }, aturannya sama dengan bestScores_. */
-function gameBests_(ss) {
+function gameBests_(ss, wanted) {
   var lists = {};
-  boardKeys_().forEach(function (key) {
+  var keys = boardKeys_();
+  (keys.indexOf(wanted) === -1 ? [wanted] : keys).forEach(function (key) {
     if (key !== 'battle') lists[key] = {};
   });
   readRows_(getRequiredSheet_(ss, SHEET_HISTORY), 2, 5).forEach(function (row) {
     var id = String(row[1]);
-    if (!Object.prototype.hasOwnProperty.call(GAMES, id)) return;
-    var game = GAMES[id];
+    var game = rulesOf_(id);
+    if (!game || !lists[id]) return;
     var score = toNumber_(row[4]);
     if (score === null || score <= 0 || (game.winOnly && String(row[3]) !== 'win')) return;
     var userId = String(row[0]);

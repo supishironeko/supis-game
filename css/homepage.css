@@ -1,32 +1,99 @@
-/* Homepage: judul, tiket "terakhir main", dan kabinet di aula berkarpet arcade. */
+/* Beranda: panggung game unggulan di aula 3D, tiket "terakhir main", lalu rak kabinet per kategori
+   yang berdiri di atas karpet arcade. */
 
-/* ---------- Karpet ----------
-   Karpetnya satu bidang dari judul sampai kaki barisan terakhir. Teks hero duduk di bagian yang polos,
-   konfetinya mulai di atas kabinet pertama. */
-.page-home main { --tile: 420px; --gap: 18px 12px; overflow-x: clip; }
+.page-home { --night: #04212a; }
+.page-home main { overflow-x: clip; background: var(--carpet); }
 
+/* ---------- Panggung ----------
+   Canvas mengisi seluruh pembuka (js/hero.js). .hero-cab hanya penanda letak kabinet depan. */
 .hero {
   --focus: var(--coin);
   position: relative;
-  padding-block: 22px 0;
-  background: var(--carpet);
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(60% 70% at 68% 45%, #0e5663, transparent), var(--night);
   color: var(--surface);
 }
 
-.hero::after, .arcade::before, .arcade::after {
+.hall { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; }
+.is-ready .hall { opacity: 1; }
+.is-flat .hall { display: none; }
+
+/* Tirai tipis di belakang teks, supaya kontrasnya tetap cukup di atas adegan yang bergerak. */
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, rgb(4 33 42 / 0.82), transparent 24%, transparent 54%, rgb(4 33 42 / 0.92) 68%); }
+
+/* Rel lampu di tepi panggung. */
+.hero::after {
   content: "";
   position: absolute;
-  background: var(--carpet) url("../assets/images/carpet.svg") left top / var(--tile) auto;
+  inset: auto 0 0;
+  height: 14px;
+  border-top: 3px solid var(--coin);
+  background: radial-gradient(circle, #fff3c4 0 2.5px, rgb(255 197 49 / 0.45) 3.5px, transparent 6px) center / 22px 100% repeat-x, var(--ink);
 }
 
-.hero::after { display: none; }
-.arcade::before { inset: 0 calc(50% - 50vw) var(--edge-of-carpet); }
-.arcade::after { display: none; }
+.hero-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 34px; }
 
-.hero-row { position: relative; display: grid; gap: 18px; }
-.hero h1 { max-width: 13em; font-size: clamp(1.6rem, 8vw, 3.5rem); }
-.hero-text p { max-width: 46ch; margin-top: 10px; }
-.hero-shop { margin-top: 14px; }
+.hero h1 { font-size: clamp(1.45rem, 7.7vw, 2.3rem); line-height: 1.12; }
+.hero h1 span { display: block; }
+/* Huruf papan nama: muka terang dengan badan tebal di bawahnya. */
+.hero h1, .spot-title { text-shadow: 0 1px 0 #b9d6d3, 0 2px 0 #b9d6d3, 0 3px 0 var(--ink), 0 4px 0 var(--ink), 0 5px 0 var(--ink), 0 8px 18px rgb(0 0 0 / 0.55); }
+.hero h1 span + span { color: var(--coin); text-shadow: 0 1px 0 var(--coin-deep), 0 2px 0 var(--coin-deep), 0 3px 0 var(--ink), 0 4px 0 var(--ink), 0 5px 0 var(--ink), 0 8px 18px rgb(0 0 0 / 0.55); }
+.hero-text p { max-width: 40ch; margin-top: 8px; font-size: 0.95rem; }
+.hero-text a { font-weight: 600; text-underline-offset: 3px; }
+
+.hero-cab { height: clamp(230px, 38svh, 380px); margin-block: 6px 26px; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+
+.spotlight { position: relative; display: grid; justify-items: start; min-width: 0; }
+.spot-label { padding: 3px 10px 2px; border-radius: 4px; background: var(--game); color: var(--game-on); font-size: 0.85rem; font-weight: 600; line-height: 1.4; }
+.spot-title { margin-top: 6px; font-family: var(--font-display); font-size: clamp(1.35rem, 7vw, 2rem); font-weight: 400; line-height: 1.15; }
+.spot-text { min-height: 2.8em; margin-top: 8px; font-size: 0.95rem; line-height: 1.4; text-wrap: pretty; }
+.spot-actions { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10px; width: 100%; margin-top: 10px; }
+.spot-actions .btn { min-height: 52px; padding-inline: 10px; font-size: 1rem; box-shadow: 0 5px 0 var(--ink), 0 10px 22px rgb(0 0 0 / 0.35); }
+.spot-actions .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.spot-dice { background: var(--coral); }
+.spot-dice[aria-disabled="true"] { opacity: 1; }
+.spot-dice .icon { transition: transform 0.5s var(--ease); }
+
+@media (hover: hover) {
+  .spot-actions .btn.spot-dice:hover { background: color-mix(in srgb, var(--coral) 82%, var(--surface)); }
+  .spot-dice:hover .icon { transform: rotate(180deg) scale(1.12); }
+}
+
+/* Pemilih game unggulan */
+.spot-pager { display: flex; gap: 2px; width: 100%; margin-top: 10px; }
+.spot-pager button { position: relative; display: grid; flex: 0 1 44px; place-items: center; min-width: 0; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.spot-dot .game-icon { width: min(32px, 100% - 6px); height: 32px; opacity: 0.72; transition: transform 0.25s var(--ease), opacity 0.2s; }
+.spot-dot[aria-current] .game-icon { opacity: 1; transform: scale(1.14); outline: 2px solid var(--surface); outline-offset: 2px; }
+.spot-pause .icon { width: 20px; height: 20px; }
+
+@media (hover: hover) {
+  .spot-dot:hover .game-icon { opacity: 1; transform: translateY(-2px) scale(1.08); }
+}
+
+@keyframes spot-in { from { opacity: 0; transform: translateX(26px); } }
+.spotlight .is-new { animation: spot-in 0.45s var(--ease) backwards; }
+.spot-text.is-new { animation-delay: 0.06s; }
+@keyframes spot-roll { from { transform: translateY(0.35em); } }
+.is-spinning .spot-title { animation: spot-roll 0.09s linear infinite; }
+@keyframes hero-in { from { opacity: 0; transform: translateY(22px); } }
+.hero h1 span { animation: hero-in 0.7s var(--ease) backwards; }
+.hero h1 span + span { animation-delay: 0.1s; }
+
+/* Saat kamera masuk ke layar kabinet, tulisan menyingkir. */
+.hero-text, .spotlight, .hero .ticket { transition: opacity 0.25s, transform 0.4s var(--ease); }
+.is-entering :is(.hero-text, .spotlight, .ticket), .is-entering.hero::before { opacity: 0; }
+.is-entering :is(.hero-text, .spotlight, .ticket) { transform: translateX(-40px); }
+
+/* Cadangan tanpa WebGL */
+.is-flat { background: linear-gradient(to bottom, rgb(4 33 42 / 0.9), rgb(4 33 42 / 0.25)), url("../assets/images/carpet.svg") center / 520px auto, var(--carpet); }
+.is-flat .hero-cab { display: grid; justify-items: center; }
+.flat-cab { display: grid; align-self: center; width: min(22rem, 72%); filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.45)); animation: flat-in 0.35s var(--ease); }
+.flat-cab .cab-screen { height: auto; aspect-ratio: 4 / 3; }
+.flat-cab .cab-screen::before { display: none; }
+.flat-cab .cab-marquee { min-height: 0; padding-block: 10px; }
+.flat-door { height: 38px; margin-inline: var(--side, 5px); border: var(--edge) solid var(--ink); border-width: 0 var(--edge) 9px; background: var(--surface); }
+@keyframes flat-in { from { opacity: 0.2; transform: translateX(18px); } }
 
 /* ---------- Tiket "terakhir main" ----------
    Seperti tiket hadiah arcade: sobekan bergigi di antara isi dan tombol. */
@@ -36,6 +103,7 @@
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr) var(--cut);
   max-width: 460px;
+  margin-top: 14px;
   border-radius: var(--radius-s);
   overflow: hidden;
   background: var(--surface);
@@ -55,59 +123,173 @@
 .ticket-body p { margin-top: 4px; font-size: 0.875rem; }
 .ticket-when { color: var(--ink-soft); }
 
-.ticket-actions {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: 10px;
-  border-left: 3px dashed var(--line);
-}
-
+.ticket-actions { display: grid; align-content: center; justify-items: center; padding: 10px; border-left: 3px dashed var(--line); }
 .ticket-actions .btn { width: 100%; padding-inline: 4px; text-align: center; }
 .ticket-history { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; font-weight: 500; }
 
-@media (max-width: 699px) {
+@media (max-width: 899px) {
   /* Di HP riwayat dan akun sudah ada di menu bawah. */
   .ticket-when, .ticket-history { display: none; }
 }
 
-/* HP tegak: tokonya sudah ada di menu bawah. */
-@media (max-width: 699px) and (orientation: portrait) {
-  .hero-shop { display: none; }
-}
-
-/* ---------- Barisan kabinet ---------- */
+/* ---------- Pencarian, kategori, urutan ---------- */
 .arcade {
-  --edge-of-carpet: 96px; /* kaki barisan terakhir berdiri di luar karpet */
+  --focus: var(--coin);
+  container-type: inline-size;
   position: relative;
-  padding-block: 30px 8px;
+  padding-bottom: 34px;
+  background: linear-gradient(rgb(10 63 74 / 0.72), rgb(10 63 74 / 0.84)), url("../assets/images/carpet.svg") center top / 640px auto, var(--carpet);
+  color: var(--surface);
 }
 
-.arcade > * { position: relative; z-index: 1; }
+.finder { position: relative; z-index: 5; padding-block: 14px 10px; background: var(--carpet-deep); }
+.finder-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 
-.cabinets {
+.finder-search { position: relative; }
+.finder-search .icon { position: absolute; top: 50%; left: 13px; width: 20px; height: 20px; color: var(--ink-soft); transform: translateY(-50%); pointer-events: none; }
+.finder-search input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px 0 42px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: max(16px, 1rem);
+}
+.finder-search input::placeholder { color: var(--ink-soft); opacity: 1; }
+
+.finder-sort { display: flex; align-items: center; gap: 8px; }
+.finder-sort select { height: 48px; padding: 0 8px; border: 2px solid var(--aqua); border-radius: var(--radius-s); background: var(--carpet); color: var(--surface); font-size: max(16px, 1rem); cursor: pointer; }
+.finder-sort option { background: var(--surface); color: var(--ink); }
+
+.finder-sort { order: 1; }
+.finder-sort label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.finder-tally { order: 3; }
+.kinds { display: flex; order: 2; grid-column: 1 / -1; gap: 8px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.kinds::-webkit-scrollbar { display: none; }
+.kind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 2px solid rgb(127 220 210 / 0.45);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kind .icon { width: 18px; height: 18px; color: var(--coin); }
+.kind[aria-pressed="true"] { border-color: var(--coin); background: var(--coin); color: var(--ink); }
+.kind[aria-pressed="true"] .icon { --fill: currentColor; color: var(--ink); }
+.kind-count:empty { display: none; }
+.kind-count { font-variant-numeric: tabular-nums; }
+.finder-tally { grid-column: 1 / -1; font-size: 0.95rem; }
+.finder-tally:empty { display: none; }
+
+@media (hover: hover) {
+  .kind[aria-pressed="false"]:hover { border-color: var(--aqua); background: var(--carpet); }
+}
+
+/* Favorit: jalan pintas berupa ubin */
+.launcher { padding-top: 22px; }
+.launcher h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.launcher h3 .icon { --fill: currentColor; color: var(--coin); }
+.launcher ul { display: flex; gap: 10px; margin-inline: calc(-1 * var(--gutter)); padding: 10px var(--gutter) 6px; overflow-x: auto; scrollbar-width: none; }
+.launcher ul::-webkit-scrollbar { display: none; }
+.launcher li { flex: none; }
+.launcher a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 16px 6px 8px; border: 2px solid var(--ink); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; }
+.launcher .game-icon { width: 36px; height: 36px; }
+
+/* ---------- Rak ---------- */
+.shelf { position: relative; padding-top: 26px; }
+.shelf-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.shelf-mark { flex: none; width: 34px; height: 34px; color: var(--accent); }
+.shelf-mark svg { overflow: visible; }
+.shelf-head h3 { font-family: var(--font-display); font-size: clamp(1.35rem, 6vw, 1.9rem); font-weight: 400; line-height: 1; text-shadow: 0 2px 0 var(--ink), 0 3px 0 var(--ink); }
+.shelf-count { padding: 2px 9px; border-radius: 4px; background: var(--carpet-deep); font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+.shelf-head p { display: none; }
+.shelf-arrows { display: none; gap: 6px; margin-left: auto; }
+.rail-arrow { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: var(--radius-s); background: var(--coin); box-shadow: 0 3px 0 var(--ink); color: var(--ink); cursor: pointer; transition: opacity 0.2s; }
+.rail-arrow:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.rail-arrow:disabled { opacity: 0.3; cursor: default; }
+
+/* Deretnya menembus kedua tepi layar, kabinet pertama tetap sejajar dengan judul. */
+.rail {
+  --side-room: max(var(--gutter), (100cqw - 80rem) / 2 + var(--gutter));
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--card), 1fr);
   gap: var(--gap);
+  padding: 20px var(--side-room) 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--side-room);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail .cab { scroll-snap-align: start; }
+
+/* Papan rak berlampu tempat kabinetnya berdiri. */
+.shelf::after {
+  content: "";
+  display: block;
+  position: relative;
+  height: 16px;
+  border-block: 3px solid var(--ink);
+  background: radial-gradient(circle, var(--surface) 0 2px, var(--accent) 3px, transparent 6px) center / 26px 100% repeat-x, var(--carpet-deep);
+  box-shadow: 0 12px 18px rgb(0 0 0 / 0.28);
 }
 
-.cab {
-  --side: 5px;
+.page-home .arcade { --card: 9.7rem; --gap: 12px; }
+
+.cabinets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card), 100%), 1fr)); gap: 26px var(--gap); padding-top: 26px; }
+.no-match { padding-block: 34px; }
+.no-match .btn { margin-top: 14px; }
+
+/* ---------- Kabinet ----------
+   Siluetnya: papan nama dan panel kontrol menonjol, layar dan badan sedikit masuk. */
+.cab { --side: 5px; position: relative; min-width: 0; perspective: 900px; }
+
+.cab-body {
   position: relative;
   display: grid;
   grid-template-rows: auto auto auto 1fr;
-  min-width: 0;
+  height: 100%;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-origin: 50% 70%;
+  transform-style: preserve-3d;
+  transition: transform 0.35s var(--ease);
 }
+.cab:hover .cab-body { transition-duration: 0.12s; }
 
-/* Siluet kabinet: papan nama dan panel kontrol menonjol, layar dan badan sedikit masuk. */
+/* Dinding samping, terlihat saat kabinetnya miring. */
+.cab-body::before, .cab-body::after {
+  content: "";
+  position: absolute;
+  inset: 6px auto 0 0;
+  width: 46px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(115deg, transparent 38%, var(--game-deep) 0 56%, transparent 0 60%, var(--coin) 0 64%, transparent 0), var(--game);
+  transform: rotateY(90deg);
+  transform-origin: 0 50%;
+}
+.cab-body::after { left: auto; right: 0; transform: rotateY(-90deg); transform-origin: 100% 50%; }
+
 .cab-marquee {
+  position: relative;
   display: grid;
   place-items: center;
-  min-height: calc(2.2em + 22px); /* muat dua baris, jadi layar satu barisan selalu sejajar */
+  min-height: calc(2.2em + 20px); /* muat dua baris, jadi layar satu barisan selalu sejajar */
   padding: 8px 6px;
   border: var(--edge) solid var(--ink);
   border-radius: var(--radius-m) var(--radius-m) 0 0;
-  background: var(--game);
+  background: radial-gradient(70% 130% at 50% 40%, rgb(255 255 255 / 0.36), transparent 75%), linear-gradient(transparent 60%, rgb(0 0 0 / 0.14)), var(--game);
   color: var(--game-on);
   font-family: var(--font-display);
   font-size: 1rem;
@@ -116,13 +298,16 @@
   text-align: center;
   text-wrap: balance;
 }
+/* Lampu papan nama */
+.cab-marquee::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(75% 140% at 50% 45%, rgb(255 255 255 / 0.55), transparent 80%); opacity: 0; transition: opacity 0.25s; }
+.cab-marquee span { position: relative; z-index: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* Stiker "Baru" ditempel miring di sudut layar, jadi nama gamenya tidak tertutup. */
 .cab-new {
   position: absolute;
-  z-index: 1;
-  top: -5px;
-  right: -11px;
+  z-index: 3;
+  top: -7px;
+  right: -9px;
   display: grid;
   place-items: center;
   width: 58px;
@@ -130,188 +315,181 @@
   font-family: var(--font-display);
   font-size: 0.75rem;
   line-height: 1;
-  transform: rotate(9deg);
+  transform: translateZ(22px) rotate(9deg);
+  transition: transform 0.3s var(--ease);
   pointer-events: none;
 }
-
 .cab-new > * { grid-area: 1 / 1; }
 .cab-new svg { width: 100%; }
 
-.cab-screen {
-  position: relative;
-  height: 128px;
-  margin-inline: var(--side);
-  padding: 8px;
-  background: var(--ink);
+.cab-screen { position: relative; height: 124px; margin-inline: var(--side); padding: 8px; background: var(--ink); transform-style: preserve-3d; }
+.cab-screen > svg { width: 100%; height: 100%; border-radius: 6px; }
+
+/* Kaca tabung: garis halus dan kilap yang mengikuti kursor. Saat tidak disorot layarnya redup. */
+.cab-screen::before, .cab-screen::after { content: ""; position: absolute; z-index: 1; inset: 8px; border-radius: 6px; pointer-events: none; }
+.cab-screen::before { background: rgb(3 24 31 / 0.3); box-shadow: inset 0 0 22px rgb(0 0 0 / 0.5); transition: opacity 0.25s; }
+.cab-screen::after {
+  background:
+    linear-gradient(118deg, transparent 30%, rgb(255 255 255 / 0.2) 30.5% 39%, transparent 39.5% 43%, rgb(255 255 255 / 0.12) 43.5% 46%, transparent 46.5%) calc(100% - var(--gx, 24%)) 0 / 240% 100%,
+    repeating-linear-gradient(rgb(0 0 0 / 0.13) 0 1px, transparent 1px 3px);
 }
 
-.cab-screen > svg {
-  width: 100%;
-  height: 100%;
-  border-radius: 6px;
-}
-
-/* Di atas layar supaya kepala joystick terlihat, tapi klik tetap jatuh ke tautan Play. */
-.cab-panel {
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-  height: 32px;
-  border: var(--edge) solid var(--ink);
-  border-radius: 4px;
-  background: var(--game);
-}
-
+.cab-panel { position: relative; z-index: 1; pointer-events: none; height: 32px; border: var(--edge) solid var(--ink); border-radius: 4px; background: linear-gradient(rgb(255 255 255 / 0.25), transparent 45%), var(--game); transform: translateZ(12px); }
 .cab-panel svg { width: auto; max-width: 100%; height: 26px; margin-inline: auto; overflow: visible; }
 
 /* Garis bawah yang tebal adalah kaki kabinet. */
-.cab-base {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-inline: var(--side);
-  padding: 10px 10px 16px;
-  border: var(--edge) solid var(--ink);
-  border-width: 0 var(--edge) 9px;
-  background: var(--surface);
-}
+.cab-base { --focus: var(--ink); display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-inline: var(--side); padding: 10px 9px 12px; border: var(--edge) solid var(--ink); border-width: 0 var(--edge) 9px; background: var(--surface); color: var(--ink); }
+.cab-tagline { display: none; font-size: 0.9rem; line-height: 1.4; }
 
-.cab-tagline { font-size: 0.9rem; line-height: 1.4; }
-
-.cab-records { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; line-height: 1.3; }
+.cab-records { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 10px; margin-top: auto; line-height: 1.3; }
+.cab-records > div { min-width: 0; }
 .cab-records dt { color: var(--ink-soft); font-size: 0.8rem; }
-.cab-records dd { color: var(--game-deep); font-family: var(--font-display); font-size: 1.25rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.cab-records .is-empty { color: var(--ink-soft); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; }
+.cab-records dd { color: var(--game-deep); font-family: var(--font-display); font-size: 1.1rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.cab-records .is-empty { color: var(--ink-soft); font-family: var(--font-body); font-size: 0.95rem; line-height: 1.45; }
+.cab-records:has(:nth-child(3)) { display: grid; grid-template-columns: repeat(3, auto); }
 
-.cab-play { width: 100%; }
-.cab-play::after { content: ""; position: absolute; inset: 0; } /* seluruh kabinet bisa diklik */
+/* Kemajuan level: batang dan jumlah bintang */
+.cab-level { position: relative; flex: 1 0 100%; display: flex; justify-content: space-between; padding-bottom: 9px; }
+.cab-level dt { font-size: 0.85rem; line-height: 1.5; }
+.cab-level dd { display: flex; gap: 10px; font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; line-height: 1.5; }
+.cab-level::after { content: ""; position: absolute; inset: auto 0 0; height: 6px; border-radius: 3px; background: linear-gradient(var(--game-deep) 0 0) left / var(--done) 100% no-repeat, var(--line); }
+.cab-stars { display: inline-flex; align-items: center; gap: 3px; }
+.cab-stars .icon { --fill: var(--coin); width: 15px; height: 15px; }
+
+.cab-actions { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+.cab-play { width: 100%; padding-inline: 6px; }
+.cab-play::after { content: ""; position: absolute; inset: 0; z-index: 2; } /* seluruh kabinet bisa diklik */
 /* Tanpa transform saat ditekan: transform membuat ::after menyusut ke tombol dan kliknya batal. */
 .cab-play:active { transform: none; box-shadow: 0 1px 0 var(--ink); }
+.cab-star { position: relative; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink-soft); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cab-star .icon { width: 26px; height: 26px; }
+.cab-star[aria-pressed="true"] { --fill: var(--coin); color: var(--ink); }
+@keyframes star-pop { 40% { transform: scale(1.5) rotate(-18deg); } }
+.cab-star.is-pop[aria-pressed="true"] .icon { animation: star-pop 0.45s var(--ease); }
 
-/* Kabinet sempit: ringkasan game cukup di halaman gamenya, dan tiga rekor Sudoku ditulis ke bawah. */
-@media (max-width: 899px) {
-  .cab-tagline { display: none; }
-  .cab-records:has(:nth-child(3)) { flex-direction: column; gap: 0; }
-  .cab-records:has(:nth-child(3)) > div { display: flex; justify-content: space-between; align-items: baseline; }
-  .cab-records:has(:nth-child(3)) dd { font-size: 1rem; line-height: 1.3; }
+/* Menyala saat disorot, difokus, atau berada di tengah layar HP. */
+.cab:is(:hover, :focus-within, .is-live) .cab-screen::before { opacity: 0; }
+.cab:is(:hover, :focus-within, .is-live) .cab-marquee::after { opacity: 1; }
+.cab:is(:hover, :focus-within) { z-index: 2; }
+.cab:has(.cab-play:focus-visible) .cab-body { border-radius: var(--radius-m) var(--radius-m) 0 0; outline: 3px solid var(--coin); outline-offset: 3px; }
+
+/* Sinar warna game di belakang kabinet */
+.cab::before { content: ""; position: absolute; inset: 4% -16px -2%; background: radial-gradient(closest-side, var(--game), transparent); opacity: 0; transition: opacity 0.3s; }
+.cab:is(:hover, :focus-within, .is-live)::before { opacity: 0.75; }
+
+@media (hover: hover) {
+  .cab-star:hover { background: var(--ground); color: var(--ink); }
+  .cab:hover .cab-new { transform: translateZ(40px) rotate(-5deg) scale(1.1); }
+  .cab:hover .cab-screen > svg { animation: tube-on 0.38s steps(6) 1; }
+}
+@keyframes tube-on { 0% { opacity: 0.25; transform: scaleY(0.04); } 45% { opacity: 1; transform: scaleY(1.05); } 60% { opacity: 0.7; } }
+
+/* Muncul bertahap saat digulir */
+@keyframes cab-in { from { opacity: 0; transform: translateY(64px) rotateX(-18deg); } 70% { transform: translateY(-5px); } }
+.cab.is-in .cab-body { animation: cab-in 0.75s var(--ease) var(--wait, 0ms) backwards; }
+
+/* ---------- Gerakan kecil di layar yang menyala ---------- */
+.mv { transition: transform 0.28s var(--ease), opacity 0.2s; }
+.cab[data-game="tictactoe"] .mv, .cab[data-game="sudoku"] .mv { opacity: 0; }
+@keyframes bob { to { transform: translate(3px, -7px); } }
+
+.cab:is(:hover, :focus-within, .is-live) .mv { opacity: 1 !important; animation: bob 0.7s ease-in-out infinite alternate; }
+.cab:is([data-game="tictactoe"], [data-game="sudoku"], [data-game="snake"], [data-game="block-puzzle"], [data-game="fruit-merge"], [data-game="tower-stack"], [data-game="space-shooter"], [data-game="embun-langit"]):is(:hover, :focus-within, .is-live) .mv { animation: none; }
+.cab[data-game="snake"]:is(:hover, :focus-within, .is-live) .mv { transform: translateX(25px); }
+.cab[data-game="space-shooter"]:is(:hover, :focus-within, .is-live) .mv { transform: translateY(-46px); }
+.cab[data-game="block-puzzle"] .mv { transform: translate(-10px, -34px); }
+.cab[data-game="block-puzzle"]:is(:hover, :focus-within, .is-live) .mv { transform: none; }
+.cab[data-game="fruit-merge"]:is(:hover, :focus-within, .is-live) .mv { transform: translateY(20px); }
+.cab[data-game="tower-stack"]:is(:hover, :focus-within, .is-live) .mv { transform: translate(34px, 18px); }
+.cab[data-game="embun-langit"]:is(:hover, :focus-within, .is-live) .mv { transform: translate(8px, 32px); }
+
+/* HP pendek: tombolnya didahulukan. */
+@media (max-width: 559px) and (max-height: 720px) {
+  .hero-text p { display: none; }
+  .hero-cab { height: 210px; }
+  .spot-text { min-height: 0; font-size: 0.9rem; }
+}
+
+/* ---------- Tablet ---------- */
+@media (min-width: 700px) {
+  .page-home .arcade { --card: 11.5rem; --gap: 16px; }
+  .shelf-arrows { display: flex; }
+  .cab-screen { height: 138px; }
+  .ticket { --cut: 130px; grid-template-columns: 100px minmax(0, 1fr) var(--cut); }
 }
 
 @media (min-width: 700px) {
-  .page-home main { --tile: 560px; --gap: 26px 16px; }
-  .hero { padding-top: 32px; }
-  .hero-row { gap: 20px 32px; align-items: center; }
-  .ticket { --cut: 130px; grid-template-columns: 100px 200px var(--cut); }
-  .ticket-body { padding: 16px; }
-  .ticket-body h2 b { font-size: 1.15rem; }
-  .arcade { padding-top: 40px; }
-  .cabinets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hero::before { background: linear-gradient(to right, rgb(4 33 42 / 0.94), rgb(4 33 42 / 0.82) 34%, transparent 62%); }
+  .hero-row { position: relative; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); column-gap: 1rem; align-content: center; min-height: 30rem; padding-block: 28px 44px; }
+  .hero-row > * { grid-column: 1; }
+  .hero-row > .hero-cab { position: absolute; inset: 0 max(var(--gutter), var(--safe-r)) 0 auto; width: 42%; height: clamp(300px, 62svh, 23rem); margin-block: auto; }
+  .spotlight { margin-top: 18px; }
+  .spot-actions { display: flex; flex-wrap: wrap; }
+  .spot-actions .btn { padding-inline: 14px; }
 }
 
-@media (min-width: 700px) and (max-width: 1039px) {
-  .hero h1 { font-size: 2.3rem; }
-}
-
-@media (min-width: 900px) {
-  .hero-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .cab-screen { height: 150px; }
-  .cab-base { padding: 14px 14px 18px; }
-}
-
-/* HP mendatar: hero ramping, kabinet langsung terlihat. */
-@media (min-width: 700px) and (max-width: 1039px) and (max-height: 520px) {
-  .page-home main { --gap: 18px 8px; }
-  .cabinets { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cab:nth-child(n) { grid-column: auto; }
-  .hero { padding-top: 12px; }
-  .hero .hero-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .hero h1 { font-size: 1.4rem; }
-  .hero-text p { display: none; }
-  .hero-shop { margin-top: 8px; }
-  .ticket { min-width: 330px; }
-  .ticket-body { padding: 8px 12px; }
-  .ticket-actions { padding: 6px 10px; }
-  .ticket-when, .ticket-history { display: none; }
-  .arcade { --edge-of-carpet: 70px; padding-top: 22px; }
-  .cab-tagline { display: none; }
-  .cab-marquee { min-height: 48px; padding-block: 5px; font-size: 0.85rem; }
-  .cab-screen { height: 92px; }
-  .cab-panel { height: 28px; }
-  .cab-panel svg { height: 22px; }
-  .cab-base { gap: 6px; padding: 6px 8px 10px; }
-  .cab-records dt { font-size: 0.75rem; }
-  .cab-records dd, .cab-records .is-empty { font-size: 1rem; line-height: 1.3; }
-}
-
-/* Laptop dan monitor. Teks hero di kiri, konfeti sudah terlihat di kanannya. */
+/* ---------- Laptop dan monitor ---------- */
 @media (min-width: 1040px) {
-  .page-home main { --tile: 40rem; --gap: 2rem 1rem; }
-  .cabinets { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cab:nth-child(n) { grid-column: auto; }
-  .hero { padding-top: 2rem; }
-  .hero::after { display: block; inset: 0 0 0 50%; background-position: left bottom; }
-  .arcade::before { right: 50%; background-position: right top; }
-  .arcade::after { display: block; inset: 0 calc(50% - 50vw) var(--edge-of-carpet) 50%; }
-  .hero-row { z-index: 1; min-height: 8rem; }
-  .hero h1 { font-size: min(3.2rem, 4.4vw); }
-  .hero-text p { font-size: 1.05rem; }
-  .ticket { --cut: 8.5rem; grid-template-columns: 7rem 13rem var(--cut); max-width: none; }
-  .ticket-body h2 b { font-size: 1.3rem; }
-  .arcade { --edge-of-carpet: 8rem; padding-top: 2.25rem; }
+  .page-home .arcade { --card: 14rem; }
+  .hero-row { min-height: min(100svh - var(--nav-h) - 56px, 46rem); padding-block: 1.5rem 2.6rem; }
+  .hero h1 { font-size: min(3.3rem, 4.5vw); line-height: 1.08; }
+  .hero-text p { margin-top: 0.8rem; font-size: 1.05rem; }
+  .hero-row > .hero-cab { height: min(100svh - var(--nav-h) - 176px, 35rem); }
+  .spotlight { margin-top: 1.5rem; }
+  .spot-title { font-size: 2.1rem; }
+  .spot-text { min-height: 0; margin-top: 0.7rem; font-size: 1.05rem; }
+  .spot-actions { gap: 0.8rem; margin-top: 1rem; }
+  .spot-actions .btn { min-height: 3.4rem; padding-inline: 1.5rem; font-size: 1.1rem; }
+  .spot-pager { gap: 4px; margin-top: 0.9rem; }
+  .ticket { --cut: 8.5rem; grid-template-columns: 7rem minmax(0, 1fr) var(--cut); max-width: 31rem; margin-top: 1.1rem; }
+  .ticket-body h2 b { font-size: 1.15rem; }
+
+  .finder { padding-block: 1.1rem 0.9rem; }
+  .finder-bar { grid-template-columns: 14rem minmax(0, 1fr) auto; gap: 1rem; }
+  .kinds { grid-column: auto; order: 0; margin: 0; padding: 4px; }
+  .finder-sort label { position: static; width: auto; height: auto; clip-path: none; font-size: 0.9rem; }
+  .shelf { padding-top: 2.2rem; }
+  .shelf-head p { display: block; margin-left: 0.4rem; }
+  .rail { padding-top: 1.7rem; }
   .cab { --side: 0.5rem; }
-  .cab-marquee { font-size: 1.25rem; }
-  .cab-screen { height: clamp(8rem, 21svh, 14rem); padding: 0.6rem; }
+  .cab-marquee { font-size: 1.15rem; }
+  .cab-screen { height: clamp(8.4rem, 21svh, 12rem); padding: 0.6rem; }
+  .cab-screen::before, .cab-screen::after { inset: 0.6rem; }
   .cab-panel { height: 2.25rem; }
   .cab-panel svg { height: 1.85rem; }
-  .cab-base { padding: 0.9rem 1rem 1.25rem; }
-  .cab-new { top: -0.4rem; right: -1.1rem; width: 4.75rem; font-size: 1rem; }
+  .cab-tagline { display: block; }
+  .cab-base { padding: 0.9rem 0.9rem 1rem; }
+  .cab-new { top: -0.5rem; right: -1rem; width: 4.5rem; font-size: 0.95rem; }
 }
 
-/* Laptop pendek: hero dipadatkan supaya tombol Play langsung terlihat dan baris kedua mengintip. */
+/* Laptop pendek: panggung dipadatkan supaya rak pertama mengintip. */
 @media (min-width: 1040px) and (max-height: 800px) {
-  .hero { padding-top: 1.1rem; }
-  .hero-row { min-height: 0; }
-  .hero h1 { max-width: none; font-size: 2rem; }
-  .hero-text p { margin-top: 6px; font-size: 1rem; }
-  .arcade { padding-top: 1.75rem; }
-  .cab-marquee { font-size: 1.15rem; }
-  .cab-base { gap: 8px; }
+  .hero-row { padding-block: 1rem 2.2rem; }
+  .hero h1 { font-size: 2.8rem; }
+  .hero-text p { margin-top: 0.6rem; }
+  .spotlight { margin-top: 1rem; }
+  .ticket { margin-top: 0.8rem; }
+  .ticket-body { padding-block: 8px; }
+  .ticket-history { min-height: 34px; }
 }
 
-/* ---------- Satu gerakan kecil per layar saat kabinet disorot ---------- */
-.mv { transition: transform 0.28s var(--ease), opacity 0.2s; }
-.cab[data-game="tictactoe"] .mv, .cab[data-game="sudoku"] .mv { opacity: 0; }
-
-.cab:hover .mv, .cab:focus-within .mv { opacity: 1 !important; }
-.cab[data-game="snake"]:is(:hover, :focus-within) .mv { transform: translateX(25px); }
-.cab[data-game="space-shooter"]:is(:hover, :focus-within) .mv { transform: translateY(-46px); }
-.cab[data-game="flappy-bird"]:is(:hover, :focus-within) .mv { transform: translateY(-13px) rotate(-3deg); }
-.cab[data-game="block-puzzle"] .mv { transform: translate(-10px, -34px); }
-.cab[data-game="block-puzzle"]:is(:hover, :focus-within) .mv { transform: none; }
-.cab[data-game="mini-racing"]:is(:hover, :focus-within) .mv { transform: translateX(16px); }
-.cab[data-game="endless-runner"]:is(:hover, :focus-within) .mv { transform: translateY(-16px); }
-.cab[data-game="fruit-merge"]:is(:hover, :focus-within) .mv { transform: translateY(20px); }
-.cab[data-game="tower-stack"]:is(:hover, :focus-within) .mv { transform: translate(34px, 18px); }
-.cab[data-game="orbit-rona"]:is(:hover, :focus-within) .mv { transform: translate(16px, -24px); }
-.cab[data-game="raja-palung"]:is(:hover, :focus-within) .mv { transform: translate(15px, -7px); }
-.cab[data-game="embun-langit"]:is(:hover, :focus-within) .mv { transform: translate(8px, 32px); }
-
-/* Tiga petualangan baru di baris terdepan. */
-@media (max-width: 699px) {
-  .cab:first-child { grid-column: 1 / -1; }
-  .cab:first-child .cab-marquee { min-height: 0; }
-  .cab:first-child .cab-screen { height: clamp(9rem, 40vw, 14rem); }
-  .cab-records:has(> div:nth-child(2)) { flex-wrap: wrap; gap: 3px 6px; }
-  .cab-records:has(> div:nth-child(2)) dd { font-size: .94rem; }
-}
-@media (min-width: 700px) and (max-width: 1039px) and (min-height: 521px) {
-  .cabinets { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .cab { grid-column: span 3; }
-  .cab:nth-child(-n+3) { grid-column: span 4; }
-  .cab:nth-last-child(-n+2) { grid-column: span 6; }
-}
-@media (min-width: 1040px), (min-width: 700px) and (max-height: 520px) {
-  .cabinets { grid-template-columns: repeat(15, minmax(0, 1fr)); }
-  .cab:nth-child(n) { grid-column: span 3; }
-  .cab:nth-child(-n+3) { grid-column: span 5; }
-  .cab:nth-child(-n+3) .cab-marquee { min-height: 0; }
+/* HP mendatar */
+@media (min-width: 560px) and (max-width: 1039px) and (max-height: 520px) {
+  .hero::before { background: linear-gradient(to right, rgb(4 33 42 / 0.94), rgb(4 33 42 / 0.82) 34%, transparent 62%); }
+  .hero-row { position: relative; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 1rem; min-height: 0; padding-block: 10px 26px; }
+  .hero-row > * { grid-column: 1; }
+  .flat-cab { width: min(11rem, 80%); }
+  .flat-door { height: 18px; }
+  .hero-row > .hero-cab { position: absolute; inset: 0 var(--gutter) 0 auto; width: 42%; height: min(100svh - 130px, 270px); margin-block: auto; }
+  .hero h1 { font-size: 1.3rem; }
+  .hero h1 span { display: inline; }
+  .hero-text p { display: none; }
+  .spotlight { margin-top: 8px; }
+  .spot-title { font-size: 1.3rem; }
+  .spot-text { min-height: 0; margin-top: 5px; font-size: 0.875rem; }
+  .spot-actions .btn { min-height: 46px; padding-inline: 14px; font-size: 0.95rem; }
+  .spot-pager { margin-top: 5px; }
+  .ticket { display: none; }
+  .page-home .arcade { --card: 9.7rem; }
+  .cab-screen { height: 108px; }
 }

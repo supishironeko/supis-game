@@ -31,43 +31,43 @@
   const PRICE_MODES = {
     murah: { id: 'murah', label: 'Murah', tag: 'Ramai', priceMult: 0.76, spawnMult: 1.48, patienceMult: 1.25, tipMult: 0.88, color: '#27a85d' },
     pas: { id: 'pas', label: 'Pas', tag: 'Stabil', priceMult: 1.0, spawnMult: 1.0, patienceMult: 1.0, tipMult: 1.0, color: '#e69819' },
-    mahal: { id: 'mahal', label: 'Mahal', tag: 'Untung+', priceMult: 1.42, spawnMult: 0.68, patienceMult: 0.78, tipMult: 1.38, color: '#d64538' },
+    mahal: { id: 'mahal', label: 'Mahal', tag: 'Laba+', priceMult: 1.42, spawnMult: 0.68, patienceMult: 0.78, tipMult: 1.38, color: '#d64538' },
   };
   const PRICE_ORDER = ['murah', 'pas', 'mahal'];
 
   const MARKETS = {
     cerah: {
-      id: 'cerah', label: 'Cerah Segar', hint: 'Menu 2 laris +25%',
+      id: 'cerah', label: 'Cerah Segar', hint: 'Menu 2 +25%',
       prefMenu: 1, prefPriceMult: 1.25, mahalSpawnBoost: 1.0, murahSpawnBoost: 1.0,
       tipMult: 1.0, vipBonus: 0, criticBonus: 0, groupBonus: 0, badge: '#1da89c',
     },
     gajian: {
-      id: 'gajian', label: 'Hari Gajian', hint: 'Harga Mahal laris!',
+      id: 'gajian', label: 'Hari Gajian', hint: 'Mahal laris!',
       prefMenu: -1, prefPriceMult: 1.0, mahalSpawnBoost: 1.54, murahSpawnBoost: 0.92,
       tipMult: 1.28, vipBonus: 0.14, criticBonus: 0, groupBonus: 0.05, badge: '#d98c14',
     },
     hujan: {
-      id: 'hujan', label: 'Hujan Deras', hint: 'Menu 1 hangat +30%',
+      id: 'hujan', label: 'Hujan Deras', hint: 'Menu 1 +30%',
       prefMenu: 0, prefPriceMult: 1.3, mahalSpawnBoost: 1.04, murahSpawnBoost: 1.04,
       tipMult: 1.08, vipBonus: 0, criticBonus: 0, groupBonus: 0, badge: '#2f7ab5',
     },
     hemat: {
-      id: 'hemat', label: 'Tanggal Tua', hint: 'Harga Murah ramai!',
+      id: 'hemat', label: 'Tanggal Tua', hint: 'Murah ramai!',
       prefMenu: -1, prefPriceMult: 1.0, mahalSpawnBoost: 0.72, murahSpawnBoost: 1.34,
       tipMult: 1.16, vipBonus: -0.05, criticBonus: 0, groupBonus: 0.06, badge: '#2e9956',
     },
     turis: {
-      id: 'turis', label: 'Rombongan Wisata', hint: 'Banyak Rombongan & VIP',
+      id: 'turis', label: 'Wisata Ramai', hint: 'VIP & Grup!',
       prefMenu: 2, prefPriceMult: 1.2, mahalSpawnBoost: 1.32, murahSpawnBoost: 1.0,
       tipMult: 1.22, vipBonus: 0.16, criticBonus: 0, groupBonus: 0.24, badge: '#8c49bd',
     },
     kritikus: {
-      id: 'kritikus', label: 'Hari Kritikus', hint: 'Layani Kritikus kilat!',
+      id: 'kritikus', label: 'Hari Kritikus', hint: 'Saji kilat!',
       prefMenu: 2, prefPriceMult: 1.22, mahalSpawnBoost: 1.18, murahSpawnBoost: 1.0,
       tipMult: 1.24, vipBonus: 0.08, criticBonus: 0.24, groupBonus: 0.04, badge: '#b8325a',
     },
     festival: {
-      id: 'festival', label: 'Acara Besar', hint: 'Ramai & Tip +40%!',
+      id: 'festival', label: 'Acara Besar', hint: 'Tip +40%!',
       prefMenu: -1, prefPriceMult: 1.16, mahalSpawnBoost: 1.38, murahSpawnBoost: 1.24,
       tipMult: 1.4, vipBonus: 0.18, criticBonus: 0.14, groupBonus: 0.22, badge: '#cf382b',
     },
@@ -76,8 +76,8 @@
   const CUSTOMER_TYPES = {
     reguler: { id: 'reguler', label: 'Warga', qty: 1, patience: 13.5, tipBase: 6, repWin: 1.5, repLose: 8, scoreBonus: 0, color: '#3b82c4', hat: '#265c8f' },
     hemat: { id: 'hemat', label: 'Pelajar', qty: 1, patience: 12.5, tipBase: 4, repWin: 1.5, repLose: 8, scoreBonus: 0, color: '#2ea366', hat: '#1d6e43' },
-    rombongan: { id: 'rombongan', label: 'Rombongan', qty: 2, patience: 15.2, tipBase: 14, repWin: 3, repLose: 11, scoreBonus: 30, color: '#e67e22', hat: '#a8510c' },
-    vip: { id: 'vip', label: 'Sultan VIP', qty: 1, patience: 13.2, tipBase: 22, repWin: 4, repLose: 12, scoreBonus: 60, color: '#d49a1a', hat: '#7d5400' },
+    rombongan: { id: 'rombongan', label: 'Grup x2', qty: 2, patience: 15.2, tipBase: 14, repWin: 3, repLose: 11, scoreBonus: 30, color: '#e67e22', hat: '#a8510c' },
+    vip: { id: 'vip', label: 'VIP', qty: 1, patience: 13.2, tipBase: 22, repWin: 4, repLose: 12, scoreBonus: 60, color: '#d49a1a', hat: '#7d5400' },
     kritikus: { id: 'kritikus', label: 'Kritikus', qty: 1, patience: 10.6, tipBase: 28, repWin: 7, repLose: 16, scoreBonus: 95, color: '#8f34a6', hat: '#4f145e' },
   };
 
@@ -1116,49 +1116,50 @@
     const pal = sk.palette;
     ctx.save();
     ctx.fillStyle = '#26140a';
-    ctx.fillRect(0, 0, W, 54);
+    ctx.fillRect(0, 0, W, 58);
     ctx.fillStyle = pal.accent;
-    ctx.fillRect(0, 52, W, 2);
+    ctx.fillRect(0, 56, W, 2);
 
-    // Kiri: Kas & Laba bar
+    // Kiri: Kas & Laba bar (font >= 15px logis => >= 11px CSS di HP 375px)
     ctx.fillStyle = '#ffd452';
-    ctx.font = '700 17px Lexend, sans-serif';
+    ctx.font = '700 18px Lexend, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Rp ' + Supis.formatNumber(round.cash), 12, 18);
+    ctx.fillText('Rp ' + Supis.formatNumber(round.cash), 10, 17);
 
     // Progress bar Laba
-    const bx = 12, by = 32, bw = 152, bh = 14;
-    rr(bx, by, bw, bh, 7);
+    const bx = 10, by = 32, bw = 160, bh = 19;
+    rr(bx, by, bw, bh, 8);
     ctx.fillStyle = '#472816';
     ctx.fill();
     const pct = clamp(round.laba / Math.max(1, round.target * 1.55), 0, 1);
     if (pct > 0) {
-      rr(bx + 1, by + 1, Math.max(8, (bw - 2) * pct), bh - 2, 6);
+      rr(bx + 1, by + 1, Math.max(8, (bw - 2) * pct), bh - 2, 7);
       ctx.fillStyle = round.laba >= round.target ? '#38d97c' : '#ffb02e';
       ctx.fill();
     }
-    // Penanda bintang 1★ (100%) dan 2★ (125%)
+    // Penanda bintang 1 (100%) dan 2 (125%)
     for (const mark of [1 / 1.55, 1.25 / 1.55]) {
       const mx = bx + bw * mark;
       ctx.strokeStyle = 'rgba(255, 245, 214, 0.45)';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(mx, by);
       ctx.lineTo(mx, by + bh);
       ctx.stroke();
     }
-    ctx.font = '700 11px Lexend, sans-serif';
+    ctx.font = '700 15px Lexend, sans-serif';
     ctx.textAlign = 'center';
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = 'rgba(28, 14, 6, 0.85)';
-    ctx.strokeText('Laba ' + round.laba + '/' + round.target, bx + bw / 2, by + bh / 2 + 0.5);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(28, 14, 6, 0.9)';
+    const labaTxt = round.laba + '/' + round.target;
+    ctx.strokeText(labaTxt, bx + bw / 2, by + bh / 2 + 0.5);
     ctx.fillStyle = '#fff9e6';
-    ctx.fillText('Laba ' + round.laba + '/' + round.target, bx + bw / 2, by + bh / 2 + 0.5);
+    ctx.fillText(labaTxt, bx + bw / 2, by + bh / 2 + 0.5);
 
     // Tengah: Kondisi Pasar Harian & Fever
-    const mx = 172, mw = 176;
-    rr(mx, 6, mw, 42, 8);
+    const mx = 178, mw = 196;
+    rr(mx, 5, mw, 46, 9);
     ctx.fillStyle = round.feverTimer > 0 ? '#b8251e' : '#3a2011';
     ctx.fill();
     ctx.strokeStyle = round.feverTimer > 0 ? '#ffe45e' : round.market.badge;
@@ -1167,33 +1168,33 @@
 
     ctx.textAlign = 'center';
     if (round.feverTimer > 0) {
-      const pulse = Supis.reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(time * 12);
+      const pulse = Supis.reducedMotion ? 1 : 0.94 + 0.06 * Math.sin(time * 12);
       ctx.fillStyle = '#ffe97a';
-      ctx.font = '700 ' + Math.round(14 * pulse) + 'px Bungee, sans-serif';
-      ctx.fillText('JAM LARIS 2x!', mx + mw / 2, 20);
+      ctx.font = '700 ' + Math.round(15 * pulse) + 'px Bungee, sans-serif';
+      ctx.fillText('JAM LARIS 2x!', mx + mw / 2, 19);
       ctx.fillStyle = '#fff4d1';
-      ctx.font = '600 12px Lexend, sans-serif';
-      ctx.fillText('Sisa ' + Math.ceil(round.feverTimer) + 'd · Tip 2x', mx + mw / 2, 37);
+      ctx.font = '700 15px Lexend, sans-serif';
+      ctx.fillText('Sisa ' + Math.ceil(round.feverTimer) + 'd · Tip 2x', mx + mw / 2, 39);
     } else {
       ctx.fillStyle = '#ffe29c';
-      ctx.font = '700 13px Lexend, sans-serif';
+      ctx.font = '700 15px Lexend, sans-serif';
       ctx.fillText(round.market.label, mx + mw / 2, 19);
-      ctx.fillStyle = '#e8cfb0';
-      ctx.font = '600 11px Lexend, sans-serif';
-      ctx.fillText(round.market.hint, mx + mw / 2, 36);
+      ctx.fillStyle = '#f2dec2';
+      ctx.font = '600 15px Lexend, sans-serif';
+      ctx.fillText(round.market.hint, mx + mw / 2, 39);
     }
 
     // Kanan: Waktu & Reputasi
     ctx.textAlign = 'right';
     const secs = Math.ceil(round.timeLeft);
     ctx.fillStyle = secs <= 10 ? '#ff6e63' : '#fff8e6';
-    ctx.font = '700 17px Lexend, sans-serif';
-    ctx.fillText(secs + 'd', W - 12, 18);
+    ctx.font = '700 18px Lexend, sans-serif';
+    ctx.fillText(secs + 'd', W - 10, 18);
 
     const rep = Math.round(round.reputation);
     ctx.fillStyle = rep >= 75 ? '#75f5a6' : rep >= 40 ? '#ffd452' : '#ff6b6b';
-    ctx.font = '700 13px Lexend, sans-serif';
-    ctx.fillText('★ ' + rep + '%', W - 12, 38);
+    ctx.font = '700 15px Lexend, sans-serif';
+    ctx.fillText('★' + rep + '%', W - 10, 40);
 
     ctx.restore();
   }
@@ -1202,74 +1203,129 @@
     const sk = currentSkin();
     const pal = sk.palette;
     const reduced = Boolean(Supis.reducedMotion);
+    const ch = round.levelDef.chapter;
 
-    // 1. Langit & Latar Babak
-    const sky = ctx.createLinearGradient(0, 54, 0, 180);
-    sky.addColorStop(0, round.market.id === 'hujan' ? '#49637d' : pal.skyTop);
-    sky.addColorStop(1, round.market.id === 'hujan' ? '#7b94ab' : pal.skyBot);
+    // 1. Langit & Latar Babak yang makin megah dari Babak 1 ke Babak 5
+    const sky = ctx.createLinearGradient(0, 58, 0, 185);
+    if (round.market.id === 'hujan') {
+      sky.addColorStop(0, '#49637d');
+      sky.addColorStop(1, '#7b94ab');
+    } else if (ch === 5 && sk.id === 'dasar') {
+      sky.addColorStop(0, '#4f205c');
+      sky.addColorStop(1, '#e89b48');
+    } else if (ch === 4 && sk.id === 'dasar') {
+      sky.addColorStop(0, '#2a457a');
+      sky.addColorStop(1, '#f0a66e');
+    } else {
+      sky.addColorStop(0, pal.skyTop);
+      sky.addColorStop(1, pal.skyBot);
+    }
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 54, W, 145);
+    ctx.fillRect(0, 58, W, 145);
 
-    // Siluet latar sesuai babak
+    // Siluet & lampu latar khas tiap babak
     ctx.save();
-    ctx.fillStyle = sk.id === 'perak' || sk.id === 'mahkota' ? 'rgba(18, 14, 38, 0.34)' : 'rgba(110, 68, 28, 0.16)';
-    if (round.levelDef.chapter === 1) {
-      // Pepohonan pinggir jalan
-      for (const tx of [38, 125, 365, 442]) {
+    const darkSky = sk.id === 'perak' || sk.id === 'mahkota' || ch >= 4;
+    ctx.fillStyle = darkSky ? 'rgba(18, 14, 38, 0.36)' : 'rgba(110, 68, 28, 0.18)';
+    if (ch === 1) {
+      // Gerobak: pepohonan rindang & tiang lampu pinggir jalan
+      for (const tx of [34, 118, 368, 446]) {
         ctx.beginPath();
-        ctx.arc(tx, 108, 26, 0, Math.PI * 2);
+        ctx.arc(tx, 108, 28, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (round.levelDef.chapter === 2) {
-      // Deretan atap ruko
-      for (let i = 0; i < 6; i++) {
-        ctx.fillRect(10 + i * 82, 82 + (i % 2) * 10, 68, 70);
-      }
-    } else if (round.levelDef.chapter === 3) {
-      // Atap joglo / Nusantara
-      for (const jx of [64, 416]) {
+      ctx.fillStyle = 'rgba(255, 224, 140, 0.45)';
+      for (const lx of [16, 464]) {
         ctx.beginPath();
-        ctx.moveTo(jx - 56, 120);
-        ctx.lineTo(jx, 74);
-        ctx.lineTo(jx + 56, 120);
+        ctx.arc(lx, 76, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (ch === 2) {
+      // Kedai Ruko: deretan ruko & jendela menyala hangat
+      for (let i = 0; i < 6; i++) {
+        const rx = 8 + i * 80;
+        const ry = 76 + (i % 2) * 10;
+        ctx.fillRect(rx, ry, 70, 82);
+        ctx.fillStyle = 'rgba(255, 228, 140, 0.45)';
+        ctx.fillRect(rx + 12, ry + 14, 14, 16);
+        ctx.fillRect(rx + 42, ry + 14, 14, 16);
+        ctx.fillStyle = darkSky ? 'rgba(18, 14, 38, 0.36)' : 'rgba(110, 68, 28, 0.18)';
+      }
+    } else if (ch === 3) {
+      // Restoran Nusantara: atap joglo bertingkat & lampion taman
+      for (const jx of [62, 240, 418]) {
+        ctx.beginPath();
+        ctx.moveTo(jx - 62, 122);
+        ctx.lineTo(jx, 70);
+        ctx.lineTo(jx + 62, 122);
         ctx.closePath();
         ctx.fill();
       }
-    } else if (round.levelDef.chapter === 4) {
-      // Gedung pencakar langit kota
-      const heights = [62, 84, 54, 92, 68, 78, 58];
+      for (const lx of [46, 152, 328, 434]) {
+        ctx.fillStyle = 'rgba(255, 198, 72, 0.55)';
+        ctx.beginPath();
+        ctx.arc(lx, 74, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (ch === 4) {
+      // Waralaba Kota Besar: gedung pencakar langit dengan jendela lampu malam
+      const heights = [66, 88, 56, 94, 72, 82, 62];
       for (let i = 0; i < heights.length; i++) {
-        ctx.fillRect(12 + i * 68, 140 - heights[i], 52, heights[i] + 20);
+        const gx = 10 + i * 68;
+        const gy = 148 - heights[i];
+        ctx.fillStyle = 'rgba(18, 24, 52, 0.48)';
+        ctx.fillRect(gx, gy, 54, heights[i] + 20);
+        ctx.fillStyle = 'rgba(255, 232, 138, 0.52)';
+        for (let r = 0; r < 3; r++) {
+          ctx.fillRect(gx + 10, gy + 10 + r * 14, 10, 7);
+          ctx.fillRect(gx + 32, gy + 10 + r * 14, 10, 7);
+        }
       }
     } else {
-      // Kubah istana kuliner
-      for (const dx of [72, 240, 408]) {
+      // Kerajaan Kuliner: kubah emas megah & pancaran cahaya bintang
+      for (const dx of [66, 240, 414]) {
+        ctx.fillStyle = 'rgba(54, 18, 48, 0.45)';
         ctx.beginPath();
-        ctx.arc(dx, 106, 36, Math.PI, 0);
+        ctx.arc(dx, 108, 40, Math.PI, 0);
         ctx.fill();
-        ctx.fillRect(dx - 36, 106, 72, 46);
+        ctx.fillRect(dx - 40, 108, 80, 50);
+        ctx.fillStyle = '#ffd859';
+        ctx.beginPath();
+        ctx.moveTo(dx - 5, 68);
+        ctx.lineTo(dx, 56);
+        ctx.lineTo(dx + 5, 68);
+        ctx.closePath();
+        ctx.fill();
       }
     }
     ctx.restore();
 
-    // Lantai area pelanggan
+    // Lantai area pelanggan sesuai babak (Karpet merah-emas di Babak 5, ubin terang di Babak 4!)
     const floorG = ctx.createLinearGradient(0, 246, 0, 396);
     floorG.addColorStop(0, pal.floorA);
     floorG.addColorStop(1, pal.floorB);
     ctx.fillStyle = floorG;
     ctx.fillRect(0, 246, W, 150);
 
-    // Garis ubin lantai
-    ctx.strokeStyle = 'rgba(70, 40, 15, 0.1)';
-    ctx.lineWidth = 1.5;
-    for (let y = 276; y < 394; y += 36) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
+    if (ch === 5) {
+      // Karpet merah kerajaan bergaris emas
+      ctx.fillStyle = 'rgba(156, 22, 42, 0.22)';
+      ctx.fillRect(14, 250, W - 28, 140);
+      ctx.strokeStyle = 'rgba(232, 178, 48, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 254, W - 36, 132);
+    } else {
+      ctx.strokeStyle = ch >= 4 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(70, 40, 15, 0.12)';
+      ctx.lineWidth = 1.5;
+      for (let y = 276; y < 394; y += 34) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
     }
 
-    // 2. Bangunan Warung & Dinding Dalam
+    // 2. Bangunan Warung & Dinding Dalam (makin megah tiap babak + upgrade)
     const wx = 18, wy = 78, ww = W - 36, awningH = 30, counterY = 216;
     const wallG = ctx.createLinearGradient(0, wy + awningH, 0, counterY);
     wallG.addColorStop(0, pal.wallTop);
@@ -1277,10 +1333,85 @@
     ctx.fillStyle = wallG;
     ctx.fillRect(wx + 8, wy + awningH - 2, ww - 16, counterY - (wy + awningH - 2));
 
+    // Dekorasi interior khas babak & upgrade Warung (jendela/rak menu/lampu/pilar)
+    ctx.save();
+    if (ch === 1) {
+      // Roda gerobak di kedua sisi + rak bumbu hangat
+      for (const rx of [wx + 12, wx + ww - 12]) {
+        ctx.fillStyle = '#5c2d12';
+        ctx.beginPath();
+        ctx.arc(rx, counterY + 34, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#d99a4e';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(120, 68, 28, 0.22)';
+      ctx.fillRect(wx + 24, wy + awningH + 44, ww - 48, 6);
+    } else if (ch === 2) {
+      // Jendela ruko bercahaya kiri-kanan + rak piring
+      for (const jx of [wx + 26, wx + ww - 84]) {
+        rr(jx, wy + awningH + 18, 58, 42, 5);
+        ctx.fillStyle = 'rgba(255, 236, 178, 0.45)';
+        ctx.fill();
+        ctx.strokeStyle = pal.pillar;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    } else if (ch === 3) {
+      // Pilar kayu jati & pot palem Nusantara di sudut
+      for (const px of [wx + 18, wx + ww - 34]) {
+        ctx.fillStyle = '#6e3616';
+        ctx.fillRect(px, wy + awningH, 16, counterY - (wy + awningH));
+        ctx.fillStyle = '#e0a832';
+        ctx.fillRect(px - 2, wy + awningH + 8, 20, 5);
+        ctx.fillRect(px - 2, counterY - 10, 20, 5);
+      }
+    } else if (ch === 4) {
+      // Papan menu layar terang modern & lampu sorot atas
+      for (const bx of [wx + 28, wx + ww - 106]) {
+        rr(bx, wy + awningH + 14, 78, 34, 6);
+        ctx.fillStyle = '#1e2c4a';
+        ctx.fill();
+        ctx.strokeStyle = '#38e8ff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#ffd86b';
+        ctx.fillRect(bx + 10, wy + awningH + 24, 34, 4);
+        ctx.fillStyle = '#9ef5ff';
+        ctx.fillRect(bx + 10, wy + awningH + 34, 52, 4);
+      }
+    } else {
+      // Babak 5: Lengkungan emas istana & tirai beludru
+      ctx.strokeStyle = '#e6b235';
+      ctx.lineWidth = 2.6;
+      for (const ax of [wx + 66, wx + ww - 66]) {
+        ctx.beginPath();
+        ctx.arc(ax, wy + awningH + 46, 30, Math.PI, 0);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(168, 24, 52, 0.24)';
+      ctx.fillRect(wx + 16, wy + awningH, 26, counterY - (wy + awningH));
+      ctx.fillRect(wx + ww - 42, wy + awningH, 26, counterY - (wy + awningH));
+    }
+
+    // Bonus tanaman / lampion tambahan saat Warung di-upgrade (kitchenLv >= 1)
+    if (round.kitchenLv >= 1) {
+      for (const px of [wx + 34, wx + ww - 34]) {
+        ctx.fillStyle = '#b8532a';
+        ctx.fillRect(px - 8, counterY - 18, 16, 14);
+        ctx.fillStyle = '#2da859';
+        ctx.beginPath();
+        ctx.arc(px, counterY - 22, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
     // 3. Pegawai (Pelayan) bergerak di belakang etalase
-    const staffCount = Math.max(1, round.staffLv); // 1 = juragan sendiri, +pelayan saat upgrade
+    const staffCount = Math.max(1, round.staffLv);
     for (let i = 0; i < staffCount; i++) {
-      const sx = wx + 46 + round.staffPos[i] * (ww - 92);
+      const sx = wx + 48 + round.staffPos[i] * (ww - 96);
       const bob = reduced ? 0 : Math.sin(time * 5 + i * 1.7) * 2;
       const sy = counterY - 30 + bob;
       const isBossChar = i === 0 && round.staffLv === 0;
@@ -1301,8 +1432,8 @@
       ctx.fill();
       ctx.stroke();
 
-      // Topi/ikat kepala
-      ctx.fillStyle = isBossChar ? '#ffb02e' : '#fffdf5';
+      // Topi/mahkota koki sesuai babak
+      ctx.fillStyle = ch === 5 && isBossChar ? '#ffd43b' : isBossChar ? '#ffb02e' : '#fffdf5';
       ctx.beginPath();
       ctx.arc(sx, sy - 12, 9.5, Math.PI, 0);
       ctx.closePath();
@@ -1316,7 +1447,6 @@
       ctx.arc(sx + 3.2, sy - 7, 1.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Kilau saat pelayan baru melayani
       if (round.staffFlash[i] > 0) {
         ctx.fillStyle = 'rgba(255, 232, 110, ' + (round.staffFlash[i] * 1.8).toFixed(2) + ')';
         ctx.beginPath();
@@ -1333,11 +1463,11 @@
       { reducedMotion: reduced }
     );
 
-    // Papan Nama Warung digambar bersih di bawah tenda agar tidak pernah tertutup
-    const signW = 228, signH = 28;
+    // Papan Nama Warung (font 15px bold agar tegas di HP 375px!)
+    const signW = 240, signH = 30;
     const signX = W / 2 - signW / 2;
-    const signY = wy + awningH + 10;
-    rr(signX, signY, signW, signH, 7);
+    const signY = wy + awningH + 8;
+    rr(signX, signY, signW, signH, 8);
     ctx.fillStyle = round.feverTimer > 0 ? '#9c1a16' : pal.signBg;
     ctx.fill();
     ctx.strokeStyle = round.feverTimer > 0 ? '#ffe45e' : pal.signBorder;
@@ -1345,73 +1475,88 @@
     ctx.stroke();
 
     ctx.fillStyle = round.feverTimer > 0 ? '#fff29c' : pal.signText;
-    ctx.font = '700 13px Lexend, sans-serif';
+    ctx.font = '700 15px Lexend, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const starsStr = round.kitchenLv > 0 ? ' ' + '★'.repeat(round.kitchenLv) : '';
     ctx.fillText(round.chapter.short.toUpperCase() + starsStr, W / 2, signY + signH / 2 + 0.5);
 
-    // 5. Meja Etalase & Nampan Stok Hidup (3 Menu)
+    // 5. Meja Etalase & Nampan Stok Hidup (3 Menu) + Uap Hangat
     ctx.fillStyle = pal.counterTop;
-    ctx.fillRect(wx - 4, counterY, ww + 8, 11);
+    ctx.fillRect(wx - 4, counterY, ww + 8, 10);
     ctx.fillStyle = pal.counterFront;
-    ctx.fillRect(wx, counterY + 11, ww, 25);
+    ctx.fillRect(wx, counterY + 10, ww, 28);
     ctx.strokeStyle = pal.counterEdge;
     ctx.lineWidth = 2.2;
-    ctx.strokeRect(wx - 4, counterY, ww + 8, 36);
+    ctx.strokeRect(wx - 4, counterY, ww + 8, 38);
 
     // 3 nampan menu di atas meja etalase
     for (let i = 0; i < 3; i++) {
       const m = round.menus[i];
-      const tx = W / 2 + (i - 1) * 116;
+      const tx = W / 2 + (i - 1) * 124;
       const ty = counterY - 2;
-      rr(tx - 40, ty - 14, 80, 18, 5);
-      ctx.fillStyle = m.unlocked ? 'rgba(255, 250, 238, 0.92)' : 'rgba(60, 42, 30, 0.55)';
+      rr(tx - 46, ty - 17, 92, 22, 6);
+      ctx.fillStyle = m.unlocked ? 'rgba(255, 250, 238, 0.95)' : 'rgba(60, 42, 30, 0.65)';
       ctx.fill();
       ctx.strokeStyle = m.unlocked ? m.color : '#6e5847';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
       if (m.unlocked) {
-        drawDishIcon(tx - 21, ty - 5, i, 0.72);
+        drawDishIcon(tx - 24, ty - 6, i, 0.78);
         const st = round.stock[i];
         ctx.fillStyle = st === 0 ? '#c92a2a' : st <= 2 ? '#b86200' : '#26140a';
-        ctx.font = '700 13px Lexend, sans-serif';
+        ctx.font = '700 15px Lexend, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText('x' + st, tx - 4, ty - 4.5);
+        ctx.fillText('x' + st, tx - 6, ty - 5.5);
+
+        // Uap hangat lembut naik dari menu tersedia
+        if (st > 0 && !reduced && i !== 1) {
+          const sp = (time * 0.9 + i * 0.4) % 1;
+          ctx.strokeStyle = 'rgba(255, 252, 240, ' + ((1 - sp) * 0.45).toFixed(2) + ')';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(tx - 24, ty - 18 - sp * 14);
+          ctx.quadraticCurveTo(tx - 20, ty - 24 - sp * 14, tx - 25, ty - 30 - sp * 14);
+          ctx.stroke();
+        }
       } else {
-        ctx.fillStyle = '#e0cfb8';
-        ctx.font = '600 11px Lexend, sans-serif';
+        ctx.fillStyle = '#e8d7c0';
+        ctx.font = '700 15px Lexend, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Terkunci', tx, ty - 4.5);
+        ctx.fillText('Kunci', tx, ty - 5.5);
       }
     }
 
-    // Meteran Kombo Jam Laris di bibir bawah etalase
+    // Meteran Kombo Jam Laris di bibir bawah etalase (lebih tinggi & font 15px!)
+    const fx = wx + 12, fy = counterY + 14, fw = ww - 24, fh = 20;
+    rr(fx, fy, fw, fh, 7);
+    ctx.fillStyle = round.feverTimer > 0 ? '#a81c16' : 'rgba(20, 10, 4, 0.62)';
+    ctx.fill();
     if (round.feverTimer <= 0) {
-      const fx = wx + 20, fy = counterY + 18, fw = ww - 40, fh = 12;
-      rr(fx, fy, fw, fh, 6);
-      ctx.fillStyle = 'rgba(20, 10, 4, 0.52)';
-      ctx.fill();
       const fp = clamp(round.feverCharge / FEVER_COMBO, 0, 1);
       if (fp > 0) {
-        rr(fx + 1, fy + 1, Math.max(8, (fw - 2) * fp), fh - 2, 5);
+        rr(fx + 1, fy + 1, Math.max(8, (fw - 2) * fp), fh - 2, 6);
         ctx.fillStyle = '#ffbe38';
         ctx.fill();
       }
-      ctx.fillStyle = '#fff5d6';
-      ctx.font = '700 10px Lexend, sans-serif';
+      ctx.font = '700 15px Lexend, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('KOMBO JAM LARIS: ' + round.feverCharge + '/' + FEVER_COMBO + '  ·  HARGA: ' + PRICE_MODES[round.priceMode].label.toUpperCase(), W / 2, fy + fh / 2 + 0.5);
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = 'rgba(20, 10, 4, 0.85)';
+      const barTxt = 'LARIS ' + round.feverCharge + '/' + FEVER_COMBO + ' · ' + PRICE_MODES[round.priceMode].label.toUpperCase();
+      ctx.strokeText(barTxt, W / 2, fy + fh / 2 + 0.5);
+      ctx.fillStyle = '#fff9e6';
+      ctx.fillText(barTxt, W / 2, fy + fh / 2 + 0.5);
     } else {
       ctx.fillStyle = '#ffe97a';
-      ctx.font = '700 12px Lexend, sans-serif';
+      ctx.font = '700 15px Lexend, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('★ JAM LARIS AKTIF! TIP 2x & PELANGGAN RAMAI! ★', W / 2, counterY + 24);
+      ctx.fillText('★ JAM LARIS 2x! PELANGGAN RAMAI! ★', W / 2, fy + fh / 2 + 0.5);
     }
 
     // 6. Efek Cuaca (Hujan Deras / Bendera Festival)
@@ -1420,14 +1565,13 @@
       ctx.lineWidth = 1.4;
       for (let i = 0; i < 18; i++) {
         const rx = ((i * 53 + time * 140) % (W + 40)) - 20;
-        const ry = 56 + ((i * 37 + time * 260) % 165);
+        const ry = 60 + ((i * 37 + time * 260) % 160);
         ctx.beginPath();
         ctx.moveTo(rx, ry);
         ctx.lineTo(rx - 5, ry + 13);
         ctx.stroke();
       }
-    } else if (round.market.id === 'festival') {
-      // Deretan bendera pesta di atas atap
+    } else if (round.market.id === 'festival' || round.levelDef.boss) {
       const fCols = ['#ff595e', '#ffca3a', '#38d6c4', '#a855f7'];
       for (let i = 0; i < 12; i++) {
         const bx = 22 + i * 38;
@@ -1443,25 +1587,66 @@
     }
   }
 
+  function drawCrowdBackdrop(time) {
+    // Barisan pengunjung latar / pejalan kaki yang membuat warung terasa hidup & makin ramai!
+    const reduced = Boolean(Supis.reducedMotion);
+    const ch = round.levelDef.chapter;
+    const busyBoost = (round.feverTimer > 0 ? 4 : 0) + (round.priceMode === 'murah' ? 2 : 0) + (round.market.id === 'festival' ? 2 : 0);
+    const crowdCount = Math.min(8, 2 + Math.floor(ch * 0.8) + busyBoost);
+    const shirts = ['#4d88c4', '#3aa86b', '#d97836', '#a852b8', '#c94c5b', '#d49d2a'];
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    for (let i = 0; i < crowdCount; i++) {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const spd = reduced ? 0 : 18 + (i % 3) * 8 + (round.feverTimer > 0 ? 12 : 0);
+      const rawX = (i * 89 + (dir > 0 ? time * spd : -time * spd)) % (W + 40);
+      const px = rawX < -20 ? rawX + W + 40 : rawX - 20;
+      const bob = reduced ? 0 : Math.abs(Math.sin(time * 5 + i * 1.4)) * 2.5;
+      const py = 266 + (i % 2) * 8 - bob;
+      ctx.fillStyle = shirts[i % shirts.length];
+      rr(px - 8, py, 16, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = '#f5c799';
+      ctx.beginPath();
+      ctx.arc(px, py - 6, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3b2416';
+      ctx.beginPath();
+      ctx.arc(px, py - 8, 6.8, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawCustomers(time) {
+    drawCrowdBackdrop(time);
     const bestSlot = round.bestReadySlot();
     const reduced = Boolean(Supis.reducedMotion);
+    const ch = round.levelDef.chapter;
 
     for (let i = 0; i < SLOTS; i++) {
       const r = SLOT_RECTS[i];
       const cust = round.slots[i];
 
-      // Area kursi / alas tunggu
-      rr(r.x + 4, r.y + 84, r.w - 8, 48, 10);
-      ctx.fillStyle = cust ? 'rgba(56, 28, 12, 0.14)' : 'rgba(56, 28, 12, 0.06)';
+      // Meja / kursi tunggu yang tampil lebih mewah sesuai babak
+      rr(r.x + 4, r.y + 88, r.w - 8, 44, 10);
+      ctx.fillStyle = cust
+        ? 'rgba(56, 28, 12, 0.16)'
+        : ch >= 4 ? 'rgba(255, 245, 224, 0.28)' : 'rgba(92, 52, 24, 0.12)';
       ctx.fill();
 
       if (!cust) {
-        ctx.fillStyle = 'rgba(92, 52, 24, 0.35)';
-        ctx.font = '600 12px Lexend, sans-serif';
+        // Ikon meja saji rapi di kursi kosong
+        ctx.fillStyle = ch === 5 ? '#b82545' : ch >= 3 ? '#8c5223' : '#a87648';
+        rr(r.x + 22, r.y + 98, r.w - 44, 10, 4);
+        ctx.fill();
+        ctx.fillStyle = ch === 5 ? '#ffd452' : '#6e3f1c';
+        ctx.fillRect(r.x + r.w / 2 - 4, r.y + 108, 8, 12);
+        ctx.fillStyle = 'rgba(72, 38, 14, 0.65)';
+        ctx.font = '700 15px Lexend, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Kosong', r.x + r.w / 2, r.y + 108);
+        ctx.fillText('Meja ' + (i + 1), r.x + r.w / 2, r.y + 124);
         continue;
       }
 
@@ -1476,15 +1661,15 @@
 
       // Sorotan siap dilayani (atau prioritas)
       if (ready && i === bestSlot) {
-        const glow = reduced ? 0.8 : 0.55 + 0.45 * Math.sin(time * 7);
+        const glow = reduced ? 0.85 : 0.6 + 0.4 * Math.sin(time * 7);
         rr(r.x + 1, r.y + 2, r.w - 2, r.h - 4, 12);
         ctx.strokeStyle = 'rgba(46, 204, 113, ' + glow.toFixed(2) + ')';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.2;
         ctx.stroke();
       } else if (!ready) {
         rr(r.x + 1, r.y + 2, r.w - 2, r.h - 4, 12);
-        ctx.strokeStyle = 'rgba(220, 56, 46, 0.72)';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(220, 56, 46, 0.78)';
+        ctx.lineWidth = 2.6;
         ctx.stroke();
       }
 
@@ -1509,7 +1694,6 @@
 
         // Atribut khas tipe pelanggan
         if (cust.type === 'vip') {
-          // Mahkota emas kecil
           ctx.fillStyle = '#ffd43b';
           ctx.beginPath();
           ctx.moveTo(px - 9, cy - 16);
@@ -1521,14 +1705,12 @@
           ctx.fill();
           ctx.stroke();
         } else if (cust.type === 'kritikus') {
-          // Topi baret ungu
           ctx.fillStyle = '#6f2285';
           ctx.beginPath();
           ctx.ellipse(px, cy - 16, 13, 5.5, -0.18, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         } else {
-          // Rambut / topi
           ctx.fillStyle = cType.hat;
           ctx.beginPath();
           ctx.arc(px, cy - 10, 12, Math.PI, 0);
@@ -1553,18 +1735,18 @@
         ctx.stroke();
       }
 
-      // Label tipe pelanggan di kaki
-      rr(cx - 42, r.y + 118, 84, 18, 6);
+      // Label tipe pelanggan di kaki (font 15px bold!)
+      rr(cx - 46, r.y + 114, 92, 22, 7);
       ctx.fillStyle = cType.hat;
       ctx.fill();
       ctx.fillStyle = '#fff9e6';
-      ctx.font = '700 11px Lexend, sans-serif';
+      ctx.font = '700 15px Lexend, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(cType.label, cx, r.y + 127.5);
+      ctx.fillText(cType.label, cx, r.y + 125.5);
 
-      // Gelembung pesanan di atas kepala
-      const bx = r.x + 5, by = r.y + 6, bw = r.w - 10, bh = 56;
+      // Gelembung pesanan di atas kepala (font 15px bold!)
+      const bx = r.x + 3, by = r.y + 4, bw = r.w - 6, bh = 58;
       rr(bx, by, bw, bh, 10);
       ctx.fillStyle = ready ? '#fffdf5' : '#ffe8e6';
       ctx.fill();
@@ -1572,20 +1754,20 @@
       ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      drawDishIcon(bx + 21, by + 22, cust.menu, 0.92);
+      drawDishIcon(bx + 19, by + 22, cust.menu, 0.9);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#2b160a';
-      ctx.font = '700 12px Lexend, sans-serif';
-      const shortMenu = m.name.length > 9 ? m.name.slice(0, 8) + '.' : m.name;
-      ctx.fillText(shortMenu, bx + 36, by + 16);
+      ctx.font = '700 15px Lexend, sans-serif';
+      const shortMenu = m.name.split(' ')[0];
+      ctx.fillText(shortMenu.length > 7 ? shortMenu.slice(0, 6) + '.' : shortMenu, bx + 34, by + 16);
 
-      ctx.fillStyle = ready ? '#177a42' : '#c92a2a';
-      ctx.font = '700 12px Lexend, sans-serif';
-      ctx.fillText(ready ? (cust.qty > 1 ? 'x2 SIAP!' : 'SIAP!') : 'STOK!', bx + 36, by + 32);
+      ctx.fillStyle = ready ? '#147a3e' : '#c92a2a';
+      ctx.font = '700 15px Lexend, sans-serif';
+      ctx.fillText(ready ? (cust.qty > 1 ? 'x2 OK' : 'SIAP!') : 'HABIS', bx + 34, by + 35);
 
       // Bar kesabaran tebal di dasar gelembung
-      const pbx = bx + 7, pby = by + 44, pbw = bw - 14, pbh = 7;
+      const pbx = bx + 7, pby = by + 46, pbw = bw - 14, pbh = 7;
       rr(pbx, pby, pbw, pbh, 3.5);
       ctx.fillStyle = '#dfd3c3';
       ctx.fill();
@@ -1604,7 +1786,7 @@
 
     ctx.textBaseline = 'middle';
 
-    // --- BARIS 1: HARGA + SAJI KILAT + 1x/2x ---
+    // --- BARIS 1: HARGA + SAJI KILAT + 1x/2x (font >= 15px!) ---
     for (let i = 0; i < BTN_PRICE.length; i++) {
       const b = BTN_PRICE[i];
       const pm = PRICE_MODES[b.id];
@@ -1623,12 +1805,12 @@
 
       ctx.textAlign = 'center';
       ctx.fillStyle = active ? '#ffffff' : '#f2dfc8';
-      ctx.font = '700 15px Lexend, sans-serif';
-      ctx.fillText(pm.label, b.x + b.w / 2, b.y + 21);
+      ctx.font = '700 16px Lexend, sans-serif';
+      ctx.fillText(pm.label, b.x + b.w / 2, b.y + 20);
 
-      ctx.fillStyle = active ? '#fff8d6' : '#c9aa89';
-      ctx.font = '600 12px Lexend, sans-serif';
-      ctx.fillText(pm.tag + ' [' + b.key + ']', b.x + b.w / 2, b.y + 42);
+      ctx.fillStyle = active ? '#fff8d6' : '#d6ba9a';
+      ctx.font = '600 15px Lexend, sans-serif';
+      ctx.fillText(pm.tag, b.x + b.w / 2, b.y + 42);
     }
 
     // Tombol SAJI KILAT
@@ -1646,11 +1828,11 @@
     ctx.stroke();
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = hasReady ? '#092412' : '#c2ab99';
+    ctx.fillStyle = hasReady ? '#092412' : '#c9b3a1';
+    ctx.font = '700 16px Lexend, sans-serif';
+    ctx.fillText('SAJI', BTN_SERVE.x + BTN_SERVE.w / 2, BTN_SERVE.y + 20);
     ctx.font = '700 15px Lexend, sans-serif';
-    ctx.fillText('SAJI KILAT', BTN_SERVE.x + BTN_SERVE.w / 2, BTN_SERVE.y + 21);
-    ctx.font = '600 12px Lexend, sans-serif';
-    ctx.fillText(hasReady ? '[Spasi]' : 'Menunggu', BTN_SERVE.x + BTN_SERVE.w / 2, BTN_SERVE.y + 42);
+    ctx.fillText(hasReady ? 'Spasi' : 'Tunggu', BTN_SERVE.x + BTN_SERVE.w / 2, BTN_SERVE.y + 42);
 
     // Tombol 1x / 2x
     const fast = round.speedMult > 1;
@@ -1664,12 +1846,12 @@
     ctx.lineWidth = fast ? 2.2 : 1.5;
     ctx.stroke();
     ctx.fillStyle = fast ? '#2b1400' : '#f2dfc8';
-    ctx.font = '700 16px Lexend, sans-serif';
+    ctx.font = '700 18px Lexend, sans-serif';
     ctx.fillText(fast ? '2x' : '1x', BTN_SPEED.x + BTN_SPEED.w / 2, BTN_SPEED.y + 22);
-    ctx.font = '600 11px Lexend, sans-serif';
-    ctx.fillText('[F]', BTN_SPEED.x + BTN_SPEED.w / 2, BTN_SPEED.y + 43);
+    ctx.font = '700 15px Lexend, sans-serif';
+    ctx.fillText('F', BTN_SPEED.x + BTN_SPEED.w / 2, BTN_SPEED.y + 44);
 
-    // --- BARIS 2: STOK 3 MENU ---
+    // --- BARIS 2: STOK 3 MENU (font >= 15px!) ---
     const cap = round.maxStock();
     for (let i = 0; i < 3; i++) {
       const b = BTN_STOCK[i];
@@ -1692,61 +1874,55 @@
 
       if (!m.unlocked) {
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#b09680';
-        ctx.font = '700 14px Lexend, sans-serif';
+        ctx.fillStyle = '#c4ab95';
+        ctx.font = '700 15px Lexend, sans-serif';
         ctx.fillText(i === 1 ? 'Buka Hari 2' : 'Buka Hari 5', b.x + b.w / 2, b.y + 32);
         continue;
       }
 
-      drawDishIcon(b.x + 22, b.y + 31, i, 0.92);
+      drawDishIcon(b.x + 20, b.y + 31, i, 0.88);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fff6e0';
-      ctx.font = '700 14px Lexend, sans-serif';
-      const label = m.name.length > 10 ? m.name.slice(0, 9) + '.' : m.name;
-      ctx.fillText(label, b.x + 42, b.y + 18);
+      ctx.font = '700 15px Lexend, sans-serif';
+      const firstWord = m.name.split(' ')[0];
+      const label = firstWord.length > 8 ? firstWord.slice(0, 7) + '.' : firstWord;
+      ctx.fillText(label + ' ' + st + '/' + cap, b.x + 36, b.y + 21);
 
-      ctx.fillStyle = st === 0 ? '#ff7d70' : '#ffe394';
-      ctx.font = '700 13px Lexend, sans-serif';
-      ctx.fillText('Stok ' + st + '/' + cap, b.x + 42, b.y + 36);
-
-      ctx.fillStyle = q.full ? '#9be8b8' : q.canBuy ? '#7bffa8' : '#c99f86';
-      ctx.font = '600 12px Lexend, sans-serif';
-      const sub = q.full ? 'Penuh' : '+' + q.qty + ' · Rp ' + q.cost + ' [' + b.key + ']';
-      ctx.fillText(sub, b.x + 42, b.y + 52);
+      ctx.fillStyle = q.full ? '#9be8b8' : q.canBuy ? '#7bffa8' : '#d4aa90';
+      ctx.font = '700 15px Lexend, sans-serif';
+      const sub = q.full ? 'Stok Penuh' : '+' + q.qty + ' Rp' + q.cost;
+      ctx.fillText(sub, b.x + 36, b.y + 45);
     }
 
-    // --- BARIS 3: PELAYAN, WARUNG, PROMO ---
+    // --- BARIS 3: PELAYAN, WARUNG, PROMO (2 baris padat, font >= 15px!) ---
     const staffCost = round.staffCost();
     const kitchenCost = round.kitchenCost();
     const promoCost = round.promoCost();
 
     const upInfo = [
       {
-        title: 'Pelayan Lv.' + round.staffLv,
-        sub: round.staffLv >= MAX_STAFF ? 'MAKSIMAL' : 'Rp ' + staffCost + ' [A]',
-        desc: round.staffLv === 0 ? 'Bantu saji otomatis' : 'Saji makin cepat!',
+        title: 'Pelayan Lv' + round.staffLv,
+        sub: round.staffLv >= MAX_STAFF ? 'MAKS' : 'Auto Rp' + staffCost,
         can: round.staffLv < MAX_STAFF && round.cash >= staffCost,
         max: round.staffLv >= MAX_STAFF,
         accent: '#2ecc71',
       },
       {
-        title: 'Warung Lv.' + round.kitchenLv,
-        sub: round.kitchenLv >= MAX_KITCHEN ? 'MAKSIMAL' : 'Rp ' + kitchenCost + ' [S]',
-        desc: 'Stok +4 & Harga +12%',
+        title: 'Warung Lv' + round.kitchenLv,
+        sub: round.kitchenLv >= MAX_KITCHEN ? 'MAKS' : 'Stok+ Rp' + kitchenCost,
         can: round.kitchenLv < MAX_KITCHEN && round.cash >= kitchenCost,
         max: round.kitchenLv >= MAX_KITCHEN,
         accent: '#ffb02e',
       },
       {
-        title: round.feverTimer > 0 ? 'JAM LARIS!' : 'Promo Laris',
+        title: round.feverTimer > 0 ? 'LARIS 2x!' : 'Promo 2x',
         sub:
           round.feverTimer > 0
-            ? 'Aktif ' + Math.ceil(round.feverTimer) + 'd'
+            ? 'Sisa ' + Math.ceil(round.feverTimer) + 'd'
             : round.promoCooldown > 0
               ? 'Siap ' + Math.ceil(round.promoCooldown) + 'd'
-              : 'Rp ' + promoCost + ' [D]',
-        desc: 'Ramai + Tip 2x!',
+              : 'Ramai Rp' + promoCost,
         can: round.feverTimer <= 0 && round.promoCooldown <= 0 && round.cash >= promoCost,
         max: false,
         accent: '#ff5e4d',
@@ -1765,24 +1941,20 @@
       ctx.fillStyle = u.max ? '#364d36' : u.can ? '#54321c' : '#3a2215';
       ctx.fill();
       ctx.strokeStyle = u.can ? u.accent : '#6e4e39';
-      ctx.lineWidth = u.can ? 2.3 : 1.5;
+      ctx.lineWidth = u.can ? 2.4 : 1.5;
       ctx.stroke();
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = u.can || u.max ? '#fff8e6' : '#baa390';
-      ctx.font = '700 14px Lexend, sans-serif';
-      ctx.fillText(u.title, b.x + b.w / 2, b.y + 18);
+      ctx.fillStyle = u.can || u.max ? '#fff8e6' : '#c9b3a0';
+      ctx.font = '700 16px Lexend, sans-serif';
+      ctx.fillText(u.title, b.x + b.w / 2, b.y + 21);
 
-      ctx.fillStyle = '#d9bea0';
-      ctx.font = '600 11px Lexend, sans-serif';
-      ctx.fillText(u.desc, b.x + b.w / 2, b.y + 35);
-
-      ctx.fillStyle = u.max ? '#8cf5b4' : u.can ? '#ffd86b' : '#b88f76';
-      ctx.font = '700 13px Lexend, sans-serif';
-      ctx.fillText(u.sub, b.x + b.w / 2, b.y + 52);
+      ctx.fillStyle = u.max ? '#8cf5b4' : u.can ? '#ffd86b' : '#c9a087';
+      ctx.font = '700 15px Lexend, sans-serif';
+      ctx.fillText(u.sub, b.x + b.w / 2, b.y + 45);
     }
 
-    // --- BARIS 4: PAPAN INFO TAKTIS & KONTROL SINGKAT ---
+    // --- BARIS 4: PAPAN INFO TAKTIS SINGKAT (font 15px!) ---
     rr(10, 618, W - 20, 52, 9);
     ctx.fillStyle = '#1f1008';
     ctx.fill();
@@ -1792,15 +1964,15 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe5a3';
-    ctx.font = '700 13px Lexend, sans-serif';
+    ctx.font = '700 15px Lexend, sans-serif';
     ctx.fillText(
-      'Hari ' + round.level + ' · ' + round.levelDef.shortName + ' · Kombo ' + round.combo + 'x',
+      'Hari ' + round.level + ' · ' + round.chapter.short + ' · Kombo ' + round.combo + 'x',
       W / 2,
       635
     );
-    ctx.fillStyle = '#d4b594';
-    ctx.font = '600 13px Lexend, sans-serif';
-    ctx.fillText('Spasi: Saji · 1-3: Stok · QWE: Harga · ASD: Upgrade', W / 2, 655);
+    ctx.fillStyle = '#e0c5a6';
+    ctx.font = '600 15px Lexend, sans-serif';
+    ctx.fillText('Spasi Saji · 1-3 Stok · QWE Harga', W / 2, 656);
   }
 
   function render(time) {
@@ -1861,22 +2033,22 @@
         ctx.restore();
       }
 
-      // Spanduk notifikasi singkat di atas warung
+      // Spanduk notifikasi singkat di atas warung (font 15px bold!)
       if (bannerTimer > 0 && bannerText) {
         const a = clamp(bannerTimer * 1.8, 0, 1);
         ctx.save();
         ctx.globalAlpha = a;
-        rr(28, 60, W - 56, 30, 8);
+        rr(20, 62, W - 40, 32, 9);
         ctx.fillStyle = bannerColor;
         ctx.fill();
         ctx.strokeStyle = '#fff5d6';
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 13px Lexend, sans-serif';
+        ctx.font = '700 15px Lexend, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(bannerText, W / 2, 75.5);
+        ctx.fillText(bannerText, W / 2, 78.5);
         ctx.restore();
       }
     }

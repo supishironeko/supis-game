@@ -104,6 +104,7 @@ function createMocks() {
     getMaxRows() { return this.maxRows; }
     getMaxColumns() { return this.maxCols; }
     insertRowsAfter(after, count) { this.maxRows += count; }
+    insertColumnsAfter(after, count) { this.maxCols += count; }
     deleteColumns(from, count) { this.maxCols -= count; }
     deleteRows(from, count) {
       if (!lock.held) problems.push('menghapus baris ' + this.name + ' tanpa lock');
@@ -205,7 +206,15 @@ function load(source) {
   return Object.assign({ context, raw, post: (payload) => raw(JSON.stringify(payload)) }, mocks);
 }
 
-module.exports = { load };
+/** Ubah server tiruan menjadi seperti sebelum versi 10: tanpa hadiah, dan game di luar GAMES ditolak.
+    Mengembalikan fungsi untuk memasang yang baru. */
+function downgrade({ context }) {
+  const { NEW_GAME_ID, cleanReward_, knownGames_, claimedRewards_ } = context;
+  Object.assign(context, { NEW_GAME_ID: /(?!)/, cleanReward_: () => null, knownGames_: () => Object.keys(context.GAMES), claimedRewards_: () => undefined });
+  return () => Object.assign(context, { NEW_GAME_ID, cleanReward_, knownGames_, claimedRewards_ });
+}
+
+module.exports = { load, downgrade };
 
 /* ---------- Uji ---------- */
 
@@ -229,7 +238,8 @@ function run() {
   const MNow = () => Date.now() + clock.offset;
   const save = (token, entries) => post({ action: 'saveHistory', token, entries });
   const HOUR = 3600000;
-  const GAMES = ['dek-naga', 'lereng-neon', 'boling-kilau', 'tebas-buah', 'juragan-warung', 'ludo-raja', 'catur-raja', 'biliar-malam', 'pinball-galaksi', 'adu-penalti', 'tebak-kata', 'congklak-emas', 'layang-raja', 'balap-langit', 'petualang-gua', 'gabung-mahkota', 'tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang', 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const GAMES = ['irama-kilat', 'mahjong-naga', 'perang-laut', 'katapel-raja', 'kereta-kota', 'dek-naga', 'lereng-neon', 'boling-kilau', 'tebas-buah', 'juragan-warung', 'ludo-raja', 'catur-raja', 'biliar-malam', 'pinball-galaksi', 'adu-penalti', 'tebak-kata', 'congklak-emas', 'layang-raja', 'balap-langit', 'petualang-gua', 'gabung-mahkota', 'tambang-kilau', 'pusaran-permata', 'gelembung-sihir', 'panah-angin', 'koki-kilat', 'taktik-ranjau', 'labirin-cahaya', 'golf-mini', 'jatuh-warna', 'serbu-bintang', 'benteng-prisma', 'menara-gema', 'laga-pantul', 'kilat-kartu', 'lompat-awan', 'orbit-rona', 'raja-palung', 'embun-langit', 'snake', 'tictactoe', 'space-shooter', 'flappy-bird', 'sudoku', 'block-puzzle', 'mini-racing', 'endless-runner', 'fruit-merge', 'tower-stack'];
+  const KNOWN = GAMES.concat('hadiah'); // yang dikirim ke klien
   const buy = (token, game, skin) => post({ action: 'buy', token, game, skin });
   const purse = (token) => {
     const { gold, purchases } = post({ action: 'history', token });
@@ -246,7 +256,7 @@ function run() {
   const secrets = [budi.password];
 
   test('doGet menjawab', () => {
-    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels', 'social', 'bonus'] });
+    assert.deepStrictEqual(JSON.parse(app.context.doGet().getContent()), { ok: true, service: 'supis-game', games: GAMES, features: ['history', 'gold', 'skins', 'levels', 'social', 'bonus', 'hadiah', 'gamebaru'] });
   });
 
   test('sebelum setup(): pesan umum, tanpa detail', () => {
@@ -265,11 +275,14 @@ function run() {
     assert.deepStrictEqual([...sheets.keys()], ['Users', 'Sessions', 'Log', 'History', 'Purchases', 'Friends', 'Messages', 'Battles', 'Bonus']);
     // Seperti Sheet yang disiapkan sebelum versi 4: tab ini harus dibuat sendiri saat dibutuhkan.
     for (const name of ['Purchases', 'Friends', 'Messages', 'Battles', 'Bonus']) sheets.delete(name);
-    assert.deepStrictEqual(sheets.get('History').rows, [['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at']]);
+    assert.deepStrictEqual(sheets.get('History').rows, [['entry_id', 'user_id', 'game', 'mode', 'result', 'score', 'seconds', 'played_at', 'received_at', 'gold']]);
     sheets.forEach((sheet) => {
       assert.strictEqual(sheet.frozen, 1);
       assert.strictEqual(sheet.maxCols, sheet.rows[0].length);
     });
+    // Sheet yang sudah dipakai sebelum versi 10 hanya punya 9 kolom di History.
+    sheets.get('History').rows[0].pop();
+    sheets.get('History').maxCols = 9;
   });
 
   test('permintaan rusak ditolak dengan rapi', () => {
@@ -361,12 +374,12 @@ function run() {
   test('saveHistory: tersimpan sekali walau dikirim berulang', () => {
     const list = [entry({ score: 120 }), entry({ game: 'sudoku', mode: 'easy', result: 'win', score: 300, seconds: 300 }), entry({ game: 'tictactoe', mode: 'hard', result: 'draw', score: null })];
     const ids = list.map((item) => item.id);
-    for (let i = 0; i < 3; i++) assert.deepStrictEqual(save(budi.token, list), { ok: true, saved: ids, rejected: [], games: GAMES });
+    for (let i = 0; i < 3; i++) assert.deepStrictEqual(save(budi.token, list), { ok: true, saved: ids, rejected: [], games: KNOWN });
     assert.strictEqual(rows('History').length, 3);
     const more = entry();
     assert.deepStrictEqual(save(budi.token, [list[0], more, more]).saved, [ids[0], more.id]);
     assert.strictEqual(rows('History').length, 4);
-    assert.deepStrictEqual(save(budi.token, []), { ok: true, saved: [], rejected: [], games: GAMES });
+    assert.deepStrictEqual(save(budi.token, []), { ok: true, saved: [], rejected: [], games: KNOWN });
   });
 
   test('saveHistory: entri buruk ditolak satu per satu, yang baik tetap masuk', () => {
@@ -438,10 +451,10 @@ function run() {
     const answer = save(token, good.concat(bad));
     assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
     assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
-    assert.deepStrictEqual(answer.games, GAMES);
-    assert.deepStrictEqual(save(token, bad).games, GAMES, 'daftar game ikut walau semuanya ditolak');
+    assert.deepStrictEqual(answer.games, KNOWN);
+    assert.deepStrictEqual(save(token, bad).games, KNOWN, 'daftar game ikut walau semuanya ditolak');
     const history = post({ action: 'history', token });
-    assert.deepStrictEqual(history.games, GAMES);
+    assert.deepStrictEqual(history.games, KNOWN);
     assert.deepStrictEqual(history.bests, { 'block-puzzle': 1240, 'mini-racing': 4100, 'endless-runner': 2875 });
     assert.strictEqual(history.summary.games['mini-racing'].plays, 2);
     assert.strictEqual(history.entries.find((item) => item.score === 4100).mode, 'bike');
@@ -546,6 +559,8 @@ function run() {
     const plain = (value) => JSON.parse(JSON.stringify(value));
     assert.deepStrictEqual(plain(games.map((game) => game.id)), GAMES);
     for (const game of games) assert.strictEqual(game.levels, app.context.GAMES[game.id].levels);
+    // Batas game yang belum terdaftar harus muat untuk semua tarif, kalau tidak goldnya berbeda dengan server.
+    for (const { gold } of games) assert.ok((gold.win ? Math.max(...Object.values(gold.win)) : gold.max) <= app.context.NEW_GAME_GOLD);
     assert.deepStrictEqual(plain(app.context.GOLD), plain(Object.fromEntries(games.filter((game) => game.gold).map((game) => [game.id, game.gold]))));
     const prices = games.filter((game) => game.skins).map((game) => [game.id, Object.fromEntries(game.skins.filter((skin) => skin.price > 0).map((skin) => [skin.id, skin.price]))]);
     assert.deepStrictEqual(plain(app.context.SKINS), plain(Object.fromEntries(prices)));
@@ -649,6 +664,136 @@ function run() {
     const answer = post({ action: 'history', token });
     assert.strictEqual(answer.entries.length, 300);
     assert.strictEqual(answer.gold, 400);
+  });
+
+  /* ---------- Hadiah dan game yang belum terdaftar (docs/HADIAH.md) ---------- */
+
+  const DAY = 24 * HOUR;
+  const dayKey = (offset = 0) => new Date(MNow() + offset * DAY).toISOString().slice(0, 10).replace(/-/g, '');
+  const reward = (key, score, more) => entry(Object.assign({ id: 'hadiah-1234ABCD-' + key, game: 'hadiah', score, seconds: 0, at: new Date(MNow() - 1000).toISOString() }, more));
+
+  test('hadiah: diterima sekali per jenis per hari, goldnya 1:1, dan bukan ronde', () => {
+    const { token } = register('hadi', 'hadi@pemain.invalid', secret());
+    const today = dayKey();
+    const good = [reward('har-' + today, 50), reward('mi1-' + today, 15), reward('mi2-' + today, 25), reward('mi3-' + today, 40), reward('rod-' + today, 100), reward('pre-ronde001', 20)];
+    const answer = save(token, good);
+    assert.deepStrictEqual(answer, { ok: true, saved: good.map((item) => item.id), rejected: [], games: KNOWN });
+    for (let i = 0; i < 2; i++) assert.deepStrictEqual(save(token, good).saved, good.map((item) => item.id), 'aman diulang');
+    // Perangkat lain: id yang sama dengan jumlah lain, dan kunci yang sama dengan awalan lain.
+    const twice = [reward('har-' + today, 10), reward('rod-' + today, 5, { id: 'hadiah-TAMU-rod-' + today }), reward('pre-ronde001', 20, { id: 'hadiah-TAMU-pre-ronde001' })];
+    const again = save(token, twice);
+    assert.deepStrictEqual(again.saved, [twice[0].id]);
+    assert.deepStrictEqual(again.rejected, [twice[1].id, twice[2].id]);
+    save(token, [entry({ score: 100 })]);
+    const history = post({ action: 'history', token });
+    assert.strictEqual(history.gold, 250 + 5);
+    assert.strictEqual(history.summary.plays, 1);
+    assert.deepStrictEqual(Object.keys(history.summary.games), ['snake']);
+    assert.deepStrictEqual(history.bests, { snake: 100 });
+    assert.deepStrictEqual(history.rewards.sort(), good.map((item) => item.id.slice(-12)).sort());
+    assert.strictEqual(history.entries.filter((item) => item.game === 'hadiah').length, 6);
+    assert.strictEqual(history.entries.find((item) => item.id === good[0].id).score, 50, 'yang datang pertama yang berlaku');
+    assert.strictEqual(buy(token, 'snake', 'naga').ok, true, 'goldnya bisa dibelanjakan');
+  });
+
+  test('hadiah: kunci yang sama dalam satu kiriman hanya masuk sekali, dan akun lain tidak terpengaruh', () => {
+    const today = dayKey();
+    for (const name of ['kado', 'pita']) {
+      const { token } = register(name, name + '@pemain.invalid', secret());
+      const pair = [reward('har-' + today, 10), reward('har-' + today, 10, { id: 'hadiah-ZZZZ-har-' + today })];
+      const answer = save(token, pair);
+      assert.deepStrictEqual([answer.saved, answer.rejected], [[pair[0].id], [pair[1].id]]);
+      assert.strictEqual(purse(token).gold, 10);
+    }
+  });
+
+  test('hadiah: pola id, jumlah, dan tanggal diperiksa', () => {
+    const { token } = register('kotak', 'kotak@pemain.invalid', secret());
+    const today = dayKey();
+    const bad = [
+      reward('har-' + today, 9), reward('har-' + today, 51), reward('mi1-' + today, 14), reward('mi3-' + today, 41), reward('rod-' + today, 4), reward('rod-' + today, 101),
+      reward('pre-ronde001', 19), reward('pre-ronde001', 101), reward('har-' + today, 10.5), reward('har-' + today, '20'), reward('har-' + today, null),
+      reward('mi4-' + today, 20), reward('xyz-' + today, 20), reward('pre-pendek', 20), reward('pre-RONDE001', 20), reward('har-20261399', 10), reward('har-20270230', 10), reward('har-20261201', 10),
+      reward('har-' + today, 10, { mode: 'easy' }), reward('har-' + today, 10, { result: 'win' }), reward('har-' + today, 10, { at: 'kemarin' }),
+      entry({ game: 'hadiah', score: 50 }), reward('har-' + today, 20, { game: 'snake' }), reward('har-' + today, 20, { id: 'hadiah-ab-har-' + today }),
+    ];
+    const answer = save(token, bad);
+    assert.deepStrictEqual(answer.saved, []);
+    assert.strictEqual(answer.rejected.length, bad.length);
+    assert.strictEqual(answer.early, undefined);
+    assert.deepStrictEqual(purse(token).gold, 0);
+    const near = [reward('har-' + dayKey(1), 10), reward('har-' + dayKey(-1), 10)]; // zona waktu di depan UTC, dan yang lama tertahan
+    assert.strictEqual(save(token, near).saved.length, 2);
+    const ahead = reward('har-' + dayKey(3), 10);
+    const late = save(token, [ahead]);
+    assert.deepStrictEqual([late.saved, late.rejected, late.early], [[], [ahead.id], [ahead.id]]);
+    clock.offset += 3 * DAY;
+    assert.deepStrictEqual(save(token, [ahead]).saved, [ahead.id], 'diterima setelah harinya tiba');
+  });
+
+  test('hadiah: jumlah prestasi per akun dibatasi', () => {
+    const { token } = register('piala', 'piala@pemain.invalid', secret());
+    const list = Array.from({ length: 90 }, (_, i) => reward('pre-uji' + String(i).padStart(5, '0'), 20));
+    save(token, list.slice(0, 50));
+    const answer = save(token, list.slice(50));
+    assert.strictEqual(answer.saved.length, 30);
+    assert.strictEqual(answer.rejected.length, 10);
+    assert.strictEqual(purse(token).gold, 80 * 20);
+  });
+
+  test('hadiah: ditambahkan sendiri ke Sheet 9 kolom tanpa mengubah susunannya', () => {
+    assert.strictEqual(sheets.get('History').maxCols, 9);
+    assert.ok(rows('History').every((row) => row.length === 9));
+  });
+
+  test('game baru: diterima dengan gold dari klien, paling banyak 60, dan kolomnya dibuat sendiri', () => {
+    const { token } = register('masa', 'masa@pemain.invalid', secret());
+    const fresh = (more) => entry(Object.assign({ game: 'kota-awan', gold: 12 }, more));
+    const good = [
+      fresh({ mode: 'lv50-s3', result: 'win', score: 4000, gold: 35 }), fresh({ mode: 'lv2-s0', result: 'lose', score: 0, gold: 0 }), fresh({ gold: 1000 }), fresh({ gold: 7.9, score: null }),
+      fresh({ mode: 'hard', result: 'win' }), fresh({ game: 'abc' }), fresh({ game: 'a'.repeat(24) }), entry({ score: 100, gold: 60 }),
+    ];
+    const bad = [
+      fresh({ mode: 'lv51-s1', result: 'win' }), fresh({ mode: 'lv1-s3', result: 'lose' }), fresh({ mode: 'Kota!' }), fresh({ mode: 'x'.repeat(17) }), fresh({ score: 1e9 }), fresh({ score: -1 }), fresh({ result: 'juara' }),
+      fresh({ gold: undefined }), fresh({ gold: '5' }), fresh({ gold: -1 }), fresh({ gold: null }),
+      fresh({ game: 'ab' }), fresh({ game: 'a'.repeat(25) }), fresh({ game: 'Kota' }), fresh({ game: 'kota_awan' }), fresh({ game: '-kota' }), fresh({ game: 'kota-' }), fresh({ game: '=kota' }), fresh({ game: 'constructor' }), fresh({ game: 'battle' }), fresh({ game: 'sudoku-easy' }),
+    ];
+    const answer = save(token, good.concat(bad));
+    assert.deepStrictEqual(answer.saved, good.map((item) => item.id));
+    assert.deepStrictEqual(answer.rejected, bad.map((item) => item.id));
+    assert.ok(!answer.games.includes('kota-awan'), 'klien harus tetap menahan yang ditolak');
+    const sheet = sheets.get('History');
+    assert.strictEqual(sheet.maxCols, 10);
+    assert.strictEqual(sheet.rows[0][9], 'gold');
+    const history = post({ action: 'history', token });
+    // 35 + 0 + 60 + 7 + 12 + 12 + 12, dan Snake dihitung server: 100 / 20 = 5.
+    assert.strictEqual(history.gold, 138 + 5);
+    assert.strictEqual(history.entries.find((item) => item.id === good[2].id).gold, 60);
+    assert.strictEqual(history.entries.find((item) => item.id === good[7].id).gold, undefined);
+    assert.deepStrictEqual(history.summary.games['kota-awan'].stars, { 50: 3 });
+    assert.strictEqual(history.summary.games['kota-awan'].wins, 2);
+    assert.strictEqual(history.bests['kota-awan'], 4000);
+    // Skinnya memakai harga standar.
+    assert.strictEqual(buy(token, 'kota-awan', 'mahkota').code, 'gold');
+    assert.deepStrictEqual(buy(token, 'kota-awan', 'perak'), { ok: true, game: 'kota-awan', skin: 'perak', price: 100 });
+    for (const [game, skin] of [['kota-awan', 'lava'], ['Kota', 'perak'], ['hadiah', 'perak'], ['tictactoe', 'perak'], ['constructor', 'perak']]) assert.strictEqual(buy(token, game, skin).code, 'unknown');
+    // Peringkat.
+    const board = post({ action: 'leaderboard', token, game: 'kota-awan' });
+    assert.deepStrictEqual(board.rows.map((row) => [row.name, row.score, row.mine]), [['masa', 4000, true]]);
+    assert.deepStrictEqual(post({ action: 'leaderboard', token, game: 'game-sepi' }), { ok: true, rows: [], me: null });
+    assert.strictEqual(post({ action: 'leaderboard', token, game: 'hadiah' }).code, 'unknown');
+  });
+
+  test('game baru: yang kemudian didaftarkan di GAMES dan GOLD memakai tarif server', () => {
+    const { token } = register('nanti', 'nanti@pemain.invalid', secret());
+    save(token, [entry({ game: 'kota-senja', score: 1000, gold: 10 })]);
+    assert.strictEqual(purse(token).gold, 10);
+    app.context.GAMES['kota-senja'] = { modes: [], order: 'high', min: 0, max: 10000000 };
+    app.context.GOLD['kota-senja'] = { per: 100, max: 35 };
+    assert.strictEqual(save(token, [entry({ game: 'kota-senja', score: 2000, gold: 60 })]).saved.length, 1);
+    assert.strictEqual(purse(token).gold, 10 + 20);
+    delete app.context.GAMES['kota-senja'];
+    delete app.context.GOLD['kota-senja'];
   });
 
   test('tab Bonus buatan tangan menambah gold dan bisa dibelanjakan', () => {
@@ -1010,14 +1155,14 @@ function run() {
   const final = (round, score, more) => Object.assign({ round, score, cleared: false, result: 'over' }, more);
 
   test('newBattle: diperiksa, lalu undangannya muncul di poll', () => {
-    const bad = [{ game: 'catur' }, { game: 'constructor' }, { minutes: 2 }, { minutes: '3' }, { options: [] }, { options: 'x' }, { options: { a: 1 } }, { options: { a: { b: 'c' } } },
+    const bad = [{ game: 'hadiah' }, { game: 'constructor' }, { game: 'game-baru', level: 51 }, { minutes: 2 }, { minutes: '3' }, { options: [] }, { options: 'x' }, { options: { a: 1 } }, { options: { a: { b: 'c' } } },
       { options: { a: 'x'.repeat(25) } }, { options: { a: '<b>' } }, { options: { '1a': 'x' } }, { options: Object.fromEntries([...'abcdefghi'].map((key) => [key, 'x'])) },
       { game: 'orbit-rona', level: 51 }, { game: 'orbit-rona', level: 0 }, { game: 'orbit-rona', level: 1.5 }, { game: 'orbit-rona', level: '2' }];
     for (const more of bad) assert.ok(/invalid|unknown/.test(duel('ayu', 'bayu', more).code), JSON.stringify(more));
     assert.strictEqual(duel('ayu', 'cici').code, 'friend');
     assert.strictEqual(duel('ayu', 'ayu').code, 'friend');
     clock.offset += 11 * 60000;
-    duel('ayu', 'bayu');
+    assert.strictEqual(duel('ayu', 'bayu', { game: 'game-baru' }).ok, true, 'game yang belum terdaftar');
     const { battle } = duel('ayu', 'bayu', { game: 'orbit-rona', level: 7, minutes: 5 });
     assert.match(battle, /^[A-Za-z0-9-]{8,40}$/);
     const { invites } = clean(poll('bayu'));
@@ -1246,7 +1391,7 @@ function run() {
     const battle = top('ayu', 'battle');
     assert.deepStrictEqual(battle.rows.map((row) => [row.name, row.score]), [['bayu', 3], ['ayu', 2]]);
     assert.deepStrictEqual(battle.me, { rank: 2, score: 2 });
-    for (const game of ['', 'catur', 'constructor', 'snake-easy', 'sudoku-', null, {}]) assert.strictEqual(act('ayu', 'leaderboard', { game }).code, 'unknown');
+    for (const game of ['', 'ab', 'hadiah', 'constructor', 'snake-easy', 'sudoku-', 'X-besar', null, {}]) assert.strictEqual(act('ayu', 'leaderboard', { game }).code, 'unknown');
 
     app.calls.cellsRead = 0;
     for (const game of ['snake', 'sudoku', 'flappy-bird', 'battle']) top('ayu', game);

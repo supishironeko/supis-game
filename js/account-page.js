@@ -13,7 +13,7 @@
   const summaryBox = document.getElementById('summary');
   const roundsBox = document.getElementById('rounds');
 
-  /* ---------- Tampilan di HP: Akun dan Riwayat bergantian, dipilih lewat #akun atau #riwayat ---------- */
+  /* ---------- Tampilan di HP: Akun (dengan prestasi) dan Riwayat bergantian, dipilih lewat #akun atau #riwayat ---------- */
 
   function showView() {
     document.body.dataset.view = location.hash === '#riwayat' ? 'riwayat' : 'akun';
@@ -21,6 +21,10 @@
 
   window.addEventListener('hashchange', () => {
     showView();
+    if (location.hash === '#prestasi') {
+      document.getElementById('prestasi').scrollIntoView();
+      return;
+    }
     // Tampilan baru selalu mulai dari atas, seperti pindah halaman di aplikasi.
     if (getComputedStyle(document.querySelector('.tab-bar')).display !== 'none') window.scrollTo(0, 0);
   });
@@ -29,10 +33,10 @@
   /* ---------- Akun ---------- */
 
   function syncText() {
-    const waiting = account.pending ? ui.number(account.pending) + ' ronde belum terkirim' : '';
+    const waiting = account.pending ? ui.number(account.pending) + ' catatan belum terkirim' : '';
     if (account.status === 'syncing') return 'Sedang menyamakan riwayat...';
     if (account.status === 'offline') return 'Server belum bisa dihubungi. ' + (waiting ? waiting + ', nanti dicoba lagi otomatis.' : 'Riwayat di sini mungkin belum yang terbaru.');
-    if (account.held) return ui.number(account.held) + ' ronde game baru masih di perangkat ini. Ronde akan dikirim otomatis setelah server diperbarui.';
+    if (account.held) return ui.number(account.held) + ' ronde game baru atau hadiah masih di perangkat ini. Goldnya sudah dihitung, dan dikirim otomatis setelah server diperbarui.';
     return waiting ? waiting + '.' : 'Riwayat sudah tersimpan di akunmu.';
   }
 
@@ -177,7 +181,7 @@
   let filter = '';
   let limit = PAGE_SIZE;
 
-  const filterSelect = el('select', { id: 'filter' }, [el('option', { value: '' }, 'Semua game'), ...games.map((game) => el('option', { value: game.id }, game.title))]);
+  const filterSelect = el('select', { id: 'filter' }, [el('option', { value: '' }, 'Semua'), el('option', { value: 'hadiah' }, 'Hadiah'), ...games.map((game) => el('option', { value: game.id }, game.title))]);
   filterSelect.addEventListener('change', () => {
     filter = filterSelect.value;
     limit = PAGE_SIZE;
@@ -198,7 +202,22 @@
     if (next) next.focus({ preventScroll: true }); // lanjutkan dari ronde baru pertama
   });
 
+  const goldCell = (gold) => el('span', { class: 'round-gold', html: gold ? ui.icon('gold') + '<b>+' + ui.number(gold) + '</b><span class="visually-hidden"> gold</span>' : '' });
+  const timeCell = (entry) => el('time', { class: 'round-time', datetime: String(entry.at) }, ui.clock(entry.at));
+
+  /** Hadiah tercatat di riwayat supaya goldnya jelas asalnya, tapi bukan ronde. */
+  function rewardRow(entry) {
+    return el('li', { class: 'round is-reward', tabindex: '-1' }, [
+      el('span', { class: 'swatch' }),
+      el('div', { class: 'round-main' }, [el('b', {}, Supis.rewards ? Supis.rewards.label(entry) : 'Hadiah'), el('span', { class: 'round-meta' }, 'Hadiah')]),
+      el('div', { class: 'round-score' }),
+      goldCell(Supis.goldFor(entry)),
+      timeCell(entry),
+    ]);
+  }
+
   function round(entry) {
+    if (entry.game === 'hadiah') return rewardRow(entry);
     const score = ui.score(entry);
     const mode = ui.mode(entry);
     const gold = Supis.goldFor(entry);
@@ -209,12 +228,13 @@
         el('span', { class: 'round-meta' }, [el('span', { class: 'round-result', 'data-result': entry.result }, ui.result(entry)), ', ' + ui.duration(entry.seconds)]),
       ]),
       el('div', { class: 'round-score' }, score ? [el('span', { class: 'round-meta' }, score.label), el('b', {}, score.value)] : []),
-      el('span', { class: 'round-gold', html: gold ? ui.icon('gold') + '<b>+' + ui.number(gold) + '</b><span class="visually-hidden"> gold</span>' : '' }),
-      el('time', { class: 'round-time', datetime: String(entry.at) }, ui.clock(entry.at)),
+      goldCell(gold),
+      timeCell(entry),
     ]);
   }
 
   function emptyState() {
+    if (filter === 'hadiah') return el('div', { class: 'empty' }, [el('p', {}, 'Belum ada hadiah yang diambil.'), el('a', { class: 'btn btn-primary', href: 'index.html#rewards' }, 'Lihat hadiah hari ini')]);
     const game = games.find((item) => item.id === filter);
     if (game) {
       return el('div', { class: 'empty' }, [el('p', {}, 'Belum ada ronde ' + game.title + ' yang tercatat.'), el('a', { class: 'btn btn-primary', href: 'games/' + game.id + '.html' }, 'Main ' + game.title)]);

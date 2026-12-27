@@ -456,3 +456,15 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Pindah halaman ----------
+   Layar kabinet di beranda (js/main.js) membesar menjadi area permainan, bilah atas tetap diam.
+   Browser yang belum mendukungnya melewati seluruh bagian ini. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  :root:active-view-transition #site-nav { view-transition-name: bilah; }
+  :root:active-view-transition .page-game #game { view-transition-name: mesin; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
+  ::view-transition-group(mesin) { z-index: 1; animation-duration: 0.4s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  ::view-transition-old(mesin), ::view-transition-new(mesin) { width: 100%; height: 100%; object-fit: cover; overflow: clip; }
+}

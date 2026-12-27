@@ -1,29 +1,35 @@
 # SUPIS GAME
 
-SUPIS GAME berisi 28 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
+SUPIS GAME berisi 34 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
 | Game | Cara menang atau mencetak skor |
 | --- | --- |
-| [Tambang Kilau](games/tambang-kilau.html) | Ayunkan capit, tarik emas & kristal, pakai Dinamit & TNT di 15 lorong tambang |
-| [Pusaran Permata](games/pusaran-permata.html) | Tukar permata, picu permata garis/bom/pelangi, cairkan es & turunkan relik di 20 ruang bazar |
-| [Gelembung Sihir](games/gelembung-sihir.html) | Bidik & pantulkan gelembung ramuan, jatuhkan gugus longsor di 20 ruang alkimia |
-| [Panah Angin](games/panah-angin.html) | Tarik busur, baca angin, pantulkan gong & aktifkan Panah Belah di 20 ujian panahan |
-| [Koki Kilat](games/koki-kilat.html) | Panggang, racik, dan sajikan pesanan pasar malam + Lonceng Kilat di 15 giliran sibuk |
-| [Taktik Ranjau](games/taktik-ranjau.html) | Pindai peta sonar kepulauan, tandai ranjau & pakai Radar Sonar di 20 sektor samudra |
-| [Labirin Cahaya](games/labirin-cahaya.html) | Kumpulkan butir cahaya, pakai Phase Dash & Lentera Super di 20 labirin neon |
-| [Golf Mini](games/golf-mini.html) | Tarik, pantulkan dinding, lewati pasir/kincir/pipa di 18 lubang kejuaraan tropis |
-| [Jatuh Warna](games/jatuh-warna.html) | Susun balok jatuh 7-bag dengan Hold & Hard Drop, gali permata di 20 misi |
-| [Serbu Bintang](games/serbu-bintang.html) | Bertahan di arena 360°, kumpulkan XP, pilih 1 dari 3 upgrade & kalahkan bos di 15 sektor |
-| [Benteng Prisma](games/benteng-prisma.html) | Pecahkan kaca kristal dengan bola & power-up di 20 benteng neon, pilih 3 tingkat kesulitan |
-| [Menara Gema](games/menara-gema.html) | Bangun & upgrade 4 menara sihir, aktifkan Badai Gema, dan tahan gelombang monster di 15 peta rimba |
-| [Laga Pantul](games/laga-pantul.html) | Bidik sudut pantulan, kumpulkan bola tambahan, picu guci ledak & Relik Emas di 20 ruang kuil |
-| [Kilat Kartu](games/kilat-kartu.html) | Cocokkan kartu simbol, buka gembok, kejar kartu geser, dan jinakkan bom di 20 tantangan kilat |
-| [Lompat Awan](games/lompat-awan.html) | Lompati awan, gunakan Lompat Udara & roket, kumpulkan bintang sampai puncak di 20 tingkat langit |
+| [Dek Naga](games/dek-naga.html) | Rangkai kartu jadi naga sambung, pilih jimat, dan taklukkan 50 penjaga |
+| [Lereng Neon](games/lereng-neon.html) | 3D. Luncurkan bola di lereng tanpa ujung, nyaris menabrak mengisi turbo |
+| [Boling Kilau](games/boling-kilau.html) | 3D. Bidik, beri putaran, dan jatuhkan pin di 50 arena |
+| [Tebas Buah](games/tebas-buah.html) | Tebas buah Nusantara, picu Demam Panen, jauhi bom |
+| [Juragan Warung](games/juragan-warung.html) | Atur harga, stok, dan pelayan selama 50 hari |
+| [Ludo Raja](games/ludo-raja.html) | Ludo dengan kartu kekuatan lawan 4 sifat AI di 50 level |
+| [Tambang Kilau](games/tambang-kilau.html) | Ayunkan capit, tarik emas & kristal, pakai Dinamit & TNT di 50 lorong tambang |
+| [Pusaran Permata](games/pusaran-permata.html) | Tukar permata, picu permata garis/bom/pelangi, cairkan es & turunkan relik di 50 ruang bazar |
+| [Gelembung Sihir](games/gelembung-sihir.html) | Bidik & pantulkan gelembung ramuan, jatuhkan gugus longsor di 50 ruang alkimia |
+| [Panah Angin](games/panah-angin.html) | Tarik busur, baca angin, pantulkan gong & aktifkan Panah Belah di 50 ujian panahan |
+| [Koki Kilat](games/koki-kilat.html) | Panggang, racik, dan sajikan pesanan pasar malam + Lonceng Kilat di 50 giliran sibuk |
+| [Taktik Ranjau](games/taktik-ranjau.html) | Pindai peta sonar kepulauan, tandai ranjau & pakai Radar Sonar di 50 sektor samudra |
+| [Labirin Cahaya](games/labirin-cahaya.html) | Kumpulkan butir cahaya, pakai Phase Dash & Lentera Super di 50 labirin neon |
+| [Golf Mini](games/golf-mini.html) | Tarik, pantulkan dinding, lewati pasir/kincir/pipa di 50 lubang kejuaraan tropis |
+| [Jatuh Warna](games/jatuh-warna.html) | Susun balok jatuh 7-bag dengan Hold & Hard Drop, gali permata di 50 misi |
+| [Serbu Bintang](games/serbu-bintang.html) | Bertahan di arena 360°, kumpulkan XP, pilih 1 dari 3 upgrade & kalahkan bos di 50 sektor |
+| [Benteng Prisma](games/benteng-prisma.html) | Pecahkan kaca kristal dengan bola & power-up di 50 benteng neon, pilih 3 tingkat kesulitan |
+| [Menara Gema](games/menara-gema.html) | Bangun & upgrade 4 menara sihir, aktifkan Badai Gema, dan tahan gelombang monster di 50 peta rimba |
+| [Laga Pantul](games/laga-pantul.html) | Bidik sudut pantulan, kumpulkan bola tambahan, picu guci ledak & Relik Emas di 50 ruang kuil |
+| [Kilat Kartu](games/kilat-kartu.html) | Cocokkan kartu simbol, buka gembok, kejar kartu geser, dan jinakkan bom di 50 tantangan kilat |
+| [Lompat Awan](games/lompat-awan.html) | Lompati awan, gunakan Lompat Udara & roket, kumpulkan bintang sampai puncak di 50 tingkat langit |
 | [Orbit Rona](games/orbit-rona.html) | Tembakkan bola sewarna untuk memutus rantai di 50 lintasan. Kejar kombo sambil menghadapi es, kabut, arus dan batas peluru |
 | [Raja Palung](games/raja-palung.html) | Tumbuh dari ikan kecil menjadi monster melewati lima zona. Gunakan Aum untuk menyedot mangsa dan menetralkan bahaya |
-| [Embun Langit](games/embun-langit.html) | Potong tali untuk membangunkan bunga di 24 taman. Bawa dua biji bintang melewati angin, jamur pantul, duri dan portal |
+| [Embun Langit](games/embun-langit.html) | Potong tali untuk membangunkan bunga di 50 taman. Bawa dua biji bintang melewati angin, jamur pantul, duri dan portal |
 | Snake | Apel 10 poin, koin bonus 30 poin. Ular makin cepat |
 | Tic Tac Toe | Lawan komputer (Easy, Medium, Hard) atau teman, di satu perangkat atau online. Rekornya kemenangan beruntun |
 | Space Shooter | Gelombang musuh tanpa akhir, tiga nyawa, tiga jenis bonus |
@@ -42,9 +48,11 @@ SUPIS GAME berisi 28 game arcade yang bisa dimainkan di browser. Masuk dengan us
 - Peringkat battle dan peringkat tiap game.
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.
 - Wajib login dengan username bebas. Setelah [pembaruan Apps Script](backend/SETUP.md), riwayat, rekor, gold, skin yang dibeli, dan bintang terbaik bisa diakses dari perangkat lain.
-- Tujuh belas game berlevel (10 game versi 7, 5 game versi 6, Orbit Rona, dan Embun Langit) menyimpan bintang terbaik per level. Lima belas game terbaru masing-masing punya tiga pilihan tingkat kesulitan dan tema visual unik.
+- Game berlevel punya 50 level dalam lima babak, dengan bos tiap sepuluh level. Bintang terbaik per level ikut tersimpan di akun.
 - Semua game memberi gold sesuai skornya. Tarifnya tertulis di toko.
-- Toko menyediakan 104 skin untuk 26 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
+- Hadiah harian, tiga misi per hari, roda keberuntungan, level pemain, dan prestasi. Aturannya di [HADIAH.md](docs/HADIAH.md).
+- Beranda dengan panggung game unggulan, rak per kategori, pencarian, favorit, dan tombol Kejutkan aku.
+- Toko menyediakan 128 skin untuk 32 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
 - Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.
@@ -167,3 +175,7 @@ Detail penyimpanan progres dan pengujian ada di [docs/V5.md](docs/V5.md), [docs/
 ## Aset dan lisensi
 
 Semua ilustrasi dan suara dibuat sendiri dengan kode. Font Bungee dan Lexend memakai SIL Open Font License, salinannya ada di `assets/fonts/`.
+
+## Lisensi pihak ketiga
+
+Game 3D memakai [three.js](https://threejs.org) r160 (MIT, lihat `js/vendor/three.LICENSE.txt`). Font Bungee dan Lexend memakai SIL Open Font License.

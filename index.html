@@ -3,47 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SUPIS GAME - 28 game arcade di browser</title>
-  <meta name="description" content="Pilih dari 28 game arcade dengan level, tantangan, dan pilihan kesulitan. Kumpulkan gold dan buka 104 skin dengan username bebas, tanpa email.">
+  <title>SUPIS GAME - 34 game arcade di browser</title>
+  <meta name="description" content="Pilih dari 34 game arcade dengan level, tantangan, dan pilihan kesulitan. Kumpulkan gold dan buka 128 skin dengan username bebas, tanpa email.">
   <meta name="theme-color" content="#062c35">
   <meta name="apple-mobile-web-app-title" content="SUPIS GAME">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SUPIS GAME">
   <meta property="og:locale" content="id_ID">
-  <meta property="og:title" content="SUPIS GAME - 28 game arcade di browser">
-  <meta property="og:description" content="Pilih dari 28 game arcade dengan level, tantangan, dan pilihan kesulitan. Kumpulkan gold dan buka 104 skin dengan username bebas, tanpa email.">
+  <meta property="og:title" content="SUPIS GAME - 34 game arcade di browser">
+  <meta property="og:description" content="Pilih dari 34 game arcade dengan level, tantangan, dan pilihan kesulitan. Kumpulkan gold dan buka 128 skin dengan username bebas, tanpa email.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/tokens.css?v=9">
-  <link rel="stylesheet" href="css/style.css?v=9">
-  <link rel="stylesheet" href="css/homepage.css?v=9">
-  <link rel="stylesheet" href="css/social.css?v=9">
-  <script src="js/config.js?v=9"></script>
-  <script src="js/gate.js?v=9"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/homepage.css?v=10">
+  <link rel="stylesheet" href="css/social.css?v=10">
+  <link rel="stylesheet" href="css/rewards.css?v=10">
+  <script src="js/config.js?v=10"></script>
+  <script src="js/gate.js?v=10"></script>
 </head>
 <body class="page-home">
   <header id="site-nav"><a class="logo wrap" href="index.html">SUPIS GAME</a></header>
 
   <main>
-    <div class="hero">
+    <section class="hero" aria-label="Game unggulan">
+      <canvas id="hall" class="hall" aria-hidden="true"></canvas>
       <div class="wrap hero-row">
         <div class="hero-text">
-          <h1>Pilih mesinnya, langsung main</h1>
-          <p>Mainkan 28 game di HP atau laptop. Kumpulkan gold untuk membuka skin baru.</p>
-          <a class="btn hero-shop" href="toko.html"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16l1.500 6a3.200 3.200 0 0 1-2.500 3v9H5v-9a3.200 3.200 0 0 1-2.500-3zm3.500 10v5h5v-5z" fill-rule="evenodd"/></svg>Lihat toko skin</a>
+          <h1><span>Pilih mesinnya,</span> <span>langsung main</span></h1>
+          <p>Mainkan 34 game di HP atau laptop. Kumpulkan gold untuk <a href="toko.html">membuka skin baru</a>.</p>
         </div>
+        <div id="hero-cab" class="hero-cab" aria-hidden="true"></div>
+        <div id="spotlight" class="spotlight" hidden></div>
         <section id="last-played" class="ticket" aria-labelledby="ticket-title" hidden></section>
       </div>
-    </div>
+    </section>
+    <section id="rewards" hidden></section>
 
-    <section class="arcade wrap" aria-label="Daftar game">
-      <ul id="game-list" class="cabinets"></ul>
+    <section class="arcade" aria-labelledby="arcade-title">
+      <h2 id="arcade-title" class="visually-hidden">Semua game</h2>
+      <div id="finder" class="finder" hidden></div>
+      <div id="game-list"></div>
       <noscript>
         <div class="notice">
           <p>JavaScript di browser ini mati. Halaman game tetap bisa dibuka, tapi gamenya baru jalan setelah JavaScript dinyalakan.</p>
           <ul>
+            <li><a href="games/dek-naga.html">Dek Naga</a></li>
+            <li><a href="games/lereng-neon.html">Lereng Neon</a></li>
+            <li><a href="games/boling-kilau.html">Boling Kilau</a></li>
+            <li><a href="games/tebas-buah.html">Tebas Buah</a></li>
+            <li><a href="games/juragan-warung.html">Juragan Warung</a></li>
+            <li><a href="games/ludo-raja.html">Ludo Raja</a></li>
             <li><a href="games/tambang-kilau.html">Tambang Kilau</a></li>
             <li><a href="games/pusaran-permata.html">Pusaran Permata</a></li>
             <li><a href="games/gelembung-sihir.html">Gelembung Sihir</a></li>
@@ -82,17 +94,25 @@
     <p>Lihat rekor, riwayat, dan status sinkronisasi di <a href="akun.html#riwayat">halaman akun</a>. <button class="btn-link" type="button" data-install hidden>Pasang sebagai aplikasi</button></p>
   </footer>
 
-  <script src="js/core.js?v=9"></script>
-  <script src="js/sound.js?v=9"></script>
-  <script src="js/music.js?v=9"></script>
-  <script src="js/account.js?v=9"></script>
-  <script src="js/wallet.js?v=9"></script>
-  <script src="js/skins.js?v=9"></script>
-  <script src="js/navigation.js?v=9"></script>
-  <script src="js/social.js?v=9"></script>
-  <script src="js/social-ui.js?v=9"></script>
-  <script src="js/pwa.js?v=9"></script>
-  <script src="js/scenes.js?v=9"></script>
-  <script src="js/main.js?v=9"></script>
+  <script src="js/core.js?v=10"></script>
+  <script src="js/sound.js?v=10"></script>
+  <script src="js/music.js?v=10"></script>
+  <script src="js/account.js?v=10"></script>
+  <script src="js/wallet.js?v=10"></script>
+  <script src="js/skins.js?v=10"></script>
+  <script src="js/navigation.js?v=10"></script>
+  <script src="js/social.js?v=10"></script>
+  <script src="js/social-ui.js?v=10"></script>
+  <script src="js/rewards.js?v=10"></script>
+  <script src="js/pwa.js?v=10"></script>
+  <script src="js/scenes.js?v=10"></script>
+  <script src="js/scenes/dek-naga.js?v=10"></script>
+  <script src="js/scenes/lereng-neon.js?v=10"></script>
+  <script src="js/scenes/boling-kilau.js?v=10"></script>
+  <script src="js/scenes/tebas-buah.js?v=10"></script>
+  <script src="js/scenes/juragan-warung.js?v=10"></script>
+  <script src="js/scenes/ludo-raja.js?v=10"></script>
+  <script src="js/hero.js?v=10"></script>
+  <script src="js/main.js?v=10"></script>
 </body>
 </html>

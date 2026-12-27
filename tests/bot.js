@@ -6,6 +6,7 @@ const { chromium } = require('playwright-core');
 const { serve } = require('./lib');
 const fs = require('node:fs');
 const path = require('node:path');
+const { freemem } = require('node:os');
 
 const args = process.argv.slice(2);
 const take = (name, fallback) => {
@@ -63,7 +64,8 @@ async function check(browser, base, id) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const queue = ids.slice();
   let failed = 0;
-  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+  const pages = Math.max(1, Math.min(4, queue.length, Math.floor(freemem() / 1e9))); // tiap arena berisi dua game, jadi mengikuti RAM bebas
+  await Promise.all(Array.from({ length: pages }, async () => {
     while (queue.length) if (!(await check(browser, base, queue.shift()))) failed += 1;
   }));
   await browser.close();

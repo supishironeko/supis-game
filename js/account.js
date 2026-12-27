@@ -1,5 +1,5 @@
 /* Akun dan riwayat bermain. Semua data disimpan dulu di browser, lalu dikirim ke Google Sheet
-   lewat backend/Code.gs bila pemain login. Kontraknya ada di docs/V2.md dan docs/V4.md.
+   lewat backend/Code.gs bila pemain login. Kontraknya ada di docs/V2.md, docs/V4.md, dan docs/HADIAH.md.
 
    Simpanan (lewat Supis.store):
      session              : { token, expiresAt, user }
@@ -9,6 +9,8 @@
                             (Code.gs belum di-deploy ulang). Tetap tampil di riwayat dan dicoba lagi sesekali.
      account:purse:<profil> : { total, ids }, gold dari semua ronde yang diketahui, dan ronde mana saja yang sudah
                             dihitung. Tidak ikut dihapus saat logout, karena server lama tidak mengirim totalnya.
+     account:rewards:<profil> : { keys }, kunci hadiah yang sudah diambil menurut server. Hadiah yang belum terkirim
+                            ada di antrean atau ronde tertahan, sama seperti ronde biasa.
 
    Tab atau cache versi lama bisa masih terbuka dan belum mengenal game baru. Ronde seperti itu tidak boleh dihitung
    0 gold atau dibuang. Versi sampai v7 masih melakukannya di account:gold dan account:held, jadi kedua kunci lama
@@ -25,10 +27,15 @@
   const BATCH = 50; // batas saveHistory per permintaan
   // Kira-kira 400 KB, jauh di bawah kuota LocalStorage. Bila penuh, yang terlama yang dilepas.
   const QUEUE_LIMIT = 2000;
-  const HELD_LIMIT = 1000;
+  const HELD_LIMIT = 2000;
   const HELD_RETRY = 6 * 3600000;
   const HELD_SAMPLE = 5; // ronde contoh per game saat mencoba lagi, sisanya menyusul bila diterima
   const COUNTED_LIMIT = 6000; // lebih banyak dari riwayat, antrean, dan ronde tertahan digabung
+
+  // Hadiah adalah entri dengan game semu ini. 12 huruf terakhir id-nya (kunci) tetap untuk hadiah yang sama.
+  const REWARD = 'hadiah';
+  const REWARD_KEY = /^((har|mi1|mi2|mi3|rod)-\d{8}|pre-[a-z0-9]{8})$/;
+  const REWARD_KEEP = 320; // kunci harian yang diingat, kira-kira dua bulan
 
   // Server mengenal akun lewat email. Username dikirim sebagai alamat di domain yang tidak mungkin ada.
   const DOMAIN = '@pemain.invalid';
@@ -137,6 +144,10 @@
   function readLog(name) {
     const log = store.get('account:log:' + name, null) || {};
     const total = log.total && log.total.games ? log.total : emptyTotal();
+    if (total.games[REWARD]) { // dihitung sebagai ronde oleh tab versi lama
+      total.plays = Math.max(0, total.plays - total.games[REWARD].plays);
+      delete total.games[REWARD];
+    }
     return { entries: list(log.entries), total, syncedAt: log.syncedAt || 0 };
   }
 
@@ -188,6 +199,7 @@
   function addToTotal(total, entries) {
     const next = { plays: total.plays || 0, seconds: total.seconds || 0, games: Object.assign({}, total.games) };
     for (const entry of entries) {
+      if (entry.game === REWARD) continue; // hadiah bukan ronde
       const game = Object.assign({ plays: 0, wins: 0, lastAt: '' }, next.games[entry.game]);
       next.plays += 1;
       next.seconds += entry.seconds || 0;
@@ -206,6 +218,51 @@
     log.entries = merge(log.entries, fresh);
     log.total = addToTotal(log.total, fresh);
     writeLog(name, log);
+    if (name === GUEST || readRewards(name)) addRewards(name, rewardKeys(fresh));
+  }
+
+  /* ---------- Hadiah ---------- */
+
+  const rewardKeys = (entries) => entries.filter((entry) => entry.game === REWARD).map((entry) => shortId(entry.id));
+
+  /** Kunci yang sudah ada di server, atau null bila riwayat akun ini belum pernah diambil di sini. */
+  function readRewards(name) {
+    const saved = store.get('account:rewards:' + name, null);
+    return saved && Array.isArray(saved.keys) ? saved.keys : null;
+  }
+
+  function addRewards(name, keys) {
+    const old = readRewards(name);
+    const all = [...new Set((old || []).concat(keys))];
+    if (old && all.length === old.length) return;
+    const once = all.filter((key) => key.startsWith('pre-'));
+    const daily = all.filter((key) => !key.startsWith('pre-')).sort((a, b) => (a.slice(4) < b.slice(4) ? -1 : 1));
+    store.set('account:rewards:' + name, { keys: once.concat(daily.slice(-REWARD_KEEP)) });
+  }
+
+  /** Semua kunci yang sudah diambil profil ini, termasuk yang belum sampai di server. */
+  function claimed(name) {
+    const { entries } = readLog(name);
+    return new Set((readRewards(name) || []).concat(rewardKeys(entries), name === GUEST ? [] : rewardKeys(unsent(name))));
+  }
+
+  /** Sebelum riwayat pertama datang, hadiah yang sudah diambil di perangkat lain belum ketahuan. */
+  function rewardsReady() {
+    if (!enabled) return true;
+    const session = readSession();
+    return Boolean(session && readRewards(session.user.id));
+  }
+
+  /** Ambil satu hadiah. Mengembalikan false bila sudah pernah diambil atau belum siap. */
+  function claimReward(key, gold) {
+    const name = profile();
+    if (!REWARD_KEY.test(key) || !rewardsReady() || claimed(name).has(key)) return false;
+    const owner = /[0-9a-f]{8}/i.exec(name);
+    keep({
+      id: REWARD + '-' + (owner ? owner[0].toUpperCase() : 'TAMU') + '-' + key,
+      game: REWARD, mode: '', result: 'over', score: gold, seconds: 0, at: new Date().toISOString(),
+    });
+    return true;
   }
 
   /* ---------- Gold yang didapat ---------- */
@@ -213,7 +270,8 @@
   // Riwayat lokal hanya memuat 300 ronde, jadi totalnya dicatat sendiri. Potongan id cukup untuk mengenali ronde.
   const shortId = (id) => id.slice(-12);
 
-  const isKnown = (id) => Supis.games.some((game) => game.id === id);
+  /** Bisakah halaman ini menghitung goldnya? Entri dari versi yang lebih baru membawa goldnya sendiri. */
+  const isKnown = (entry) => entry.game === REWARD || typeof entry.gold === 'number' || Supis.games.some((game) => game.id === entry.game);
 
   function readGold(name) {
     const saved = store.get('account:purse:' + name, null);
@@ -229,7 +287,7 @@
     const log = readLog(name);
     const waiting = name === GUEST ? [] : unsent(name);
     const queued = ids(waiting);
-    const here = log.entries.filter((entry) => !queued.has(entry.id)).concat(waiting).filter((entry) => isKnown(entry.game));
+    const here = log.entries.filter((entry) => !queued.has(entry.id)).concat(waiting).filter(isKnown);
     const counted = new Set(Array.isArray(old.ids) ? old.ids : []);
     const missing = here.filter((entry) => !counted.has(shortId(entry.id)));
     const sum = (entries) => entries.reduce((total, entry) => total + Supis.goldFor(entry), 0);
@@ -250,7 +308,7 @@
     for (const entry of entries) {
       const id = shortId(entry.id);
       // Game yang belum dikenal halaman ini tidak ditandai, supaya dihitung nanti oleh versi yang mengenalnya.
-      if (counted.has(id) || !isKnown(entry.game)) continue;
+      if (counted.has(id) || !isKnown(entry)) continue;
       counted.add(id);
       gold.total += Supis.goldFor(entry);
       changed = true;
@@ -337,8 +395,8 @@
   }
 
   function writeHeld(userId, entries, triedAt) {
-    let extra = entries.length - HELD_LIMIT; // lepas yang terlama, kecuali pemegang rekor
-    const kept = extra > 0 ? entries.filter((entry) => entry.score === Supis.scores.best(entry.game) || extra-- <= 0) : entries;
+    let extra = entries.length - HELD_LIMIT; // lepas yang terlama, kecuali hadiah dan pemegang rekor
+    const kept = extra > 0 ? entries.filter((entry) => entry.game === REWARD || entry.score === Supis.scores.best(entry.game) || extra-- <= 0) : entries;
     store.set('account:kept:' + userId, kept.length ? { entries: kept.slice(-HELD_LIMIT), triedAt } : null);
   }
 
@@ -361,10 +419,22 @@
     }).slice(0, BATCH);
   }
 
+  /** Ronde campaign yang benar menurut halaman ini. Bila tetap ditolak, server belum mengenal levelnya
+      (misalnya level 21 ke atas di Code.gs lama), jadi harus ditahan, bukan dibuang. */
+  function isSound({ game, mode, result, score }) {
+    const { levels } = Supis.games.find((item) => item.id === game) || {};
+    const stage = levels && /^lv([1-9]\d?)-s([0-3])$/.exec(mode);
+    return Boolean(stage) && Number(stage[1]) <= levels && result === (stage[2] === '0' ? 'lose' : 'win') && typeof score === 'number';
+  }
+
+  /** Baru saja ditolak satu per satu, padahal gamenya dikenal server. Tanpa ini ia dikirim terus-menerus. */
+  const resting = (entry) => typeof entry.triedAt === 'number' && Math.abs(Date.now() - entry.triedAt) < HELD_RETRY;
+
   /** Pilah antrean dan ronde tertahan setelah server menjawab.
       saved: baru diterima, rejected: ditolak, stored: sudah ada di server dan di riwayat lokal.
-      games: daftar game yang dikenal server (server lama tidak mengirimnya). */
-  function settle(userId, { saved = new Set(), rejected = new Set(), stored = new Set(), games = [] }) {
+      games: daftar game yang dikenal server (server lama tidak mengirimnya).
+      early: hadiah yang tanggalnya masih di depan menurut server, karena jam perangkat ini pernah maju. */
+  function settle(userId, { saved = new Set(), rejected = new Set(), stored = new Set(), early = new Set(), games = [] }) {
     const queue = readQueue(userId);
     const queued = ids(queue);
     const held = readHeld(userId);
@@ -372,7 +442,12 @@
     const known = new Set(games);
     const seen = readLog(userId).total.games;
     for (const entry of queue) if (saved.has(entry.id) && !seen[entry.game]) known.add(entry.game);
-    for (const entry of waiting) if (saved.has(entry.id)) known.add(entry.game);
+    const revived = new Set(); // yang dulu ditolak sekarang diterima, jadi sisanya layak dicoba juga
+    for (const entry of waiting) {
+      if (!saved.has(entry.id)) continue;
+      known.add(entry.game);
+      if (entry.triedAt) revived.add(entry.game);
+    }
     addToLog(userId, queue.concat(waiting).filter((entry) => saved.has(entry.id)));
 
     const nextQueue = [];
@@ -380,7 +455,8 @@
     for (const entry of waiting.concat(queue)) {
       const { id, game } = entry;
       if (saved.has(id) || stored.has(id)) continue;
-      if (!rejected.has(id)) (queued.has(id) || known.has(game) ? nextQueue : nextHeld).push(entry);
+      if (!rejected.has(id)) (queued.has(id) || (known.has(game) && (!resting(entry) || revived.has(game))) ? nextQueue : nextHeld).push(entry);
+      else if (early.has(id) || (games.includes(game) && isSound(entry))) nextHeld.push(Object.assign({}, entry, { triedAt: Date.now() }));
       // Gamenya dikenal server tapi rondenya tetap ditolak: isinya rusak, dibuang. Game yang tidak dikenal
       // halaman ini tetap disimpan, karena bisa jadi halamannya yang versi lama.
       else if (!games.includes(game)) nextHeld.push(entry);
@@ -428,7 +504,9 @@
   async function sendBatch(session, batch) {
     const { token, user } = session;
     batch.forEach((entry) => sending.add(entry.id));
-    const answer = await call('saveHistory', { token, entries: batch }, SAVE_TIMEOUT);
+    // Server menyimpan gold ini hanya untuk game yang belum ada di daftarnya.
+    const entries = batch.map((entry) => (isKnown(entry) && entry.gold === undefined ? Object.assign({}, entry, { gold: Supis.goldFor(entry) }) : entry));
+    const answer = await call('saveHistory', { token, entries }, SAVE_TIMEOUT);
     batch.forEach((entry) => sending.delete(entry.id));
     if (answer.code === 'session') rejectToken(token);
     if (!answer.ok) return answer;
@@ -436,8 +514,18 @@
     const saved = new Set([].concat(answer.saved || []));
     const rejected = new Set([].concat(answer.rejected || []));
     if (!batch.some((entry) => saved.has(entry.id) || rejected.has(entry.id))) return { ok: false, error: TEXT.odd };
-    settle(user.id, { saved, rejected, games: gamesOf(answer) });
+    const early = new Set([].concat(answer.early || []));
+    const games = gamesOf(answer);
+    settle(user.id, { saved, rejected, early, games });
+    // Hadiah yang sama bisa sudah diambil di perangkat lain dengan jumlah berbeda. Yang berlaku yang ada di server.
+    if (batch.some(({ id, game }) => game === REWARD && !early.has(id) && (saved.has(id) || (rejected.has(id) && games.includes(REWARD))))) askAgain(user.id);
     return answer;
+  }
+
+  /** Riwayat perlu diambil ulang dari server begitu antreannya selesai. */
+  function askAgain(userId) {
+    const log = readLog(userId);
+    if (log.syncedAt) writeLog(userId, Object.assign(log, { syncedAt: 0 }));
   }
 
   /** Satu permintaan milik wallet.js. Mengembalikan jawaban gagal bila harus diulang nanti. */
@@ -448,11 +536,7 @@
       return answer;
     }
     const { done, stale } = courier.settle(user.id, parcel, answer);
-    if (stale) {
-      const log = readLog(user.id);
-      log.syncedAt = 0;
-      writeLog(user.id, log);
-    }
+    if (stale) askAgain(user.id);
     return done ? { ok: true } : answer;
   }
 
@@ -573,6 +657,10 @@
     const server = list(answer.entries);
     const onServer = ids(server);
     const log = readLog(userId);
+    addRewards(userId, rewardKeys(server).concat(Array.isArray(answer.rewards) ? answer.rewards : []));
+    // Hadiah lama bisa sudah di luar 300 entri yang dikirim, jadi dikenali dari kuncinya.
+    const taken = new Set(answer.rewards || []);
+    for (const entry of log.entries.concat(unsent(userId))) if (entry.game === REWARD && taken.has(shortId(entry.id))) onServer.add(entry.id);
     // Baru diterima server saat permintaan ini berjalan, jadi belum tentu ikut di jawabannya.
     const newer = log.entries.filter((entry) => !before.has(entry.id) && !onServer.has(entry.id));
     const total = answer.summary && answer.summary.games ? answer.summary : addToTotal(emptyTotal(), server);
@@ -599,23 +687,30 @@
 
   /* ---------- Ronde selesai ---------- */
 
+  /** Simpan satu entri baru di profil aktif, lalu kirim. */
+  function keep(entry) {
+    const session = readSession();
+    if (session) {
+      own.set(entry.id, { userId: session.user.id, entry });
+      enqueue(session.user.id, [entry]);
+      schedule(AFTER_FINISH);
+    } else {
+      addToLog(GUEST, [entry]);
+    }
+    countGold(session ? session.user.id : GUEST, [entry]);
+    announce();
+  }
+
   function record(event) {
     try {
       const { id, game, mode, result, score, seconds, at } = event.detail;
       const entry = { id, game, mode, result, score, seconds, at };
+      entry.gold = Supis.goldFor(entry); // ikut disimpan, supaya tab dan server yang belum mengenal gamenya tetap tahu
       const session = readSession();
       const campaign = Supis.games.find((item) => item.id === game && item.levels);
       const stage = campaign && result === 'win' && /^lv([1-9]\d?)-s([1-3])$/.exec(mode);
       if (stage) mergeStars(session ? session.user.id : GUEST, campaign, { [stage[1]]: Number(stage[2]) });
-      if (session) {
-        own.set(id, { userId: session.user.id, entry });
-        enqueue(session.user.id, [entry]);
-        schedule(AFTER_FINISH);
-      } else {
-        addToLog(GUEST, [entry]);
-      }
-      countGold(session ? session.user.id : GUEST, [entry]);
-      announce();
+      keep(entry);
     } catch (err) {
       /* riwayat tidak boleh mengganggu permainan */
     }
@@ -657,7 +752,9 @@
     const session = readSession();
     if (!session) return { ok: false, error: TEXT.guest };
     const known = ids(readLog(session.user.id).entries.concat(readHeld(session.user.id).entries));
-    enqueue(session.user.id, guestEntries().filter((entry) => !known.has(entry.id)).reverse());
+    const taken = claimed(session.user.id);
+    const isTaken = (entry) => entry.game === REWARD && taken.has(shortId(entry.id));
+    enqueue(session.user.id, guestEntries().filter((entry) => !known.has(entry.id) && !isTaken(entry)).reverse());
     for (const game of Supis.games) {
       for (const { key } of game.scores) {
         const score = store.get('best:' + key, null);
@@ -670,6 +767,7 @@
     store.set('account:log:' + GUEST, null);
     store.set('account:gold:' + GUEST, null);
     store.set('account:purse:' + GUEST, null);
+    store.set('account:rewards:' + GUEST, null);
     if (courier) courier.adopt(session.user.id);
     announce();
     await flush(); // bila gagal, datanya sudah aman di antrean akun
@@ -790,6 +888,16 @@
     get profile() {
       return profile();
     },
+    /** Hadiah harian, misi, roda, dan prestasi. Dipakai rewards.js, aturannya di docs/HADIAH.md. */
+    rewards: {
+      get ready() {
+        return rewardsReady();
+      },
+      /** Set berisi kunci yang sudah diambil profil aktif. */
+      keys: () => claimed(profile()),
+      /** true bila goldnya masuk, false bila hadiah itu sudah pernah diambil atau belum siap. */
+      claim: claimReward,
+    },
     /** Khusus wallet.js, supaya pembelian memakai antrean, jadwal ulang, dan status yang sama dengan ronde:
         next(userId) permintaan berikutnya { action, data } atau null,
         settle(userId, permintaan, jawaban) { done, stale }: tidak perlu diulang, riwayat perlu diambil ulang,
@@ -826,6 +934,8 @@
   moveHeld(true);
 
   if (enabled) {
+    // Akun yang terakhir disinkronkan versi lama belum punya daftar hadiah dari server.
+    if (readSession() && !rewardsReady()) askAgain(profile());
     if (navigator.onLine === false && readSession()) status = 'offline';
     schedule(AFTER_LOAD);
     window.addEventListener('online', () => {
