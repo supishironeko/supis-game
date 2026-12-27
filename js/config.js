@@ -205,7 +205,6 @@
       title: 'Catur Raja',
       category: 'strategi',
       tagline: 'Catur lawan komputer, dari pemula sampai grandmaster, di 50 tantangan.',
-      draft: true, // rilis v11
       levels: 50,
       scores: [{ key: 'catur-raja', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
@@ -221,7 +220,6 @@
       title: 'Biliar Malam',
       category: 'olahraga',
       tagline: 'Biliar dengan pantulan halus di 50 meja klub malam.',
-      draft: true, // rilis v11
       levels: 50,
       scores: [{ key: 'biliar-malam', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
@@ -252,7 +250,6 @@
       title: 'Adu Penalti',
       category: 'olahraga',
       tagline: 'Adu penalti 3D. Tendang, tepis, dan angkat piala di 50 laga.',
-      draft: true, // rilis v11
       levels: 50,
       scores: [{ key: 'adu-penalti', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -268,7 +265,6 @@
       title: 'Tebak Kata',
       category: 'strategi',
       tagline: 'Tebak kata Indonesia dalam enam kali coba. Ada kata baru tiap hari.',
-      draft: true, // rilis v11
       levels: 50,
       scores: [{ key: 'tebak-kata', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 100, max: 35 },
@@ -316,7 +312,6 @@
       title: 'Balap Langit',
       category: 'olahraga',
       tagline: 'Balap 3D di lintasan awan dengan drift, turbo, dan 50 lomba.',
-      draft: true, // rilis v12
       levels: 50,
       scores: [{ key: 'balap-langit', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },

@@ -1067,7 +1067,9 @@
   }
 
   const calm = new Promise((resolve) => {
-    const soon = () => requestAnimationFrame(() => setTimeout(() => warmUp().then(resolve), 30));
+    // Halaman yang butuh belasan detik untuk dimuat berarti perangkat atau jaringannya sedang berat. Aula 3D dilewati.
+    const heavy = () => performance.now() > 12000 || navigator.deviceMemory <= 2;
+    const soon = () => (heavy() ? resolve(false) : requestAnimationFrame(() => setTimeout(() => warmUp().then(resolve), 30)));
     if (document.readyState === 'complete') soon();
     else window.addEventListener('load', soon, { once: true });
   });

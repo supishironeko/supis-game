@@ -10,7 +10,8 @@ const path = require('node:path');
 const lock = path.join(os.tmpdir(), 'supis-game-uji.lock');
 const LIMIT = 12 * 60000; // uji yang lebih lama dari ini dianggap macet
 const queue = path.join(os.tmpdir(), 'supis-game-uji-antrean'); // satu berkas per penunggu, supaya gilirannya urut
-const ticket = String(Date.now()).padStart(15, '0') + '-' + process.pid;
+const ticket = String(Date.now()).padStart(15, process.env.RILIS ? '!' : '0') // uji rilis didahulukan
+  + '-' + process.pid;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -49,6 +50,8 @@ function take() {
   process.on('exit', leave);
   while (!take()) await sleep(400 + Math.random() * 400);
   leave();
+  // Chrome yang dibuka saat RAM habis hanya akan macet. Tunggu lega dulu, paling lama dua menit.
+  for (let i = 0; i < 60 && os.freemem() < 0.35e9; i++) await sleep(2000);
   const waited = Math.round((Date.now() - started) / 1000);
   if (waited > 2) console.log('(menunggu giliran ' + waited + ' detik)');
   const child = spawn(command === 'node' ? process.execPath : command, command === 'node' ? ['--require', path.join(__dirname, 'sabar.js'), ...args] : args, { stdio: 'inherit' });

@@ -8,7 +8,7 @@
   const still = Supis.reducedMotion;
 
   // Game yang ditempeli stiker "Baru" dan naik panggung. Diisi ulang oleh tools/rilis.js.
-  const NEW_GAMES = ['dek-naga', 'lereng-neon', 'boling-kilau', 'tebas-buah', 'juragan-warung', 'ludo-raja'];
+  const NEW_GAMES = ['adu-penalti', 'balap-langit', 'catur-raja', 'tebak-kata', 'biliar-malam'];
 
   const find = (id) => games.find((game) => game.id === id);
   const pageOf = (id) => 'games/' + id + '.html';
