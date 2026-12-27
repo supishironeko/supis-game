@@ -1027,8 +1027,9 @@
     const emit = onEvent || function () {};
     const size = levelDef.gridSize;
 
-    const enemyBoard = buildBoard(size, levelDef.enemyFleet, levelDef.rocks, levelDef.mines, Math.random);
-    const playerBoard = buildBoard(size, levelDef.playerFleet, 0, 0, Math.random);
+    // Dalam duel kedua sisi memakai dua papan yang sama, dilihat dari arah berlawanan.
+    const enemyBoard = o.other ? o.other.playerBoard : buildBoard(size, levelDef.enemyFleet, levelDef.rocks, levelDef.mines, o.rand);
+    const playerBoard = o.other ? o.other.enemyBoard : buildBoard(size, levelDef.playerFleet, 0, 0, o.rand);
 
     function initView(board) {
       const v = makeGrid(size, 'unknown');
@@ -1041,6 +1042,7 @@
     }
 
     const match = {
+      duel: Boolean(o.duel),
       level: levelDef.level,
       chapter: levelDef.chapter,
       levelDef,
@@ -1048,11 +1050,11 @@
       enemyBoard,
       playerBoard,
       // Peta pandangan publik pemain atas laut lawan: unknown | miss | hit | cracked | sunk | rock
-      playerView: initView(enemyBoard),
+      playerView: o.other ? o.other.aiView : initView(enemyBoard),
       // Tanda sonar di peta lawan: null | 'ship' | 'clear' | 'jammed'
       sonarMarks: makeGrid(size, null),
       // Peta pandangan AI atas laut pemain (100% adil, hanya hasil tembakannya sendiri!)
-      aiView: initView(playerBoard),
+      aiView: o.other ? o.other.playerView : initView(playerBoard),
       ammo: {
         sonar: levelDef.ammo.sonar,
         torpedo: levelDef.ammo.torpedo,
@@ -1065,7 +1067,7 @@
       animTimer: 0,
       pendingAction: null,
       aiTimer: 0,
-      startedShots: false,
+      startedShots: Boolean(o.duel), // Posisi kedua armada terkunci sejak awal duel.
       playerTurns: 0,
       shotsFired: 0,
       shotsHit: 0,
@@ -1116,7 +1118,7 @@
     }
 
     function selectWeapon(w) {
-      if (match.done) return false;
+      if (match.done || (o.duel && match.phase !== 'player')) return false;
       if (w === 'torpedo' && match.weapon === 'torpedo') {
         match.torpedoDir = match.torpedoDir === 'h' ? 'v' : 'h';
         match.statusText = match.torpedoDir === 'h' ? 'Torpedo: arah mendatar (-)' : 'Torpedo: arah tegak (|)';
@@ -1137,6 +1139,7 @@
     }
 
     function toggleTorpedoDir() {
+      if (o.duel && match.phase !== 'player') return;
       match.torpedoDir = match.torpedoDir === 'h' ? 'v' : 'h';
       if (match.weapon === 'torpedo') {
         match.statusText = match.torpedoDir === 'h' ? 'Torpedo: arah mendatar (-)' : 'Torpedo: arah tegak (|)';
@@ -1377,7 +1380,7 @@
 
     function applyPlayerAttack(action) {
       const { weapon, r, c, dir } = action;
-      const out = { weapon, r, c, hits: [], cracks: [], misses: [], mines: [], sunk: [], path: [], hitRock: null };
+      const out = { weapon, r, c, dir, hits: [], cracks: [], misses: [], mines: [], sunk: [], path: [], hitRock: null };
 
       if (weapon === 'cannon') {
         match.shotsFired += 1;
@@ -1483,6 +1486,11 @@
         match.weapon = 'cannon';
       }
 
+      if (o.duel) {
+        match.phase = 'wait';
+        emit('player_resolve', out);
+        return out;
+      }
       emit('player_resolve', out);
 
       // Cek kemenangan pemain
@@ -1510,7 +1518,7 @@
 
     function fireAt(r, c) {
       if (match.done || match.phase !== 'player') return false;
-      if (!inBounds(size, r, c)) return false;
+      if (!Number.isInteger(r) || !Number.isInteger(c) || !inBounds(size, r, c)) return false;
 
       match.cursor = { r, c };
       const w = match.weapon;
@@ -1812,6 +1820,96 @@
     return match;
   }
 
+  /* Duel satu lawan satu. Satu paket per giliran, sesudah tembakan mengenai sasaran.
+     Sonar tidak mengakhiri giliran. Hanya jumlah pemakaian yang diperlukan untuk
+     menghitung sisa amunisi, titik pemindaian dan hasilnya tetap milik penembak. */
+  function createSeaDuel({ seed, first, rand, skill, publish }, emit) {
+    const fleet = [shipDef('Penjelajah', 4), shipDef('Perusak', 3), shipDef('Korvet', 3), shipDef('Sekoci', 2)];
+    const def = {
+      gridSize: 8, playerFleet: fleet, enemyFleet: fleet, rocks: 0, mines: 0,
+      ammo: { sonar: 2, torpedo: 2, airstrike: 1 },
+    };
+    const a = createMatch(def, (name, data) => event(first, name, data), { duel: true, rand });
+    const b = createMatch(def, (name, data) => event(!first, name, data), { duel: true, other: a });
+    const me = first ? a : b;
+    const foe = first ? b : a;
+    b.phase = 'wait';
+    me.statusText = first ? 'Giliranmu! Bidik armada lawan.' : 'Menunggu tembakan lawan.';
+    let turn = 1;
+    let scans = 0;
+    let delay = 0;
+
+    function event(local, name, data) {
+      if (name !== 'player_resolve') {
+        if (local) {
+          if (name === 'sonar') scans++;
+          emit(name, data);
+        } else if (name === 'player_launch') {
+          me.statusText = 'Lawan menembakkan ' + WEAPON_META[data.weapon].name + '!';
+          emit('ai_launch', data);
+        }
+        return;
+      }
+
+      const target = local ? foe : me;
+      const last = target.alivePlayerShips().length === 0;
+      const number = turn++;
+      if (last) {
+        me.done = foe.done = true;
+        me.phase = foe.phase = 'done';
+        me.result = local ? 'win' : 'lose';
+      } else {
+        target.phase = 'player';
+        delay = 0.6;
+      }
+      if (local) {
+        emit(name, data);
+        if (publish) {
+          const { weapon, dir, r, c } = data;
+          publish({ seed, turn: number, weapon, dir, r, c, scans });
+        }
+        scans = 0;
+      } else {
+        const hit = data.hits[0] || data.misses[0];
+        const effect = data.sunk.length ? data.sunk[0].name + ' kamu karam!'
+          : data.hits.length ? data.hits.length + ' petak terkena!' : 'Meleset!';
+        me.statusText = WEAPON_META[data.weapon].name + ' lawan di ' + COL_LABELS[data.c] + (data.r + 1) + '. ' + effect;
+        emit('ai_resolve', { ...data, r: hit.r, c: hit.c });
+      }
+      if (last) emit('end', { result: me.result });
+    }
+
+    // Musuh baru bisa mengirim giliran berikutnya sesudah menerima balasan kita.
+    me.receive = (packet) => {
+      if (!publish || foe.phase !== 'player' || !packet || packet.seed !== seed || packet.turn !== turn) return;
+      const { weapon, dir, r, c, scans: used } = packet;
+      if (!['cannon', 'torpedo', 'airstrike'].includes(weapon) || (dir !== 'h' && dir !== 'v')) return;
+      if (!Number.isInteger(used) || used < 0 || used > foe.ammo.sonar) return;
+      foe.weapon = weapon;
+      foe.torpedoDir = dir;
+      if (foe.fireAt(r, c)) foe.ammo.sonar -= used;
+    };
+
+    const updateMe = me.update;
+    me.update = (dt) => {
+      if (me.done) return;
+      if (me.phase !== 'wait') return updateMe(dt);
+      if (foe.phase === 'player_anim') return foe.update(dt);
+      if (publish) return;
+      delay -= dt;
+      if (delay > 0) return;
+      delay = 0.45;
+      const ability = skill === 'easy' ? 0.3 : skill === 'hard' ? 0.97 : 0.7;
+      const shot = foe.choosePlayerBotAction(ability, rand, skill !== 'easy' || rand() < 0.35);
+      if (shot) {
+        foe.weapon = shot.weapon;
+        foe.torpedoDir = shot.dir;
+        foe.fireAt(shot.r, shot.c);
+      }
+    };
+    return me;
+  }
+
   /* ---------- Antarmuka ---------- */
   if (typeof window === 'undefined' || !window.Supis || !window.Supis.mount) return;
 
@@ -2049,6 +2147,14 @@
     } else if (name === 'end') {
       syncHud();
       const won = data.result === 'win';
+      if (match.duel) {
+        shell.finish({
+          result: data.result,
+          title: won ? 'Kamu menang!' : 'Armada karam',
+          message: won ? 'Seluruh kapal lawan tenggelam.' : 'Lawan menenggelamkan kapal terakhirmu.',
+        });
+        return;
+      }
       const lv = match.levelDef;
       const pctAcc = Math.round(data.accuracy * 100);
       const pctHp = Math.round(data.hpRatio * 100);
@@ -2078,7 +2184,17 @@
     },
     campaign,
     onStart({ level }) {
-      startLevel(level);
+      if (!shell.duel || !shell.duel.active) return startLevel(level);
+      resetFx();
+      const { seed, skill } = shell.duel;
+      const online = shell.net.active;
+      match = createSeaDuel({
+        seed, skill, rand: Supis.randomFrom(seed),
+        first: !online || shell.net.first,
+        publish: online ? (data) => shell.net.publish(data) : null,
+      }, handleMatchEvent);
+      seaCacheKey = '';
+      syncHud();
     },
     onReady() {
       previewLevel(shell.level);
@@ -2090,6 +2206,9 @@
   const view = Supis.canvas(shell.stage, W, H, 'Arena Perang Laut');
   const { canvas, ctx } = view;
   canvas.style.touchAction = 'none';
+  if (shell.net) shell.net.listen((data) => {
+    if (match && match.duel && shell.net.active) match.receive(data);
+  });
 
   document.addEventListener('supis:skin', () => {
     seaCacheKey = '';
@@ -2097,6 +2216,14 @@
 
   function syncHud() {
     if (!match) return;
+    if (match.duel) {
+      if (canvas.dataset.phase === match.phase && canvas.dataset.status === match.statusText) return;
+      canvas.dataset.phase = match.phase;
+      canvas.dataset.status = match.statusText;
+      const turn = match.done ? 'Selesai' : match.phase === 'player' ? 'Giliranmu' : match.phase === 'player_anim' ? 'Menembak' : 'Giliran lawan';
+      canvas.setAttribute('aria-label', 'Perang Laut. ' + turn + '. Kapal tersisa ' + match.alivePlayerShips().length + ', lawan ' + match.aliveEnemyShips().length + '. ' + match.statusText);
+      return;
+    }
     const alive = match.aliveEnemyShips().length;
     const total = match.enemyBoard.ships.length;
     shell.setHud('score', match.score);
@@ -2160,7 +2287,7 @@
   });
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (shell.state !== 'playing' || !match || match.done) return;
+    if (shell.state !== 'playing' || event.button > 0 || !match || match.done) return;
     event.preventDefault();
     const pt = view.toLogical(event);
 
@@ -2311,7 +2438,7 @@
 
   /* ---------- Renderer Utama 60fps ---------- */
   function drawTopBanner() {
-    const ch = CHAPTER_INFO[match.chapter];
+    const ch = CHAPTER_INFO[match.duel ? 1 : match.chapter];
     const sk = currentSkin();
 
     ctx.fillStyle = ch.banner;
@@ -2323,27 +2450,28 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = ch.accent;
     ctx.font = '700 11px Lexend, sans-serif';
-    ctx.fillText('BABAK ' + match.chapter + ': ' + ch.title.toUpperCase(), 14, 14);
+    ctx.fillText(match.duel ? 'KAPAL TERSISA' : 'BABAK ' + match.chapter + ': ' + ch.title.toUpperCase(), 14, 14);
 
     ctx.fillStyle = '#f2f9ff';
     ctx.font = '700 14px Lexend, sans-serif';
-    ctx.fillText(match.levelDef.name, 14, 31);
+    ctx.fillText(match.duel ? 'Kamu ' + match.alivePlayerShips().length + '   /   Lawan ' + match.aliveEnemyShips().length : match.levelDef.name, 14, 31);
 
     // Kanan: Pil status giliran / kombo
     const pillW = 152;
     const pillX = W - pillW - 12;
     const isPlayerTurn = match.phase === 'player' || match.phase === 'player_anim';
     roundRect(ctx, pillX, 8, pillW, 28, 14);
-    ctx.fillStyle = match.combo >= 2 ? '#c46210' : isPlayerTurn ? '#1766a6' : '#8f2536';
+    const showCombo = !match.duel && match.combo >= 2;
+    ctx.fillStyle = showCombo ? '#c46210' : isPlayerTurn ? '#1766a6' : '#8f2536';
     ctx.fill();
-    ctx.strokeStyle = match.combo >= 2 ? '#ffe066' : '#a8dcff';
+    ctx.strokeStyle = showCombo ? '#ffe066' : '#a8dcff';
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 12px Lexend, sans-serif';
     ctx.textAlign = 'center';
-    const pillText = match.combo >= 2
+    const pillText = showCombo
       ? 'KOMBO x' + match.combo
       : isPlayerTurn
         ? 'GILIRAN KAMU'
@@ -2788,7 +2916,7 @@
       const meta = WEAPON_META[wk];
       const active = match.weapon === wk;
       const count = wk === 'cannon' ? -1 : (match.ammo[wk] || 0);
-      const disabled = wk !== 'cannon' && count <= 0;
+      const disabled = (match.duel && match.phase !== 'player') || (wk !== 'cannon' && count <= 0);
 
       roundRect(ctx, box.x, box.y, box.w, box.h, 12);
       ctx.fillStyle = disabled ? '#152233' : active ? meta.bg : '#122842';
@@ -2975,7 +3103,7 @@
   let brain = { match: null, wait: 0 };
   if (Supis.bot) {
     shell.bot((dt, ai) => {
-      if (!match || match.done || match.phase !== 'player') return;
+      if (!match || match.duel || match.done || match.phase !== 'player') return;
       if (brain.match !== match) {
         brain = { match, wait: 0.22 };
       }

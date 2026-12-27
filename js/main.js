@@ -55,7 +55,9 @@
         return el('div', {}, [el('dt', {}, item.label), el('dd', { class: empty && 'is-empty' }, value)]);
       })
     );
-    if (game.levels) {
+    if (game.duel) {
+      stats.append(el('div', {}, [el('dt', {}, 'Duel 1v1'), el('dd', {}, 'AI / Teman')]));
+    } else if (game.levels) {
       const { cleared, stars } = Supis.account.progress(game.id);
       stats.append(
         el('div', { class: 'cab-level', style: '--done:' + (cleared / game.levels) * 100 + '%' }, [

@@ -89,9 +89,9 @@
   });
 
   const acak = (n) => Math.floor(Math.random() * n);
-  function kocok(list) {
+  function kocok(list, rand = Math.random) {
     for (let i = list.length - 1; i > 0; i--) {
-      const j = acak(i + 1);
+      const j = Math.floor(rand() * (i + 1));
       [list[i], list[j]] = [list[j], list[i]];
     }
     return list;
@@ -460,20 +460,20 @@
 
   /** Satu duel. Semua aksi langsung mengubah keadaan dan mengembalikan kejadian untuk digambar antarmuka.
       fase: 'jimat' (memilih 1 dari 3), 'pilih' (giliran pemain), 'musuh' (menunggu musuh()), 'tamat' */
-  function buatDuel(def) {
+  function buatDuel(def, acakDek) {
     let nomor = 0;
     const dek = [];
     for (let w = 0; w < 4; w++) for (let n = 1; n <= 9; n++) dek.push({ id: nomor++, w, n, u: '', kunci: 0 });
-    kocok(dek);
+    if (!acakDek) kocok(dek);
     let at = 0;
     for (const [id, banyak] of Object.entries(def.ukiran)) for (let i = 0; i < banyak; i++) dek[at++].u = id;
-    kocok(dek);
+    kocok(dek, acakDek && acakDek(0));
 
     const duel = {
       def,
       fase: 'jimat',
       giliran: 0,
-      nyawa: NYAWA,
+      nyawa: def.tanding ? def.nyawa : NYAWA,
       perisai: 0,
       energi: 1,
       buang: 3,
@@ -482,6 +482,7 @@
       jimat: {}, // id: urutan didapat
       tangan: [],
       dek,
+      kocokKe: 0,
       bekas: [],
       kitab: {},
       beruntun: 0,
@@ -525,14 +526,19 @@
     const ambil = (ids) => duel.tangan.filter((kartu) => ids.includes(kartu.id) && !kartu.kunci).slice(0, PILIH);
 
     duel.ramal = (ids) => rinci(ambil(ids), duel.ctx(), duel.tangan.length - Math.min(PILIH, ids.length));
-    duel.nilaiTahan = (ids) => Math.round(ambil(ids).reduce((sum, kartu) => sum + (kartu.u === 'cermin' ? 9 : kartu.n), 0) * (duel.jimat.payung ? 1.5 : 1));
+    const skalaPerisai = def.tanding ? 20 : 1;
+    duel.nilaiTahan = (ids) => {
+      const nilai = ambil(ids).reduce((sum, kartu) => sum + (kartu.u === 'cermin' ? 9 : kartu.n), 0);
+      return def.tanding ? Math.min(nilai * skalaPerisai, PERISAI * skalaPerisai - duel.perisai)
+        : Math.round(nilai * (duel.jimat.payung ? 1.5 : 1));
+    };
 
     function tarik() {
       const baru = [];
       while (duel.tangan.length < TANGAN) {
         if (!duel.dek.length) {
           if (!duel.bekas.length) break;
-          duel.dek = kocok(duel.bekas);
+          duel.dek = kocok(duel.bekas, acakDek && acakDek(++duel.kocokKe));
           duel.bekas = [];
         }
         const kartu = duel.dek.pop();
@@ -612,6 +618,10 @@
       }
       for (const kartu of duel.tangan) kartu.kunci = 0;
       const baru = tarik();
+      if (def.tanding) {
+        duel.fase = 'pilih';
+        return { jenis: 'giliran', baru, terikat: [] };
+      }
       rupaBos();
       const banyak = (duel.kutukan || 0) + (def.sifat.belit || 0) + (bos === 'belit' || (bos === 'purnama' && musuh.rupa === 1) ? 2 : 0);
       duel.kutukan = 0;
@@ -625,11 +635,12 @@
     function tamat(menang) {
       duel.fase = 'tamat';
       duel.menang = menang;
-      if (menang) duel.bintang = 1 + (duel.nyawa >= NYAWA / 2 ? 1 : 0) + (duel.giliran <= def.patokan ? 1 : 0);
+      if (menang && !def.tanding) duel.bintang = 1 + (duel.nyawa >= NYAWA / 2 ? 1 : 0) + (duel.giliran <= def.patokan ? 1 : 0);
     }
 
     /** Skor sementara mengikuti nyawa penjaga yang terkikis, lalu bonus akhir. 200 skor = 1 gold. */
     duel.skor = () => {
+      if (def.tanding) return 0;
       const kikis = 1800 * (1 - Math.max(0, musuh.nyawa) / musuh.penuh);
       let skor = kikis + Math.min(800, duel.skorSambung);
       if (duel.menang) skor += 500 + def.level * 24 + (duel.nyawa / NYAWA) * 700 + (duel.bintang - 1) * 500;
@@ -700,7 +711,7 @@
       if (!kartu.length) return null;
       const nilai = duel.nilaiTahan(ids);
       lepas(kartu);
-      duel.perisai = Math.min(PERISAI, duel.perisai + nilai);
+      duel.perisai = Math.min(PERISAI * skalaPerisai, duel.perisai + nilai);
       duel.energi = Math.min(ENERGI, duel.energi + 2);
       duel.beruntun = 0;
       duel.napas = false;
@@ -855,9 +866,9 @@
   function putuskan(duel, mahir, rand) {
     const { musuh } = duel;
     const serang = saranSerang(duel, mahir >= 0.9 ? 1 : 0.05 + mahir * mahir * 0.9, rand);
-    const datang = ancaman(musuh.niat) + duel.racun - duel.perisai;
+    const datang = musuh.niat ? ancaman(musuh.niat) + duel.racun - duel.perisai : 0;
     const mati = serang && Math.round(serang.nilai) >= musuh.nyawa + musuh.zirah;
-    const bahaya = datang >= duel.nyawa || (musuh.niat.jenis === 'hantam' && datang > 18) || (duel.nyawa < NYAWA * 0.4 && datang > 9);
+    const bahaya = musuh.niat && (datang >= duel.nyawa || (musuh.niat.jenis === 'hantam' && datang > 18) || (duel.nyawa < NYAWA * 0.4 && datang > 9));
     if (!serang) return { aksi: 'lewat', ids: [] };
     if (!mati && bahaya && rand() < 0.25 + mahir) return { aksi: 'tahan', ids: saranTahan(duel, ancaman(musuh.niat) - duel.perisai) };
     if (!mati && duel.buang > 0 && serang.kombo < K.rona && rand() < mahir * 1.05) {
@@ -894,6 +905,120 @@
       if (!terbaik || nilai > terbaik.nilai) terbaik = { id, nilai };
     }
     return terbaik.id;
+  }
+
+  /* Dua pemain dengan aturan kartu yang sama. Masing-masing punya urutan kocok
+     sendiri, sehingga waktu animasi, urutan layar, dan pilihan AI tidak mengubah dek. */
+  function buatTanding({ seed, first, skill, randomFrom, publish }) {
+    const def = {
+      tanding: true, name: publish ? 'Naga teman' : 'Naga AI', jenis: 'naga', rona: 350,
+      babak: 4, nyawa: 4800, sifat: {}, ukiran: {}, jimat: [],
+    };
+    const pemain = (sisi) => buatDuel(def, (ke) => randomFrom((seed + sisi + ke * 2) >>> 0));
+    const aku = pemain(first ? 0 : 1);
+    const lawan = pemain(first ? 1 : 0);
+    aku.mulai();
+    lawan.mulai();
+    (first ? lawan : aku).fase = 'musuh';
+    let giliran = 1;
+    let langkah = [];
+    let balasan = null;
+
+    function ganti(dari, ke) {
+      const pembuka = giliran++ === 1;
+      ke.nyawa = dari.musuh.nyawa;
+      ke.perisai = dari.musuh.zirah;
+      ke.musuh.nyawa = dari.nyawa;
+      ke.musuh.zirah = dari.perisai;
+      if (ke.nyawa === 0) {
+        ke.fase = 'tamat';
+        ke.menang = false;
+        return null;
+      }
+      if (!pembuka) return ke.mulai();
+      ke.fase = 'pilih'; // Tangan pertama sudah dibagikan kepada keduanya.
+      return { jenis: 'giliran', baru: [], terikat: [] };
+    }
+
+    function main(p, aksi, ids) {
+      if (aksi === 'napas') return p.napasNaga();
+      if (!ids.length || ids.length > PILIH || new Set(ids).size !== ids.length ||
+          !ids.every((id) => p.tangan.some((k) => k.id === id && !k.kunci))) return null;
+      if (aksi === 'buang') return p.buangKartu(ids);
+      if (aksi === 'rona') return p.rona(ids);
+      if (aksi === 'serang') return p.serang(ids);
+      if (aksi === 'tahan') return p.tahan(ids);
+      return null;
+    }
+
+    // Satu paket lengkap saat Serang/Tahan. Masker menunjuk posisi kartu dalam
+    // tangan sebelum aksi, tanpa mengirim nilai kartu, isi dek, nyawa atau hasil.
+    function mainkan(aksi, ids) {
+      if (aku.fase !== 'pilih') return null;
+      const mask = aku.tangan.reduce((m, k, i) => ids.includes(k.id) ? m | (1 << i) : m, 0);
+      const napas = aku.napas && aksi === 'serang';
+      const hasil = main(aku, aksi, ids);
+      if (!hasil || aksi === 'napas') return hasil;
+      langkah.push([aksi, mask]);
+      if (aku.fase !== 'pilih') {
+        const paket = { seed, turn: giliran, moves: langkah, napas };
+        langkah = [];
+        ganti(aku, lawan);
+        if (publish) publish(paket);
+      }
+      return hasil;
+    }
+
+    function ulang(paket) {
+      for (let i = 0; i < paket.moves.length; i++) {
+        const item = paket.moves[i];
+        if (!Array.isArray(item) || item.length !== 2) return null;
+        const [aksi, mask] = item;
+        if (!Number.isInteger(mask) || mask < 1 || mask >= (1 << lawan.tangan.length)) return null;
+        const ids = lawan.tangan.filter((k, j) => mask & (1 << j)).map((k) => k.id);
+        if (i === paket.moves.length - 1) {
+          if (aksi !== 'serang' && aksi !== 'tahan') return null;
+          if (paket.napas && (aksi !== 'serang' || !lawan.napasNaga())) return null;
+          return main(lawan, aksi, ids);
+        }
+        if ((aksi !== 'buang' && aksi !== 'rona') || !main(lawan, aksi, ids)) return null;
+      }
+      return null;
+    }
+
+    function terima(paket) {
+      if (!publish || balasan || lawan.fase !== 'pilih' || !paket || paket.seed !== seed || paket.turn !== giliran ||
+          typeof paket.napas !== 'boolean' || !Array.isArray(paket.moves) || !paket.moves.length ||
+          paket.moves.length > BUANG + Math.floor(ENERGI / BIAYA_RONA) + 1) return;
+      // Buang dan Rona bisa mengubah kartu sebelum aksi terakhir divalidasi.
+      // Batalkan seluruh rangkaian, termasuk kocokan ulang, bila salah satu ilegal.
+      const { tangan, dek, bekas, kocokKe, energi, buang, napas } = lawan;
+      const awal = JSON.parse(JSON.stringify({ tangan, dek, bekas, kocokKe, energi, buang, napas }));
+      balasan = ulang(paket);
+      if (!balasan) Object.assign(lawan, awal);
+    }
+
+    const rand = randomFrom(seed ^ 0x9e3779b9);
+    const mahir = skill === 'easy' ? 0.18 : skill === 'hard' ? 0.96 : 0.62;
+    function tanggapi() {
+      if (aku.fase !== 'musuh') return null;
+      if (!publish) {
+        // Satu giliran dapat memuat beberapa Buang, satu Napas, lalu satu serangan.
+        for (let i = 0; lawan.fase === 'pilih' && i < BUANG + 2; i++) {
+          const { aksi, ids } = putuskan(lawan, mahir, rand);
+          balasan = main(lawan, aksi, ids);
+          if (!balasan) break;
+        }
+        if (lawan.fase === 'pilih') balasan = lawan.serang(lawan.tangan.slice(0, PILIH).map((k) => k.id));
+      }
+      if (!balasan) return null;
+      const hasil = balasan;
+      balasan = null;
+      const baru = ganti(lawan, aku);
+      return { hasil, baru };
+    }
+
+    return { aku, mainkan, terima, tanggapi };
   }
 
   /* ---------- Antarmuka ---------- */
@@ -1791,6 +1916,11 @@
 
   let L = null; // tata letak
   let duel = null;
+  let tanding = null;
+  let aksiLawan = null;
+  if (shell.net) shell.net.listen((data) => {
+    if (tanding && shell.net.active) tanding.terima(data);
+  });
   let tema = TEMA.rimba;
   let namaTema = 'rimba';
   let pilihan = []; // id kartu terpilih
@@ -1799,7 +1929,7 @@
   let fokus = -1;
   let sorot = null; // yang ditunjuk mouse
   let saran = [];
-  let mode = 'siap'; // siap, pilih, main (animasi), jimat, panduan
+  let mode = 'siap'; // siap, pilih, main (animasi), menunggu, jimat, panduan
   let halaman = 0;
   let jimatDibuka = 0;
   let jimatDitunjuk = null; // { id, sisa }
@@ -2151,11 +2281,12 @@
   }
 
   function papanAngka() {
+    if (tanding) return;
     shell.setHud('score', layar.skor);
     shell.setHud('turn', Math.max(1, duel.giliran) + '/' + duel.def.patokan);
   }
 
-  function siapkan(level) {
+  function siapkan(level, partai = null) {
     antrean.length = meja.length = terbang.length = butir.length = tulisan.length = 0;
     tampilan.clear();
     pilihan = [];
@@ -2170,19 +2301,37 @@
     Object.assign(hitungan, { ada: 0, satu: 0 });
     Object.assign(monster, { marah: 0, luka: 0, dorong: 0, terkam: 0, muncul: 0, mati: 0, rupa: 0, getar: 0 });
     selesaiLevel = level;
-    const def = campaign[level - 1];
+    tanding = partai;
+    aksiLawan = null;
+    duel = partai ? partai.aku : null;
+    const def = duel ? duel.def : campaign[level - 1];
     if (namaTema !== BABAK[def.babak].tema) {
       namaTema = BABAK[def.babak].tema;
       latar = null;
     }
     tema = TEMA[namaTema];
-    duel = null;
     mode = 'siap';
     Object.assign(layar, { musuh: def.nyawa, bayangMusuh: def.nyawa, zirah: 0, nyawa: NYAWA, bayangNyawa: NYAWA, perisai: 0, energi: 1, racun: 0, buang: 3, niat: null, berikut: null, kebal: def.sifat.kebal === undefined ? null : def.sifat.kebal, skor: 0 });
     tata();
   }
 
   function mulai(level) {
+    if (shell.duel && shell.duel.active) {
+      const online = shell.net.active;
+      siapkan(level, buatTanding({
+        seed: shell.duel.seed, skill: shell.duel.skill, randomFrom: Supis.randomFrom,
+        first: !online || shell.net.first,
+        publish: online ? (data) => shell.net.publish(data) : null,
+      }));
+      solo = false;
+      mode = 'main';
+      salin();
+      layar.bayangNyawa = duel.nyawa;
+      monster.muncul = 1;
+      bagikan(duel.tangan, []);
+      jadwal(0.01, null, null, lanjut);
+      return;
+    }
     siapkan(level);
     const def = campaign[level - 1];
     duel = buatDuel(def);
@@ -2221,6 +2370,7 @@
 
   /** Setelah animasi selesai: teruskan sesuai fase duel. */
   function lanjut() {
+    aksiLawan = null;
     salin();
     if (duel.fase === 'tamat') akhir();
     else if (duel.fase === 'jimat') {
@@ -2228,6 +2378,10 @@
       jimatDibuka = 0;
       fokus = 0;
       sound.play('naga-jimat', 0.8);
+    } else if (tanding && duel.fase === 'musuh') {
+      mode = 'menunggu';
+      canvas.setAttribute('aria-label', 'Dek Naga, giliran lawan. Nyawa ' + duel.nyawa + ', nyawa lawan ' + duel.musuh.nyawa + '.');
+      if (!shell.net.active) jadwal(0.65);
     } else if (duel.fase === 'musuh') {
       mode = 'main';
       giliranMusuh(duel.giliranMusuh());
@@ -2236,7 +2390,7 @@
       fokus = -1;
       saran = solo && duel.def.level <= 2 && duel.giliran <= 3 ? saranSerang(duel, 1, hias).ids : [];
       hitungUlang();
-      canvas.setAttribute('aria-label', 'Dek Naga, giliran ' + duel.giliran + '. Nyawa ' + duel.nyawa + ', nyawa penjaga ' + duel.musuh.nyawa + '. Tangan: ' + tanganUrut().map((kartu) => WARNA[kartu.w] + ' ' + kartu.n).join(', '));
+      canvas.setAttribute('aria-label', 'Dek Naga, giliran ' + duel.giliran + '. Nyawa ' + duel.nyawa + ', nyawa lawan ' + duel.musuh.nyawa + '. Tangan: ' + tanganUrut().map((kartu) => WARNA[kartu.w] + ' ' + kartu.n).join(', '));
     }
   }
 
@@ -2284,7 +2438,7 @@
     serang() {
       if (!pilihan.length) return ingatkan('Pilih kartu dulu');
       const asal = new Map(pilihan.map((id) => [id, Object.assign({}, tampilan.get(id))]));
-      const kejadian = duel.serang(pilihan);
+      const kejadian = tanding ? tanding.mainkan('serang', pilihan) : duel.serang(pilihan);
       if (!kejadian) return undefined;
       mode = 'main';
       for (const id of pilihan) tampilan.delete(id);
@@ -2295,7 +2449,7 @@
     },
     tahan() {
       if (!pilihan.length) return ingatkan('Pilih kartu untuk jadi perisai');
-      const kejadian = duel.tahan(pilihan);
+      const kejadian = tanding ? tanding.mainkan('tahan', pilihan) : duel.tahan(pilihan);
       if (!kejadian) return undefined;
       mode = 'main';
       pilihan = [];
@@ -2316,7 +2470,7 @@
     buang() {
       if (duel.buang < 1) return ingatkan('Buang habis, bertambah 1 tiap giliran');
       if (!pilihan.length) return ingatkan('Pilih kartu yang mau dibuang');
-      const kejadian = duel.buangKartu(pilihan);
+      const kejadian = tanding ? tanding.mainkan('buang', pilihan) : duel.buangKartu(pilihan);
       if (!kejadian) return undefined;
       mode = 'main';
       pilihan = [];
@@ -2332,7 +2486,7 @@
     },
     rona() {
       if (duel.energi < BIAYA_RONA + (duel.napas ? BIAYA_NAPAS : 0)) return ingatkan('Rona butuh ' + BIAYA_RONA + ' Energi');
-      const kejadian = duel.rona(pilihan);
+      const kejadian = tanding ? tanding.mainkan('rona', pilihan) : duel.rona(pilihan);
       if (!kejadian) return ingatkan('Pilih kartu beda warna untuk disamakan');
       layar.energi = duel.energi;
       sound.play('naga-ganda', 1.2);
@@ -2347,7 +2501,7 @@
       return undefined;
     },
     napas() {
-      const kejadian = duel.napasNaga();
+      const kejadian = tanding ? tanding.mainkan('napas', pilihan) : duel.napasNaga();
       if (!kejadian) return ingatkan('Napas Naga butuh ' + BIAYA_NAPAS + ' Energi');
       if (kejadian.aktif) {
         sound.play('naga-napas');
@@ -2543,6 +2697,20 @@
     jadwal(0.12, null, null, lanjut);
   }
 
+  // Terima boleh tiba ketika kombo kita masih dianimasikan. Putar balasan
+  // sesudahnya, beserta kartu yang benar-benar dimainkan lawan.
+  function balasTanding() {
+    const aksi = tanding.tanggapi();
+    if (!aksi) return;
+    mode = 'main';
+    aksiLawan = aksi.hasil;
+    const serang = aksiLawan.jenis === 'serang';
+    const kejadian = serang
+      ? { jenis: 'pukul', kena: aksiLawan.kena, tertahan: aksiLawan.zirah, berat: aksiLawan.hasil.total >= 900 }
+      : { jenis: 'zirah', nilai: aksiLawan.nilai };
+    giliranMusuh(aksi.baru ? [kejadian, aksi.baru] : [kejadian]);
+  }
+
   /* ---------- Giliran penjaga ---------- */
 
   function giliranMusuh(kejadian) {
@@ -2599,6 +2767,17 @@
   let merah = 0;
 
   function akhir() {
+    if (tanding) {
+      const menang = duel.menang;
+      jadwal(0.65, () => sound.play(menang ? 'naga-tumbang' : 'fall'), null, () => {
+        shell.finish({
+          result: menang ? 'win' : 'lose',
+          title: menang ? 'Kamu menang!' : 'Nagamu tumbang',
+          message: menang ? 'Nagamu menghabiskan nyawa lawan.' : 'Lawan bertahan dengan ' + angkaTeks(duel.musuh.nyawa) + ' nyawa.',
+        });
+      });
+      return;
+    }
     const { def } = duel;
     const skor = duel.skor();
     if (duel.menang) {
@@ -2775,6 +2954,12 @@
     batang(hp.x, hp.y, hp.w, hp.h, layar.musuh / def.nyawa, layar.bayangMusuh / def.nyawa, def.bos ? ['#ff8a5c', '#c21f35', '#7a0f22'] : ['#ff9a8a', '#d8323c', '#8a1424'], kunci);
     teks((def.bos ? 'BOS  ' : '') + def.name, hp.x + 2, hp.y - 13, L.lebar ? 16 : 14.5, '#fff3d8', 'left', 400, true);
     teks(angkaTeks(layar.musuh) + (layar.zirah ? '  +' + angkaTeks(layar.zirah) : ''), hp.x + hp.w / 2, hp.y + hp.h / 2 + 0.5, fk, '#ffffff', 'center', 700, true);
+    if (tanding) {
+      const lawan = mode === 'menunggu' || aksiLawan;
+      const giliran = duel.fase === 'tamat' ? 'Selesai' : lawan ? 'Giliran lawan' : 'Giliranmu';
+      teks(giliran, hp.x + hp.w, hp.y - 13, fk, lawan ? '#ffbcaf' : '#92ffb8', 'right', 700, true);
+      return;
+    }
     // Sifat tetap penjaga.
     const sifat = [];
     if (layar.kebal !== null) sifat.push(['Kebal', layar.kebal]);
@@ -2835,21 +3020,22 @@
 
   function gambarNyawa() {
     const bahaya = layar.niat && mode === 'pilih' ? Math.max(0, ancaman(layar.niat) - layar.perisai) + layar.racun : 0;
-    const warna = layar.nyawa < NYAWA * 0.3 ? ['#ffb08a', '#ff5a3d', '#8a1a14'] : ['#b8ff9a', '#3fc25a', '#136b34'];
+    const penuh = tanding ? duel.def.nyawa : NYAWA;
+    const warna = layar.nyawa < penuh * 0.3 ? ['#ffb08a', '#ff5a3d', '#8a1a14'] : ['#b8ff9a', '#3fc25a', '#136b34'];
     if (L.lebar) {
       const { x, y, w } = L.kiri;
       panel(x, y, w, 104, 12);
       teks('Nyawa', x + 12, y + 15, fk, '#ffe9c4', 'left', 600);
       if (layar.racun) teks('Bisa ' + layar.racun, x + w - 12, y + 15, fk, '#b6ff6b', 'right', 700);
-      batang(x + 12, y + 28, w - 24, 15, layar.nyawa / NYAWA, layar.bayangNyawa / NYAWA, warna, bahaya / NYAWA);
-      teks(layar.nyawa + '/' + NYAWA, x + w / 2, y + 36, fk, '#ffffff', 'center', 700, true);
+      batang(x + 12, y + 28, w - 24, 15, layar.nyawa / penuh, layar.bayangNyawa / penuh, warna, bahaya / penuh);
+      teks(layar.nyawa + '/' + penuh, x + w / 2, y + 36, fk, '#ffffff', 'center', 700, true);
       lambang(ctx, 'zirah', x + 21, y + 61, 19, layar.perisai ? '#8fd6ff' : '#5a6a80');
       teks(String(layar.perisai), x + 35, y + 61.5, 15, layar.perisai ? '#cdefff' : '#8b98aa', 'left', 700);
       teks('Energi', x + w - 12, y + 61.5, fk, '#ffd98a', 'right', 600);
       energi(x + 12, y + 77, (w - 24) / ENERGI, 16);
     } else {
       const { x, y, w } = L.batang;
-      batang(x + 2, y + 2, w * 0.44, 17, layar.nyawa / NYAWA, layar.bayangNyawa / NYAWA, warna, bahaya / NYAWA);
+      batang(x + 2, y + 2, w * 0.44, 17, layar.nyawa / penuh, layar.bayangNyawa / penuh, warna, bahaya / penuh);
       teks('Nyawa ' + layar.nyawa + (layar.racun ? '  Bisa ' + layar.racun : ''), x + w * 0.22 + 2, y + 11, fk, '#ffffff', 'center', 700, true);
       lambang(ctx, 'zirah', x + w * 0.44 + 22, y + 11, 20, layar.perisai ? '#8fd6ff' : '#6b7a92');
       teks(String(layar.perisai), x + w * 0.44 + 35, y + 11.5, 15, layar.perisai ? '#cdefff' : '#9aa6b8', 'left', 700, true);
@@ -2914,7 +3100,12 @@
     panel(pusat - Math.max(lebar / 2, 146), rumusY - 17, Math.max(lebar, 292), rantaiY + mh / 2 + 6 - rumusY + 17, 14, 0.78, ramal ? '#ffd873' : undefined);
     if (kosong) {
       const pemula = saran.length > 0;
-      teks(mode === 'siap' ? '' : mode === 'pilih' ? (pemula ? 'Ketuk kartu yang menyala' : 'Pilih sampai 5 kartu') : 'Giliran penjaga', pusat, rumusY, 16, pemula ? '#fff2a0' : '#ffe9c4', 'center', 700);
+      let pesan = mode === 'siap' ? '' : mode === 'pilih' ? (pemula ? 'Ketuk kartu yang menyala' : 'Pilih sampai 5 kartu') : 'Giliran penjaga';
+      if (tanding && mode !== 'pilih') {
+        pesan = mode === 'menunggu' ? 'Menunggu lawan' : '';
+        if (aksiLawan) pesan = aksiLawan.hasil ? 'Lawan · ' + aksiLawan.hasil.nama : 'Lawan bertahan';
+      }
+      teks(pesan, pusat, rumusY, 16, pemula ? '#fff2a0' : '#ffe9c4', 'center', 700);
     } else {
       // Nama kombo, Tenaga x Kali = kerusakan.
       const y = rumusY;
@@ -2939,9 +3130,15 @@
       }
       ctx.restore();
     }
+    const kartuLawan = aksiLawan && (aksiLawan.hasil ? aksiLawan.hasil.urut : aksiLawan.kartu);
     for (let i = 0; i < 5; i++) {
       const x = pusat + (i - 2) * jarak;
-      if (ramal && i < ramal.urut.length) {
+      if (kartuLawan && kartuLawan[i]) {
+        ctx.save();
+        ctx.translate(x - mw / 2, rantaiY - mh / 2);
+        gambarKartu(ctx, kartuLawan[i], mw, mh);
+        ctx.restore();
+      } else if (ramal && i < ramal.urut.length) {
         ctx.save();
         ctx.translate(x - mw / 2, rantaiY - mh / 2);
         const kartu = ramal.urut[i];
@@ -3498,7 +3695,7 @@
       const isi = [
         ...(duel ? Object.keys(duel.jimat) : []).map((id) => [id, JIMAT[id].nama, JIMAT[id].teks, true]),
         ...Object.keys(UKIRAN).filter((id) => UKIRAN[id].dari <= (duel ? duel.def.level : 1)).map((id) => [id, UKIRAN[id].nama, 'Kartu berukir: ' + UKIRAN[id].teks]),
-        ['tahan', 'Tahan', 'Jumlah angka kartu jadi perisai, +2 Energi'],
+        ['tahan', 'Tahan', tanding ? 'Perisai 20 kali jumlah angka, +2 Energi' : 'Jumlah angka kartu jadi perisai, +2 Energi'],
         ['rona', 'Rona', 'Samakan warna kartu terpilih, 2 Energi'],
         ['napas', 'Napas Naga', 'Serangan berikut Kali x2, 4 Energi'],
         ['buang', 'Buang', 'Ganti kartu terpilih, +1 tiap giliran'],
@@ -3575,6 +3772,7 @@
       return;
     }
     if (mode !== 'panduan') jalankan(dt);
+    if (mode === 'menunggu' && !sibuk()) balasTanding();
     if (mode === 'jimat') jimatDibuka = Math.min(1.5, jimatDibuka + dt * 1.6);
     posisiKartu(dt);
     const { sasaran } = naga;
@@ -3754,6 +3952,7 @@
   // Memilih kartu satu per satu lewat aksi yang sama dengan pemain, dengan jeda berpikir menurut tingkatnya.
   let otak = {};
   shell.bot((dt, ai) => {
+    if (tanding) return;
     if (otak.duel !== duel) otak = { duel, tunggu: 0.6, rencana: null };
     if (sibuk() || (mode !== 'pilih' && mode !== 'jimat')) return;
     otak.tunggu -= dt;

@@ -16,15 +16,15 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css?v=15">
-  <link rel="stylesheet" href="../css/style.css?v=15">
-  <link rel="stylesheet" href="../css/games.css?v=15">
-  <link rel="stylesheet" href="../css/games/adu-penalti.css?v=15">
-  <link rel="stylesheet" href="../css/battle.css?v=15">
-  <link rel="stylesheet" href="../css/social.css?v=15">
-  <link rel="stylesheet" href="../css/rewards.css?v=15">
-  <script src="../js/config.js?v=15"></script>
-  <script src="../js/gate.js?v=15"></script>
+  <link rel="stylesheet" href="../css/tokens.css?v=16">
+  <link rel="stylesheet" href="../css/style.css?v=16">
+  <link rel="stylesheet" href="../css/games.css?v=16">
+  <link rel="stylesheet" href="../css/games/adu-penalti.css?v=16">
+  <link rel="stylesheet" href="../css/battle.css?v=16">
+  <link rel="stylesheet" href="../css/social.css?v=16">
+  <link rel="stylesheet" href="../css/rewards.css?v=16">
+  <script src="../js/config.js?v=16"></script>
+  <script src="../js/gate.js?v=16"></script>
 </head>
 <body class="page-game" data-game="adu-penalti">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -32,7 +32,7 @@
   <main class="play-layout wrap">
     <div class="play-head">
       <h1>Adu Penalti</h1>
-      <p>Adu penalti 3D. Tendang, tepis, dan angkat piala di 50 laga.</p>
+      <p>Bergantian menendang dan menjaga gawang dalam adu penalti.</p>
       <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
     </div>
 
@@ -41,8 +41,14 @@
     <div class="play-info">
       <section class="how-to" aria-labelledby="how-to-title">
         <h2 id="how-to-title">Cara bermain</h2>
-        <h3>Tujuan</h3>
-        <p>Cetak lebih banyak gol dari lawan. Baca posisi awal kiper dan bahu penendang.</p>
+        <div class="duel-guide">
+          <h3>Duel 1 lawan 1</h3>
+          <p>Saat menendang, arahkan bola. Saat menjaga, pilih kiri, tengah, atau kanan dari sudut pandang kiper. Kedua pilihan dikunci sebelum tendangan. Setiap tim mendapat lima kesempatan, atau lebih sedikit jika lawan sudah tak bisa mengejar. Jika seri, lanjut satu tendangan per tim sampai ada pemenang.</p>
+        </div>
+        <div class="mission-guide">
+          <h3>Tantangan solo</h3>
+          <p>Cetak lebih banyak gol dari lawan. Baca posisi awal kiper dan bahu penendang.</p>
+        </div>
         <h3>Kontrol</h3>
         <dl>
           <div class="for-keyboard">
@@ -51,42 +57,44 @@
           </div>
           <div>
             <dt>Mouse / sentuh</dt>
-            <dd>Usap ke atas untuk menendang. Arah, lengkung dan kecepatan usapan menentukan lintasan. Saat menjaga, ketuk sisi arah bahu lawan.</dd>
+            <dd>Usap ke atas untuk menendang. Arah, lengkung dan kecepatan usapan menentukan lintasan. Saat menjaga, ketuk sisi gawang yang ingin dijaga.</dd>
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+            <dd>Saat melawan AI atau bermain Tantangan, tekan tombol jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
           </div>
         </dl>
-        <h3>Skor</h3>
-        <p>Gol dan penyelamatan masing-masing 60 poin. Selisih gol menentukan satu sampai tiga bintang.</p>
-        <p data-gold-rule></p>
-        <h3>Akhir permainan</h3>
-        <p>Tiga pasang tendangan, lima saat final. Jika seri, ada hingga dua pasang tambahan. Seri akhir belum membuka laga berikutnya.</p>
+        <div class="mission-guide">
+          <h3>Skor</h3>
+          <p>Gol dan penyelamatan masing-masing 60 poin. Selisih gol menentukan satu sampai tiga bintang.</p>
+          <p data-gold-rule></p>
+          <h3>Akhir permainan</h3>
+          <p>Tiga pasang tendangan, lima saat final. Jika seri, ada hingga dua pasang tambahan. Seri akhir belum membuka laga berikutnya.</p>
+        </div>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
   </main>
 
   <footer class="site-footer wrap">
-    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+    <p>Lihat <a href="../teman.html">hasil bersama teman</a> atau <a href="../akun.html#riwayat">riwayat Tantangan</a>.</p>
   </footer>
 
-  <script src="../js/core.js?v=15"></script>
-  <script src="../js/sound.js?v=15"></script>
-  <script src="../js/account.js?v=15"></script>
-  <script src="../js/wallet.js?v=15"></script>
-  <script src="../js/campaign.js?v=15"></script>
-  <script src="../js/skins.js?v=15"></script>
-  <script src="../js/navigation.js?v=15"></script>
-  <script src="../js/social.js?v=15"></script>
-  <script src="../js/rtc.js?v=15"></script>
-  <script src="../js/social-ui.js?v=15"></script>
-  <script src="../js/rewards.js?v=15"></script>
-  <script src="../js/battle.js?v=15"></script>
-  <script src="../js/pwa.js?v=15"></script>
+  <script src="../js/core.js?v=16"></script>
+  <script src="../js/sound.js?v=16"></script>
+  <script src="../js/account.js?v=16"></script>
+  <script src="../js/wallet.js?v=16"></script>
+  <script src="../js/campaign.js?v=16"></script>
+  <script src="../js/skins.js?v=16"></script>
+  <script src="../js/navigation.js?v=16"></script>
+  <script src="../js/social.js?v=16"></script>
+  <script src="../js/rtc.js?v=16"></script>
+  <script src="../js/social-ui.js?v=16"></script>
+  <script src="../js/rewards.js?v=16"></script>
+  <script src="../js/battle.js?v=16"></script>
+  <script src="../js/pwa.js?v=16"></script>
   <script src="../js/vendor/three.min.js"></script>
-  <script src="../js/skins/adu-penalti.js?v=15"></script>
-  <script src="../js/games/adu-penalti.js?v=15"></script>
+  <script src="../js/skins/adu-penalti.js?v=16"></script>
+  <script src="../js/games/adu-penalti.js?v=16"></script>
 </body>
 </html>

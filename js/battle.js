@@ -1,7 +1,7 @@
-/* Arena battle: pilihan Solo / Lawan AI / Lawan Teman di layar Start, dan layar penuh yang dibagi dua.
+/* Arena battle: satu partai untuk game.duel, dua layar untuk lomba skor.
    Dimuat setelah navigation.js dan sebelum game. Dipasang ke tiap game oleh Supis.mount (js/core.js).
 
-   Lawan AI   : game yang sama dibuka di iframe (?bot=<tingkat>) dan dimainkan otaknya sendiri, lihat shell.bot.
+   Lawan AI   : lawan di dalam game untuk duel. Khusus lomba skor, bot bermain di iframe (?bot=<tingkat>).
    Lawan Teman: keadaan tiap pemain disebut slot, dikirim lewat Supis.social.battle (server) dan, bila tersambung,
                 lewat Supis.rtc (langsung antarperangkat, sekaligus gambar layar dan suara mic).
    Kontraknya ada di docs/V8.md. */
@@ -27,7 +27,6 @@
       text: (item) => (item.cleared ? 'Beres ' + Supis.formatTime(100000 - item.score) : item.score + ' kotak'),
     },
     'embun-langit': { live: (hud, read) => read(hud.seeds) * 100 },
-    tictactoe: { live: () => 0, text: () => '', once: true },
   };
 
   const post = (target, message) => target.postMessage(Object.assign({ supis: 1 }, message), ORIGIN);
@@ -83,7 +82,8 @@
   function attach(host) {
     if (Supis.bot) return attachBot(host);
     const { game } = host;
-    const rule = RULES[game.id] || {};
+    const duel = Boolean(game.duel);
+    const rule = duel ? { live: () => 0, text: () => '', once: true } : RULES[game.id] || {};
     const read = () => (rule.live ? rule.live(host.hudValues, host.readNumber) : host.readNumber(host.hudValues.score || 0));
     const text = (item) => (rule.text ? rule.text(item) : plain(item.score));
 
@@ -91,7 +91,7 @@
     const versusAi = game.id !== 'tictactoe';
     const saved = store.get('arena', {}) || {};
     const choice = {
-      mode: 'solo',
+      mode: duel && versusAi ? 'ai' : 'solo',
       ai: AI_NAMES[saved.ai] ? saved.ai : 'medium',
       minutes: [1, 3, 5].includes(saved.minutes) ? saved.minutes : 3,
       full: saved.full === true,
@@ -118,13 +118,16 @@
 
     let primaryText = null;
     function showLabel() {
-      if (primaryText) primaryText.textContent = { solo: 'Start', ai: 'Lawan AI', friend: 'Pilih teman' }[choice.mode];
+      host.root.dataset.mode = choice.mode;
+      host.root.classList.toggle('is-duel', duel && choice.mode !== 'solo');
+      if (primaryText) primaryText.textContent = { solo: 'Start', ai: duel ? 'Mulai duel' : 'Lawan AI', friend: 'Pilih teman' }[choice.mode];
     }
 
     function picker() {
-      const modes = [{ value: 'solo', label: versusAi ? 'Solo' : 'Lawan AI' }];
-      if (versusAi) modes.push({ value: 'ai', label: 'Lawan AI' });
-      modes.push({ value: 'friend', label: 'Lawan Teman' });
+      const modes = duel && versusAi
+        ? [{ value: 'ai', label: 'Lawan AI' }, { value: 'friend', label: 'Lawan Teman' }, { value: 'solo', label: 'Tantangan' }]
+        : [{ value: 'solo', label: versusAi ? 'Solo' : 'Di perangkat ini' },
+          ...(versusAi ? [{ value: 'ai', label: 'Lawan AI' }] : []), { value: 'friend', label: 'Lawan Teman' }];
 
       const level = radios('arena-ai', 'Tingkat AI', [{ value: 'easy', label: 'Santai' }, { value: 'medium', label: 'Tangguh' }, { value: 'hard', label: 'Jago' }], choice.ai, (value) => {
         choice.ai = value;
@@ -141,10 +144,15 @@
         save();
       });
       const full = el('label', { class: 'arena-full' }, [box, el('span', {}, 'Main layar penuh')]);
+      const tip = el('p', { class: 'arena-tip' });
       const show = () => {
         level.hidden = choice.mode !== 'ai';
         time.hidden = choice.mode === 'solo' || Boolean(rule.once);
         full.hidden = choice.mode !== 'solo';
+        tip.hidden = choice.mode === 'solo';
+        tip.textContent = duel ? game.duel + (game.realtime && choice.mode === 'friend' ? ' Perlu koneksi langsung.' : '')
+          : game.id === 'sudoku' ? 'Berlomba menyelesaikan Sudoku yang sama di papan masing-masing.'
+            : 'Lomba skor di dua layar. Mainkan tantangan yang sama dan raih skor terbaik.';
         showLabel();
       };
       const mode = radios('arena-mode', 'Mode', modes, choice.mode, (value) => {
@@ -152,7 +160,7 @@
         show();
       });
       show();
-      return el('div', { class: 'arena-picker' }, [mode, level, time, full]);
+      return el('div', { class: 'arena-picker' }, [mode, tip, level, time, full]);
     }
 
     /* ---------- Layar penuh ---------- */
@@ -161,6 +169,7 @@
     let room = null; // { kind: 'solo' | 'ai' | 'friend', ... }
     let ui = null;
     const listeners = []; // shell.net.listen
+    const streams = []; // shell.net.onData
 
     function requestFull() {
       const page = document.documentElement;
@@ -205,11 +214,19 @@
       ui.screen = el('div', { class: 'arena-screen' });
       ui.card = el('div', { class: 'arena-card', role: 'dialog', 'aria-live': 'polite', hidden: true });
       ui.pop = el('div', { class: 'arena-pop', 'aria-hidden': 'true' });
-      ui.split = el('div', { class: 'arena-split' }, kind === 'solo' ? [ui.mine] : [ui.mine, ui.screen]);
+      ui.split = el('div', { class: 'arena-split' }, kind === 'solo' || duel ? [ui.mine] : [ui.mine, ui.screen]);
       ui.bar = el('header', { class: 'arena-bar' }, kind === 'solo'
         ? [el('b', { class: 'arena-name' }, game.title), ui.tools]
         : [ui.me.node, ui.clock, ui.foe.node, ui.tools]);
       ui.arena = el('section', { class: 'arena', 'data-kind': kind, 'aria-label': kind === 'solo' ? 'Layar penuh' : 'Arena battle' }, [ui.bar, ui.split, ui.card, ui.pop]);
+      if (duel && kind !== 'solo') {
+        ui.arena.classList.add('arena-duel');
+        host.root.classList.add('is-duel');
+        ui.clock.removeAttribute('role');
+        if (kind === 'ai') {
+          ui.tools.append(tool('pause', 'Jeda atau lanjutkan', Supis.icon('pause'), () => host.state === 'paused' ? host.resume() : host.pause()));
+        }
+      }
       host.root.before(marker);
       ui.mine.append(host.root);
       document.body.append(ui.arena);
@@ -243,10 +260,19 @@
       const button = event.currentTarget;
       if (room.phase === 'play' && !button.dataset.sure) {
         button.dataset.sure = 'true';
-        button.setAttribute('aria-label', 'Tekan sekali lagi untuk keluar');
-        toast('Tekan sekali lagi untuk keluar.');
+        const warning = duel ? 'Tekan lagi untuk menyerah.' : 'Tekan sekali lagi untuk keluar.';
+        button.setAttribute('aria-label', warning);
+        toast(warning);
         clearTimeout(exitTimer);
-        exitTimer = setTimeout(() => delete button.dataset.sure, 2500);
+        exitTimer = setTimeout(() => {
+          delete button.dataset.sure;
+          button.setAttribute('aria-label', 'Keluar dari battle');
+        }, 2500);
+        return;
+      }
+      if (duel && room.phase === 'play' && !room.doneMine) {
+        if (room.resign) room.resign();
+        host.endDuel('lose');
         return;
       }
       exit();
@@ -351,13 +377,15 @@
 
     function countdown(round) {
       room.phase = 'count';
+      room.result = null;
+      room.detail = '';
       room.number = round.number;
       Object.assign(room, { mine: null, foe: null, live: { me: 0, foe: 0 }, doneMine: false, doneFoe: false, foeStopped: false, gold: 0, tries: 0, foeTries: 0, left: room.setup.minutes * 60, round });
       showScores();
       showClock();
       let left = COUNTDOWN;
       const step = () => {
-        if (!room || room.phase !== 'count') return;
+        if (!room || room.phase !== 'count' || room.round !== round) return;
         if (left === 0) {
           begin();
           return;
@@ -375,10 +403,10 @@
       hideCard();
       room.startFoe();
       play();
-      if (room.began) room.began();
-      lastTick = performance.now();
       clearInterval(ticker);
+      lastTick = performance.now();
       ticker = setInterval(tick, 200);
+      if (room.began) room.began();
     }
 
     function play() {
@@ -420,6 +448,17 @@
 
     /** Satu percobaan selesai. Selama waktunya masih ada, boleh diulang dan yang terbaik yang dihitung. */
     function finished(end) {
+      if (duel) {
+        if (room.phase !== 'play' || room.doneMine) return;
+        room.result = end.result;
+        room.detail = end.message || end.title || '';
+        // Skor netral menjaga hasil seri di server lama yang membandingkan angka.
+        room.mine = { score: end.result === 'win' ? 1 : 0, cleared: end.result === 'win', time: 0 };
+        room.doneMine = true;
+        if (room.kind === 'ai') room.doneFoe = true;
+        settle();
+        return;
+      }
       const score = rule.final ? rule.final(end, read()) : typeof end.score === 'number' ? Math.max(end.score, 0) : read();
       const attempt = { score, cleared: end.result === 'win', time: timed() };
       if (!room.mine || better(attempt, room.mine) > 0) room.mine = attempt;
@@ -429,7 +468,7 @@
       showScores();
       if (room.changed) room.changed(true);
       if (room.doneMine || room.left <= 0) return; // waktunya habis, tick() yang melanjutkan
-      if (rule.once || (game.id === 'sudoku' && attempt.cleared)) {
+      if (game.id === 'sudoku' && attempt.cleared) {
         room.doneMine = true;
         settle();
         return;
@@ -456,11 +495,12 @@
     }
 
     function settle() {
+      if (room.phase === 'result') return;
       if (room.changed) room.changed(true);
       if (!room.doneMine) return;
       if (!room.doneFoe) {
         room.phase = 'wait';
-        card({ kind: 'paused', title: 'Menunggu ' + room.foeName, lines: ['Skormu ' + text(room.mine) + '. ' + room.foeName + ' masih main.'] });
+        card({ kind: 'paused', title: 'Menunggu ' + room.foeName, lines: [duel ? 'Menyinkronkan hasil pertandingan...' : 'Skormu ' + text(room.mine) + '. ' + room.foeName + ' masih main.'] });
         return;
       }
       clearInterval(ticker);
@@ -482,7 +522,7 @@
       card({
         kind: lead > 0 ? 'win' : lead < 0 ? 'lose' : 'draw',
         title: lead > 0 ? 'Kamu menang!' : lead < 0 ? room.foeName + ' menang' : 'Seri!',
-        lines: [gone ? room.foeName + ' terputus sebelum selesai.' : '', 'Kedudukan ' + room.series.me + ' - ' + room.series.foe + '.' + (room.gold ? ' Kamu dapat ' + plain(room.gold) + ' gold.' : '')],
+        lines: [gone ? room.foeName + ' terputus sebelum selesai.' : room.detail, 'Kedudukan ' + room.series.me + ' - ' + room.series.foe + '.' + (room.gold ? ' Kamu dapat ' + plain(room.gold) + ' gold.' : '')],
         extra: board,
         buttons: [
           { id: 'rematch', label: 'Tanding lagi', primary: true, disabled: gone, action: () => room.rematch() },
@@ -497,6 +537,18 @@
 
     function openAi() {
       createRoom('ai', AI_NAMES[choice.ai], { level: host.level, options: Object.assign({}, host.options, { resume: 'new' }), minutes: choice.minutes });
+      room.rematch = () => countdown({ number: room.number + 1, seed: (Math.random() * 4294967296) >>> 0 });
+      room.recorded = (lead) => {
+        const tally = store.get(tallyKey(), null) || { win: 0, lose: 0, draw: 0 };
+        tally[lead > 0 ? 'win' : lead < 0 ? 'lose' : 'draw'] += 1;
+        store.set(tallyKey(), tally);
+      };
+      if (duel) {
+        room.first = true;
+        room.startFoe = () => {};
+        room.rematch();
+        return;
+      }
       const frame = el('iframe', { class: 'arena-frame', title: 'Permainan ' + room.foeName, tabindex: '-1', src: location.pathname + '?bot=' + choice.ai });
       ui.screen.append(frame);
       const send = (message) => frame.contentWindow && post(frame.contentWindow, message);
@@ -505,12 +557,6 @@
       room.startFoe = () => send({ type: 'start', round: { seed: room.round.seed, level: room.setup.level, options: room.setup.options } });
       room.stopFoe = () => send({ type: 'time' });
       room.pauseFoe = (on) => send({ type: on ? 'pause' : 'resume' });
-      room.rematch = () => countdown({ number: room.number + 1, seed: (Math.random() * 4294967296) >>> 0 });
-      room.recorded = (lead) => {
-        const tally = store.get(tallyKey(), null) || { win: 0, lose: 0, draw: 0 };
-        tally[lead > 0 ? 'win' : lead < 0 ? 'lose' : 'draw'] += 1;
-        store.set(tallyKey(), tally);
-      };
 
       window.addEventListener('message', (event) => {
         if (!room || event.source !== frame.contentWindow || event.origin !== ORIGIN || !event.data || !event.data.supis) return;
@@ -552,7 +598,9 @@
     async function openFriend() {
       const { social, friendPicker } = Supis;
       if (!social || !friendPicker) return;
-      const setup = { level: host.level, options: Object.assign({}, host.options, { resume: 'new' }), minutes: choice.minutes };
+      // level dan minutes tetap wajib di API lama, namun tidak dipakai mesin duel.
+      const setup = duel ? { level: 1, options: { play: 'duel1' }, minutes: 3 }
+        : { level: host.level, options: Object.assign({}, host.options, { resume: 'new' }), minutes: choice.minutes };
       if (game.id === 'tictactoe') setup.options.mode = 'two';
       const picked = await friendPicker.open({ game: game.id, level: setup.level, options: setup.options, minutes: setup.minutes });
       if (!picked || room) return;
@@ -565,6 +613,7 @@
       createRoom('friend', 'Teman', { level: 1, options: {}, minutes: 3 });
       const peer = nonce();
       const slot = { v: 0, peer, round: 0, ready: 0, score: 0, best: null, final: null, sig: null, react: null, game: null };
+      if (duel) slot.duel = 1;
       const seen = { peer: '', v: -1, react: 0, game: '' };
       let info = null; // { game, level, options, minutes, seed, host, foe }
       let foe = null; // slot teman
@@ -579,6 +628,14 @@
       const openedAt = Date.now();
 
       const linked = () => Boolean(link && link.connected);
+      const live = game.realtime;
+      // Hasil final dari simulasi utama tetap dapat tiba melalui server saat kanal langsung putus.
+      const awaitingLink = () => live && !(foe && foe.final && foe.final.round === room.number)
+        && (!linked() || !foe || foe.playing !== room.number);
+      room.canResume = () => !closed && !awaitingLink();
+      room.send = (data) => !closed && live && room.phase === 'play' && linked()
+        && link.send({ round: room.number, data });
+      room.resign = () => { slot.resigned = room.number; };
       const pace = () => (linked() ? 10000 : room.phase === 'play' || room.phase === 'retry' ? 2500 : 1500);
 
       /* Mengirim */
@@ -590,6 +647,7 @@
 
       async function syncNow() {
         clearTimeout(timer);
+        if (closed) return;
         if (busy) {
           again = true;
           return;
@@ -601,6 +659,7 @@
         if (answer.ok) {
           failures = 0;
           if (!info) opened(answer.battle);
+          if (closed) return;
           heard(answer.foe, answer.foeSeen);
         } else if (answer.code === 'gone' || (!info && ++failures > 3)) {
           stop('Battle ini sudah berakhir', answer.error || 'Undangannya sudah tidak berlaku.');
@@ -616,7 +675,7 @@
         clearInterval(ticker);
         if (link) link.close();
         room.phase = 'result';
-        host.pause();
+        host.pause(true);
         card({ kind: 'over', title, lines: [line], buttons: [{ id: 'exit', label: 'Kembali', primary: true, action: reload }] });
       }
 
@@ -626,6 +685,14 @@
         room.foeName = battle.foe.name;
         ui.foe.name.textContent = battle.foe.name;
         room.first = battle.host;
+        if (battle.game !== game.id || (duel && game.id !== 'tictactoe' && room.setup.options.play !== 'duel1')) {
+          stop('Undangan tidak cocok', 'Muat ulang SUPIS GAME di kedua perangkat lalu kirim undangan baru.');
+          return;
+        }
+        if (live && (!rtc || !rtc.supported)) {
+          stop('Perlu koneksi langsung', 'Browser ini belum mendukung WebRTC. Buka di browser terbaru atau pilih duel bergiliran.');
+          return;
+        }
         if (rtc && rtc.supported) {
           link = rtc.open({
             host: battle.host,
@@ -636,13 +703,18 @@
             },
             onOpen() {
               toast('Tersambung langsung dengan ' + room.foeName + '.');
-              shareScreen();
+              if (!duel) shareScreen();
               share(false);
               showLink();
             },
             onClose: showLink,
             onMessage(message) {
+              if (closed) return;
               if (message && message.slot) heard(message.slot, 0);
+              else if (live && message && message.round === room.number && room.phase === 'play' && message.data != null) {
+                lastHeard = Date.now();
+                for (const fn of streams) fn(message.data);
+              }
             },
             onVideo: showVideo,
             onVoice: (on) => ui.foe.node.classList.toggle('has-mic', on),
@@ -664,8 +736,28 @@
       }
 
       function showLink() {
+        if (closed) return;
         ui.arena.classList.toggle('is-linked', linked());
         showFoeCard();
+        if (live && room.phase === 'lobby') maybeStart();
+        syncPlay();
+      }
+
+      // Tantangan real-time tidak boleh berjalan sendiri saat pihak kedua
+      // masih menghitung mundur atau koneksi langsungnya sedang dipulihkan.
+      function syncPlay() {
+        if (!live || closed || room.phase !== 'play') return;
+        if (awaitingLink()) {
+          if (host.state === 'playing') host.pause(true);
+          if (!room.waiting) {
+            room.waiting = true;
+            card({ kind: 'paused', title: 'Menunggu koneksi', lines: ['Pertandingan berlanjut saat kedua pemain tersambung.'], buttons: [{ id: 'exit', label: 'Keluar', action: exit }] });
+          }
+        } else if (room.waiting) {
+          room.waiting = false;
+          hideCard();
+          host.resume();
+        }
       }
 
       /* Layar teman */
@@ -677,6 +769,7 @@
       ui.screen.append(el('div', { class: 'arena-foe-card' }, [avatar, big, grid, status]));
 
       function showVideo(stream) {
+        if (duel) return;
         if (!stream) {
           if (player) player.remove();
           player = null;
@@ -691,6 +784,7 @@
       }
 
       function showFoeCard() {
+        if (duel) return;
         avatar.textContent = room.foeName.slice(0, 1).toUpperCase();
         big.textContent = rule.once ? '' : ui.foe.score.textContent;
         const mask = foe && foe.game && typeof foe.game.mask === 'string' && /^[0-2]{81}$/.test(foe.game.mask) ? foe.game.mask : '';
@@ -710,13 +804,18 @@
         if (next && typeof next === 'object') {
           if (next.declined) return stop('Tantangan ditolak', room.foeName + ' belum bisa main sekarang.');
           if (next.left) return foeLeft();
+          if (duel && game.id !== 'tictactoe' && next.duel !== 1) {
+            return stop('Versi teman berbeda', 'Muat ulang SUPIS GAME di kedua perangkat sebelum bertanding.');
+          }
           if (next.peer !== seen.peer) {
             const back = Boolean(seen.peer) && next.v !== undefined;
             Object.assign(seen, { peer: next.peer, v: -1, game: '' });
             // Game bergiliran tidak punya waktu habis, jadi ronde yang ditinggal memuat ulang diganti ronde baru.
-            if (back && rule.once && (room.phase === 'play' || room.phase === 'wait')) {
+            if (back && duel && ['play', 'wait', 'count'].includes(room.phase)) {
               clearInterval(ticker);
               room.phase = 'lobby';
+              slot.playing = 0;
+              room.waiting = false;
               toast(room.foeName + ' memuat ulang halaman. Kita mulai ronde baru.');
               host.toReady();
             }
@@ -749,11 +848,14 @@
           seen.react = foe.react.n;
           if (REACTIONS.includes(foe.react.e)) react(foe.react.e, 'foe');
         }
-        if (foe.round === room.number && room.number && room.phase !== 'count') {
+        if (foe.round === room.number && room.number && ['play', 'retry', 'wait'].includes(room.phase)) {
+          syncPlay();
           room.live.foe = Number(foe.score) || 0;
           if (foe.best) room.foe = { score: Number(foe.best.score) || 0, cleared: foe.best.cleared === true, time: Number(foe.best.time) || 0 };
           const state = JSON.stringify(foe.game || null);
-          if (state !== seen.game && foe.game) {
+          if (duel && foe.resigned === room.number && !room.doneMine) {
+            host.endDuel('win');
+          } else if (state !== seen.game && foe.game && (!duel || !room.doneMine)) {
             seen.game = state;
             for (const fn of listeners) fn(foe.game);
           }
@@ -780,13 +882,14 @@
         if (closed || !info || room.phase !== 'lobby') return;
         const mine = slot.ready === nextRound();
         const theirs = foe && foe.ready === nextRound();
-        const where = game.levels ? 'Level ' + room.setup.level : '';
-        const rules = rule.once ? 'Giliran pertama bergantian tiap ronde.' : room.setup.minutes + ' menit. Skor terbaik yang menang, boleh mengulang selama waktu masih ada.';
+        const where = duel ? game.title + ' · Duel 1 lawan 1' : game.levels ? 'Level ' + room.setup.level : '';
+        const rules = duel ? game.duel : room.setup.minutes + ' menit. Skor terbaik yang menang, boleh mengulang selama waktu masih ada.';
+        const connecting = live && foe && !linked();
         card({
           title: foe ? 'Lawan ' + room.foeName : 'Menunggu ' + room.foeName,
-          lines: [where, foe ? rules : 'Undangan sudah dikirim. Temanmu akan melihatnya di halaman mana pun di SUPIS GAME.', foe && (theirs ? room.foeName + ' sudah siap.' : '')],
+          lines: [where, foe ? rules : 'Undangan sudah dikirim. Temanmu akan melihatnya di halaman mana pun di SUPIS GAME.', connecting ? 'Menyambungkan kedua perangkat. Kalau gagal, coba jaringan lain atau pilih duel bergiliran.' : foe && (theirs ? room.foeName + ' sudah siap.' : '')],
           buttons: foe
-            ? [{ id: 'ready', label: mine ? 'Menunggu ' + room.foeName + '...' : 'Siap!', primary: true, disabled: mine, action: ready }]
+            ? [{ id: 'ready', label: mine ? 'Menunggu ' + room.foeName + '...' : 'Siap!', primary: true, disabled: mine || connecting, action: ready }]
             : [{ id: 'exit', label: 'Batalkan', action: exit }],
         });
       }
@@ -801,13 +904,14 @@
       }
 
       function maybeStart() {
-        if (!foe || slot.ready !== nextRound() || foe.ready < nextRound()) {
+        if (!foe || slot.ready !== nextRound() || foe.ready < nextRound() || (live && !linked())) {
           lobby();
           return;
         }
         const number = nextRound();
         seen.game = '';
-        Object.assign(slot, { round: number, final: null, best: null, score: 0, game: null });
+        Object.assign(slot, { round: number, final: null, best: null, score: 0, game: null, resigned: 0, playing: 0 });
+        room.waiting = false;
         room.first = (number % 2 === 1) === info.host;
         countdown({ number, seed: (info.seed + number * 104729) >>> 0 });
         share(false);
@@ -818,6 +922,11 @@
       // Teman bisa mulai sedikit lebih dulu, jadi langkahnya dibaca lagi setelah ronde di sini siap.
       room.began = () => {
         seen.game = '';
+        if (live) {
+          slot.playing = room.number;
+          share(false);
+          syncPlay();
+        }
         readFoe();
       };
       room.changed = (urgent) => {
@@ -842,6 +951,7 @@
         }
       };
       room.publish = (data) => {
+        if (closed || room.phase !== 'play') return;
         slot.game = data;
         share(true);
       };
@@ -881,7 +991,8 @@
         });
         return button;
       }));
-      ui.screen.append(bar);
+      if (duel) ui.arena.append(bar);
+      else ui.screen.append(bar);
       document.addEventListener('supis:chat-sent', (event) => {
         if (closed || !info || !event.detail || event.detail.to !== info.foe.id) return;
         // Dititipkan di slot, jadi sampai dalam 1-3 detik juga saat belum tersambung langsung.
@@ -905,7 +1016,9 @@
       get active() { return Boolean(room && room.kind !== 'solo'); },
       get withFriend() { return Boolean(room && room.kind === 'friend'); },
       get first() { return Boolean(room && room.first); },
-      get note() { return room && room.kind === 'friend' ? 'Waktu battle tetap berjalan.' : ''; },
+      get skill() { return room && room.kind === 'ai' ? choice.ai : 'medium'; },
+      get canResume() { return !room || !room.canResume || room.canResume(); },
+      get note() { return duel ? game.duel : room && room.kind === 'friend' ? 'Waktu battle tetap berjalan.' : ''; },
       picker,
       label(node) {
         primaryText = node;
@@ -934,6 +1047,7 @@
       },
       paused(on) {
         if (room && room.pauseFoe) room.pauseFoe(on);
+        if (duel && room && room.kind === 'ai') ui.tools.querySelector('[data-tool="pause"]').innerHTML = Supis.icon(on ? 'play' : 'pause');
       },
       finished,
       publish(data) {
@@ -942,6 +1056,8 @@
       listen(fn) {
         listeners.push(fn);
       },
+      send(data) { return room && room.send && room.send(data); },
+      onData(fn) { streams.push(fn); },
     };
 
     // Diundang, menerima undangan, atau halamannya dimuat ulang di tengah battle.

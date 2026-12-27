@@ -16,15 +16,15 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css?v=15">
-  <link rel="stylesheet" href="../css/style.css?v=15">
-  <link rel="stylesheet" href="../css/games.css?v=15">
-  <link rel="stylesheet" href="../css/games/ludo-raja.css?v=15">
-  <link rel="stylesheet" href="../css/battle.css?v=15">
-  <link rel="stylesheet" href="../css/social.css?v=15">
-  <link rel="stylesheet" href="../css/rewards.css?v=15">
-  <script src="../js/config.js?v=15"></script>
-  <script src="../js/gate.js?v=15"></script>
+  <link rel="stylesheet" href="../css/tokens.css?v=16">
+  <link rel="stylesheet" href="../css/style.css?v=16">
+  <link rel="stylesheet" href="../css/games.css?v=16">
+  <link rel="stylesheet" href="../css/games/ludo-raja.css?v=16">
+  <link rel="stylesheet" href="../css/battle.css?v=16">
+  <link rel="stylesheet" href="../css/social.css?v=16">
+  <link rel="stylesheet" href="../css/rewards.css?v=16">
+  <script src="../js/config.js?v=16"></script>
+  <script src="../js/gate.js?v=16"></script>
 </head>
 <body class="page-game" data-game="ludo-raja">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -32,7 +32,7 @@
   <main class="play-layout wrap">
     <div class="play-head">
       <h1>Ludo Raja</h1>
-      <p>Lempar dadu, kejar lawan, dan pulangkan empat bidakmu.</p>
+      <p>Lempar dadu dan pulangkan empat bidak sebelum lawan.</p>
       <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
     </div>
 
@@ -41,51 +41,59 @@
     <div class="play-info">
       <section class="how-to" aria-labelledby="how-to-title">
         <h2 id="how-to-title">Cara bermain</h2>
-        <h3>Tujuan</h3>
-        <p>Pulangkan semua bidak birumu lebih dulu ke Singgasana tengah sebelum lawan AI. Gunakan Kartu Kekuatan Raja (Dorong +2, Perisai, Dadu Ulang, dan Kilat) serta petak khusus tiap babak untuk menguasai 50 level dalam 5 babak.</p>
+        <div class="duel-guide">
+          <h3>Duel 1 lawan 1</h3>
+          <p>Biru dan hijau masing-masing punya empat bidak di kandang. Keluar dengan angka enam dan masuk ke tengah dengan langkah pas. Mendarat di petak lawan memulangkan bidaknya, kecuali di petak aman atau jika bidak lawan bertumpuk. Enam, pukulan, atau finis memberi giliran ekstra. Enam ketiga berturut-turut membatalkan lemparan itu. Pulangkan keempat bidak lebih dulu untuk menang.</p>
+        </div>
+        <div class="mission-guide">
+          <h3>Tantangan solo</h3>
+          <p>Pulangkan semua bidak birumu lebih dulu ke Singgasana tengah sebelum lawan AI. Gunakan Kartu Kekuatan Raja (Dorong +2, Perisai, Dadu Ulang, dan Kilat) serta petak khusus tiap babak untuk menguasai 50 level dalam 5 babak.</p>
+        </div>
         <h3>Kontrol</h3>
         <dl>
           <div class="for-keyboard">
             <dt>Keyboard</dt>
-            <dd><kbd>Spasi</kbd> atau <kbd>Enter</kbd> untuk lempar dadu dan jalankan bidak terpilih, <kbd>←</kbd>/<kbd>→</kbd> atau <kbd>1</kbd>-<kbd>4</kbd> untuk pilih bidak, <kbd>Q</kbd>/<kbd>W</kbd> untuk aktifkan Kartu Kekuatan slot 1 atau 2.</dd>
+            <dd><kbd>Spasi</kbd> atau <kbd>Enter</kbd> untuk lempar dadu dan jalankan bidak terpilih, <kbd>←</kbd>/<kbd>→</kbd> atau <kbd>1</kbd>-<kbd>4</kbd> untuk pilih bidak, <kbd>Q</kbd>/<kbd>W</kbd> untuk memakai kartu di Tantangan.</dd>
           </div>
           <div>
             <dt>Mouse / sentuh</dt>
-            <dd>Ketuk nampan Dadu untuk melempar, ketuk Kartu Kekuatan di bawah jika ingin memakainya, lalu ketuk bidak yang bercahaya untuk melangkah.</dd>
+            <dd>Ketuk dadu untuk melempar, lalu ketuk bidak yang menyala untuk melangkah.</dd>
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+            <dd>Saat melawan AI atau bermain Tantangan, tekan tombol jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
           </div>
         </dl>
-        <h3>Skor</h3>
-        <p>Skor bertambah dari tiap langkah maju, keluar kandang, mendarat di petak Bintang atau Emas, memakai Kartu Kekuatan, memukul bidak lawan, memasukkan bidak ke Singgasana, serta bonus kemenangan dan efisiensi giliran.</p>
-        <p data-gold-rule></p>
-        <h3>Akhir permainan</h3>
-        <p>Kamu menang bila semua bidak birumu lebih dulu mencapai Singgasana tengah (berhadiah 1 sampai 3 bintang). Ronde kalah bila salah satu lawan AI lebih dulu memulangkan semua bidaknya.</p>
+        <div class="mission-guide">
+          <h3>Skor</h3>
+          <p>Skor bertambah dari tiap langkah maju, keluar kandang, mendarat di petak Bintang atau Emas, memakai Kartu Kekuatan, memukul bidak lawan, memasukkan bidak ke Singgasana, serta bonus kemenangan dan efisiensi giliran.</p>
+          <p data-gold-rule></p>
+          <h3>Akhir permainan</h3>
+          <p>Kamu menang bila semua bidak birumu lebih dulu mencapai Singgasana tengah (berhadiah 1 sampai 3 bintang). Ronde kalah bila salah satu lawan AI lebih dulu memulangkan semua bidaknya.</p>
+        </div>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
   </main>
 
   <footer class="site-footer wrap">
-    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+    <p>Lihat <a href="../teman.html">hasil bersama teman</a> atau <a href="../akun.html#riwayat">riwayat Tantangan</a>.</p>
   </footer>
 
-  <script src="../js/core.js?v=15"></script>
-  <script src="../js/sound.js?v=15"></script>
-  <script src="../js/account.js?v=15"></script>
-  <script src="../js/wallet.js?v=15"></script>
-  <script src="../js/campaign.js?v=15"></script>
-  <script src="../js/skins.js?v=15"></script>
-  <script src="../js/navigation.js?v=15"></script>
-  <script src="../js/social.js?v=15"></script>
-  <script src="../js/rtc.js?v=15"></script>
-  <script src="../js/social-ui.js?v=15"></script>
-  <script src="../js/rewards.js?v=15"></script>
-  <script src="../js/battle.js?v=15"></script>
-  <script src="../js/pwa.js?v=15"></script>
-  <script src="../js/skins/ludo-raja.js?v=15"></script>
-  <script src="../js/games/ludo-raja.js?v=15"></script>
+  <script src="../js/core.js?v=16"></script>
+  <script src="../js/sound.js?v=16"></script>
+  <script src="../js/account.js?v=16"></script>
+  <script src="../js/wallet.js?v=16"></script>
+  <script src="../js/campaign.js?v=16"></script>
+  <script src="../js/skins.js?v=16"></script>
+  <script src="../js/navigation.js?v=16"></script>
+  <script src="../js/social.js?v=16"></script>
+  <script src="../js/rtc.js?v=16"></script>
+  <script src="../js/social-ui.js?v=16"></script>
+  <script src="../js/rewards.js?v=16"></script>
+  <script src="../js/battle.js?v=16"></script>
+  <script src="../js/pwa.js?v=16"></script>
+  <script src="../js/skins/ludo-raja.js?v=16"></script>
+  <script src="../js/games/ludo-raja.js?v=16"></script>
 </body>
 </html>

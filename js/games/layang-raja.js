@@ -521,57 +521,34 @@
     return null;
   }
 
-  /* ---------- Simulasi Ronde Murni (Bisa Diuji di Node) ---------- */
-  function createRound(levelDef, onEvent) {
-    const emit = onEvent || (() => {});
-    const windDir0 = Math.random() < 0.5 ? 1 : -1;
-    const windInitMag = levelDef.windBase;
+  function makeRandom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
 
+  /* ---------- Satu layangan, dengan kendali dan fisika yang sama di semua mode ---------- */
+  function createPilot(wind, emit, anchorX = PLAYER_ANCHOR_X, x = 240, y = 390) {
     const round = {
-      level: levelDef.level,
-      chapter: levelDef.chapter,
-      levelDef,
-      elapsed: 0,
-      timeLeft: levelDef.timeLimit,
-      score: 0,
-      lives: MAX_LIVES,
-      combo: 0,
-      comboTimer: 0,
-      maxCombo: 0,
-      cutCount: 0,
-      totalEnemies: levelDef.waves.length,
-      rebutCount: 0,
-      charge: 20, // meteran Betot Kilat 0..100
+      wind,
+      left: SKY_LEFT,
+      right: SKY_RIGHT,
+      top: SKY_TOP,
+      updrafts: [],
+      storms: [],
+      charge: 20,
       burstTimer: 0,
-      done: false,
-      result: null,
-      stars: 0,
-      clearGrace: 0,
-      nextWaveIdx: 0,
-      nextEnemyId: 1,
-      clashTickAccum: 0,
-      wind: {
-        x: windDir0 * windInitMag,
-        y: -14,
-        targetX: windDir0 * windInitMag,
-        targetY: -14,
-        timer: levelDef.windChangeSec,
-      },
-      updrafts: levelDef.updrafts.map((u) => ({ x: u.x, y: u.y, rx: u.rx, ry: u.ry })),
-      storms: levelDef.storms.map((s, idx) => ({
-        x: s.x,
-        y: s.y,
-        r: s.r,
-        phase: idx * 1.9,
-        active: false,
-      })),
       player: {
-        x: 240,
-        y: 390,
+        x,
+        y,
         vx: 0,
         vy: -30,
         angle: -Math.PI / 2,
-        anchorX: PLAYER_ANCHOR_X,
+        anchorX,
         anchorY: PLAYER_ANCHOR_Y,
         tautness: 0.45,
         pulling: false,
@@ -594,90 +571,11 @@
         pull: false,
         triggerBurst: false,
       },
-      enemies: [],
-      drifting: [],
-      crossings: [],
+      setControl,
+      triggerBurst,
+      updatePlayer,
+      updateString,
     };
-
-    function spawnEnemy(spec) {
-      const arch = ARCHETYPES[spec.kind] || ARCHETYPES.pemula;
-      const chapScale = 1 + (levelDef.chapter - 1) * 0.08;
-      const maxHp = Math.round((spec.hp || arch.hp) * (spec.kind === 'bos' ? 1 : chapScale));
-      const pal = ENEMY_PALETTES[(round.nextEnemyId - 1 + levelDef.level) % ENEMY_PALETTES.length];
-      const anchorX = clamp(spec.anchorX + (Math.random() - 0.5) * 26, 62, W - 62);
-      const startX = clamp(anchorX + (anchorX < W / 2 ? 36 : -36), 60, W - 60);
-      const startY = 120 + Math.random() * 140;
-      const layers = spec.layers || 1;
-      const enemy = {
-        id: round.nextEnemyId++,
-        kind: spec.kind,
-        name: spec.name || (spec.kind === 'bos' ? 'Bos Layangan' : ''),
-        isBoss: spec.kind === 'bos',
-        bossStyle: spec.bossStyle || 'hawk',
-        palette: pal,
-        x: startX,
-        y: startY,
-        vx: 0,
-        vy: 0,
-        angle: -Math.PI / 2,
-        anchorX,
-        anchorY: GROUND_Y + 14,
-        tautness: 0.55,
-        pulling: false,
-        hp: maxHp,
-        maxHp,
-        layers,
-        maxLayers: layers,
-        speed: arch.speed * (0.94 + Math.random() * 0.12),
-        pullPow: arch.pullPow * (1 + (levelDef.chapter - 1) * 0.05),
-        ulurPow: arch.ulurPow,
-        pullRate: arch.pullRate,
-        scoreVal: arch.score,
-        scale: arch.scale,
-        aiTimer: 0.4 + Math.random() * 0.9,
-        goalX: clamp(120 + Math.random() * 240, 64, W - 64),
-        goalY: clamp(110 + Math.random() * 230, 86, 390),
-        flash: 0,
-        ctrl: { cx: anchorX, cy: 360 },
-        pts: [],
-      };
-      round.enemies.push(enemy);
-      emit('spawn', { enemy });
-    }
-
-    function fillWave() {
-      while (round.enemies.length < levelDef.maxAtOnce && round.nextWaveIdx < levelDef.waves.length) {
-        spawnEnemy(levelDef.waves[round.nextWaveIdx++]);
-      }
-    }
-
-    function shiftWind() {
-      const dir = Math.random() < 0.5 ? -1 : 1;
-      const mag = levelDef.windBase + (Math.random() - 0.35) * levelDef.windRange;
-      round.wind.targetX = clamp(dir * Math.max(26, mag), -155, 155);
-      round.wind.targetY = -28 + Math.random() * 30;
-      round.wind.timer = levelDef.windChangeSec * (0.8 + Math.random() * 0.4);
-      emit('wind', { x: round.wind.targetX, y: round.wind.targetY });
-    }
-
-    function addDriftingKite(fromEnemy, isBossBonus) {
-      const drift = {
-        id: round.nextEnemyId++,
-        x: fromEnemy.x,
-        y: fromEnemy.y,
-        vx: round.wind.x * 0.55 + (Math.random() - 0.5) * 45,
-        vy: -32,
-        angle: fromEnemy.angle,
-        spin: (Math.random() < 0.5 ? -1 : 1) * (1.8 + Math.random() * 1.4),
-        palette: fromEnemy.palette,
-        scale: isBossBonus ? 1.05 : fromEnemy.scale * 0.95,
-        isBoss: Boolean(fromEnemy.isBoss && !isBossBonus),
-        bossStyle: fromEnemy.bossStyle,
-        life: 9.0,
-        bonus: isBossBonus ? 180 : fromEnemy.isBoss ? 280 : 165,
-      };
-      round.drifting.push(drift);
-    }
 
     function triggerBurst() {
       if (round.done || round.charge < 100 || round.burstTimer > 0) return false;
@@ -698,38 +596,8 @@
       if (ctrl.triggerBurst) triggerBurst();
     }
 
-    function computeStars() {
-      if (round.lives >= MAX_LIVES && (round.rebutCount >= 1 || round.timeLeft >= levelDef.timeLimit * 0.42)) {
-        return 3;
-      }
-      if (round.lives >= 2 || round.rebutCount >= 1) return 2;
-      return 1;
-    }
-
-    function finishRound(result, reason) {
-      if (round.done) return;
-      round.done = true;
-      round.result = result;
-      if (result === 'win') {
-        const clearBonus = 340 + round.lives * 130 + Math.min(300, Math.round(round.timeLeft * 3.2));
-        round.score = Math.round(round.score + clearBonus);
-        round.stars = computeStars();
-      } else {
-        round.score = Math.round(round.score);
-        round.stars = 0;
-      }
-      emit('end', {
-        result: round.result,
-        stars: round.stars,
-        score: round.score,
-        reason,
-        rebutCount: round.rebutCount,
-        lives: round.lives,
-        timeLeft: round.timeLeft,
-      });
-    }
-
     function updatePlayer(dt) {
+      if (round.burstTimer > 0) round.burstTimer = Math.max(0, round.burstTimer - dt);
       const p = round.player;
       const c = round.control;
       const burst = round.burstTimer > 0;
@@ -833,9 +701,9 @@
       p.y += p.vy * dt;
 
       // Batas langit
-      if (p.x < SKY_LEFT) { p.x = SKY_LEFT; p.vx = Math.abs(p.vx) * 0.4; }
-      if (p.x > SKY_RIGHT) { p.x = SKY_RIGHT; p.vx = -Math.abs(p.vx) * 0.4; }
-      if (p.y < SKY_TOP) { p.y = SKY_TOP; p.vy = Math.abs(p.vy) * 0.35; }
+      if (p.x < round.left) { p.x = round.left; p.vx = Math.abs(p.vx) * 0.4; }
+      if (p.x > round.right) { p.x = round.right; p.vx = -Math.abs(p.vx) * 0.4; }
+      if (p.y < round.top) { p.y = round.top; p.vy = Math.abs(p.vy) * 0.35; }
       if (p.y > SKY_BOTTOM) { p.y = SKY_BOTTOM; p.vy = -Math.abs(p.vy) * 0.4; }
 
       // Orientasi hidung layangan
@@ -855,8 +723,175 @@
         p.tension = Math.max(0, p.tension - 54 * dt);
       }
 
+      updateString();
+    }
+
+    function updateString() {
+      const p = round.player;
       p.ctrl = computeStringControl(p.anchorX, p.anchorY, p.x, p.y, p.tautness, round.wind.x);
       p.pts = sampleBezierPoints(p.anchorX, p.anchorY, p.ctrl.cx, p.ctrl.cy, p.x, p.y, STRING_SEGS);
+    }
+
+    updateString();
+    return round;
+  }
+
+  /* ---------- Simulasi Ronde Murni (Bisa Diuji di Node) ---------- */
+  function createRound(levelDef, onEvent) {
+    const emit = onEvent || (() => {});
+    const windDir0 = Math.random() < 0.5 ? 1 : -1;
+    const windInitMag = levelDef.windBase;
+
+    const round = createPilot({
+      x: windDir0 * windInitMag,
+      y: -14,
+      targetX: windDir0 * windInitMag,
+      targetY: -14,
+      timer: levelDef.windChangeSec,
+    }, emit);
+    Object.assign(round, {
+      level: levelDef.level,
+      chapter: levelDef.chapter,
+      levelDef,
+      elapsed: 0,
+      timeLeft: levelDef.timeLimit,
+      score: 0,
+      lives: MAX_LIVES,
+      combo: 0,
+      comboTimer: 0,
+      maxCombo: 0,
+      cutCount: 0,
+      totalEnemies: levelDef.waves.length,
+      rebutCount: 0,
+      done: false,
+      result: null,
+      stars: 0,
+      clearGrace: 0,
+      nextWaveIdx: 0,
+      nextEnemyId: 1,
+      clashTickAccum: 0,
+      updrafts: levelDef.updrafts.map((u) => ({ x: u.x, y: u.y, rx: u.rx, ry: u.ry })),
+      storms: levelDef.storms.map((s, idx) => ({
+        x: s.x,
+        y: s.y,
+        r: s.r,
+        phase: idx * 1.9,
+        active: false,
+      })),
+      enemies: [],
+      drifting: [],
+      crossings: [],
+    });
+
+    function spawnEnemy(spec) {
+      const arch = ARCHETYPES[spec.kind] || ARCHETYPES.pemula;
+      const chapScale = 1 + (levelDef.chapter - 1) * 0.08;
+      const maxHp = Math.round((spec.hp || arch.hp) * (spec.kind === 'bos' ? 1 : chapScale));
+      const pal = ENEMY_PALETTES[(round.nextEnemyId - 1 + levelDef.level) % ENEMY_PALETTES.length];
+      const anchorX = clamp(spec.anchorX + (Math.random() - 0.5) * 26, 62, W - 62);
+      const startX = clamp(anchorX + (anchorX < W / 2 ? 36 : -36), 60, W - 60);
+      const startY = 120 + Math.random() * 140;
+      const layers = spec.layers || 1;
+      const enemy = {
+        id: round.nextEnemyId++,
+        kind: spec.kind,
+        name: spec.name || (spec.kind === 'bos' ? 'Bos Layangan' : ''),
+        isBoss: spec.kind === 'bos',
+        bossStyle: spec.bossStyle || 'hawk',
+        palette: pal,
+        x: startX,
+        y: startY,
+        vx: 0,
+        vy: 0,
+        angle: -Math.PI / 2,
+        anchorX,
+        anchorY: GROUND_Y + 14,
+        tautness: 0.55,
+        pulling: false,
+        hp: maxHp,
+        maxHp,
+        layers,
+        maxLayers: layers,
+        speed: arch.speed * (0.94 + Math.random() * 0.12),
+        pullPow: arch.pullPow * (1 + (levelDef.chapter - 1) * 0.05),
+        ulurPow: arch.ulurPow,
+        pullRate: arch.pullRate,
+        scoreVal: arch.score,
+        scale: arch.scale,
+        aiTimer: 0.4 + Math.random() * 0.9,
+        goalX: clamp(120 + Math.random() * 240, 64, W - 64),
+        goalY: clamp(110 + Math.random() * 230, 86, 390),
+        flash: 0,
+        ctrl: { cx: anchorX, cy: 360 },
+        pts: [],
+      };
+      round.enemies.push(enemy);
+      emit('spawn', { enemy });
+    }
+
+    function fillWave() {
+      while (round.enemies.length < levelDef.maxAtOnce && round.nextWaveIdx < levelDef.waves.length) {
+        spawnEnemy(levelDef.waves[round.nextWaveIdx++]);
+      }
+    }
+
+    function shiftWind() {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const mag = levelDef.windBase + (Math.random() - 0.35) * levelDef.windRange;
+      round.wind.targetX = clamp(dir * Math.max(26, mag), -155, 155);
+      round.wind.targetY = -28 + Math.random() * 30;
+      round.wind.timer = levelDef.windChangeSec * (0.8 + Math.random() * 0.4);
+      emit('wind', { x: round.wind.targetX, y: round.wind.targetY });
+    }
+
+    function addDriftingKite(fromEnemy, isBossBonus) {
+      const drift = {
+        id: round.nextEnemyId++,
+        x: fromEnemy.x,
+        y: fromEnemy.y,
+        vx: round.wind.x * 0.55 + (Math.random() - 0.5) * 45,
+        vy: -32,
+        angle: fromEnemy.angle,
+        spin: (Math.random() < 0.5 ? -1 : 1) * (1.8 + Math.random() * 1.4),
+        palette: fromEnemy.palette,
+        scale: isBossBonus ? 1.05 : fromEnemy.scale * 0.95,
+        isBoss: Boolean(fromEnemy.isBoss && !isBossBonus),
+        bossStyle: fromEnemy.bossStyle,
+        life: 9.0,
+        bonus: isBossBonus ? 180 : fromEnemy.isBoss ? 280 : 165,
+      };
+      round.drifting.push(drift);
+    }
+
+    function computeStars() {
+      if (round.lives >= MAX_LIVES && (round.rebutCount >= 1 || round.timeLeft >= levelDef.timeLimit * 0.42)) {
+        return 3;
+      }
+      if (round.lives >= 2 || round.rebutCount >= 1) return 2;
+      return 1;
+    }
+
+    function finishRound(result, reason) {
+      if (round.done) return;
+      round.done = true;
+      round.result = result;
+      if (result === 'win') {
+        const clearBonus = 340 + round.lives * 130 + Math.min(300, Math.round(round.timeLeft * 3.2));
+        round.score = Math.round(round.score + clearBonus);
+        round.stars = computeStars();
+      } else {
+        round.score = Math.round(round.score);
+        round.stars = 0;
+      }
+      emit('end', {
+        result: round.result,
+        stars: round.stars,
+        score: round.score,
+        reason,
+        rebutCount: round.rebutCount,
+        lives: round.lives,
+        timeLeft: round.timeLeft,
+      });
     }
 
     function updateEnemies(dt) {
@@ -1089,7 +1124,6 @@
       round.elapsed += dt;
       round.timeLeft = Math.max(0, round.timeLeft - dt);
 
-      if (round.burstTimer > 0) round.burstTimer = Math.max(0, round.burstTimer - dt);
       if (round.comboTimer > 0) {
         round.comboTimer -= dt;
         if (round.comboTimer <= 0) round.combo = 0;
@@ -1108,7 +1142,7 @@
         s.active = Math.sin(s.phase) > 0.42;
       }
 
-      updatePlayer(dt);
+      round.updatePlayer(dt);
       updateEnemies(dt);
       resolveStringClashes(dt);
       if (round.done) return;
@@ -1136,31 +1170,246 @@
 
     // Isi gelombang awal
     fillWave();
-    round.player.ctrl = computeStringControl(
-      round.player.anchorX,
-      round.player.anchorY,
-      round.player.x,
-      round.player.y,
-      round.player.tautness,
-      round.wind.x
-    );
-    round.player.pts = sampleBezierPoints(
-      round.player.anchorX,
-      round.player.anchorY,
-      round.player.ctrl.cx,
-      round.player.ctrl.cy,
-      round.player.x,
-      round.player.y,
-      STRING_SEGS
-    );
-
-    round.setControl = setControl;
-    round.triggerBurst = triggerBurst;
     round.update = update;
     return round;
   }
 
+  /* ---------- Duel gelasan. Kedua pihak memakai satu angin dan satu titik silang. ---------- */
+  function createDuelAi(skill, seed) {
+    const random = makeRandom(seed ^ 0x91e10da5);
+    const hard = skill === 'hard';
+    const easy = skill === 'easy';
+    let think = 0;
+    let cool = false;
+    let sweep = 1;
+    return (dt, pilot, opponent, crossing) => {
+      think -= dt;
+      if (think > 0) return;
+      think = (easy ? 0.68 : hard ? 0.1 : 0.29) * (0.8 + random() * 0.4);
+      const p = pilot.player;
+      if (p.tension > (easy ? 91 : hard ? 66 : 77)) cool = true;
+      if (p.tension < 32) cool = false;
+      if (crossing && Math.abs(p.y - opponent.y) > 58) sweep = p.y < opponent.y ? 1 : -1;
+      const lead = hard ? 0.3 : easy ? 0 : 0.13;
+      const error = (random() - 0.5) * (easy ? 180 : hard ? 16 : 70);
+      // Jangkar AI ada di kanan. Terbang ke kiri lawan, lalu sapu naik-turun saat bersilang.
+      const x = opponent.x + opponent.vx * lead - (easy ? 52 : 108) + error;
+      const y = opponent.y + opponent.vy * lead + (crossing ? sweep * 86 : -16) + error;
+      pilot.setControl({
+        hasTarget: true,
+        targetX: clamp(x, SKY_LEFT, SKY_RIGHT),
+        targetY: clamp(y, SKY_TOP, SKY_BOTTOM),
+        pull: !cool && (hard || random() < (easy ? 0.5 : 0.84)),
+        triggerBurst: crossing && pilot.charge >= 100 && (!easy || random() < 0.25),
+      });
+    };
+  }
+
+  function cuttingPower(pilot, opponent) {
+    const p = pilot.player;
+    if (!p.pulling) return 0;
+    const speed = Math.min(1, Math.hypot(p.vx, p.vy) / 145);
+    return 10 + 12 * speed + (p.snapTimer > 0 ? 6 : 0) +
+      (p.y + 20 < opponent.y ? 4 : 0) + (pilot.burstTimer > 0 ? 20 : 0);
+  }
+
+  function createDuel({ seed, skill }, net, emit, finish) {
+    const online = Boolean(net && net.active);
+    const guest = online && !net.first;
+    const local = guest ? 1 : 0;
+    const ai = online ? null : createDuelAi(skill, seed);
+    const random = makeRandom(seed);
+    const wind = { x: random() < 0.5 ? -54 : 54, y: -14 };
+    let windTarget = wind.x;
+    let windTimer = 4;
+    const pilots = [0, 1].map((i) => {
+      const pilot = createPilot(wind, i === local ? emit : () => {}, i ? 360 : 120, i ? 312 : 168, 275);
+      // Sisakan jalur silang di luar sisi bertahan agar sudut tidak kebal serangan.
+      if (i === 0) pilot.left += 56;
+      else pilot.right -= 56;
+      pilot.top = 82;
+      Object.assign(pilot.player, {
+        id: i + 1, hp: 100, maxHp: 100, invuln: 0, palette: ENEMY_PALETTES[4],
+      });
+      return pilot;
+    });
+    const me = pilots[local];
+    const foe = pilots[1 - local];
+    let tick = 0;
+    let inputTick = 0;
+    let waiting = online && !guest;
+    let sendTimer = 0;
+    let burstRequested = false;
+    let clashTimer = 0;
+    let finalFrame = null;
+    const duel = {
+      duel: true, done: false, wind, player: me.player, enemies: [foe.player],
+      updrafts: [], storms: [], drifting: [], crossings: [],
+      get charge() { return me.charge; },
+      get burstTimer() { return me.burstTimer; },
+      get foeBurst() { return foe.burstTimer > 0; },
+      setControl: me.setControl, update, receive,
+      triggerBurst() { if (!duel.done && me.charge >= 100) burstRequested = true; },
+      pause() {
+        burstRequested = false;
+        waiting = online && !guest;
+      },
+    };
+
+    function clash(dt, edge) {
+      const hit = findStringCrossing(pilots[0].player.pts, pilots[1].player.pts);
+      duel.crossings.length = 0;
+      if (!hit) {
+        clashTimer = 0;
+        return 0;
+      }
+      // Hitung kedua serangan lebih dulu. Dua benang bisa putus pada langkah yang sama.
+      if (!guest) {
+        const power = pilots.map((pilot, i) => cuttingPower(pilot, pilots[1 - i].player));
+        edge = Math.sign(power[0] - power[1]);
+        pilots.forEach((pilot, i) => {
+          const p = pilot.player;
+          const incoming = power[1 - i];
+          p.hp = Math.max(0, p.hp - incoming * dt);
+          if (p.pulling && pilot.burstTimer <= 0) {
+            p.tension = Math.min(100, p.tension + (incoming > power[i] ? 13 : 7) * dt);
+            if (p.tension >= 100) p.hp = 0;
+          }
+          if (pilot.burstTimer <= 0 && (power[i] || incoming)) {
+            pilot.charge = Math.min(100, pilot.charge + 18 * dt);
+          }
+        });
+      }
+      hit.winning = guest ? edge < 0 : edge > 0;
+      duel.crossings.push(hit);
+      clashTimer -= dt;
+      if (clashTimer <= 0 && (me.player.pulling || foe.player.pulling)) {
+        emit('clash', { ...hit, burst: me.burstTimer > 0 });
+        clashTimer = 0.18;
+      }
+      return edge;
+    }
+
+    function advance(dt) {
+      if (ai) ai(dt, foe, me.player, duel.crossings.length > 0);
+      if (burstRequested) me.triggerBurst();
+      burstRequested = false;
+      windTimer -= dt;
+      if (windTimer <= 0) {
+        windTarget = -Math.sign(windTarget) * (34 + random() * 54);
+        windTimer = 3 + random() * 3;
+      }
+      wind.x = lerp(wind.x, windTarget, Math.min(1, dt * 1.4));
+      for (const pilot of pilots) pilot.updatePlayer(dt);
+      return clash(dt);
+    }
+
+    function snapshot(edge) {
+      const kites = pilots.map(({ player: p, charge, burstTimer }) => ({
+        x: p.x, y: p.y, angle: p.angle, pulling: p.pulling, tautness: p.tautness,
+        tension: p.tension, hp: p.hp, charge, burstTimer,
+      }));
+      return { seed, tick, wind: wind.x, edge, kites };
+    }
+
+    const within = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
+    function validKite(k) {
+      return k && within(k.x, SKY_LEFT, SKY_RIGHT) && within(k.y, SKY_TOP, SKY_BOTTOM) &&
+        Number.isFinite(k.angle) && typeof k.pulling === 'boolean' && within(k.tautness, 0, 1) &&
+        within(k.tension, 0, 100) && within(k.hp, 0, 100) && within(k.charge, 0, 100) &&
+        within(k.burstTimer, 0, 2.4);
+    }
+
+    function display(frame) {
+      const dt = (frame.tick - tick) / 60;
+      tick = frame.tick;
+      wind.x = frame.wind;
+      frame.kites.forEach((k, i) => {
+        const pilot = pilots[i];
+        if (i === local) {
+          if (k.pulling && !pilot.player.pulling) emit('pull', k);
+          if (k.burstTimer && !pilot.burstTimer) emit('burst', k);
+        }
+        const { x, y, angle, pulling, tautness, tension, hp } = k;
+        Object.assign(pilot.player, { x, y, angle, pulling, tautness, tension, hp });
+        pilot.burstTimer = k.burstTimer;
+        pilot.charge = k.charge;
+        pilot.updateString();
+      });
+      clash(dt, frame.edge);
+    }
+
+    // Sisi pertama hanya menerima kendali. Sisi kedua hanya menampilkan keadaan dari sisi pertama.
+    function receive(data, final) {
+      if (!online || duel.done || finalFrame || !data || data.seed !== seed ||
+          !Number.isSafeInteger(data.tick) || data.tick <= (guest ? tick : inputTick)) return;
+      if (!guest) {
+        const c = data.input;
+        if (final || !c || !within(c.dirX, -1, 1) || !within(c.dirY, -1, 1) ||
+            !within(c.targetX, SKY_LEFT, SKY_RIGHT) || !within(c.targetY, SKY_TOP, SKY_BOTTOM) ||
+            typeof c.hasTarget !== 'boolean' || typeof c.pull !== 'boolean' || typeof c.triggerBurst !== 'boolean') return;
+        inputTick = data.tick;
+        waiting = false;
+        foe.setControl(c);
+        return;
+      }
+      if (!Array.isArray(data.kites) || data.kites.length !== 2 || !data.kites.every(validKite) ||
+          !within(data.wind, -100, 100) || ![-1, 0, 1].includes(data.edge) ||
+          final !== data.kites.some(k => k.hp === 0)) return;
+      // shell.finish hanya berlaku saat bermain. Simpan hasil jika paket tiba sewaktu jeda.
+      if (final) finalFrame = data;
+      else display(data);
+    }
+
+    function end() {
+      duel.done = true;
+      const draw = !me.player.hp && !foe.player.hp;
+      const won = me.player.hp > 0;
+      const broken = won ? foe.player : me.player;
+      finish({
+        result: draw ? 'draw' : won ? 'win' : 'lose',
+        title: draw ? 'Seri!' : won ? 'Kamu menang!' : 'Kamu kalah',
+        message: draw ? 'Kedua benang putus bersamaan.' :
+          (won ? 'Benang lawan' : 'Benangmu') + (broken.tension >= 100 ? ' putus karena terlalu tegang.' : ' terpotong.'),
+      });
+    }
+
+    function update(dt) {
+      if (duel.done) return;
+      if (finalFrame) {
+        display(finalFrame);
+        end();
+        return;
+      }
+      sendTimer += dt;
+      const send = sendTimer >= 1 / 30;
+      if (send) sendTimer = 0;
+      if (guest) {
+        if (send) {
+          const sent = net.send({ seed, tick: ++inputTick, input: { ...me.control, triggerBurst: burstRequested } });
+          if (sent !== false) burstRequested = false;
+        }
+        return;
+      }
+      if (waiting) return;
+      tick++;
+      const edge = advance(dt);
+      if (!me.player.hp || !foe.player.hp) {
+        if (online) net.publish(snapshot(edge));
+        end();
+      } else if (online && send) {
+        net.send(snapshot(edge));
+      }
+    }
+
+    return duel;
+  }
+
   /* ---------- Antarmuka ---------- */
+  if (typeof window === 'undefined' && typeof module === 'object') {
+    module.exports = { createDuel, SKY_LEFT, SKY_RIGHT, SKY_TOP, SKY_BOTTOM };
+    return;
+  }
   if (typeof window === 'undefined' || !window.Supis || !window.Supis.mount) return;
 
   const Supis = window.Supis;
@@ -1179,16 +1428,7 @@
   }
 
   // PRNG terpisah khusus partikel & hiasan visual agar tidak mengganggu urutan Math.random() milik gameplay/battle
-  function makeFxRand(seed) {
-    let a = seed >>> 0;
-    return function () {
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const fxRand = makeFxRand(0x9a37b1d5);
+  const fxRand = makeRandom(0x9a37b1d5);
 
   // Tombol kontrol bawah kanvas (sasaran sentuh >= 52px logis)
   const BTN_ULUR  = { x: 12,  y: 614, w: 132, h: 52 };
@@ -1391,14 +1631,25 @@
       text: 'Tarik untuk memotong, Ulur ikuti angin, rebut layangan putus!',
     },
     campaign,
-    onStart({ level }) {
-      startLevel(level);
+    onStart({ level } = {}) {
+      if (shell.duel && shell.duel.active) {
+        activeSkin = skins.data('layang-raja');
+        resetFx();
+        round = createDuel(shell.duel, shell.net, handleEvent, (end) => {
+          sound.play(end.result === 'win' ? 'layang-putus' : 'layang-snap');
+          shell.finish(end);
+        });
+        ensureBackdropCache(1);
+      } else {
+        startLevel(level);
+      }
     },
     onReady() {
-      previewLevel(shell.level);
+      if (!shell.duel || !shell.duel.active) previewLevel(shell.level);
     },
     onPause() {
       clearPointers();
+      if (round && round.duel) round.pause();
     },
     onResume() {},
   });
@@ -1406,6 +1657,11 @@
   const view = Supis.canvas(shell.stage, W, H, 'Arena Layang Raja');
   const { canvas, ctx } = view;
   canvas.style.touchAction = 'none';
+
+  if (shell.net && shell.net.onData) {
+    shell.net.onData((data) => { if (round && round.duel) round.receive(data, false); });
+    shell.net.listen((data) => { if (round && round.duel) round.receive(data, true); });
+  }
 
   function clearPointers() {
     skyPointers.clear();
@@ -1423,7 +1679,7 @@
   }
 
   function syncHud() {
-    if (!round) return;
+    if (!round || round.duel) return;
     shell.setHud('level', round.level + '/' + campaign.length);
     shell.setHud('score', Math.round(round.score));
     shell.setHud('target', round.cutCount + '/' + round.totalEnemies);
@@ -1942,7 +2198,7 @@
     ctx.restore();
 
     // Bilah ketahanan benang lawan (langsung terbaca di layar!)
-    if (!isDrifting) {
+    if (!isDrifting && !round.duel) {
       const bw = e.isBoss ? 68 : 42;
       const bh = e.isBoss ? 7 : 5;
       const bx = e.x - bw / 2;
@@ -1997,8 +2253,64 @@
     ctx.restore();
   }
 
+  function drawDuelStatus() {
+    const p = round.player;
+    const e = round.enemies[0];
+    const mine = '#7efce8';
+    const theirs = '#fda4af';
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 14px Lexend, sans-serif';
+    function panel(x, y, w, h) {
+      roundRect(ctx, x, y, w, h, 9);
+      ctx.fillStyle = 'rgba(18, 15, 38, 0.9)';
+      ctx.fill();
+    }
+    function meter(x, y, width, percent, color) {
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(x, y, width, 7);
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width * percent / 100, 7);
+    }
+    function side(kite, x, label, color) {
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.fillText(label, x, 21);
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.ceil(kite.hp) + '%', x + 152, 21);
+      meter(x, 33, 152, kite.hp, color);
+      // Pertahankan penanda di dalam kanvas saat layangan mencapai tepi.
+      const tx = clamp(kite.x, 36, W - 36);
+      const ty = kite.y < 98 ? kite.y + 36 : kite.y - 36;
+      panel(tx - 32, ty - 10, 64, 20);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = color;
+      ctx.fillText(label, tx, ty);
+    }
+    panel(8, 6, W - 16, 44);
+    side(e, 308, 'LAWAN', theirs);
+    side(p, 20, 'KAMU', mine);
+    ctx.fillStyle = '#ffebc2';
+    ctx.fillText('ANGIN', W / 2, 20);
+    ctx.fillText(round.wind.x >= 0 ? '→ ' + Math.round(round.wind.x) : Math.round(-round.wind.x) + ' ←', W / 2, 37);
+
+    panel(12, 568, W - 24, 38);
+    const danger = p.tension >= 75;
+    ctx.fillStyle = danger ? '#ff8585' : '#fff7e6';
+    ctx.fillText('TEGANG ' + Math.floor(p.tension) + '%', 88, 581);
+    meter(24, 592, 128, p.tension, danger ? '#ff7070' : '#ffd166');
+    const cue = danger ? 'Ulur agar benang tidak putus!' :
+      round.foeBurst ? 'Lawan pakai Betot Kilat!' :
+      !round.crossings.length ? 'Silangkan benang, lalu tarik!' :
+      round.charge >= 100 ? 'Betot Kilat siap!' :
+      p.pulling ? 'Geser untuk memotong lebih cepat!' : 'Tarik sekarang!';
+    ctx.fillText(cue, 310, 588, 294);
+    ctx.restore();
+  }
+
   function drawTopBar(time) {
     if (!round) return;
+    if (round.duel) return drawDuelStatus();
     ctx.save();
     roundRect(ctx, 8, 6, W - 16, 44, 12);
     ctx.fillStyle = 'rgba(18, 15, 38, 0.78)';
@@ -2310,7 +2622,8 @@
       for (let i = 0; i < round.enemies.length; i++) {
         const e = round.enemies[i];
         ctx.save();
-        ctx.strokeStyle = e.pulling ? '#ffe4e6' : 'rgba(255, 240, 240, 0.65)';
+        ctx.strokeStyle = round.duel ? (round.foeBurst ? '#fde047' : '#fda4af') :
+          e.pulling ? '#ffe4e6' : 'rgba(255, 240, 240, 0.65)';
         ctx.lineWidth = e.isBoss ? 2.4 : e.pulling ? 2.0 : 1.5;
         ctx.beginPath();
         ctx.moveTo(e.anchorX, e.anchorY);
@@ -2514,7 +2827,7 @@
   });
 
   function applyHumanInput() {
-    if (!round || Supis.bot) return;
+    if (!round || (Supis.bot && !round.duel)) return;
     let dx = 0;
     let dy = 0;
     if (shell.keys.has('ArrowLeft') || shell.keys.has('KeyA')) dx -= 1;
@@ -2605,7 +2918,7 @@
   let brain = {};
   if (Supis.bot) {
     shell.bot((dt, ai) => {
-      if (!round || round.done) return;
+      if (!round || round.done || round.duel) return;
       if (brain.round !== round) {
         brain = {
           round,

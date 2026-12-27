@@ -30,12 +30,27 @@
       goal:places[chapter]+'. '+(boss?'Final sampai 9 poin. Jurus: '+(chapter===4?'semuanya':moves[chapter]):styles[kind].label+'. Lemah di '+(weak<0?'kiri':'kanan'))+'.'};
   });
   const won=(a,b,limit)=>a>=limit&&a-b>=2||a>=limit+2;
+  const winner=(d,a,b)=>d.duel?a>=d.limit&&a-b>=2:won(a,b,d.limit);
   const serverOf=(us,them,limit)=>{
     const n=us+them;
     return (n<2*(limit-1)?Math.floor(n/2)%2:n%2)?'them':'us';
   };
-  function match(level){
-    const def=campaign[level-1];
+  const match=level=>createMatch(campaign[level-1]);
+  const opponents={
+    easy:{style:styles.tahan,attack:5,move:1.35,err:.16,pace:.76},
+    medium:{style:styles.lari,attack:23,move:1.98,err:.08,pace:.88},
+    hard:{style:styles.serang,attack:44,move:2.36,err:.025,pace:1}
+  };
+  function duelMatch({skill,seed},net){
+    const g=createMatch({duel:true,boss:false,chapter:0,limit:11,weak:1,name:net.active?'Teman':'AI',
+      ...(net.active?{pace:.86,move:2.8}:opponents[skill]||opponents.medium)});
+    if(net.active){
+      g.peer={seed,guest:!net.first,frame:0,lastSend:-Infinity,events:[],history:[]};
+      if(!net.first){g.phase='toss';g.server='them';g.ball.x*=-1;g.ball.z*=-1;}
+    }
+    return g;
+  }
+  function createMatch(def){
     const g={def,us:0,them:0,phase:'serve',server:'us',time:0,rally:0,best:0,heat:0,score:0,perfect:0,stars:0,outcome:null,
       ball:{x:.22,y:.26,z:1.6,vx:0,vy:0,vz:0,ax:0,g:G,top:0,side:0,by:null},
       foe:{x:0,goal:0,wait:0,shots:0,call:-1,swing:9,reached:true},habit:0,queue:null,events:[]};
@@ -50,7 +65,7 @@
     const s=g.server==='us'?1:-1;
     Object.assign(g.ball,{x:.22*s,y:.26,z:1.6*s,vx:0,vy:0,vz:0,ax:0,g:G,top:0,side:0,by:null,since:0,bounced:false,dead:false,net:false,next:null,fog:false,smash:false});
   }
-  const matchPoint=g=>won(g.us+1,g.them,g.def.limit)||won(g.them+1,g.us,g.def.limit);
+  const matchPoint=g=>winner(g.def,g.us+1,g.them)||winner(g.def,g.them+1,g.us);
   // Kecepatan awal supaya bola jatuh tepat di sasaran. Waktu ditambah sampai bola melewati net.
   function solve(b,tx,tz,time,top,side,clear=true){
     const gy=G*(1+.36*top),ax=side*2.3;
@@ -105,8 +120,8 @@
     const us=side==='us';
     g[side]++;
     g.best=Math.max(g.best,g.rally);
-    if(us)g.score+=150+Math.min(16,g.rally)*12;
-    g.outcome={side,reason,rally:g.rally,last:won(g[side],g[us?'them':'us'],g.def.limit)};
+    if(us&&!g.def.duel)g.score+=150+Math.min(16,g.rally)*12;
+    g.outcome={side,reason,rally:g.rally,last:winner(g.def,g[side],g[us?'them':'us'])};
     g.phase='point';g.time=0;g.queue=null;
     g.events.push({type:'point',side,reason});
   }
@@ -118,11 +133,15 @@
     if(fail==='lebar')x=(Math.sign(x)||1)*(W+.17);
     const t=solve(b,x,z,time,top,side);
     if(fail==='net')drop(b);
-    if(by==='us'){
+    if(g.peer){
+      g.contact=predict(b);
+      g.foe.plan=by==='us'?g.contact:null;
+      g.foe.goal=g.foe.plan?.x||0;
+    }else if(by==='us'){
       g.contact=null;
       const p=predict(b);
       g.foe.goal=p?p.x:g.foe.x;g.foe.plan=p;
-      g.foe.wait=.3-g.def.level*.0034;
+      g.foe.wait=.3-(g.def.attack||g.def.level)*.0034;
       g.habit=g.habit*.7+x*.3;
     }else g.contact=predict(b);
     return t;
@@ -136,46 +155,46 @@
     g.events.push({type:'hit',by,x:b.x,y:b.y,z:b.z,q:1,serve:true,top:shot.top,side:shot.side,power:shot.power});
   }
   // Nilai waktu pukul 0 sampai 1.
-  function timing(b,level=1){
-    const d=b.since-b.ideal,half=(d<0?Math.max(.2,b.ideal):.25)*(1.06-level*.005);
+  function timing(b,level=1,lag=0){
+    const d=b.since-b.ideal-lag,half=(d<0?Math.max(.2,b.ideal):.25)*(1.06-level*.005);
     return clamp(1-Math.pow(Math.abs(d)/half,1.55),0,1);
   }
-  function strike(g,shot,q,rand){
+  function strike(g,shot,q,rand,by){
     const b=g.ball,smash=b.y>.5&&shot.power>.55&&shot.top>=0;
     const clash=b.top*shot.top<-.05?Math.min(1,Math.abs(b.top*shot.top)*2.4):0;
     const read=Math.abs(b.top)>.15&&b.top*shot.top>.02&&q>.5;
     const x=clamp(shot.x*.67+b.side*.3*(1-q*.75),-W-.1,W+.1);
-    const risk=(1-q)*.62+Math.max(0,shot.power-.62)*.42+clash*(1.02-q)*.95+g.heat*.07+g.def.level*.0037-(smash?.2:0)-.27;
+    const risk=(1-q)*.62+Math.max(0,shot.power-.62)*.42+clash*(1.02-q)*.95+g.heat*.07+(g.def.level||0)*.0037-(smash?.2:0)-.27;
     const fail=rand()<risk?(clash&&b.top<0?'net':shot.power>.72?'panjang':rand()<.55?'net':'lebar'):null;
     const time=smash?.3:.66-.29*shot.power+(shot.top<0?.08:0)+(1-q)*.07;
     const deep=shot.top<0?.36+.5*shot.power:.62+.54*shot.power;
     g.rally++;g.heat=Math.min(1,g.rally/16);
-    g.score+=q>.8?30:10;
-    if(q>.8)g.perfect++;
+    if(!g.def.duel){g.score+=q>.8?30:10;if(q>.8)g.perfect++;}
     const at={x:b.x,y:b.y,z:b.z};
     b.smash=smash;b.speed=clamp((.66-time)/.36,0,1);
-    release(g,'us',{x,z:-deep},time,shot.top,shot.side,fail);
-    g.events.push({type:'hit',by:'us',...at,q,smash,read,clash:clash>.2&&q>.5&&!fail,late:shot.late,top:shot.top,side:shot.side,power:shot.power});
+    release(g,by,{x,z:by==='us'?-deep:deep},time,shot.top,shot.side,fail);
+    g.events.push({type:'hit',by,...at,q,smash,read,clash:clash>.2&&q>.5&&!fail,late:shot.late,top:shot.top,side:shot.side,power:shot.power});
   }
   /* Masukan pemain. Pukulan yang terlalu dini disimpan sebentar supaya pemula tetap mengenai bola. */
-  function swing(g,shot,rand){
-    const b=g.ball;
-    shot={x:clamp(shot.x,-1,1),power:clamp(shot.power,0,1),top:clamp(shot.top,-1,1),side:clamp(shot.side,-1,1)};
-    if(g.phase==='serve'){serve(g,'us',{...shot,x:shot.x*.6});return 'servis';}
-    if(g.phase!=='rally'||b.by!=='them'||g.queue)return 'tunggu';
-    if(!b.bounced||b.z<0){
+  function swing(g,shot,rand,by='us',lag=0){
+    const b=g.ball,s=by==='us'?1:-1;
+    if(by==='them'&&!g.peer)return 'tunggu';
+    shot={x:s*clamp(shot.x,-1,1),power:clamp(shot.power,0,1),top:clamp(shot.top,-1,1),side:s*clamp(shot.side,-1,1)};
+    if(g.phase===(by==='us'?'serve':'toss')){serve(g,by,{...shot,x:shot.x*.6});return 'servis';}
+    if(g.phase!=='rally'||b.by===by||g.queue)return 'tunggu';
+    if(!b.bounced||b.z*s<0){
       const p=g.contact;
       if(!p||b.next)return 'cepat';
       const left=untilIdeal(g);
       if(left>p.ideal+.26)return 'cepat';
-      g.queue={shot,q:.3};
+      g.queue={shot,q:.3,by};
       return 'cepat-kena';
     }
-    const q=timing(b,g.def.level);
-    if(b.since>b.ideal&&q<=.02)return 'telat';
-    if(b.since<.06){g.queue={shot,q:.42};return 'cepat-kena';}
-    shot.late=b.since>b.ideal;
-    strike(g,shot,q,rand);
+    const q=timing(b,g.def.level,lag);
+    if(b.since-lag>b.ideal&&q<=.02)return 'telat';
+    if(b.since<.06){g.queue={shot,q:.42,by};return 'cepat-kena';}
+    shot.late=b.since-lag>b.ideal;
+    strike(g,shot,q,rand,by);
     return 'kena';
   }
   function untilIdeal(g){
@@ -188,13 +207,13 @@
     f.shots++;
     if(f.call>=0){kind=f.call;f.call=-1;}
     let top=0,side=0;
-    const r=rand(),spin=s.spin,strong=.45+d.level*.011;
-    const open=d.level>=3;
+    const attack=d.attack||d.level,r=rand(),spin=s.spin,strong=.45+attack*.011;
+    const open=attack>=3;
     if(open&&r<spin[0])top=strong;
     else if(open&&r<spin[0]+spin[1])top=-strong;
-    else if(d.level>=6&&r<spin[0]+spin[1]+spin[2])side=(rand()<.5?-1:1)*strong;
-    let power=clamp((s.power+d.level*.0085)*(.65+.35*rand()),0,.95);
-    let spread=.34+d.level*.0055,time=.68-.27*power;
+    else if(attack>=6&&r<spin[0]+spin[1]+spin[2])side=(rand()<.5?-1:1)*strong;
+    let power=clamp((s.power+attack*.0085)*(.65+.35*rand()),0,.95);
+    let spread=.34+attack*.0055,time=.68-.27*power;
     const lob=kind===0||!serving&&(quality<.42||rand()<s.lob);
     if(lob){time=kind===0?1.12:.92;top=side=0;spread=.35;}
     if(kind===1){side=(rand()<.5?-1:1)*1.25;top=0;time=.6;}
@@ -230,16 +249,23 @@
       g.events.push({type:'call',move:f.call});
     }
   }
-  function advance(g,dt,rand){
+  // Laiknya bet sendiri, avatar lawan mengikuti titik pukul. Gerak ini
+  // tidak pernah membalas bola milik teman.
+  function moveFoe(g,dt){
     const b=g.ball,f=g.foe;
-    g.time+=dt;f.swing+=dt;
+    f.swing+=dt;
     f.wait-=dt;
     if(f.wait<=0){
       const v=g.def.move*(b.by==='us'?1:.8)*dt;
       f.x+=clamp(f.goal-f.x,-v,v);
     }
+  }
+  function advance(g,dt,rand){
+    const b=g.ball,f=g.foe;
+    g.time+=dt;
+    moveFoe(g,dt);
     if(g.phase==='toss'){
-      if(g.time>1.05){
+      if(!g.peer&&g.time>1.05){
         const s=foeShot(g,rand,1,true);
         serve(g,'them',{x:s.target.x*.8,power:s.power,top:s.top*.8,side:s.side*.8});
         f.swing=0;f.goal=0;
@@ -248,9 +274,11 @@
     }
     if(g.phase==='point'&&g.time>1.5){
       if(g.outcome.last){
-        const lost=g.them/g.def.limit;
-        g.stars=g.us>g.them?lost<=.3?3:lost<=.6?2:1:0;
-        g.score+=g.stars*120;
+        if(!g.def.duel){
+          const lost=g.them/g.def.limit;
+          g.stars=g.us>g.them?lost<=.3?3:lost<=.6?2:1:0;
+          g.score+=g.stars*120;
+        }
         g.phase='end';
       }else setup(g);
       return;
@@ -286,15 +314,65 @@
       if(g.phase==='rally')award(g,b.bounced?b.by:other,b.bounced?(b.by==='us'?(b.dead?'Tak terjangkau':'Bola masuk'):'Bola lolos'):b.net?'Kena net':'Keluar meja');
     }
     if(g.phase!=='rally')return;
-    if(b.by==='us'&&b.bounced&&b.z<0&&!b.dead&&b.since>=b.ideal){foeStrike(g,rand);return;}
-    if(b.by==='them'&&b.bounced&&b.z>0&&g.queue&&b.since>=.07){
+    if(!g.peer&&b.by==='us'&&b.bounced&&b.z<0&&!b.dead&&b.since>=b.ideal){foeStrike(g,rand);return;}
+    if(g.queue&&g.queue.by===other&&b.bounced&&b.z*own<0&&b.since>=.07){
       const q=g.queue;g.queue=null;
-      strike(g,q.shot,q.q,rand);
+      strike(g,q.shot,q.q,rand,q.by);
     }
   }
   const pace=g=>g.def.pace*(1+.2*g.heat);
+  // Hanya kursi pertama mengubah bola dan memberikan poin. Pukulan teman
+  // merujuk gambar yang ia lihat, bukan jam atau posisi buatan pengirim.
+  const opposite=side=>side==='us'?'them':side==='them'?'us':null;
+  function snapshot(g){
+    const {peer,phase,us,them,time,rally,best,heat,server,outcome,contact,ball}=g;
+    const frame=++peer.frame;
+    peer.history.push({frame,phase,point:us+them,rally,time});
+    if(peer.history.length>12)peer.history.shift();
+    return {seed:peer.seed,frame,phase,us,them,time,rally,best,heat,server,outcome,contact,
+      ball:{...ball,next:Boolean(ball.next)},queued:g.queue?.by==='them',events:peer.events.splice(0)};
+  }
+  function receive(g,data,final=false,rand=Math.random){
+    const peer=g?.peer;
+    if(!peer||!data||data.seed!==peer.seed||g.phase==='end')return;
+    if(!peer.guest){
+      const shot=data.input,seen=peer.history.find(s=>s.frame===data.frame);
+      if(final||!shot||![shot.x,shot.power,shot.top,shot.side].every(Number.isFinite)||
+        !seen||seen.phase!==g.phase||seen.point!==g.us+g.them||seen.rally!==g.rally)return;
+      // Beri toleransi untuk latensi tanpa memundurkan bola atau poin.
+      const result=swing(g,shot,rand,'them',clamp(g.time-seen.time,0,.12));
+      if(result==='cepat'||result==='telat')peer.events.push({type:'miss',result});
+      return;
+    }
+    const {frame,phase,us,them,time,rally,best,heat,server,outcome,contact,ball,queued,events}=data;
+    if(!Number.isSafeInteger(frame)||frame<=peer.frame||![us,them,rally,best].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      !(final?phase==='end':['serve','toss','rally','point'].includes(phase))||!opposite(server)||
+      (phase==='point'||final)&&!opposite(outcome?.side)||
+      final&&(!winner(g.def,Math.max(us,them),Math.min(us,them))||outcome.side!==(us>them?'us':'them'))||
+      !ball||![time,heat,ball.x,ball.y,ball.z,ball.vx,ball.vy,ball.vz,ball.since,ball.top,ball.side,ball.ax].every(Number.isFinite)||
+      contact&&![contact.x,contact.y,contact.z,contact.t,contact.ideal].every(Number.isFinite)||!Array.isArray(events))return;
+    peer.frame=frame;
+    if(phase!=='toss'&&!(phase==='rally'&&ball.by==='us'&&!queued))peer.pending=null;
+    g.us=them;g.them=us;g.phase=phase==='serve'?'toss':phase==='toss'?'serve':phase;
+    g.time=time;g.rally=rally;g.best=best;g.heat=heat;g.server=opposite(server);
+    g.queue=queued;g.outcome=outcome&&{...outcome,side:opposite(outcome.side),reason:mirrorReason(outcome.reason)};
+    // Meja diputar 180 derajat. Putaran samping berbalik, putaran atas tetap.
+    g.ball={...ball,x:-ball.x,z:-ball.z,vx:-ball.vx,vz:-ball.vz,ax:-ball.ax,side:-ball.side,by:opposite(ball.by)};
+    g.contact=contact&&{...contact,x:-contact.x,z:-contact.z};
+    g.foe.plan=g.ball.by==='us'?g.contact:null;
+    g.foe.goal=g.foe.plan?.x||0;
+    for(const e of events){
+      if(!e||!['hit','bounce','net','point','miss'].includes(e.type))continue;
+      if(e.type==='hit'&&![e.x,e.y,e.z,e.power,e.top,e.side].every(Number.isFinite))continue;
+      if(e.type==='bounce'&&![e.x,e.z,e.top,e.side].every(Number.isFinite))continue;
+      if(e.type==='net'&&!Number.isFinite(e.x))continue;
+      if(e.type==='point'&&(!outcome||e.side!==outcome.side))continue;
+      g.events.push({...e,x:-e.x,z:-e.z,by:opposite(e.by),side:e.type==='point'?opposite(e.side):-e.side});
+    }
+  }
+  const mirrorReason=reason=>reason==='Bola lolos'?'Bola masuk':reason==='Bola masuk'?'Bola lolos':reason;
   if(typeof window==='undefined'){
-    module.exports={campaign,match,setup,swing,advance,won,serverOf,matchPoint,predict,solve,untilIdeal,timing,pace,award,W,L,NET};
+    module.exports={campaign,match,duelMatch,setup,swing,advance,won,serverOf,matchPoint,predict,solve,untilIdeal,timing,pace,award,snapshot,receive,W,L,NET};
     return;
   }
   /* ---------- Halaman ---------- */
@@ -303,8 +381,13 @@
   const shell=S.mount({id:ID,campaign,pausable:true,
     hud:[{id:'level',label:'Lawan',value:'1/50'},{id:'points',label:'Poin',value:'0 : 0'},{id:'score',label:'Skor',value:0}],
     intro:{title:'Tenis Meja',text:'Usap saat dua lingkaran bertemu.'},
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause(){drag=null;}
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level,shell.duel),onPause(){
+      drag=null;
+      if(g.peer){g.peer.pending=null;g.peer.history.length=0;}
+    }
   });
+  shell.net?.onData?.(data=>receive(g,data));
+  shell.net?.listen(data=>receive(g,data,true));
   let renderer;
   try{renderer=new T.WebGLRenderer({antialias:devicePixelRatio<2,powerPreference:'high-performance'});}
   catch{shell.stage.textContent='WebGL tidak tersedia. Aktifkan akselerasi grafis di peramban.';return;}
@@ -764,7 +847,7 @@
   }
   document.addEventListener('supis:skin',()=>{if(g)wear();});
   function dress(){
-    const d=g.def,i=d.level-1,c=moods[d.chapter].cloth;
+    const d=g.def,i=(d.level||1)-1,c=moods[d.chapter].cloth;
     shirt.color.set(d.boss?['#b3202e','#0f5f8a','#c81f8a','#e9e4d8','#fff6e0'][d.chapter]:c[i%5]).multiplyScalar(d.boss?1:.92);
     shorts.color.set(['#18203c','#3a1c2c','#123640','#2c2a30'][i%4]);
     skinMat.color.set(d.boss?['#c98a5e','#d79a6c','#efb98a','#d79a6c','#e0a878'][d.chapter]:['#c98a5e','#a3653f','#efb98a','#b87850','#8a5236'][(i*3+d.chapter)%5]);
@@ -774,12 +857,13 @@
     cape.material.color.set(['#8d1238','#0b3f7a','#4a148c','#1f5a44','#a8740c'][d.chapter]);
   }
   function hud(){
-    shell.setHud('level',g.def.level+'/50');shell.setHud('points',g.us+' : '+g.them);shell.setHud('score',g.score);
+    if(!g.def.duel){shell.setHud('level',g.def.level+'/50');shell.setHud('points',g.us+' : '+g.them);shell.setHud('score',g.score);}
     mePoint.textContent=g.us;foePoint.textContent=g.them;foeName.textContent=g.def.name;
     board.dataset.serve=g.server;board.dataset.final=matchPoint(g)&&g.phase!=='end'?'ya':'';
   }
-  function reset(level){
-    g=match(level);clock=botWait=callTime=shake=slow=flash=0;drag=null;plan=null;lead=0;
+  function reset(level,duel){
+    g=duel?.active?duelMatch(duel,shell.net):match(level);
+    clock=botWait=callTime=shake=slow=flash=0;drag=null;plan=null;lead=0;
     aim={x:0,power:.45,top:.35,side:0};look={x:0,z:0,zoom:0};
     batPos=new T.Vector3(.3,.1,1.85);foeBat=new T.Vector3(-.1,.16,-1.7);batSwing=9;
     trail=[];for(const b of bits)b.life=0;for(const r of ripples)r.life=0;
@@ -858,7 +942,7 @@
   function drawBall(dt){
     const b=g.ball,by=b.by,heat=g.phase==='rally'?g.heat:0,kind=spinOf(b),color=by?spinColor[kind]:'#ffffff';
     let {x,y,z}=b;
-    if(g.phase==='toss'){x=foeBat.x+.2;y=foeBat.y+.02+Math.max(0,Math.sin(clamp((g.time-.45)/.6,0,1)*Math.PI))*.32;z=-1.62;}
+    if(g.phase==='toss'&&!g.peer){x=foeBat.x+.2;y=foeBat.y+.02+Math.max(0,Math.sin(clamp((g.time-.45)/.6,0,1)*Math.PI))*.32;z=-1.62;}
     if(g.phase==='serve')y+=still()?0:.03*Math.abs(Math.sin(clock*3.2));
     ball.position.set(x,y,z);
     ballMat.color.set(heat>.35?'#fff0c8':'#ffffff');ballMat.emissive.set('#ff5a14').multiplyScalar(Math.max(0,heat-.25)*.9);
@@ -959,7 +1043,7 @@
     board.classList.toggle('is-small',small);
     let text='',tone='';
     if(g.phase==='serve')text=small?'Servis':w<480?'Usap ke atas untuk servis':'Usap ke atas atau tekan Spasi untuk servis';
-    else if(g.phase==='toss')text='Lawan servis';
+    else if(g.phase==='toss')text=g.peer?'Menunggu servis teman':'Lawan servis';
     else if(live&&b.by==='them'&&!b.next){
       tone=kind;
       text=g.queue?'Terlalu cepat':kind==='datar'?(small?'Bola datar':'Pukul saat lingkaran bertemu'):kind==='atas'?(small?'Atas ↑':'Putaran atas · usap ke atas'):kind==='bawah'?(small?'Bawah ↓':'Putaran bawah · usap ke bawah'):small?'Samping':'Putaran samping · arahkan '+(b.side>0?'ke kiri':'ke kanan');
@@ -972,6 +1056,12 @@
   /* ---------- Masukan ---------- */
   function hit(shot){
     if(shell.state!=='playing')return;
+    if(g.peer?.guest){
+      if(!g.peer.pending&&(g.phase==='serve'||g.phase==='rally'&&g.ball.by==='them'&&!g.queue)){
+        g.peer.pending={seed:g.peer.seed,frame:g.peer.frame,input:shot};
+      }
+      return;
+    }
     const r=swing(g,shot,Math.random);
     plan=shot;
     if(r==='cepat'){say('Terlalu cepat','redup',.6);batSwing=.12;}
@@ -1016,6 +1106,7 @@
     const m=moods[g.def.chapter];
     if(e.type==='hit'){
       const mine=e.by==='us';
+      if(g.peer&&!mine)g.foe.swing=0;
       if(mine){batSwing=0;plan={top:e.top,side:e.side};}
       S.sound.play('tap',1.5+e.power*.5+g.heat*.5);
       if(e.smash){S.sound.play('hit',1.25);shake=still()?0:1;}
@@ -1028,12 +1119,13 @@
         if(g.rally===10||g.rally===11){S.sound.play('streak');}
       }else if(!mine&&e.kind>=0)say(moves[e.kind]+'!','jurus',1.1);
       hud();
-    }else if(e.type==='bounce'){
+    }else if(e.type==='miss')say(e.result==='cepat'?'Terlalu cepat':'Terlambat','redup',.6);
+    else if(e.type==='bounce'){
       if(Math.abs(e.x)<W+.02){S.sound.play('tap',1.05);ripple(e.x,0,e.z,spinColor[Math.abs(e.side)>.12?'samping':e.top>.08?'atas':e.top<-.08?'bawah':'datar'],.2);}
     }else if(e.type==='net'){flash=1;net.userData.x=e.x;net.userData.on=true;S.sound.play('erase');}
     else if(e.type==='call'){S.sound.play('orbit-power');say('Awas: '+moves[e.move],'jurus',1.2);}
     else if(e.type==='lunge')S.sound.play('flap');
-    else if(e.type==='point'){
+    else if(e.type==='point'&&g.outcome){
       const us=e.side==='us';
       S.sound.play(g.outcome.last?'click':us?'score':'error');
       say(g.outcome.last?(us?'MENANG!':'Laga usai'):us?(g.outcome.rally>=12?'RELI HEBAT!':'POIN!'):'Poin lawan',us?'poin':'redup',1.25);
@@ -1057,16 +1149,34 @@
       aim.side=ks?clamp(aim.side+ks*4*dt,-1,1):aim.side*Math.exp(-dt*3);
     }
     // Gerak lambat pada pukulan yang bisa mengakhiri laga.
-    const b=g.ball,final=g.phase==='rally'&&matchPoint(g)&&b.by&&!b.next;
+    const peer=g.peer,b=g.ball,final=!peer&&g.phase==='rally'&&matchPoint(g)&&b.by&&!b.next;
     const key=final&&(b.by==='them'?b.bounced&&untilIdeal(g)<.2:b.z<-.2&&(b.smash||b.bounced));
     slow=key?.16:Math.max(0,slow-dt);
-    const rate=pace(g)*(slow>0&&!still()?.5:1),prev=g.phase;
-    for(let i=0;i<4;i++)advance(g,dt*rate/4,Math.random);
+    const rate=pace(g)*(slow>0&&!still()?.5:1),prev=peer?.guest?peer.lastPhase:g.phase;
+    if(peer?.guest){
+      moveFoe(g,dt*rate);
+      peer.lastPhase=g.phase;
+    }else for(let i=0;i<4;i++)advance(g,dt*rate/4,Math.random);
     const events=g.events;g.events=[];
+    if(peer&&g.phase!=='end'){
+      if(!peer.guest)peer.events.push(...events);
+      const time=performance.now();
+      if((!peer.guest||peer.pending)&&time-peer.lastSend>=1000/30){
+        peer.lastSend=time;
+        const sent=shell.net.send(peer.guest?peer.pending:snapshot(g));
+        if(sent!==false)peer.pending=null;
+      }
+    }
     for(const e of events)react(e);
     if(prev!==g.phase&&(g.phase==='serve'||g.phase==='toss')){trail=[];slow=0;hud();if(matchPoint(g))say('Poin penentu','jurus',1.2);}
     if(g.phase==='end'){
       hud();
+      if(g.def.duel){
+        if(peer&&!peer.guest)shell.net.publish(snapshot(g));
+        const win=g.us>g.them;
+        shell.finish({result:win?'win':'lose',title:win?'Menang!':'Kalah',message:g.us+' : '+g.them+' melawan '+g.def.name+' · reli terpanjang '+g.best});
+        return;
+      }
       shell.finish({score:g.score,stars:g.stars,result:g.stars?'win':'lose',
         title:g.stars?(g.def.boss?'Final dimenangkan!':g.stars===3?'Menang telak!':'Menang!'):'Coba lagi!',
         message:g.us+' : '+g.them+' lawan '+g.def.name+' · reli terpanjang '+g.best+' · '+g.perfect+' sempurna'});
@@ -1077,6 +1187,7 @@
   /* ---------- AI ---------- */
   let thought=null;
   shell.bot((dt,ai)=>{
+    if(g.def.duel)return;
     const b=g.ball;
     if(g.phase==='serve'){
       botWait+=dt;thought=null;

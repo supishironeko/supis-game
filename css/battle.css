@@ -6,6 +6,16 @@
 .arena-full { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; margin: 6px 14px 0; font-size: 0.95rem; font-weight: 500; cursor: pointer; }
 .arena-full[hidden] { display: none; }
 .arena-full input { width: 22px; height: 22px; accent-color: var(--game-deep); }
+.arena-tip { margin: 10px 14px 0; font-size: 0.92rem; line-height: 1.4; text-wrap: pretty; }
+.arena-picker [hidden] { display: none !important; }
+.play-layout:has(#game.is-duel) .mission-guide,
+.play-layout:has(#game[data-mode="solo"]) .duel-guide { display: none; }
+/* Sebelum partai dimulai, samarkan pratinjau misi lama di balik menu. */
+#game.is-duel[data-state="ready"] .stage { filter: blur(7px); pointer-events: none; }
+#game.is-duel[data-state="ready"] .btn-tool:disabled { display: none !important; }
+#game#game.is-duel :is(.hud, [data-action="levels"], .level-mission, .overlay-best),
+#game#game.is-duel .overlay[data-kind="ready"] .overlay-card > :is(.overlay-text, .option),
+.arena.arena-duel #game#game .game-bar { display: none !important; }
 
 /* ---------- Kerangka ---------- */
 .has-arena, .has-arena body { overflow: hidden; }
@@ -216,6 +226,18 @@
 .is-bot, .is-bot body { height: 100%; overflow: hidden; background: var(--carpet-deep); }
 .is-bot :is(#site-nav, .play-head, .play-info, .site-footer, .game-bar, .controls, .overlay) { display: none !important; }
 .is-bot :is(.play-layout, .play-layout.wrap) { display: block !important; width: 100%; max-width: none; height: 100vh; margin: 0; padding: 0 !important; }
+
+/* Satu papan hingga tepi layar, juga dalam orientasi tegak. Reaksi di luar area input. */
+.arena.arena-duel .arena-split { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.arena-duel[data-kind="friend"] { grid-template-rows: auto minmax(0, 1fr) auto; }
+.arena-duel .arena-reactions { position: static; padding: 2px 0; }
+.arena-duel .arena-score { display: none; }
+.arena-duel .arena-clock { min-width: 0; padding: 2px 10px; font-size: 1rem; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .arena-duel[data-kind="friend"] { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .arena-duel .arena-bar { grid-column: 1 / -1; }
+  .arena-duel .arena-reactions { flex-direction: column; align-items: center; overflow-y: auto; }
+}
 
 /* Bel: waktu habis, gerak terakhir masih boleh selesai (lastCall di core.js). */
 :is(.arena, .is-bot) #game[data-bell] .stage-frame::after {

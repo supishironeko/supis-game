@@ -1,4 +1,4 @@
-/* Ludo Raja - Campaign 50 level (5 babak) lawan AI berkarakter + Kartu Kekuatan Raja + Dadu Adil 3D. */
+/* Ludo Raja - Duel klasik satu papan dan kampanye Kartu Kekuatan Raja. */
 (function () {
   'use strict';
 
@@ -104,8 +104,8 @@
   const PORTAL_BOOST = 6;
 
   /* ---------- Dadu 100% Adil (Dipakai Bersama Pemain & Semua AI) ---------- */
-  function rollFairDie() {
-    return Math.floor(Math.random() * 6) + 1;
+  function rollFairDie(random = Math.random) {
+    return Math.floor(random() * 6) + 1;
   }
 
   /* ---------- Definisi 50 Level Campaign (5 Babak, Bos di 10/20/30/40/50) ---------- */
@@ -770,6 +770,8 @@
   function createMatch(levelDef, onEvent, opts) {
     const o = opts || {};
     const fast = Boolean(o.fast);
+    const duel = Boolean(levelDef.duel);
+    const localSeat = o.localSeat || 0;
     const emit = onEvent || function () {};
     const goldSet = new Set(levelDef.goldTiles || []);
     const windSet = new Set(levelDef.windTiles || []);
@@ -809,6 +811,8 @@
 
     const match = {
       levelDef,
+      duel,
+      localSeat,
       level: levelDef.level,
       chapter: levelDef.chapter,
       players,
@@ -838,7 +842,7 @@
       totalTurns: 0,
       playerCaptures: 0,
       playerCardsUsed: 0,
-      statusText: 'Ketuk dadu untuk melempar!',
+      statusText: localSeat === 0 ? 'Ketuk dadu untuk melempar!' : 'Menunggu teman melempar dadu.',
       done: false,
       result: null, // 'win' | 'lose'
       winnerSeat: -1,
@@ -851,7 +855,7 @@
     }
 
     function addScore(pts) {
-      if (pts <= 0) return;
+      if (duel || pts <= 0) return;
       match.score = Math.round(match.score + pts);
     }
 
@@ -873,6 +877,7 @@
     }
 
     function canExitWith(pl, rollVal, flashActive) {
+      if (duel) return rollVal === 6;
       if (flashActive) return true;
       if (exitSet.has(rollVal)) return true;
       // Aturan anti-macet 100% adil (berlaku sama untuk pemain & semua AI): jika semua bidak aktif di kandang, angka 1 atau 6 bisa keluar.
@@ -896,6 +901,7 @@
       }
       const delta = rollVal + bonus + (flashActive ? 4 : 0);
       const rawNext = tok.steps + delta;
+      if (duel && rawNext > 56) return null;
       if (rawNext >= 56) {
         return {
           tokenId: tok.id,
@@ -990,15 +996,15 @@
         match.pendingShield = false;
         match.cardUsedThisRoll = false;
         match.totalTurns += 1;
-        if (pl.seat === 0) match.playerTurns += 1;
+        if (pl.seat === localSeat) match.playerTurns += 1;
       }
       // Dadu 100% adil: pemain dan semua AI memanggil rollFairDie() yang sama persis
-      const val = rollFairDie();
+      const val = rollFairDie(o.dice);
       match.dieValue = val;
       match.dieCallsBySeat[pl.seat] = (match.dieCallsBySeat[pl.seat] || 0) + 1;
       match.phase = 'rolling';
       match.rollTimer = 0;
-      match.rollDuration = fast ? 0 : (pl.seat === 0 ? 0.35 : 0.22);
+      match.rollDuration = fast ? 0 : (pl.trait === 'player' ? 0.35 : 0.22);
       match.statusText = pl.name + ' melempar dadu...';
       emit('roll_start', { seat: pl.seat, value: val, isReroll: Boolean(isReroll) });
       if (fast) finishRoll();
@@ -1008,22 +1014,27 @@
     function finishRoll() {
       const pl = currentPlayer();
       match.displayDie = match.dieValue;
+      if (duel) match.consecutiveSixes = match.dieValue === 6 ? match.consecutiveSixes + 1 : 0;
       match.legalMoves = getLegalMoves(pl, match.dieValue, match.activeBonus, match.activeFlash);
+      const triple = duel && match.consecutiveSixes === 3;
+      if (triple) match.legalMoves = [];
       match.selectedTokenIdx = 0;
       emit('roll_end', { seat: pl.seat, value: match.dieValue });
 
       const hasRescueCard = !match.cardUsedThisRoll && (pl.cards.includes('reroll') || pl.cards.includes('flash'));
       if (match.legalMoves.length === 0 && !hasRescueCard) {
-        match.statusText = pl.name + ' dapat ' + match.dieValue + ' - belum ada langkah.';
+        match.statusText = triple ? 'Tiga kali 6. Giliran berpindah.' : pl.name + ' dapat ' + match.dieValue + ' - belum ada langkah.';
         match.phase = 'pause_turn';
-        match.pauseTimer = fast ? 0 : 0.45;
-        if (fast) nextTurn();
+        match.pauseTimer = fast ? 0 : (triple ? 1.1 : 0.45);
+        if (fast) passRoll();
         return;
       }
 
-      if (pl.seat === 0) {
+      if (pl.trait === 'player') {
         match.phase = 'choose';
-        if (match.legalMoves.length === 0) {
+        if (pl.seat !== localSeat) {
+          match.statusText = 'Dadu ' + match.dieValue + '. Teman memilih bidak.';
+        } else if (match.legalMoves.length === 0) {
           match.statusText = 'Dadu ' + match.dieValue + ': pakai kartu Kilat / Dadu Ulang!';
         } else if (match.legalMoves.length === 1) {
           match.statusText = 'Dadu ' + match.dieValue + ': ketuk bidak atau dadu untuk jalan.';
@@ -1036,6 +1047,14 @@
         match.statusText = pl.name + ' (' + TRAIT_INFO[pl.trait].label + ') dapat ' + match.dieValue + '.';
         if (fast) runAiDecision();
       }
+    }
+
+    function passRoll() {
+      if (duel && match.dieValue === 6 && match.consecutiveSixes < 3) {
+        match.phase = 'await_roll';
+        match.aiTimer = 0.3;
+        match.statusText = currentPlayer().name + ' dapat 6, lempar lagi!';
+      } else nextTurn();
     }
 
     function findCapturableEnemies(moverSeat, trackIdx) {
@@ -1282,7 +1301,7 @@
         points,
         segIdx: 0,
         segT: 0,
-        hopDur: fast ? 0 : (pl.seat === 0 ? 0.105 : 0.08),
+        hopDur: fast ? 0 : (pl.trait === 'player' ? 0.105 : 0.08),
         applyShield: match.pendingShield,
       };
       match.phase = 'moving';
@@ -1361,7 +1380,7 @@
             });
           }
           pl.captures += 1;
-          if (pl.seat === 0) {
+          if (pl.seat === localSeat) {
             match.playerCaptures += 1;
             addScore(levelDef.captureBounty ? 170 : 120);
           }
@@ -1395,8 +1414,8 @@
       }
 
       // Cek Bonus Dadu 6 (maksimal 2 lemparan ekstra berturut agar ritme tetap adil & cepat)
-      if (match.dieValue === 6 && match.consecutiveSixes < 2) {
-        match.consecutiveSixes += 1;
+      if (match.dieValue === 6 && (duel || match.consecutiveSixes < 2)) {
+        if (!duel) match.consecutiveSixes += 1;
         extraTurn = true;
         if (!notes.length) notes.push('Dadu 6! Lempar lagi!');
       } else if (!extraTurn) {
@@ -1407,6 +1426,7 @@
         match.phase = 'await_roll';
         match.aiTimer = fast ? 0 : 0.13;
         match.statusText = notes.length ? notes[0] : pl.name + ' lempar lagi!';
+        if (duel && pl.seat !== localSeat) match.statusText = pl.name + ' mendapat giliran lagi.';
       } else {
         match.statusText = notes.length ? notes[0] : 'Giliran selesai.';
         nextTurn();
@@ -1423,9 +1443,9 @@
       }
       match.phase = 'await_roll';
       match.aiTimer = fast ? 0 : 0.12;
-      match.statusText = nextPl.seat === 0
+      match.statusText = nextPl.seat === localSeat
         ? 'Giliranmu! Ketuk dadu untuk melempar.'
-        : 'Giliran ' + nextPl.name + ' (' + TRAIT_INFO[nextPl.trait].label + ')...';
+        : duel ? 'Menunggu ' + nextPl.name + ' melempar dadu.' : 'Giliran ' + nextPl.name + ' (' + TRAIT_INFO[nextPl.trait].label + ')...';
       emit('turn', { seat: nextPl.seat });
     }
 
@@ -1433,8 +1453,14 @@
       match.done = true;
       match.phase = 'over';
       match.winnerSeat = winnerSeat;
-      const won = winnerSeat === 0;
+      const won = winnerSeat === localSeat;
       match.result = won ? 'win' : 'lose';
+
+      if (duel) {
+        match.statusText = currentPlayer().name + ' memulangkan semua bidak!';
+        emit('end', { result: match.result, winnerSeat });
+        return;
+      }
 
       if (won) {
         let enemyLeft = 0;
@@ -1480,7 +1506,7 @@
 
       if (match.phase === 'await_roll') {
         const pl = currentPlayer();
-        if (pl.seat !== 0) {
+        if (pl.trait !== 'player') {
           match.aiTimer -= dt;
           if (match.aiTimer <= 0) startRoll(false);
         }
@@ -1500,7 +1526,7 @@
 
       if (match.phase === 'pause_turn') {
         match.pauseTimer -= dt;
-        if (match.pauseTimer <= 0) nextTurn();
+        if (match.pauseTimer <= 0) passRoll();
         return;
       }
 
@@ -1562,6 +1588,65 @@
     match.evaluateMove = evaluateMove;
     match.update = update;
     return match;
+  }
+
+  /* Satu papan, dua warna berseberangan. Dadu punya aliran acak sendiri sehingga
+     animasi, keputusan komputer, dan urutan paket tidak bisa mengubah hasilnya. */
+  function createDuel({ skill, seed, dice, net, fast }, onEvent) {
+    const online = net.active;
+    const localSeat = online && !net.first ? 2 : 0;
+    const seats = [0, 2].map((seat) => {
+      if (seat === localSeat) return { seat, name: 'Kamu', trait: 'player' };
+      if (online) return { seat, name: 'Teman', trait: 'player' };
+      const strength = { easy: 0.08, medium: 0.58, hard: 1 };
+      return { seat, name: 'AI', trait: skill === 'easy' ? 'runner' : 'tactician', skill: strength[skill] };
+    });
+    const def = { duel: true, seats, tokens: 4, startOut: 0 };
+    const game = createMatch(def, online ? handle : onEvent, { dice, localSeat, fast });
+
+    // Slot jaringan hanya menyimpan pesan terbaru. Kirim ulang semua aksi dalam
+    // giliran aktif, termasuk bonus. "r" = lempar, 0..3 = bidak. Nilai dadu dan
+    // posisi akhir selalu dihitung oleh mesin di kedua sisi.
+    let turn = 0;
+    let actions = '';
+    let pending = null;
+    function handle(name, data) {
+      if (name === 'turn') {
+        turn++;
+        actions = '';
+        if (pending && pending.turn !== turn) pending = null;
+      } else if (name === 'roll_start' || name === 'move_start') {
+        actions += name === 'roll_start' ? 'r' : String(data.tokenId);
+        if (data.seat === localSeat) net.publish({ seed, turn, actions });
+      }
+      if (onEvent) onEvent(name, data);
+    }
+
+    const mine = () => game.currentPlayer().seat === localSeat;
+    const { startRoll, commitMove, confirmSelectedMove, update } = game;
+    game.startRoll = () => mine() && startRoll(false);
+    game.commitMove = (tokenId) => mine() && commitMove(tokenId);
+    game.confirmSelectedMove = () => mine() && confirmSelectedMove();
+    if (!online) return game;
+
+    game.receive = (packet) => {
+      if (!packet || game.done || packet.seed !== seed || typeof packet.actions !== 'string') return;
+      if (packet.actions.length > 128 || !/^r[r0-3]*$/.test(packet.actions)) return;
+      // Animasi di sini bisa tertinggal sedikit ketika teman mulai gilirannya.
+      if (mine() && (game.phase === 'await_roll' || game.phase === 'choose')) return;
+      if (packet.turn !== (mine() ? turn + 1 : turn)) return;
+      if (!mine() && (packet.actions.length <= actions.length || !packet.actions.startsWith(actions))) return;
+      if (!pending || packet.actions.length > pending.actions.length) pending = packet;
+    };
+    game.update = (dt) => {
+      update(dt);
+      if (!pending || game.done || mine() || pending.turn !== turn) return;
+      if (game.phase !== 'await_roll' && game.phase !== 'choose') return;
+      const action = pending.actions[actions.length];
+      const valid = action === 'r' ? startRoll(false) : commitMove(Number(action));
+      if (!valid || (pending && actions.length === pending.actions.length)) pending = null;
+    };
+    return game;
   }
 
   /* ---------- Antarmuka ---------- */
@@ -1675,6 +1760,14 @@
     } else if (name === 'end') {
       syncHud();
       const won = data.result === 'win';
+      if (match.duel) {
+        shell.finish({
+          result: data.result,
+          title: won ? 'Kamu menang!' : 'Lawan menang!',
+          message: match.statusText,
+        });
+        return;
+      }
       const lv = match.levelDef;
       const winPl = match.players.find((p) => p.seat === data.winnerSeat);
       shell.finish({
@@ -1699,11 +1792,16 @@
     pausable: true,
     intro: {
       title: 'Ludo Raja',
-      text: 'Dadu adil, Kartu Kekuatan Raja, dan 50 level lawan AI.',
+      text: 'Lindungi bidakmu di petak bintang. Pukul lawan untuk mendapat giliran lagi.',
     },
     campaign,
     onStart({ level }) {
-      startLevel(level);
+      if (shell.duel && shell.duel.active) {
+        resetFx();
+        const { seed, skill } = shell.duel;
+        match = createDuel({ seed, skill, dice: Supis.randomFrom(seed), net: shell.net }, handleMatchEvent);
+        boardCacheKey = '';
+      } else startLevel(level);
     },
     onReady() {
       previewLevel(shell.level);
@@ -1716,12 +1814,16 @@
   const { canvas, ctx } = view;
   canvas.style.touchAction = 'none';
 
+  if (shell.net) shell.net.listen((packet) => {
+    if (match && match.receive && (shell.state === 'playing' || shell.state === 'paused')) match.receive(packet);
+  });
+
   document.addEventListener('supis:skin', () => {
     boardCacheKey = '';
   });
 
   function syncHud() {
-    if (!match) return;
+    if (!match || match.duel) return;
     const me = match.players[0];
     shell.setHud('level', match.level + '/' + campaign.length);
     shell.setHud('score', match.score);
@@ -1758,13 +1860,13 @@
 
   function findClickedLegalToken(pt) {
     if (!match || match.phase !== 'choose') return -1;
-    const me = match.players[0];
+    const me = match.currentPlayer();
     let bestId = -1;
     let bestDist = 30; // radius ketuk besar >= 44px diameter di HP
     for (let i = 0; i < match.legalMoves.length; i++) {
       const mv = match.legalMoves[i];
       const tok = me.tokens[mv.tokenId];
-      const pos = tokenCoord(0, tok.id, tok.steps);
+      const pos = tokenCoord(me.seat, tok.id, tok.steps);
       const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
       if (d < bestDist) {
         bestDist = d;
@@ -1779,7 +1881,7 @@
     event.preventDefault();
     const pt = view.toLogical(event);
     const cur = match.currentPlayer();
-    if (cur.seat !== 0) return;
+    if (cur.seat !== match.localSeat) return;
 
     // 1. Klik nampan dadu
     if (hitRect(pt, DICE_BOX)) {
@@ -1806,7 +1908,7 @@
       }
     }
 
-    // 3. Klik bidak biru yang sah melangkah
+    // 3. Klik bidak sendiri yang sah melangkah
     if (match.phase === 'choose') {
       const tid = findClickedLegalToken(pt);
       if (tid >= 0) {
@@ -1815,7 +1917,7 @@
         return;
       }
       // Jika hanya 1 bidak sah dan pemain mengetuk papan di dekatnya, tetap bantu gerakkan
-      if (match.legalMoves.length === 1 && pt.y >= BOARD_Y && pt.y <= BOARD_Y + BOARD_SIZE) {
+      if (!match.duel && match.legalMoves.length === 1 && pt.y >= BOARD_Y && pt.y <= BOARD_Y + BOARD_SIZE) {
         match.commitMove(match.legalMoves[0].tokenId);
         syncHud();
       }
@@ -1825,7 +1927,7 @@
   shell.onKey((code, info) => {
     if (!match || match.done) return false;
     const cur = match.currentPlayer();
-    if (cur.seat !== 0) return false;
+    if (cur.seat !== match.localSeat) return false;
     if (info && info.repeat) return true;
 
     if (code === 'Space' || code === 'Enter') {
@@ -2127,7 +2229,7 @@
         bc.fillText(tag, bx + 12, by + 17);
 
         // Lencana sifat di kanan atas kandang
-        const trLabel = TRAIT_INFO[pl.trait].label;
+        const trLabel = match.duel ? pal.name.toUpperCase() : TRAIT_INFO[pl.trait].label;
         bc.font = '700 10px Lexend, sans-serif';
         const tw = bc.measureText(trLabel).width + 12;
         roundRect(bc, bx + bs - tw - 10, by + 7, tw, 19, 6);
@@ -2156,7 +2258,7 @@
   /* ---------- Renderer Utama ---------- */
   function drawTopBanner() {
     if (!match) return;
-    const ch = CHAPTER_INFO[match.chapter];
+    const ch = CHAPTER_INFO[match.duel ? 1 : match.chapter];
     const sk = currentSkin();
 
     // Latar bilah atas
@@ -2169,12 +2271,12 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = ch.accent;
-    ctx.font = '700 11px Lexend, sans-serif';
-    ctx.fillText('BABAK ' + match.chapter + ': ' + ch.title.toUpperCase(), 14, 15);
+    ctx.font = match.duel ? '700 13px Lexend, sans-serif' : '700 11px Lexend, sans-serif';
+    ctx.fillText(match.duel ? 'LUDO KLASIK  •  1 LAWAN 1' : 'BABAK ' + match.chapter + ': ' + ch.title.toUpperCase(), 14, 15);
 
     ctx.fillStyle = '#fff9eb';
     ctx.font = '700 14px Lexend, sans-serif';
-    ctx.fillText(match.levelDef.name, 14, 33);
+    ctx.fillText(match.duel ? 'Bidakmu berwarna ' + SEAT_PALETTES[match.localSeat].name.toLowerCase() : match.levelDef.name, 14, 33);
 
     // Kanan: Aturan khusus babak + pil giliran aktif
     const cur = match.currentPlayer();
@@ -2191,7 +2293,8 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 13px Lexend, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(cur.seat === 0 ? 'GILIRAN KAMU' : cur.name.toUpperCase(), pillX + pillW * 0.5, 24.5);
+    const turn = cur.seat === match.localSeat ? 'GILIRAN KAMU' : (match.duel ? 'GILIRAN ' : '') + cur.name.toUpperCase();
+    ctx.fillText(turn, pillX + pillW * 0.5, 24.5);
   }
 
   function drawActiveCornerGlow(time) {
@@ -2214,7 +2317,7 @@
     const sk = currentSkin();
     const cur = match.currentPlayer();
     const legalMap = new Map();
-    if (cur.seat === 0 && match.phase === 'choose') {
+    if (cur.seat === match.localSeat && match.phase === 'choose') {
       for (let i = 0; i < match.legalMoves.length; i++) {
         legalMap.set(match.legalMoves[i].tokenId, i);
       }
@@ -2259,7 +2362,7 @@
           oy = (i < 2 ? -5 : 5);
           scale = 0.74;
         }
-        const legalIdx = it.pl.seat === 0 ? legalMap.get(it.tok.id) : undefined;
+        const legalIdx = it.pl.seat === match.localSeat ? legalMap.get(it.tok.id) : undefined;
         const isSel = legalIdx !== undefined && legalIdx === (match.selectedTokenIdx % Math.max(1, match.legalMoves.length));
         const idleHop = legalIdx !== undefined && !Supis.reducedMotion ? Math.abs(Math.sin(time * 6 + i)) * 5 : 0;
         drawList.push({
@@ -2339,10 +2442,10 @@
     ctx.fillRect(0, BOARD_Y + BOARD_SIZE + 6, W, 2.5);
 
     // 1. Nampan Dadu 3D (kiri bawah)
-    const canRoll = cur.seat === 0 && match.phase === 'await_roll';
-    const canQuickStep = cur.seat === 0 && match.phase === 'choose' && match.legalMoves.length >= 1;
+    const canRoll = cur.seat === match.localSeat && match.phase === 'await_roll';
+    const canQuickStep = cur.seat === match.localSeat && match.phase === 'choose' && match.legalMoves.length >= 1;
     roundRect(ctx, DICE_BOX.x, DICE_BOX.y, DICE_BOX.w, DICE_BOX.h, 14);
-    ctx.fillStyle = canRoll ? '#1c3b75' : '#1b1424';
+    ctx.fillStyle = canRoll ? SEAT_PALETTES[match.localSeat].dark : '#1b1424';
     ctx.fill();
     ctx.strokeStyle = canRoll ? '#ffd447' : th.trayBorder;
     ctx.lineWidth = canRoll ? 2.6 : 1.8;
@@ -2372,9 +2475,7 @@
         ? 'JALANKAN (' + (match.dieValue + match.activeBonus + (match.activeFlash ? 4 : 0)) + ')'
         : match.phase === 'rolling'
           ? 'BERGULING...'
-          : cur.seat === 0
-            ? 'PILIH AKSI'
-            : 'GILIRAN AI';
+          : match.duel ? 'TUNGGU' : cur.seat === 0 ? 'PILIH AKSI' : 'GILIRAN AI';
     ctx.fillText(diceLabel, DICE_BOX.x + DICE_BOX.w * 0.5, DICE_BOX.y + 112);
 
     // 2. Bar Status (kanan atas panel bawah)
@@ -2390,6 +2491,30 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(match.statusText, STATUS_BOX.x + 11, STATUS_BOX.y + STATUS_BOX.h * 0.5 + 0.5, STATUS_BOX.w - 22);
+
+    if (match.duel) {
+      match.players.forEach((player, index) => {
+        const r = CARD_SLOTS[index];
+        const pal = SEAT_PALETTES[player.seat];
+        roundRect(ctx, r.x, r.y, r.w, r.h, 12);
+        ctx.fillStyle = pal.dark;
+        ctx.fill();
+        ctx.strokeStyle = player === cur ? '#ffd447' : pal.light;
+        ctx.lineWidth = player === cur ? 2.4 : 1;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pal.tint;
+        ctx.font = '700 14px Lexend, sans-serif';
+        ctx.fillText(player.name + ' • ' + pal.name, r.x + r.w / 2, r.y + 18);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 24px Lexend, sans-serif';
+        ctx.fillText(player.finished + ' / 4', r.x + r.w / 2, r.y + 44);
+        ctx.fillStyle = pal.tint;
+        ctx.font = '600 12px Lexend, sans-serif';
+        ctx.fillText('BIDAK FINIS', r.x + r.w / 2, r.y + 69);
+      });
+      return;
+    }
 
     // 3. Dua Slot Kartu Kekuatan Raja (kanan bawah)
     const keysHint = ['Q', 'W'];
@@ -2560,7 +2685,7 @@
   let brain = { match: null, wait: 0 };
   if (Supis.bot) {
     shell.bot((dt, ai) => {
-      if (!match || match.done) return;
+      if (!match || match.done || match.duel) return;
       if (brain.match !== match) {
         brain = { match, wait: 0.25 };
       }

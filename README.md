@@ -68,7 +68,7 @@ SUPIS GAME berisi 59 game arcade yang bisa dimainkan di browser. Masuk dengan us
 
 ## Fitur
 
-- Tiga mode: Solo, Lawan AI (Santai, Tangguh, Jago), dan Lawan Teman. Battle tampil satu layar penuh yang dibagi dua. Di Tic Tac Toe, mode solonya sudah melawan komputer.
+- Tiga mode: **Duel 1 lawan 1** (Lawan AI Santai/Tangguh/Jago atau Lawan Teman) di satu papan/arena bersama tanpa batas waktu lomba untuk 13 game head-to-head (Catur Raja, Ludo Raja, Congklak Emas, Domino Raja, Perang Laut, Dek Naga, Adu Penalti, Biliar Malam, Hoki Neon, Tenis Meja, Layang Raja, Balap Langit, Tic Tac Toe), dengan mode 50 level tetap tersedia lewat pilihan **Tantangan**. Untuk 46 game solo lainnya, mode battle berupa **Lomba skor** di satu layar penuh yang dibagi dua.
 - Tiap pemain punya ID (contoh `SP7K2M9Q`). Cari teman lewat ID atau nama di halaman [Teman](teman.html), lalu tantang, chat, kirim reaksi, dan bicara lewat mic. Mic dan layar teman butuh jaringan yang mengizinkan sambungan langsung.
 - Peringkat battle dan peringkat tiap game.
 - Start, Restart, dan jalan kembali ke beranda di semua game. Jeda di semua game kecuali Tic Tac Toe.

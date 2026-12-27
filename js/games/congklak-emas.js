@@ -707,12 +707,29 @@
   }
 
   /* ---------- Mesin Pertandingan (Dipakai UI & Uji Node) ---------- */
+  function classicTable(skill, friend) {
+    const easy = skill === 'easy';
+    const hard = skill === 'hard';
+    return makeLevel({
+      level: 1, seeds: 7, name: 'Congklak Klasik',
+      foe: friend ? 'Teman' : easy ? 'AI Santai' : hard ? 'AI Jago' : 'AI Tangguh',
+      trait: 'strategist', depth: easy ? 1 : hard ? 4 : 2,
+      noise: easy ? 0.55 : hard ? 0 : 0.12, nodes: hard ? 2400 : 900,
+    });
+  }
+
   function createMatch(levelDef, onEvent, opts) {
     const o = opts || {};
     const fast = Boolean(o.fast);
     const emit = onEvent || function () {};
     const rules = createRules(levelDef);
     const board = createInitialBoard(levelDef);
+    const net = o.net;
+    // Kedua pemain melihat lubangnya sendiri di bawah. Nomor 0..6 selalu
+    // relatif ke pemilik giliran. Simpan seluruh urutan untuk giliran bonus
+    // yang mungkin tiba sekaligus ketika animasi perangkat lain masih berjalan.
+    let moves = '';
+    let pending = '';
 
     const match = {
       levelDef,
@@ -721,8 +738,10 @@
       rules,
       board,
       displayBoard: board.slice(),
-      turn: 0, // 0 = Pemain, 1 = AI
-      phase: 'player_choose', // 'player_choose' | 'sowing' | 'ai_think' | 'done'
+      duel: Boolean(o.duel),
+      online: Boolean(net),
+      turn: 0, // 0 = kamu, 1 = teman atau AI
+      phase: 'player_choose',
       done: false,
       score: 0,
       turns: 0,
@@ -735,7 +754,7 @@
       hintPit: -1,
       hoverPit: -1,
       selectedPit: 0,
-      speedMult: 1,
+      speedMult: o.duel ? 2 : 1,
       statusText: 'Pilih lubang 1-7 untuk menyebar biji.',
       aiWait: 0,
 
@@ -776,6 +795,7 @@
       },
 
       requestHint() {
+        if (net) return -1;
         if (this.phase !== 'player_choose' || this.turn !== 0 || this.done) return -1;
         if (this.hintPit >= 0) return this.hintPit;
         if (this.hintsLeft <= 0) {
@@ -808,17 +828,32 @@
       },
 
       addLiveScore(pts) {
-        if (pts <= 0) return;
+        if (this.duel || pts <= 0) return;
         this.score += Math.round(pts);
       },
 
+      receive(data) {
+        if (!net || this.done || !data || typeof data.moves !== 'string') return;
+        const log = data.moves;
+        if (log.length > 1024 || !/^[0-6]+$/.test(log) || !log.startsWith(moves) || log.length <= moves.length) return;
+        if (pending.startsWith(log)) return; // paket lama yang menyusul saat animasi belum selesai
+        const next = this.sow && !this.sow.result.extraTurn ? 1 - this.turn : this.turn;
+        if (next !== 1) return;
+        pending = log;
+      },
+
       startMove(pitIdx) {
-        if (this.done) return false;
-        if (this.phase !== 'player_choose' && this.phase !== 'ai_think') return false;
+        if (this.done || !Number.isInteger(pitIdx)) return false;
+        if (this.phase !== 'player_choose' && this.phase !== 'ai_think' && this.phase !== 'wait_friend') return false;
         const side = this.turn;
         const res = simulateMove(this.board, side, pitIdx, this.rules, !fast);
         if (!res) return false;
 
+        if (net) {
+          moves += String(pitIdx % 8);
+          if (side === 0) net.publish({ moves });
+          if (!res.extraTurn || moves === pending) pending = '';
+        }
         this.hintPit = -1;
         this.turns += 1;
         if (side === 0) this.playerTurns += 1;
@@ -885,21 +920,7 @@
           return;
         }
 
-        if (res.extraTurn) {
-          this.turn = side;
-        } else {
-          this.turn = 1 - side;
-        }
-
-        if (this.turn === 0) {
-          this.phase = 'player_choose';
-          this.ensureValidSelection();
-          this.statusText = res.extraTurn ? 'Main Lagi! Pilih lubang berikutnya.' : 'Giliranmu! Pilih lubang 1-7.';
-        } else {
-          this.phase = 'ai_think';
-          this.aiWait = 0.34;
-          this.statusText = this.levelDef.foe + ' sedang berpikir...';
-        }
+        this.enterTurn(res.extraTurn ? side : 1 - side, res.extraTurn);
       },
 
       advanceSowStep() {
@@ -1023,16 +1044,23 @@
           return;
         }
 
-        this.turn = res.extraTurn ? side : 1 - side;
+        this.enterTurn(res.extraTurn ? side : 1 - side, res.extraTurn);
+      },
+
+      enterTurn(side, extraTurn) {
+        this.turn = side;
         if (this.turn === 0) {
           this.phase = 'player_choose';
           this.ensureValidSelection();
-          this.statusText = res.extraTurn
+          this.statusText = extraTurn
             ? 'Main Lagi! Pilih lubang berikutnya.'
             : 'Giliranmu! Pilih lubang 1-7.';
+        } else if (net) {
+          this.phase = 'wait_friend';
+          this.statusText = extraTurn ? 'Teman mendapat giliran lagi.' : 'Menunggu teman memilih lubang...';
         } else {
           this.phase = 'ai_think';
-          this.aiWait = (res.extraTurn ? 0.32 : 0.4) / this.speedMult;
+          this.aiWait = (extraTurn ? 0.32 : 0.4) / this.speedMult;
           this.statusText = this.levelDef.foe + ' sedang menimbang langkah...';
         }
       },
@@ -1044,6 +1072,10 @@
         const mySeeds = this.board[7];
         const aiSeeds = this.board[15];
         const diff = mySeeds - aiSeeds;
+        if (this.duel) {
+          emit('end', { result: diff > 0 ? 'win' : diff < 0 ? 'lose' : 'draw', mySeeds, aiSeeds });
+          return;
+        }
 
         let result = 'lose';
         let stars = 0;
@@ -1125,6 +1157,8 @@
             s.idx += 1;
             this.advanceSowStep();
           }
+        } else if (this.phase === 'wait_friend' && pending) {
+          if (!this.startMove(8 + Number(pending[moves.length]))) pending = '';
         } else if (this.phase === 'ai_think') {
           this.aiWait -= dt;
           if (this.aiWait <= 0) {
@@ -1134,7 +1168,8 @@
       },
     };
 
-    match.ensureValidSelection();
+    if (net && !net.first) match.enterTurn(1, false);
+    else match.ensureValidSelection();
     return match;
   }
 
@@ -1335,6 +1370,14 @@
       const won = data.result === 'win';
       const draw = data.result === 'draw';
       const lv = match.levelDef;
+      if (match.duel) {
+        shell.finish({
+          result: data.result,
+          title: won ? 'Lumbung Juara!' : draw ? 'Lumbung Seri' : 'Lawan Lebih Unggul',
+          message: 'Biji di lumbungmu ' + data.mySeeds + ', di lumbung lawan ' + data.aiSeeds + '.',
+        });
+        return;
+      }
       shell.finish({
         result: data.result,
         stars: data.stars,
@@ -1361,7 +1404,7 @@
     pausable: true,
     intro: {
       title: 'Congklak Emas',
-      text: 'Congklak 7 lubang tradisional lawan 50 jagoan Nusantara.',
+      text: 'Sebar biji dari baris bawah. Kumpulkan biji terbanyak di lumbung kanan.',
     },
     campaign,
     onStart({ level }) {
@@ -1384,8 +1427,10 @@
 
   function syncHud() {
     if (!match) return;
-    shell.setHud('level', match.level + '/' + campaign.length);
-    shell.setHud('score', match.score);
+    if (!match.duel) {
+      shell.setHud('level', match.level + '/' + campaign.length);
+      shell.setHud('score', match.score);
+    }
     shell.setHud('lumbung', match.displayBoard[7] + ' - ' + match.displayBoard[15]);
   }
 
@@ -1399,12 +1444,18 @@
   }
 
   function startLevel(levelNum) {
-    const def = campaign[clamp(levelNum, 1, campaign.length) - 1];
+    const duel = shell.duel && shell.duel.active;
+    const net = duel && shell.net.active ? shell.net : null;
+    const def = duel ? classicTable(shell.duel.skill, net) : campaign[clamp(levelNum, 1, campaign.length) - 1];
     resetFx();
-    match = createMatch(def, handleMatchEvent);
+    match = createMatch(def, handleMatchEvent, { duel, net });
     boardCacheKey = '';
     syncHud();
   }
+
+  if (shell.net) shell.net.listen((data) => {
+    if (match && match.online) match.receive(data);
+  });
 
   function previewLevel(levelNum) {
     const def = campaign[clamp(levelNum, 1, campaign.length) - 1];
@@ -1681,7 +1732,7 @@
     const ch = CHAPTER_INFO[match.chapter];
     const sk = currentSkin();
     const lv = match.levelDef;
-    const tr = TRAIT_INFO[lv.trait];
+    const tr = match.duel ? { label: '7 LUBANG · 7 BIJI', color: '#276243' } : TRAIT_INFO[lv.trait];
 
     // Bilah atas
     ctx.fillStyle = ch.banner;
@@ -1694,7 +1745,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = ch.accent;
     ctx.font = '700 13px Lexend, sans-serif';
-    ctx.fillText('BABAK ' + match.chapter + ': ' + ch.title.toUpperCase(), 14, 19);
+    ctx.fillText(match.duel ? 'CONGKLAK KLASIK' : 'BABAK ' + match.chapter + ': ' + ch.title.toUpperCase(), 14, 19);
 
     ctx.fillStyle = '#fff9ec';
     ctx.font = '700 19px Lexend, sans-serif';
@@ -2007,7 +2058,7 @@
     ctx.fillRect(0, 472, W, 2.4);
 
     // 1. Tombol Petunjuk (Hint) [H]
-    const canHint = match.phase === 'player_choose' && match.turn === 0 && (match.hintsLeft > 0 || match.hintPit >= 0);
+    const canHint = !match.online && match.phase === 'player_choose' && match.turn === 0 && (match.hintsLeft > 0 || match.hintPit >= 0);
     roundRect(ctx, BTN_HINT.x, BTN_HINT.y, BTN_HINT.w, BTN_HINT.h, 13);
     ctx.fillStyle = canHint ? '#26593f' : '#241c18';
     ctx.fill();
@@ -2015,16 +2066,16 @@
     ctx.lineWidth = canHint ? 2.4 : 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = canHint ? '#fffbe6' : '#a89a8c';
+    ctx.fillStyle = canHint || match.online ? '#fffbe6' : '#a89a8c';
     ctx.font = '700 17px Lexend, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('PETUNJUK', BTN_HINT.x + BTN_HINT.w * 0.5, BTN_HINT.y + 28);
+    ctx.fillText(match.online ? 'LANGKAH' : 'PETUNJUK', BTN_HINT.x + BTN_HINT.w * 0.5, BTN_HINT.y + 28);
 
-    ctx.fillStyle = canHint ? '#a8f7cb' : '#85776a';
+    ctx.fillStyle = canHint || match.online ? '#a8f7cb' : '#85776a';
     ctx.font = '600 13px Lexend, sans-serif';
     const hintSub = match.levelDef.chapter === 1 ? 'Gratis [H]' : 'Sisa ' + match.hintsLeft + ' [H]';
-    ctx.fillText(hintSub, BTN_HINT.x + BTN_HINT.w * 0.5, BTN_HINT.y + 53);
+    ctx.fillText(match.online ? String(match.turns) : hintSub, BTN_HINT.x + BTN_HINT.w * 0.5, BTN_HINT.y + 53);
 
     // 2. Meter Perbandingan Lumbung (Tengah)
     const myS = match.displayBoard[7];

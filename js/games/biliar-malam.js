@@ -19,6 +19,19 @@
         'Masukkan '+count+' bola warna.')+' Batas '+limit+' pukulan.'};
   });
   function ball(n,x,y){return {n,x,y,vx:0,vy:0,out:false,angle:0};}
+  // Satu rak bola 9. Kursi 0 selalu membuka, terlepas dari perangkat yang dipakai.
+  function nineBall({seed,skill},net){
+    const balls=[ball(0,180,180)],numbers=[2,3,4,5,6,7,8];
+    let order=seed;
+    for(const [row,count] of [1,2,3,2,1].entries())for(let i=0;i<count;i++){
+      const n=row===0?1:row===2&&i===1?9:numbers.splice(order%numbers.length,1)[0];
+      if(n!==1&&n!==9)order=Math.floor(order/(numbers.length+1));
+      balls.push(ball(n,500+row*22.6,180+(i-(count-1)/2)*26.1));
+    }
+    return {def:{duel:9,chapter:4,rival:net.active?'Teman':'AI'},balls,duel:true,skill,seed,
+      online:net.active,me:net.active&&!net.first?1:0,turn:0,phase:'aim',winner:null,
+      shots:0,waiting:false,pending:null,inHand:false};
+  }
   function rack(level){
     const def=campaign[level-1],balls=[ball(0,252+Math.sin(level)*65,180+Math.cos(level)*43)];
     const numbers=def.duel===8?(def.boss?[1,9,2,10,8]:[1,9,8]):
@@ -65,35 +78,83 @@
   }
   function plan(g){
     const p=targets(g)[0],cue=g.balls[0];
+    if(g.duel&&!g.shots)return {a:0,power:1,p};
     return options(g)[0]||{a:Math.atan2(p.y-cue.y,p.x-cue.x),power:.56,p};
   }
   function rivalShot(g,rand){
     const p=plan(g);
-    return {a:p.a+(rand()-.5)*(g.def.boss?.021:.094),power:p.power};
+    const error=g.duel?{easy:.18,medium:.065,hard:.012}[g.skill]:g.def.boss?.021:.094;
+    return {a:p.a+(rand()-.5)*error,power:p.power};
   }
   function strike(g,a,power,follow=0,side=0){
     if(g.phase!=='aim')return;
     g.valid=targets(g).map(b=>b.n);g.first=0;g.pots=[];g.phase='roll';g.follow=follow;g.side=side;
-    if(!g.turn)g.used++;
+    if(g.duel){g.shots++;g.rail=false;g.inHand=false;}
+    else if(!g.turn)g.used++;
     const c=g.balls[0],v=880*clamp(power,.1,1);
     c.vx=Math.cos(a)*v;c.vy=Math.sin(a)*v;
+    // Pembulatan awal mencegah selisih fungsi trigonometri antarperamban.
+    if(g.duel){c.vx=Math.round(c.vx*1e6)/1e6;c.vy=Math.round(c.vy*1e6)/1e6;}
+  }
+  function freeSpot(g,p){
+    return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=R&&p.x<=W-R&&p.y>=R&&p.y<=H-R&&
+      holes.every(([x,y])=>dist(p,{x,y})>=24)&&g.balls.every(b=>!b.n||b.out||dist(b,p)>=2*R);
+  }
+  function validShot(p){
+    return p&&Number.isFinite(p.a)&&Math.abs(p.a)<=Math.PI&&Number.isFinite(p.power)&&
+      p.power>=.1&&p.power<=1&&[-1,0,1].includes(p.follow)&&[-1,0,1].includes(p.side);
+  }
+  // Slot terakhir saja yang tersimpan. Penembak beruntun baru boleh memukul lagi
+  // setelah pukulan sebelumnya diterima. Pukulan balik juga menandakan penerimaan.
+  function receive(g,data){
+    if(!g.online||!data||data.seed!==g.seed||data.seat!==1-g.me||g.winner!==null)return;
+    if(data.ack===g.shots){g.waiting=false;return;}
+    if(data.n!==g.shots+1||g.pending||!validShot(data.shot))return;
+    if(g.phase==='roll'||g.turn!==g.me)g.pending=data.shot;
+  }
+  function playShot(g,seat,p,publish){
+    if(g.phase!=='aim'||g.turn!==seat||!validShot(p)||seat===g.me&&g.waiting)return false;
+    if(g.inHand){
+      if(!freeSpot(g,p.cue))return false;
+      g.balls[0].x=p.cue.x;g.balls[0].y=p.cue.y;
+    }else if(p.cue!==undefined)return false;
+    strike(g,p.a,p.power,p.follow,p.side);
+    if(g.online){
+      g.waiting=seat===g.me;
+      const packet=g.waiting?{n:g.shots,shot:p}:{ack:g.shots};
+      publish({seed:g.seed,seat:g.me,...packet});
+    }
+    return true;
   }
   function respot(g,b){
     for(let i=0;i<100;i++){
-      b.x=180+(i%10)*32;b.y=180+(Math.floor(i/10)-4)*32;
+      if(g.duel){
+        b.x=(b.n?500:180)+(i%6)*(b.n?32:-32);b.y=180+((Math.floor(i/6)+5)%11-5)*32;
+      }else{
+        b.x=180+(i%10)*32;b.y=180+(Math.floor(i/10)-4)*32;
+      }
       if(g.balls.every(o=>o===b||o.out||dist(o,b)>R*2))break;
     }
     b.vx=b.vy=0;b.out=false;
   }
   function resolve(g){
     const cue=g.balls[0],d=g.def.duel;
-    const foul=cue.out||!g.valid.includes(g.first);
+    const foul=cue.out||!g.valid.includes(g.first)||g.duel&&!g.rail&&!g.pots.length;
     // Bola 9 yang masuk saat pelanggaran dikembalikan ke meja, permainan tetap lanjut.
     if(foul&&d===9)for(const b of g.balls)if(b.n===9&&b.out)respot(g,b);
     const final=g.pots.includes(d)&&d!==0&&!(foul&&d===9);
     const legal=g.pots.filter(n=>n&&(d!==8||g.valid.includes(n)));
     const good=!foul&&legal.length>0;
-    if(cue.out)respot(g,cue);
+    if(cue.out||g.duel&&foul)respot(g,cue);
+    if(g.duel){
+      g.note=foul?'Pelanggaran':final?'Bola 9 masuk!':good?'Masuk!':'Ganti giliran';
+      if(final)g.winner=g.turn;
+      else if(!good)g.turn=1-g.turn;
+      if(g.turn===g.me)g.pending=null;
+      g.inHand=foul;
+      g.phase='wait';g.delay=.63;
+      return;
+    }
     if(!g.turn){
       g.combo=good?g.combo+1:0;
       if(good)g.score+=legal.length*75+Math.min(3,g.combo-1)*15;
@@ -113,18 +174,20 @@
     let moving=false;
     for(const b of balls){
       if(b.out)continue;
-      const speed=Math.hypot(b.vx,b.vy);
+      const speed=g.duel?Math.sqrt(b.vx*b.vx+b.vy*b.vy):Math.hypot(b.vx,b.vy);
       if(!speed)continue;
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.angle+=speed*dt/R;
-      if(holes.some(([x,y])=>Math.hypot(x-b.x,y-b.y)<24)){
+      if(holes.some(([x,y])=>(x-b.x)**2+(y-b.y)**2<24*24)){
         b.out=true;b.vx=b.vy=0;g.pots.push(b.n);continue;
       }
       if((b.x<R||b.x>W-R)&&(b.y>29&&b.y<H-29||b.x<=0||b.x>=W)){
+        if(g.duel&&g.first)g.rail=true;
         b.x=clamp(b.x,R,W-R);b.vx*=-.86;
         if(!b.n){b.vy+=g.side*b.vx*.32;g.side*=.55;}
         g.sound='rail';
       }
       if((b.y<R||b.y>H-R)&&(b.x>29&&b.x<W-29||b.y<=0||b.y>=H)){
+        if(g.duel&&g.first)g.rail=true;
         b.y=clamp(b.y,R,H-R);b.vy*=-.86;
         if(!b.n){b.vx-=g.side*b.vy*.32;g.side*=.55;}
         g.sound='rail';
@@ -136,7 +199,7 @@
       const a=balls[i];if(a.out)continue;
       for(let j=i+1;j<balls.length;j++){
         const b=balls[j];if(b.out)continue;
-        const d=dist(a,b);
+        const d=g.duel?Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2):dist(a,b);
         if(d>=2*R||!d)continue;
         const x=(b.x-a.x)/d,y=(b.y-a.y)/d,shift=(2*R-d)/2;
         a.x-=shift*x;a.y-=shift*y;b.x+=shift*x;b.y+=shift*y;
@@ -155,20 +218,20 @@
   }
   function tick(g,dt){
     if(g.phase==='wait'){
-      if((g.delay-=dt)<=0)g.phase=g.stars===null?'aim':'end';
+      if((g.delay-=dt)<=0)g.phase=(g.duel?g.winner:g.stars)===null?'aim':'end';
     }else if(g.phase==='roll'){
-      for(let i=0;i<4&&g.phase==='roll';i++)physics(g,dt/4);
+      for(let i=0;i<4&&g.phase==='roll';i++)physics(g,g.duel?1/240:dt/4);
     }
   }
   if(typeof window==='undefined'){
-    module.exports={campaign,rack,targets,options,plan,rivalShot,strike,tick};return;
+    module.exports={campaign,rack,targets,options,plan,rivalShot,strike,tick,nineBall,receive,playShot};return;
   }
   const S=window.Supis;
   let g,skin,angle,power,follow,side,drag,charging,botTime,time,portrait;
   const shell=S.mount({id,campaign,pausable:true,
     hud:[{id:'level',label:'Meja',value:1},{id:'score',label:'Skor',value:0},{id:'shots',label:'Sisa',value:0}],
     intro:{title:'Biliar Malam',text:'Ketuk bola warna untuk membidik. Tarik dan lepas untuk memukul.'},
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level,shell.duel?.active),
     onPause(){drag=charging=null;power=0;}
   });
   const view=S.canvas(shell.stage,W+2*margin,H+2*margin,'Meja biliar');
@@ -229,7 +292,7 @@
       b.beginPath();b.moveTo(0,-88);b.lineTo(27,-32);b.lineTo(0,-47);b.lineTo(-27,-32);b.closePath();b.stroke();
     }
     if(portrait)b.rotate(-Math.PI/2);
-    b.textAlign='center';b.textBaseline='middle';b.font='bold 44px Georgia';b.fillText('VIII',0,0);
+    b.textAlign='center';b.textBaseline='middle';b.font='bold 44px Georgia';b.fillText(g.duel?'IX':'VIII',0,0);
     b.restore();
     for(let i=1;i<8;i++){
       if(i!==4)for(const y of [-28,H+28]){
@@ -265,21 +328,29 @@
   }
   layout();window.addEventListener('resize',layout);
   document.addEventListener('supis:skin',table);
-  function reset(level){
-    g=rack(level);time=0;
+  shell.net.listen(data=>{if(g)receive(g,data);});
+  function reset(level,duel){
+    g=duel?nineBall(shell.duel,shell.net):rack(level);time=0;
     table();prepare();hud();
   }
   function prepare(){
-    angle=plan(g).a;power=follow=side=botTime=0;drag=charging=null;
+    angle=g.online&&g.turn!==g.me?0:plan(g).a;power=follow=side=botTime=0;drag=charging=null;
   }
   function hud(){
+    if(g.duel)return;
     shell.setHud('score',g.score);shell.setHud('level',g.def.level);
     shell.setHud('shots',g.def.limit-g.used);
   }
-  function player(){return shell.state==='playing'&&g.phase==='aim'&&!g.turn;}
-  function fire(){
+  function myTurn(){return g.duel?g.turn===g.me&&!g.waiting:!g.turn;}
+  function player(){return shell.state==='playing'&&g.phase==='aim'&&myTurn();}
+  function fire(remote){
     if(g.phase!=='aim')return;
-    strike(g,angle,power,follow,side);
+    if(g.duel){
+      const p=remote||{a:Math.atan2(Math.sin(angle),Math.cos(angle)),power:clamp(power,.1,1),follow,side};
+      if(!remote&&g.inHand)p.cue={x:g.balls[0].x,y:g.balls[0].y};
+      if(!playShot(g,remote?1-g.me:g.online?g.me:g.turn,p,data=>shell.net.publish(data)))return;
+      power=p.power;follow=p.follow;side=p.side;
+    }else strike(g,angle,power,follow,side);
     S.sound.play('fishHit',.74+power*.4);hud();
     power=0;drag=charging=null;
   }
@@ -288,6 +359,10 @@
     return portrait?{x:p.y-margin,y:ch-p.x-margin}:{x:p.x-margin,y:p.y-margin};
   }
   function choose(p){
+    if(g.inHand&&freeSpot(g,p)){
+      g.balls[0].x=p.x;g.balls[0].y=p.y;
+      angle=plan(g).a;S.sound.play('click');return;
+    }
     const cue=g.balls[0],choices=options(g);
     const near=choices.find(o=>dist(o.p,p)<37);
     angle=near?near.a:Math.atan2(p.y-cue.y,p.x-cue.x);
@@ -376,7 +451,7 @@
     c.save();
     if(portrait){c.translate(ch,0);c.rotate(Math.PI/2);}
     c.drawImage(bg,0,0,cw,ch);c.translate(margin,margin);
-    if(g.phase==='aim')guide();
+    if(g.phase==='aim'&&(!g.duel||myTurn()))guide();
     for(const p of g.balls){
       if(p.out)continue;
       skin.paint(c,p.x,p.y,R,p.n,skin,p.angle,portrait?-Math.PI/2:0);
@@ -396,21 +471,30 @@
     c.restore();
     const target=targets(g).map(p=>p.n);
     const goal=g.def.duel===9?'Sentuh '+target[0]:g.def.duel===8?target[0]===8?'Bola 8':g.turn?'Belang':'Polos':'Sisa '+target.length+' bola';
-    label(tip,g.phase==='wait'||g.phase==='end'?g.note:g.turn?g.def.rival:power?'Tenaga '+Math.round(100*power)+'%':goal+' · '+(g.phase==='aim'?'Tarik':'Melaju'));
+    if(g.duel){
+      const who=g.turn===g.me?'Giliranmu':'Giliran '+g.def.rival;
+      const action=!g.shots?'Pecah rak':g.inHand&&myTurn()?'Letakkan putih · '+goal:goal;
+      label(tip,g.phase==='wait'||g.phase==='end'?g.note:g.phase==='roll'?who:
+        g.waiting&&g.turn===g.me?'Menunggu teman':power?'Tenaga '+Math.round(100*power)+'%':who+' · '+action);
+    }else label(tip,g.phase==='wait'||g.phase==='end'?g.note:g.turn?g.def.rival:power?'Tenaga '+Math.round(100*power)+'%':goal+' · '+(g.phase==='aim'?'Tarik':'Melaju'));
+    spinButton.disabled=sideButton.disabled=!!g.duel&&(g.phase!=='aim'||!myTurn());
     label(spinButton,'Putar · '+['Mundur','Netral','Maju'][follow+1]);
     label(sideButton,'Sisi · '+['Kiri','Netral','Kanan'][side+1]);
   }
   function update(dt){
     time+=dt;
     if(g.phase==='aim'){
-      if(g.turn){
+      if(g.online&&g.turn!==g.me){
+        const shot=g.pending;g.pending=null;
+        if(shot)fire(shot);
+      }else if(!g.online&&g.turn){
         botTime+=dt;
         if(botTime>1.08){
           const p=rivalShot(g,Math.random);
           angle=p.a;
           power=p.power;fire();
         }
-      }else if(!S.bot){
+      }else if(myTurn()&&!S.bot){
         const key=k=>Number(shell.keys.has(k));
         angle+=(key('ArrowRight')-key('ArrowLeft'))*dt*(key('ShiftLeft')?.19:1.55);
         if(charging){
@@ -428,6 +512,12 @@
     if(g.phase!==prev){
       hud();
       if(g.phase==='aim')prepare();
+      if(g.phase==='end'&&g.duel){
+        const won=g.winner===g.me;
+        shell.finish({result:won?'win':'lose',title:won?'Meja dikuasai!':'Lawan menang',
+          message:(won?'Kamu':g.def.rival)+' memasukkan bola 9.'});
+        return;
+      }
       if(g.phase==='end')shell.finish({score:g.score,stars:g.stars,result:g.stars?'win':'lose',
         title:g.stars?'Meja dikuasai!':g.used>=g.def.limit?'Pukulan habis':'Duel berakhir',
         message:g.used+' pukulan · '+g.score+' poin'});
@@ -435,7 +525,7 @@
   }
   shell.loop(update,render);
   shell.bot((dt,ai)=>{
-    if(g.turn||g.phase!=='aim')return;
+    if(g.duel||g.turn||g.phase!=='aim')return;
     botTime+=dt;
     if(botTime>.68){
       const p=plan(g);

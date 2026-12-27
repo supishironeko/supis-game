@@ -96,7 +96,7 @@
   function inviteToast(invite, game) {
     const accept = el('button', { class: 'btn btn-primary', type: 'button', 'data-invite': 'accept' }, 'Terima');
     const decline = el('button', { class: 'btn', type: 'button', 'data-invite': 'decline' }, 'Tolak');
-    const about = [game.levels && invite.level && 'Level ' + invite.level, game.id !== 'tictactoe' && invite.minutes && invite.minutes + ' menit'].filter(Boolean).join(', ');
+    const about = game.duel ? 'Duel 1 lawan 1' : ['Lomba skor', game.levels && invite.level && 'Level ' + invite.level, invite.minutes && invite.minutes + ' menit'].filter(Boolean).join(', ');
     accept.addEventListener('click', () => {
       dropped.add(invite.battle);
       sound.play('click');
@@ -467,7 +467,7 @@
       let battle = null;
       let open = true;
 
-      const about = [info.title, info.levels && 'level ' + level, game !== 'tictactoe' && minutes && minutes + ' menit'].filter(Boolean).join(', ');
+      const about = info.duel ? info.title + ' · Duel 1 lawan 1' : [info.title, 'lomba skor', info.levels && 'level ' + level, minutes && minutes + ' menit'].filter(Boolean).join(', ');
       const { node, body, close } = openDialog({
         title: 'Pilih teman',
         name: 'pick',

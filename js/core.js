@@ -279,6 +279,12 @@
     let focusPrimary = null;
     let confirmTimer = 0;
     let arena = null; // battle dan layar penuh, lihat js/battle.js
+    let roundSeed = 0;
+    const duel = {
+      get active() { return Boolean(game.duel && arena && arena.active && !Supis.bot); },
+      get skill() { return arena && arena.skill || 'medium'; },
+      get seed() { return roundSeed; },
+    };
     let thinker = null; // otak AI milik game, lihat shell.bot
     let counted = true; // false: battle di level yang belum terbuka, tidak memberi bintang atau gold
     let full = false; // layar penuh solo, lihat setFull
@@ -505,7 +511,7 @@
       if (hype && hype.length) {
         card.append(el('div', { class: 'overlay-hype' }, hype.map((item) => el('span', { class: 'hype-chip', 'data-tone': item.tone }, item.text))));
       }
-      if (campaign) card.append(campaign.panel(kind, stars));
+      if (campaign && !duel.active) card.append(campaign.panel(kind, stars));
       if (score) card.append(scoreBoard(score));
       if (message) card.append(el('p', { class: 'overlay-text' }, message));
       if (arena && kind === 'ready') card.append(arena.picker());
@@ -584,7 +590,7 @@
       playedMs = 0;
       sound.play('start');
       if (!Supis.bot) stage.focus({ preventScroll: true });
-      config.onStart({ reason, options: Object.assign({}, options), level: campaign ? campaign.level : 1 });
+      config.onStart({ reason, options: Object.assign({}, options), level: !duel.active && campaign ? campaign.level : 1 });
     }
 
     function toReady() {
@@ -619,7 +625,9 @@
       arena.go();
     }
 
-    function pause() {
+    function pause(force = false) {
+      // Satu pemain tidak boleh menghentikan papan lawan atau kehilangan langkah saat berpindah tab.
+      if (duel.active && arena.withFriend && force !== true) return;
       if (!config.pausable || state !== 'playing') return;
       setState('paused');
       if (!document.hidden && document.hasFocus()) sound.play('pause'); // jeda otomatis saat pindah tab tidak berbunyi
@@ -637,6 +645,7 @@
 
     function resume() {
       if (state !== 'paused') return;
+      if (duel.active && arena.withFriend && !arena.canResume) return;
       overlay.hidden = true;
       setState('playing');
       sound.play('resume');
@@ -647,9 +656,11 @@
 
     /** Satu ronde battle: benih acak, level, dan pilihan yang sama untuk kedua pemain. Pilihan solo tidak ikut berubah. */
     function beginBattle({ seed, level, options: given }) {
+      roundSeed = seed >>> 0;
       Supis.seed(seed);
       Object.assign(options, given);
-      counted = campaign ? campaign.force(level) : true;
+      // Duel dicatat sebagai pertandingan. Ia tidak membuka misi, mencetak rekor solo, atau memberi bintang.
+      counted = duel.active ? false : campaign ? campaign.force(level) : true;
       begin('battle');
     }
 
@@ -703,7 +714,7 @@
       if (bell && end.result !== 'win') end = { result: 'lose', title: 'Waktu habis', score: Math.max(bell.score, end.score || 0) };
       setState('over');
       if (!samePlayer()) return false;
-      const won = campaign && end.result === 'win';
+      const won = !duel.active && campaign && end.result === 'win';
       const stars = won ? Math.min(3, Math.max(1, Math.floor(end.stars) || 1)) : 0;
       const inBattle = Boolean(arena && arena.active);
       if (!inBattle) {
@@ -735,7 +746,7 @@
             : !inBattle && end.result === 'win' && winStreak >= 2
               ? 'streak'
               : { win: 'win', draw: 'draw' }[end.result] || 'lose';
-      sound.play(finishSound);
+      if (!duel.active) sound.play(finishSound);
       if (inBattle) {
         overlay.hidden = true;
         arena.finished({ result: end.result, title: end.title, message: end.message, score: end.score, seconds: typeof end.seconds === 'number' ? end.seconds : Math.round(playedMs / 1000), gold, stars, isRecord });
@@ -805,7 +816,7 @@
         event.preventDefault();
         return;
       }
-      if (config.pausable && (event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
+      if (config.pausable && !isTyping(event.target) && (event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
         if (state === 'playing') pause();
         else if (state === 'paused') resume();
         else return;
@@ -938,6 +949,11 @@
     const host = {
       root, stage, frame, toolbar, game, campaign, options, optionDefs, hudValues, readNumber,
       begin, beginBattle, lastCall, timeUp, pause, resume, toReady,
+      endDuel(result) {
+        if (!duel.active || (state !== 'playing' && state !== 'paused')) return;
+        if (state === 'paused') setState('playing');
+        finish({ result, track: false });
+      },
       get state() { return state; },
       get canThink() { return Boolean(thinker); },
       get level() { return campaign ? campaign.level : 1; },
@@ -949,7 +965,8 @@
       bot(fn) {
         if (ai) thinker = fn;
       },
-      /** Battle bergiliran dengan teman, dipakai Tic Tac Toe dan Sudoku. */
+      duel,
+      /** Pertandingan bersama. publish/listen menyimpan aksi, send/onData untuk gerak real-time. */
       net: {
         /** true: ronde ini lawan teman. */
         get active() { return Boolean(arena && arena.withFriend); },
@@ -959,8 +976,10 @@
         publish(data) { if (arena) arena.publish(data); },
         /** fn(data) dipanggil saat keadaan teman berubah pada ronde yang sama. */
         listen(fn) { if (arena) arena.listen(fn); },
+        send(data) { return Boolean(arena && arena.send(data)); },
+        onData(fn) { if (arena && arena.onData) arena.onData(fn); },
       },
-      get level() { return campaign ? campaign.level : 1; },
+      get level() { return !duel.active && campaign ? campaign.level : 1; },
       get streak() { return winStreak; },
       root,
       stage,

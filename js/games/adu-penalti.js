@@ -15,22 +15,86 @@
     const team=campaign[level-1];
     return {team,limit:team.boss?5:3,us:0,them:0,round:1,kick:true,score:0,saves:0,phase:'aim',time:0,choice:null,stars:null};
   }
+  const regulation=5;
+  function shootout({seed,skill},net){
+    const ai={
+      easy:{run:2.3,power:.56,read:.08,bias:.77},
+      medium:{run:1.85,power:.76,read:.26,bias:.63},
+      hard:{run:1.36,power:.96,read:.55,bias:.51}
+    }[skill];
+    const team={chapter:4,name:net.active?'Teman':'AI',side:seed%2?1:-1,keeper:net.active?0:seed%3-1,ai};
+    return {team,duel:true,online:net.active,seed,index:0,limit:regulation,us:0,them:0,round:1,kick:!net.active||net.first,
+      saves:0,phase:'aim',time:0,choice:null,locked:false};
+  }
+  const runTime=g=>g.duel?g.team.ai.run:2.34-g.team.level*.018;
   function opponent(g,rand){
     const t=g.team;
-    const side=rand()<(t.boss?.54:.69)?t.side:rand()<.79?-t.side:0;
-    g.shot={x:side*(2.1+rand()*1.1),y:.48+rand()*1.59,power:.55+t.level*.008,curve:t.level>12?rand()*2-1:0};
+    const side=rand()<(t.ai?t.ai.bias:t.boss?.54:.69)?t.side:rand()<.79?-t.side:0;
+    g.shot={x:side*(2.1+rand()*1.1),y:.48+rand()*1.59,power:t.ai?t.ai.power:.55+t.level*.008,
+      curve:(t.ai?t.ai.power>.6:t.level>12)?rand()*2-1:0};
     g.phase='run';g.time=0;g.choice=null;
   }
   function shoot(g,shot,rand){
     if(g.phase!=='aim')return;
     const t=g.team;
     g.shot=shot;
-    const read=rand()<(.08+t.level*.006+(t.boss?.14:0))*(1-.55*Math.abs(shot.curve));
-    g.choice=read?Math.sign(shot.x):rand()<.65?t.keeper:Math.floor(rand()*3)-1;
+    const read=rand()<(t.ai?t.ai.read:.08+t.level*.006+(t.boss?.14:0))*(1-.55*Math.abs(shot.curve));
+    g.choice=read?(t.ai&&Math.abs(shot.x)<1.2?0:Math.sign(shot.x)):rand()<.65?t.keeper:Math.floor(rand()*3)-1;
     g.phase='flight';g.time=0;
   }
   function dive(g,side){
-    if(!g.kick && (g.phase==='run'||g.phase==='flight'&&g.time<.17))g.choice=side;
+    if(!g.online&&!g.kick && (g.phase==='run'||g.phase==='flight'&&g.time<.17))g.choice=side;
+  }
+  const direction=side=>[-1,0,1].includes(side);
+  function validShot(s){
+    return s&&[s.x,s.y,s.power,s.curve].every(Number.isFinite)&&Math.abs(s.x)<=4.4&&
+      s.y>=.22&&s.y<=2.8&&s.power>=.18&&s.power<=1&&Math.abs(s.curve)<=1;
+  }
+  // Penendang mengunci bidikan sebelum kiper mengirim pilihannya. Arah dan
+  // garam baru dibuka sesudahnya. HTTP lokal tanpa Web Crypto hanya menandai siap.
+  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  async function seal(g,s,salt){
+    if(!globalThis.crypto?.subtle)return 'siap';
+    const bytes=new TextEncoder().encode(JSON.stringify([g.seed,g.index,s.x,s.y,s.power,s.curve,salt]));
+    return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
+  }
+  function reply(g,publish){
+    // Kiri di mata kiper adalah kanan di mata penendang.
+    publish({seed:g.seed,n:g.index,side:-g.choice,lock:g.lock});
+  }
+  async function choose(g,move,publish){
+    if(!g.online||g.phase!=='aim'||g.locked||!(g.kick?validShot(move):direction(move)))return;
+    g.locked=true;
+    if(g.kick){
+      g.shot={...move};
+      g.salt=globalThis.crypto?.subtle?hex(crypto.getRandomValues(new Uint8Array(16))):'';
+      g.lock=await seal(g,g.shot,g.salt);
+      publish({seed:g.seed,n:g.index,lock:g.lock});
+    }else{
+      g.choice=move;
+      if(g.lock)reply(g,publish);
+    }
+  }
+  async function receive(g,data,publish){
+    if(!g.online||!data||data.seed!==g.seed||g.phase==='end')return;
+    const {n,lock,side,shot,salt}=data;
+    const ready=typeof lock==='string'&&(globalThis.crypto?.subtle?/^[0-9a-f]{64}$/.test(lock):lock==='siap');
+    // Kiper berikutnya mungkin masih menonton animasi tendangan yang lalu.
+    if(n===g.index+1&&g.kick&&g.phase!=='aim'&&ready&&side===undefined){
+      g.nextLock??=lock;return;
+    }
+    if(n!==g.index||g.phase!=='aim')return;
+    if(g.kick){
+      if(!g.lock||lock!==g.lock||!direction(side))return;
+      g.choice=side;g.phase='flight';g.time=0;
+      publish({seed:g.seed,n,shot:g.shot,salt:g.salt});
+    }else if(ready&&side===undefined&&!g.lock){
+      g.lock=lock;
+      if(g.locked)reply(g,publish);
+    }else if(g.lock&&g.locked&&validShot(shot)&&typeof salt==='string'&&salt.length<=32){
+      if(await seal(g,shot,salt)!==g.lock||g.phase!=='aim'||n!==g.index)return;
+      g.shot={...shot,x:-shot.x,curve:-shot.curve};g.phase='flight';g.time=0;
+    }
   }
   function position(shot,t){
     return {x:shot.x*t+shot.curve*3.8*t*(1-t),y:.16+(shot.y-.16)*t+(2.4-shot.power)*t*(1-t)};
@@ -38,17 +102,29 @@
   function result(g){
     const s=g.shot;
     const wide=Math.abs(s.x)>3.53||s.y>2.32;
-    const reach=g.kick?1.56-.48*s.power+g.team.chapter*.075:1.62;
+    const reach=g.duel?1.62-.37*s.power:g.kick?1.56-.48*s.power+g.team.chapter*.075:1.62;
     const saved=!wide&&g.choice!==null&&Math.abs(s.x-g.choice*2.4)<reach;
     const goal=!wide&&!saved;
-    if(g.kick&&goal){g.us++;g.score+=60;}
+    if(g.kick&&goal){g.us++;if(!g.duel)g.score+=60;}
     if(!g.kick&&goal)g.them++;
-    if(!g.kick&&saved){g.saves++;g.score+=60;}
+    if(!g.kick&&saved){g.saves++;if(!g.duel)g.score+=60;}
     g.outcome=wide?'Melenceng!':saved?'Ditepis!':'Gol!';
     g.good=g.kick?goal:!goal;
     g.phase='result';g.time=0;
   }
   function next(g,rand){
+    if(g.duel){
+      // Lima tendangan per sisi, lalu satu pasang setiap kali masih imbang.
+      const left=Math.max(0,regulation-g.round),replyDue=g.index%2===0;
+      if(g.us>g.them+left+Number(replyDue&&g.kick)||g.them>g.us+left+Number(replyDue&&!g.kick)){
+        g.phase='end';return;
+      }
+      g.index++;g.round=1+Math.floor(g.index/2);g.kick=!g.kick;
+      g.locked=false;g.lock=g.nextLock;g.nextLock=null;g.shot=null;g.choice=null;
+      g.phase='aim';g.time=0;
+      if(!g.online&&!g.kick)opponent(g,rand);
+      return;
+    }
     if(g.kick){
       g.kick=false;opponent(g,rand);return;
     }
@@ -60,18 +136,18 @@
   }
   function tick(g,dt,rand){
     g.time+=dt;
-    if(g.phase==='run'&&g.time>=2.34-g.team.level*.018){
+    if(g.phase==='run'&&g.time>=runTime(g)){
       g.phase='flight';g.time=0;
     }else if(g.phase==='flight'&&g.time>=.88-.4*g.shot.power)result(g);
     else if(g.phase==='result'&&g.time>=1.04)next(g,rand);
   }
   if(typeof window==='undefined'){
-    module.exports={campaign,match,shoot,dive,tick,position};return;
+    module.exports={campaign,match,shoot,dive,tick,position,shootout,choose,receive};return;
   }
   const T=window.THREE,S=window.Supis;
   let g,aim,charging,drag,clock,skin,botWait;
-  function reset(level){
-    g=match(level);clock=0;
+  function reset(level,duel){
+    g=duel?.active?shootout(duel,shell.net):match(level);clock=0;
     prepare();refresh();hud();
   }
   function prepare(){
@@ -79,6 +155,7 @@
     drag=charging=null;botWait=0;
   }
   function hud(){
+    if(g.duel)return;
     shell.setHud('level',g.team.level);
     shell.setHud('goals',g.us+' : '+g.them);
     shell.setHud('score',g.score);
@@ -86,8 +163,15 @@
   const shell=S.mount({id,campaign,pausable:true,
     hud:[{id:'level',label:'Laga',value:1},{id:'goals',label:'Gol',value:'0 : 0'},{id:'score',label:'Skor',value:0}],
     intro:{title:'Adu Penalti',text:'Usap untuk menendang. Saat menjaga, ketuk arah badan lawan.'},
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level,shell.duel),
     onPause(){drag=charging=null;}
+  });
+  const publish=data=>{if(g.online&&data.seed===g.seed&&shell.state==='playing')shell.net.publish(data);};
+  shell.net.listen(async data=>{
+    if(!g?.online||shell.state!=='playing')return;
+    const current=g,phase=g.phase;
+    await receive(g,data,publish);
+    if(g===current&&phase==='aim'&&g.phase==='flight')S.sound.play('fishHit');
   });
   let renderer;
   try{renderer=new T.WebGLRenderer({powerPreference:'high-performance',antialias:devicePixelRatio<2});}
@@ -297,13 +381,13 @@
     }
     s.root.visible=s.shade.visible=!g.kick;
     if(!g.kick){
-      const u=run?g.time/(2.34-g.team.level*.018):1;
-      const sign=Math.sign(g.shot.x);
+      const u=run?g.time/runTime(g):idle?0:1;
+      const sign=idle?0:Math.sign(g.shot.x);
       s.root.position.set(-sign*(1-u)*1.32+.18,0,11.54+(1-u)*2.65);
       s.shade.position.set(s.root.position.x,.008,s.root.position.z);
       s.body.rotation.z=sign*(.08+.29*u);
       for(let i=0;i<2;i++){
-        s.legs[i].rotation.x=run?(i?1:-1)*Math.sin(u*16)*.62:i?-.95:0;
+        s.legs[i].rotation.x=run?(i?1:-1)*Math.sin(u*16)*.62:idle?0:i?-.95:0;
         s.arms[i].rotation.z=(i?1:-1)*.73+sign*.49;
       }
     }
@@ -334,8 +418,8 @@
     ball.position.set(dir*p.x,Math.max(.16,p.y-rebound*rebound*1.2),11*(1-t)+rebound*(goalIn?-1.54:2.8));
     ball.rotation.set(-t*22,shot.curve*t*12,0);
     ballShadow.position.set(ball.position.x,.01,ball.position.z);
-    target.visible=dots.visible=idle;
-    if(idle){
+    target.visible=dots.visible=idle&&g.kick;
+    if(target.visible){
       target.position.set(aim.x,aim.y,.18);
       for(let i=0;i<19;i++){
         const u=(i+1)/20,q=position(aim,u);
@@ -358,16 +442,26 @@
       fx.instanceMatrix.needsUpdate=true;
     }
     const small=w<230;
-    const title=(small?'':g.team.name+'  ·  ')+(g.round>g.limit?'Tambahan '+(g.round-g.limit):'Babak '+g.round+'/'+g.limit);
+    const title=(g.duel?'Kamu '+g.us+' : '+g.them+' '+g.team.name+'  ·  ':small?'':g.team.name+'  ·  ')+
+      (g.round>g.limit?'Tambahan '+(g.round-g.limit):'Babak '+g.round+'/'+g.limit);
     if(board.textContent!==title)board.textContent=title;
-    const msg=ended?g.outcome:idle?(drag||charging?'Tenaga '+Math.round(aim.power*100)+'%':small?'Usap ke atas':w<480?'Usap ke atas untuk menendang':'Usap ke atas atau tahan Spasi'):
+    const msg=ended?g.outcome:idle&&g.locked?(g.kick?'Menunggu kiper...':'Menunggu tendangan...'):
+      idle&&!g.kick?'Kiper · Pilih kiri, tengah, atau kanan':
+      idle?(drag||charging?'Tenaga '+Math.round(aim.power*100)+'%':small?'Usap ke atas':w<480?'Usap ke atas untuk menendang':'Usap ke atas atau tahan Spasi'):
       run?(g.choice===null?(small?'Ketuk arah':'Baca bahu · Ketuk arah tepis'):['Kiri','Tengah','Kanan'][g.choice+1]):g.kick?'Tendang!':'Tepis!';
     if(tip.textContent!==msg)tip.textContent=msg;
     renderer.render(scene,camera);
   }
   function fire(){
-    if(shell.state!=='playing'||g.phase!=='aim')return;
-    shoot(g,{...aim},Math.random);drag=charging=null;S.sound.play('fishHit');
+    if(shell.state!=='playing'||g.phase!=='aim'||!g.kick||g.locked)return;
+    drag=charging=null;
+    if(g.online){choose(g,aim,publish);S.sound.play('click');}
+    else{shoot(g,{...aim},Math.random);S.sound.play('fishHit');}
+  }
+  function guard(side){
+    if(!g.online)return dive(g,side);
+    if(g.phase!=='aim'||g.locked)return;
+    choose(g,side,publish);S.sound.play('click');
   }
   function swipe(e){
     const dx=(e.clientX-drag.x)/canvas.clientWidth,dy=(drag.y-e.clientY)/canvas.clientHeight;
@@ -379,9 +473,9 @@
     aim.curve=drag.mid===null?0:clamp((drag.mid-dx*.12/Math.max(.12,dy))*9,-1,1);
   }
   canvas.onpointerdown=e=>{
-    if(shell.state!=='playing'||drag)return;
+    if(shell.state!=='playing'||drag||g.locked)return;
     if(!g.kick){
-      dive(g,clamp(Math.floor(3*(e.clientX-canvas.getBoundingClientRect().left)/canvas.clientWidth)-1,-1,1));
+      guard(clamp(Math.floor(3*(e.clientX-canvas.getBoundingClientRect().left)/canvas.clientWidth)-1,-1,1));
     }else if(g.phase==='aim'){
       canvas.setPointerCapture(e.pointerId);
       drag={x:e.clientX,y:e.clientY,start:performance.now(),mid:null,id:e.pointerId};
@@ -394,16 +488,16 @@
     drag=null;
   };
   canvas.onpointercancel=()=>{drag=null;};
-  shell.onKey(code=>{
+  shell.onKey((code,info)=>{
     if(!g.kick){
       const side=['ArrowLeft','ArrowDown','ArrowRight'].indexOf(code);
-      if(side>=0)dive(g,side-1);
-    }else if(code==='Space'&&g.phase==='aim'&&!charging){charging=true;aim.power=.18;}
+      if(side>=0&&!info.repeat)guard(side-1);
+    }else if(code==='Space'&&g.phase==='aim'&&!g.locked&&!charging&&!info.repeat){charging=true;aim.power=.18;}
     return ['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyA','KeyD','Space'].includes(code);
   });
   function update(dt){
     clock+=dt;
-    if(g.phase==='aim'&&!S.bot){
+    if(g.phase==='aim'&&g.kick&&!g.locked&&!S.bot){
       const key=k=>Number(shell.keys.has(k));
       aim.x=clamp(aim.x+(key('ArrowRight')-key('ArrowLeft'))*4*dt,-4.3,4.3);
       aim.y=clamp(aim.y+(key('ArrowUp')-key('ArrowDown'))*2*dt,.22,2.73);
@@ -423,12 +517,15 @@
     }else if(g.phase==='aim')prepare();
     else if(g.phase==='flight')S.sound.play('fishHit');
     else if(g.phase==='run')S.sound.play('click');
+    else if(g.phase==='end'&&g.duel)shell.finish({result:g.us>g.them?'win':'lose',
+      title:g.us>g.them?'Menang!':'Kalah',message:g.us+' : '+g.them+' · '+g.saves+' penyelamatan'});
     else if(g.phase==='end')shell.finish({score:g.score,stars:g.stars,result:g.stars?'win':'lose',
       title:g.stars?(g.team.boss?'Piala diraih!':'Menang!'):g.us===g.them?'Seri!':'Coba lagi!',
       message:g.us+' : '+g.them+' · '+g.saves+' penyelamatan · '+g.score+' poin'});
   }
   shell.loop(update,render);
   shell.bot((dt,ai)=>{
+    if(g.duel)return;
     botWait+=dt;
     if(g.phase==='aim'&&botWait>.75){
       const side=g.team.keeper?-g.team.keeper:ai.rand()<.5?-1:1;

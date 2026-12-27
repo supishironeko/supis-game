@@ -1,4 +1,4 @@
-/* Catur Raja • Aturan catur lengkap, mesin pencari buatan sendiri, dan 50 tantangan dalam 5 babak.
+/* Catur Raja • Partai penuh melawan teman atau mesin catur, serta 50 tantangan solo.
    Berkas ini dimuat dua kali: sekali sebagai game di halaman, sekali sebagai Web Worker yang hanya berpikir. */
 (function () {
   'use strict';
@@ -1028,11 +1028,13 @@
   const NYAWA = 3;
   const BATAS_BATTLE = 16; // battle: juri menilai setelah sekian langkah, supaya satu ronde muat dalam semenit
 
-  function buatRonde(nomor, battle) {
-    const lv = LEVEL[nomor - 1];
+  function buatRonde(nomor, battle, duel) {
+    const lv = duel
+      ? { jenis: 'duel', fen: AWAL, hitam: duel.hitam, babak: 0, saran: 0, urung: 0, jam: 0 }
+      : LEVEL[nomor - 1];
     const mesin = buatMesin();
     const r = {
-      lv, mesin, battle: Boolean(battle),
+      lv, mesin, duel, battle: Boolean(battle),
       fen: '', riwayat: [], kita: 0, // warna pemain
       langkah: 0, rebut: 0, hilang: 0, skak: 0, salah: 0, bantuan: 0,
       saran: lv.saran, urung: lv.urung, jam: lv.jam, skor: 0, rantai: 0, rantaiTerbaik: 0, brilian: 0,
@@ -1071,7 +1073,7 @@
 
     function selesai(hasil, alasan, bintang) {
       if (r.usai) return;
-      if (hasil === 'win') r.skor += 600 + nomor * 15 + Math.round(Math.max(0, r.jam) * (lv.jenis === 'teka' ? 2 : 1.5)) + (r.saran + r.urung) * 40;
+      if (!duel && hasil === 'win') r.skor += 600 + nomor * 15 + Math.round(Math.max(0, r.jam) * (lv.jenis === 'teka' ? 2 : 1.5)) + (r.saran + r.urung) * 40;
       r.usai = { hasil, alasan, bintang: hasil === 'win' ? bintang : 0 };
     }
     r.selesai = selesai;
@@ -1079,7 +1081,7 @@
     /** Jalankan satu langkah sah milik siapa pun. Mengembalikan kejadiannya untuk layar. */
     r.jalankan = function (m) {
       const milikKita = mesin.giliran === r.kita;
-      if (milikKita) {
+      if (milikKita && !duel) {
         r.jejak.push({ n: r.riwayat.length, skor: r.skor, langkah: r.langkah, rebut: r.rebut, hilang: r.hilang, skak: r.skak, rantai: r.rantai });
       }
       const bidak = mesin.B[asalDari(m)];
@@ -1087,6 +1089,11 @@
       r.riwayat.push(m);
       const tangkap = mesin.tangkapanKe(mesin.ply - 1);
       const kejadian = { m, bidak, milikKita, tangkap, skak: mesin.skak(), akhir: mesin.akhir(), promosi: promosiDari(m), rokade: tandaDari(m) === ROKADE, ep: tandaDari(m) === EP };
+      if (duel) {
+        if (kejadian.akhir === 'mat') selesai(milikKita ? 'win' : 'lose', 'mat', 0);
+        else if (kejadian.akhir) selesai('draw', kejadian.akhir);
+        return kejadian;
+      }
       const harga = NILAI[tangkap & 7];
       if (milikKita) {
         r.langkah++;
@@ -1137,6 +1144,7 @@
     }
 
     r.habisWaktu = function () {
+      if (duel) return;
       r.jam = 0;
       if (lv.jenis === 'mat') juri();
       else selesai('lose', 'waktu');
@@ -1265,7 +1273,7 @@
     pausable: true,
     confirmRestart: true,
     menuLabel: 'Menu',
-    intro: { title: 'Catur Raja', text: 'Catur asli lawan 12 satwa jagoan. Langkah tepat berturut-turut memberi saran gratis.' },
+    intro: { title: 'Catur Raja', text: 'Putih jalan dulu. Skakmat raja lawan atau akhiri partai dengan remis.' },
     onStart: ({ reason, level }) => mulai(level, reason === 'battle'),
     onReady: () => siapkan(shell.level, false),
     onPause: () => { seret = null; },
@@ -1335,6 +1343,7 @@
   }
 
   function susunTombol() {
+    if (r.duel) { L.tombol = []; return; }
     const t = [];
     if (L.lebar) {
       const h = jepit(L.H * 0.085, 44, 56), w = L.panel, x = L.px;
@@ -1609,14 +1618,15 @@
 
   const kalahKe = () => Supis.store.get('catur-raja:kalah', {}) || {};
 
-  function siapkan(nomor, battle) {
+  function siapkan(nomor, battle, duel) {
     nomorRonde++;
     otakMesin.lupakan();
     skin = skins.data('catur-raja');
-    r = buatRonde(nomor, battle);
+    r = buatRonde(nomor, battle, duel);
     // Kalah berkali-kali di level yang sama: lawannya makin sering lengah. Tidak berlaku di battle.
-    const kalah = battle ? 0 : Math.min(4, kalahKe()[nomor] || 0);
-    r.otak = r.lv.otak && [r.lv.otak[0], Math.round(r.lv.otak[1] * (1 + kalah * 0.35) + kalah * 8)];
+    const kalah = battle || duel ? 0 : Math.min(4, kalahKe()[nomor] || 0);
+    r.otak = duel ? OTAK_AI[duel.skill] : r.lv.otak && [r.lv.otak[0], Math.round(r.lv.otak[1] * (1 + kalah * 0.35) + kalah * 8)];
+    balasan = null;
     gugur = []; serpih = []; teks = []; cincin = []; panah = null; seret = null; promosi = null; ucapan = null; perayaan = null; pengumuman = null;
     akhirLangkah = null; bilah = bilahTuju = 0; goyang = kilat = robohRaja = 0; skorTampil = 0; detikTerakhir = -1;
     kursor = balik() ? petakDari('e7') : petakDari('e2');
@@ -1640,12 +1650,21 @@
   }
 
   function mulai(nomor, battle) {
-    siapkan(nomor, battle);
+    const duel = shell.duel && shell.duel.active && {
+      teman: shell.net.active, hitam: shell.net.active && !shell.net.first,
+      skill: shell.duel.skill, seed: shell.duel.seed,
+    };
+    siapkan(nomor, battle, duel);
     if (!HEMAT) for (const b of bidakTampil) { // bidak berjatuhan ke papan
       b.dari = [b.x, b.y - L.u * 2.4];
       b.t = -((b.sq & 7) * 0.025 + (b.sq >> 4) * 0.02);
       b.lama = 0.34;
       b.masuk = true;
+    }
+    if (duel) {
+      if (r.kita) { fase = 'pikir'; tahap = 0; }
+      else giliranKita();
+      return;
     }
     umumkan(r.lv.jenis === 'teka' ? 'Mat dalam ' + r.sisa + ' langkah' : r.lv.bos ? 'BOS: ' + TOKOH[r.lv.tokoh].nama : TOKOH[r.lv.tokoh].nama, r.lv.jenis === 'teka' ? 'Kamu ' + (r.kita ? 'hitam' : 'putih') : r.kita ? 'Kamu hitam, lawan jalan dulu' : 'Kamu putih, silakan jalan');
     bicara(r.lv.tokoh, 0);
@@ -1665,6 +1684,7 @@
     tahap = 0;
     tinjauan = null;
     kunci = null;
+    if (r.duel) return;
     const saat = r.riwayat.length, soal = r.soal;
     const masih = () => r.riwayat.length === saat && r.soal === soal;
     if (r.lv.jenis === 'teka') {
@@ -1680,8 +1700,18 @@
 
   function mintaLawan() {
     const saat = r.riwayat.length;
-    tanya(r.tugas('pilih', { otak: r.otak, gaya: TOKOH[r.lv.tokoh].gaya, acak: (Math.random() * 4294967296) >>> 0 }), (h) => { if (r.riwayat.length === saat) balasan = h; });
+    const gaya = r.duel ? 'imbang' : TOKOH[r.lv.tokoh].gaya;
+    tanya(r.tugas('pilih', { otak: r.otak, gaya, acak: (Math.random() * 4294967296) >>> 0 }), (h) => { if (r.riwayat.length === saat) balasan = h; });
   }
+
+  // Setiap pemain harus menerima langkah sebelumnya sebelum bisa membalas. Satu langkah
+  // bernomor di slot cukup, sekalipun pesan yang sama datang lewat server dan WebRTC.
+  if (shell.net) shell.net.listen((data) => {
+    if (!r || !r.duel || !r.duel.teman || fase !== 'pikir' || balasan || r.usai) return;
+    if (!data || data.seed !== r.duel.seed || data.ply !== r.riwayat.length + 1 || r.mesin.giliran === r.kita) return;
+    const langkah = r.mesin.baca(data.move); // cocokkan dengan semua langkah sah di posisi lokal
+    if (langkah) balasan = { langkah };
+  });
 
   /** Semua langkah sah dari satu petak. */
   function pilihPetak(sq) {
@@ -1703,6 +1733,7 @@
   }
 
   function langkahKita(m) {
+    if (r.mesin.giliran !== r.kita || r.usai) return;
     promosi = null;
     panah = null;
     if (r.lv.jenis === 'teka') {
@@ -1716,10 +1747,15 @@
     const saat = r.riwayat.length;
     const k = gerakkan(m);
     pilih = -1; sah = [];
+    if (r.duel && r.duel.teman) shell.net.publish({ seed: r.duel.seed, ply: r.riwayat.length, move: tulis(m) });
     if (r.usai) { berakhir(); return; }
     fase = 'pikir';
     tahap = 0;
     balasan = null;
+    if (r.duel) {
+      if (!r.duel.teman) mintaLawan();
+      return;
+    }
     const [x, y] = titik(tujuanDari(m));
     tanya(r.tugas('balas', { otak: r.otak, gaya: TOKOH[r.lv.tokoh].gaya, acak: (Math.random() * 4294967296) >>> 0 }), (h) => {
       // Pekerjaan datang berurutan, jadi tinjauan posisi sebelumnya pasti sudah ada di sini.
@@ -1798,14 +1834,14 @@
       cincin.push({ x: b.x, y: b.y - L.u * 0.4, t: 0, c: '#ffe27a', besar: 2.4 });
       percik(b.x, b.y - L.u * 0.4, 30, ['#ffe27a', '#ffffff', '#ffb52e'], 170);
       sound.play('levelup');
-      if (k.milikKita) lompatTeks('Promosi! +250', b.x, b.y - L.u, '#ffe27a', 19);
+      if (k.milikKita) lompatTeks(r.duel ? 'Promosi!' : 'Promosi! +250', b.x, b.y - L.u, '#ffe27a', 19);
     }
     if (k.pecah) {
       pecahkan(k.pecah.p, k.pecah.x, k.pecah.y);
       const berat = NILAI[k.pecah.p & 7];
       sound.play(berat >= 5 ? 'explode' : 'hit', berat >= 5 ? 1.15 : 1.3);
       if (!HEMAT) goyang = Math.min(9, 2 + berat);
-      if (k.milikKita) lompatTeks('+' + berat * 55, k.pecah.x, k.pecah.y - L.u * 1.1, '#ffe9a8', 15);
+      if (k.milikKita && !r.duel) lompatTeks('+' + berat * 55, k.pecah.x, k.pecah.y - L.u * 1.1, '#ffe9a8', 15);
       else if (berat >= 5) bicara(r.lv.tokoh, 1);
       if (k.milikKita && berat >= 5) bicara(r.lv.tokoh, 2);
     } else if (!k.promosi) sound.play('place', k.milikKita ? 1 : 0.8);
@@ -1833,6 +1869,12 @@
 
   function tutupRonde() {
     const { hasil, alasan, bintang } = r.usai;
+    if (r.duel) {
+      const judul = hasil === 'draw' ? 'Remis' : hasil === 'win' ? 'Skakmat!' : 'Rajamu skakmat';
+      const pesan = REMIS[alasan] || (r.mesin.giliran ? 'Putih' : 'Hitam') + ' menang dengan skakmat.';
+      shell.finish({ result: hasil, title: judul, message: pesan });
+      return;
+    }
     const n = r.selisih();
     const unggul = (n > 0 ? '+' : '') + n;
     const nomor = r.lv.level;
@@ -2047,8 +2089,8 @@
       if (fase === 'siap') tekan(kursor);
       return true;
     }
-    if (code === 'KeyH') { saran(); return true; }
-    if (code === 'KeyU' || code === 'Backspace') { urung(); return true; }
+    if (!r.duel && code === 'KeyH') { saran(); return true; }
+    if (!r.duel && (code === 'KeyU' || code === 'Backspace')) { urung(); return true; }
     return false;
   });
 
@@ -2059,6 +2101,13 @@
   /* ---------- Langkah waktu ---------- */
 
   function hud() {
+    if (r.duel) {
+      const warna = r.kita ? 'hitam' : 'putih';
+      const terakhir = r.riwayat.length ? ' Langkah terakhir ' + tulis(r.riwayat.at(-1)) + '.' : '';
+      canvas.setAttribute('aria-label', 'Papan catur. Kamu ' + warna + '. ' + statusDuel() + '.' + terakhir);
+      return;
+    }
+    if (canvas.setAttribute) canvas.setAttribute('aria-label', 'Papan catur');
     shell.setHud('score', Math.round(r.skor));
     shell.setHud('time', Supis.formatTime(Math.ceil(r.jam)));
     shell.setHud('steps', r.lv.jenis === 'teka' ? r.soal + 1 + '/' + r.lv.soal.length : r.batas ? r.langkah + '/' + r.batas : String(r.langkah));
@@ -2095,6 +2144,7 @@
     tahap += dt;
 
     if (fase === 'siap' || fase === 'promosi') {
+      if (r.duel) return;
       r.jam -= dt;
       const detik = Math.ceil(r.jam);
       if (detik !== detikTerakhir) {
@@ -2116,7 +2166,7 @@
     if (fase === 'pikir') {
       if (!balasan) return;
       if (balasan.awal && tahap > 0.3) umumkanMutu(balasan);
-      if (tahap < (r.battle ? 0.5 : 0.75)) return;
+      if (tahap < (r.duel && r.duel.teman ? 0.25 : r.battle ? 0.5 : 0.75)) return;
       gerakkan(balasan.langkah);
       balasan = null;
       if (r.usai) berakhir();
@@ -2282,6 +2332,66 @@
     if (tegak) ctx.fillRect(x, y + h / 2 - 1, w, 2);
     else ctx.fillRect(x + w / 2 - 1, y, 2, h);
     ctx.restore();
+  }
+
+  function statusDuel() {
+    if (r.usai) return r.usai.hasil === 'draw' ? 'Remis' : 'Skakmat';
+    const kita = r.mesin.giliran === r.kita;
+    const status = kita ? 'Giliranmu' : r.duel.teman ? 'Giliran lawan' : 'AI berpikir';
+    return r.mesin.skak() ? 'Skak! ' + status : status;
+  }
+
+  // Panel duel menampilkan warna dan tangkapan masing-masing, serta urutan langkah.
+  function panelDuel() {
+    const s = PEMANDANGAN[r.lv.babak];
+    const x = L.lebar ? L.px : 2, w = L.lebar ? L.panel : L.W - 4;
+    const h = L.lebar ? Math.min(130, L.H * 0.26) : L.atas - 4;
+    const yBawah = L.lebar ? L.H - h - 3 : L.by + L.u * 8 + L.b + 3;
+    const riwayat = r.riwayat;
+    const terakhir = riwayat.length ? tulis(riwayat[riwayat.length - 1]) : 'Putih mulai';
+    const warna = r.mesin.skak() ? '#ff9289' : '#ffde85';
+    for (const kita of [false, true]) {
+      const hitam = kita ? r.kita : !r.kita;
+      const aktif = !r.usai && Boolean(hitam) === Boolean(r.mesin.giliran);
+      const y = kita ? yBawah : 2, tinggi = kita ? L.H - yBawah - 2 : h;
+      const nama = kita ? 'Kamu' : r.duel.teman ? 'Lawan' : 'AI';
+      const info = nama + ' · ' + (hitam ? 'Hitam' : 'Putih');
+      const baki = kita ? tangkapanKita : tangkapanLawan;
+      kotak(x, y, w, tinggi, 10);
+      ctx.fillStyle = s.panel;
+      ctx.fill();
+      ctx.strokeStyle = aktif ? '#ffe180' : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = aktif ? 2.5 : 1;
+      ctx.stroke();
+      if (L.lebar) {
+        const u = Math.min(50, tinggi * 0.42);
+        ctx.drawImage(gambarBidak(RAJA | (hitam ? HITAM : 0)), x + (w - u) / 2, y + 3, u, u);
+        tulisan(info, x + w / 2, y + u + 13, 16, '#fff3d4', 'center', 700, w - 14);
+        gambarBaki(baki, x + 8, y + u + 24, w - 16, Math.min(32, tinggi - u - 25));
+      } else {
+        const u = Math.min(50, tinggi - 6);
+        ctx.drawImage(gambarBidak(RAJA | (hitam ? HITAM : 0)), x + 4, y + (tinggi - u) / 2, u, u);
+        const lebar = w * 0.55 - u - 12, tengah = y + tinggi / 2;
+        tulisan(info, x + u + 8, tengah - (baki.length ? 10 : 0), 15, '#fff3d4', 'left', 700, lebar);
+        gambarBaki(baki, x + u + 8, tengah - 2, lebar, Math.min(26, tinggi / 2));
+        tulisan(kita ? terakhir : statusDuel(), x + w - 10, tengah, 16, kita ? s.tepi : warna, 'right', 700, w * 0.42);
+      }
+    }
+    if (!L.lebar) return;
+    const y = h + 10, tinggi = yBawah - y - 8;
+    kotak(x, y, w, tinggi, 10);
+    ctx.fillStyle = s.panel;
+    ctx.fill();
+    tulisan(statusDuel(), x + w / 2, y + 22, 17, warna, 'center', 700, w - 12);
+    const akhir = Math.ceil(riwayat.length / 2);
+    const awal = Math.max(0, akhir - Math.floor((tinggi - 46) / 24));
+    if (!akhir) tulisan(terakhir, x + w / 2, y + 53, 14, s.tepi, 'center', 600, w - 12);
+    for (let i = awal; i < akhir; i++) {
+      const baris = y + 53 + (i - awal) * 24, putih = riwayat[i * 2], hitam = riwayat[i * 2 + 1];
+      tulisan((i + 1) + '.', x + w * 0.19, baris, 12, s.tepi, 'right', 500, w * 0.16);
+      tulisan(tulis(putih), x + w * 0.4, baris, 14, '#fff3d4', 'center', 600, w * 0.33);
+      if (hitam) tulisan(tulis(hitam), x + w * 0.8, baris, 14, '#fff3d4', 'center', 600, w * 0.33);
+    }
   }
 
   function panelLebar(time) {
@@ -2542,7 +2652,8 @@
     ctx.restore();
 
     hiasan(time);
-    if (L.lebar) panelLebar(time); else panelTegak(time);
+    if (r.duel) panelDuel();
+    else if (L.lebar) panelLebar(time); else panelTegak(time);
     L.tombol.forEach(gambarTombol);
 
     if (perayaan) { // sinar kemenangan
@@ -2630,7 +2741,7 @@
   const OTAK_AI = { easy: [160, 260], medium: [1500, 80], hard: [7000, 14] };
   let otak = {};
   shell.bot((dt, ai) => {
-    if (fase !== 'siap') return;
+    if (fase !== 'siap' || r.duel) return;
     const saat = nomorRonde + ':' + r.soal + ':' + r.riwayat.length + ':' + r.salah;
     if (otak.saat !== saat) {
       const lambat = { easy: 3.6, medium: 2, hard: 1 }[ai.level];

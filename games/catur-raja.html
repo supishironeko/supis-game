@@ -16,15 +16,15 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css?v=15">
-  <link rel="stylesheet" href="../css/style.css?v=15">
-  <link rel="stylesheet" href="../css/games.css?v=15">
-  <link rel="stylesheet" href="../css/games/catur-raja.css?v=15">
-  <link rel="stylesheet" href="../css/battle.css?v=15">
-  <link rel="stylesheet" href="../css/social.css?v=15">
-  <link rel="stylesheet" href="../css/rewards.css?v=15">
-  <script src="../js/config.js?v=15"></script>
-  <script src="../js/gate.js?v=15"></script>
+  <link rel="stylesheet" href="../css/tokens.css?v=16">
+  <link rel="stylesheet" href="../css/style.css?v=16">
+  <link rel="stylesheet" href="../css/games.css?v=16">
+  <link rel="stylesheet" href="../css/games/catur-raja.css?v=16">
+  <link rel="stylesheet" href="../css/battle.css?v=16">
+  <link rel="stylesheet" href="../css/social.css?v=16">
+  <link rel="stylesheet" href="../css/rewards.css?v=16">
+  <script src="../js/config.js?v=16"></script>
+  <script src="../js/gate.js?v=16"></script>
 </head>
 <body class="page-game" data-game="catur-raja">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -32,7 +32,7 @@
   <main class="play-layout wrap">
     <div class="play-head">
       <h1>Catur Raja</h1>
-      <p>Catur lawan komputer, dari pemula sampai grandmaster, di 50 tantangan.</p>
+      <p>Skakmat lawanmu dalam partai catur melawan teman atau AI.</p>
       <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
     </div>
 
@@ -41,14 +41,20 @@
     <div class="play-info">
       <section class="how-to" aria-labelledby="how-to-title">
         <h2 id="how-to-title">Cara bermain</h2>
-        <h3>Tujuan</h3>
-        <p>Kalahkan 12 satwa jagoan di 50 tantangan. Ada permainan penuh, misi pendek, dan teka-teki mat. Aturannya catur asli: rokade, en passant, promosi, dan remis.</p>
-        <p>Tiap langkahmu dinilai. Lima langkah tepat berturut-turut memberi satu saran gratis.</p>
+        <div class="duel-guide">
+          <h3>Duel 1 lawan 1</h3>
+          <p>Mulai dari posisi catur standar. Putih melangkah dulu. Rokade, en passant, dan promosi berlaku. Skakmat memenangkan partai. Pat, pengulangan posisi tiga kali, aturan 50 langkah, atau materi yang tidak cukup menghasilkan remis. Saat tanding ulang dengan teman, warna ditukar.</p>
+        </div>
+        <div class="mission-guide">
+          <h3>Tantangan solo</h3>
+          <p>Kalahkan 12 satwa jagoan di 50 tantangan. Ada permainan penuh, misi pendek, dan teka-teki mat. Aturannya catur asli: rokade, en passant, promosi, dan remis.</p>
+          <p>Tiap langkahmu dinilai. Lima langkah tepat berturut-turut memberi satu saran gratis.</p>
+        </div>
         <h3>Kontrol</h3>
         <dl>
           <div class="for-keyboard">
             <dt>Keyboard</dt>
-            <dd>Panah untuk pindah petak, <kbd>Enter</kbd> atau <kbd>Spasi</kbd> untuk memilih dan jalan, <kbd>H</kbd> untuk saran, <kbd>U</kbd> untuk urungkan</dd>
+            <dd>Panah untuk pindah petak, <kbd>Enter</kbd> atau <kbd>Spasi</kbd> untuk memilih dan jalan, <kbd>H</kbd> untuk saran dan <kbd>U</kbd> untuk urungkan khusus di Tantangan</dd>
           </div>
           <div>
             <dt>Mouse / sentuh</dt>
@@ -56,37 +62,39 @@
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+            <dd>Saat melawan AI atau bermain Tantangan, tekan tombol jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
           </div>
         </dl>
-        <h3>Skor</h3>
-        <p>Poin dari bidak yang dimakan, skak, langkah tepat, dan soal yang terpecahkan. Menang cepat dan hemat bantuan memberi bonus.</p>
-        <p data-gold-rule></p>
-        <h3>Akhir permainan</h3>
-        <p>Menang dengan skakmat atau mencapai target. Bila waktumu habis di permainan penuh, unggul 3 poin bidak tetap menang dengan 1 bintang. Di teka-teki, tiga salah langkah berarti gagal.</p>
+        <div class="mission-guide">
+          <h3>Skor</h3>
+          <p>Poin dari bidak yang dimakan, skak, langkah tepat, dan soal yang terpecahkan. Menang cepat dan hemat bantuan memberi bonus.</p>
+          <p data-gold-rule></p>
+          <h3>Akhir permainan</h3>
+          <p>Menang dengan skakmat atau mencapai target. Bila waktumu habis di permainan penuh, unggul 3 poin bidak tetap menang dengan 1 bintang. Di teka-teki, tiga salah langkah berarti gagal.</p>
+        </div>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
   </main>
 
   <footer class="site-footer wrap">
-    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+    <p>Lihat <a href="../teman.html">hasil bersama teman</a> atau <a href="../akun.html#riwayat">riwayat Tantangan</a>.</p>
   </footer>
 
-  <script src="../js/core.js?v=15"></script>
-  <script src="../js/sound.js?v=15"></script>
-  <script src="../js/account.js?v=15"></script>
-  <script src="../js/wallet.js?v=15"></script>
-  <script src="../js/campaign.js?v=15"></script>
-  <script src="../js/skins.js?v=15"></script>
-  <script src="../js/navigation.js?v=15"></script>
-  <script src="../js/social.js?v=15"></script>
-  <script src="../js/rtc.js?v=15"></script>
-  <script src="../js/social-ui.js?v=15"></script>
-  <script src="../js/rewards.js?v=15"></script>
-  <script src="../js/battle.js?v=15"></script>
-  <script src="../js/pwa.js?v=15"></script>
-  <script src="../js/skins/catur-raja.js?v=15"></script>
-  <script src="../js/games/catur-raja.js?v=15"></script>
+  <script src="../js/core.js?v=16"></script>
+  <script src="../js/sound.js?v=16"></script>
+  <script src="../js/account.js?v=16"></script>
+  <script src="../js/wallet.js?v=16"></script>
+  <script src="../js/campaign.js?v=16"></script>
+  <script src="../js/skins.js?v=16"></script>
+  <script src="../js/navigation.js?v=16"></script>
+  <script src="../js/social.js?v=16"></script>
+  <script src="../js/rtc.js?v=16"></script>
+  <script src="../js/social-ui.js?v=16"></script>
+  <script src="../js/rewards.js?v=16"></script>
+  <script src="../js/battle.js?v=16"></script>
+  <script src="../js/pwa.js?v=16"></script>
+  <script src="../js/skins/catur-raja.js?v=16"></script>
+  <script src="../js/games/catur-raja.js?v=16"></script>
 </body>
 </html>

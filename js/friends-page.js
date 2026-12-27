@@ -335,10 +335,13 @@
   function chooseGame(friend) {
     sound.play('click');
     const { body } = openDialog({ title: 'Tantang ' + friend.name, name: 'game', closed: () => {} });
-    body.append(
-      el('p', { class: 'pick-about' }, 'Mau main apa? Lama battle dan levelnya kamu pilih di layar berikutnya.'),
-      el('ul', { class: 'game-grid' }, games.map((game) => el('li', { 'data-game': game.id }, el('a', { href: 'games/' + game.id + '.html?lawan=' + encodeURIComponent(friend.id) }, [ui.gameIcon(game.id), el('span', {}, game.title)]))))
-    );
+    for (const direct of [true, false]) {
+      const list = games.filter((game) => Boolean(game.duel) === direct);
+      body.append(
+        el('h3', { class: 'pick-about' }, direct ? 'Duel 1 lawan 1' : 'Lomba skor'),
+        el('ul', { class: 'game-grid' }, list.map((game) => el('li', { 'data-game': game.id }, el('a', { href: 'games/' + game.id + '.html?lawan=' + encodeURIComponent(friend.id) }, [ui.gameIcon(game.id), el('span', {}, game.title)]))))
+      );
+    }
   }
 
   /* ---------- Peringkat ---------- */

@@ -40,8 +40,18 @@
     return d;
   });
   const TIME=130;
-  function match(level){
-    const def=campaign[level-1];
+  const minds={easy:{move:.85,react:.24,err:.15,attack:.75,bank:.1,home:.72},medium:{move:1.35,react:.13,err:.08,attack:.9,bank:.2,home:.74},hard:{move:2,react:.07,err:.03,attack:.95,bank:.3,home:.74}};
+  const match=level=>createMatch(campaign[level-1]);
+  function duelMatch({skill,seed},net){
+    const g=createMatch({duel:true,boss:false,chapter:0,limit:5,cap:2.8,pucks:1,slide:0,boost:false,bumpers:[],magnets:[],
+      name:net.active?'Teman':'AI',mind:net.active?null:minds[skill]||minds.medium});
+    if(net.active){
+      g.peer={seed,guest:!net.first,frame:0,lastSend:-Infinity,events:[],target:{x:0,z:-.7,v:1}};
+      if(!net.first)g.pucks[0].z*=-1;
+    }
+    return g;
+  }
+  function createMatch(def){
     const g={def,us:0,them:0,phase:'main',time:0,play:0,score:0,saves:0,bank:0,stars:0,gold:false,outcome:null,events:[],
       cast:{wait:9,move:-1,on:0,count:0},pucks:[],
       mallets:{us:{x:0,z:.7,vx:0,vz:0,charge:0,side:1},them:{x:0,z:-.7,vx:0,vz:0,charge:0,side:-1}},
@@ -50,7 +60,7 @@
     return g;
   }
   const newPuck=(x,z)=>({x,z,vx:0,vz:0,by:null,rails:0,super:false,out:0,side:1,stay:0,extra:0,spin:0,hot:0});
-  const goalX=(g,side)=>g.def.slide*Math.sin(g.time*(.8+g.def.level*.008)+(side>0?0:2.2));
+  const goalX=(g,side)=>g.def.slide?g.def.slide*Math.sin(g.time*(.8+g.def.level*.008)+(side>0?0:2.2)):0;
   function goalW(g,side){
     if(g.cast.on>0&&g.cast.move===3)return side<0?GOAL*.62:GOAL*1.22;
     return g.def.chapter>2?GOAL*1.12:GOAL;
@@ -106,7 +116,7 @@
       const incoming=p.vz*m.side,push=m.vx*nx+m.vz*nz,fast=Math.hypot(p.vx,p.vz);
       p.vx-=1.78*vn*nx;p.vz-=1.78*vn*nz;
       if(-vn>.12){
-        if(name==='us'&&incoming>.75&&p.z>.35){g.saves++;g.score+=12;}
+        if(!g.def.duel&&name==='us'&&incoming>.75&&p.z>.35){g.saves++;g.score+=12;}
         p.by=name;p.rails=0;p.super=false;
         const meteor=name==='them'&&g.cast.move===0&&g.cast.on>0;
         if((m.charge>=1&&push>.7||meteor)&&p.vz*m.side<0){
@@ -156,7 +166,7 @@
     if(g.phase!=='main')return;
     g[side]++;
     const bank=p.rails>0&&p.by===side,own=p.by&&p.by!==side;
-    if(mine){g.score+=260+(bank?70:0)+(p.super?60:0);if(bank)g.bank++;}
+    if(mine&&!g.def.duel){g.score+=260+(bank?70:0)+(p.super?60:0);if(bank)g.bank++;}
     const last=g[side]>=g.def.limit||g.gold;
     g.events.push({type:'goal',side,x:p.x,bank,super:p.super,own,last});
     if(last)finish(g,side);
@@ -164,6 +174,7 @@
   }
   function finish(g,side){
     g.phase='gol';g.wait=1.7;
+    if(g.def.duel)return;
     const lost=g.them/g.def.limit;
     g.stars=side==='us'?lost<=.3?3:lost<=.6?2:1:0;
     if(g.stars)g.score+=g.stars*130;
@@ -176,15 +187,16 @@
     if(g.phase==='end')return;
     if(g.phase==='main'){
       g.play+=h;
-      if(g.play>=TIME&&!g.gold){
+      if(!d.duel&&g.play>=TIME&&!g.gold){
         if(g.us!==g.them){g.events.push({type:'time'});finish(g,g.us>g.them?'us':'them');}
         else{g.gold=true;g.events.push({type:'gold'});}
       }
       if(d.boss)casting(g,h,rand);
     }
-    think(g,'them',{move:d.move,react:d.react,err:d.err,attack:d.style.attack,bank:d.style.bank,home:d.style.home,weak:d.kind},f,h,rand);
+    const opponent=g.peer?g.peer.target:f;
+    if(!g.peer)think(g,'them',d.mind||{move:d.move,react:d.react,err:d.err,attack:d.style.attack,bank:d.style.bank,home:d.style.home,weak:d.kind},f,h,rand);
     moveMallet(g,us,want.x,want.z,want.v||3.4,h);
-    moveMallet(g,them,f.x,f.z,f.v,h);
+    moveMallet(g,them,opponent.x,opponent.z,opponent.v,h);
     for(let i=g.pucks.length-1;i>=0;i--){
       const p=g.pucks[i];
       if(p.extra>0&&(p.extra-=h)<=0)p.gone=true;
@@ -331,8 +343,49 @@
     st.x=clamp(tx,-W+MR,W-MR)*s;st.z=clamp(tz,.05,L-MR)*s;st.v=Math.max(.2,v);
   }
   const deciding=g=>g.phase==='main'&&(g.gold||g.us===g.def.limit-1||g.them===g.def.limit-1);
+  // Kursi pertama menjalankan fisika. Kursi kedua hanya mengirim sasaran
+  // pemukul dan melihat meja yang diputar 180 derajat, termasuk efek gol.
+  const opposite=side=>side==='us'?'them':side==='them'?'us':null;
+  function snapshot(g){
+    const {us,them,phase,play,mallets,peer}=g,p=g.pucks[0];
+    return {seed:peer.seed,frame:++peer.frame,us,them,phase,play,mallets,
+      puck:{x:p.x,z:p.z,vx:p.vx,vz:p.vz,spin:p.spin,by:p.by,out:p.out,super:p.super},
+      events:peer.events.splice(0)};
+  }
+  function receive(g,data,final=false){
+    const peer=g?.peer;
+    if(!peer||!data||data.seed!==peer.seed||g.phase==='end')return;
+    if(!peer.guest){
+      const m=data.input;
+      if(final||!m||![m.x,m.z,m.v].every(Number.isFinite))return;
+      const current=g.mallets.them;
+      peer.target=m.idle?{x:current.x,z:current.z,v:1}:{x:clamp(-m.x,-W,W),z:clamp(-m.z,-L,0),v:clamp(m.v,1,3.4)};
+      peer.ready=true;
+      return;
+    }
+    const {frame,us,them,phase,play,mallets,puck,events}=data;
+    const valid=m=>m&&[m.x,m.z,m.vx,m.vz].every(Number.isFinite);
+    if(!Number.isSafeInteger(frame)||frame<=peer.frame||!Number.isFinite(play)||
+      ![us,them].every(n=>Number.isInteger(n)&&n>=0&&n<=g.def.limit)||
+      !(final?phase==='end':phase==='main'||phase==='gol')||
+      (phase!=='main')!==(Math.max(us,them)===g.def.limit&&us!==them)||
+      ![mallets?.us,mallets?.them].every(m=>valid(m)&&Number.isFinite(m.charge)&&m.charge>=0&&m.charge<=1)||
+      !valid(puck)||!Number.isFinite(puck.spin)||!Number.isFinite(puck.out)||!Array.isArray(events))return;
+    peer.frame=frame;peer.ready=true;
+    g.us=them;g.them=us;g.play=play;g.phase=phase;
+    const turn=m=>({x:-m.x,z:-m.z,vx:-m.vx,vz:-m.vz});
+    Object.assign(g.mallets.us,turn(mallets.them),{charge:mallets.them.charge});
+    Object.assign(g.mallets.them,turn(mallets.us),{charge:mallets.us.charge});
+    Object.assign(g.pucks[0],turn(puck),{spin:puck.spin,by:opposite(puck.by),out:puck.out,super:puck.super});
+    for(const e of events){
+      if(!e||!['rail','hit','super','push','goal'].includes(e.type)||!Number.isFinite(e.x))continue;
+      if(e.type==='goal'?!opposite(e.side):!Number.isFinite(e.z))continue;
+      if((e.type==='rail'||e.type==='hit')&&(!Number.isFinite(e.v)||e.v<0||e.v>10))continue;
+      g.events.push({...e,x:-e.x,z:-e.z,by:opposite(e.by),side:opposite(e.side)});
+    }
+  }
   if(typeof window==='undefined'){
-    module.exports={campaign,match,step,think,goalX,goalW,bumperAt,deciding,newPuck,W,L,PR,MR,TIME};return;
+    module.exports={campaign,match,duelMatch,step,think,goalX,goalW,bumperAt,deciding,newPuck,snapshot,receive,W,L,PR,MR,TIME};return;
   }
   /* ---------- Halaman ---------- */
   const S=window.Supis,T=window.THREE;
@@ -340,8 +393,13 @@
   const shell=S.mount({id:ID,campaign,pausable:true,
     hud:[{id:'level',label:'Lawan',value:'1/50'},{id:'goals',label:'Gol',value:'0 : 0'},{id:'score',label:'Skor',value:0}],
     intro:{title:'Hoki Neon',text:'Geser pemukul, dorong keping ke gawang lawan.'},
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause(){point=null;}
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level,shell.duel),onPause(){
+      point=null;held=null;
+      if(g.peer&&!g.peer.guest)g.peer.ready=false;
+    }
   });
+  shell.net?.onData?.(data=>receive(g,data));
+  shell.net?.listen(data=>receive(g,data,true));
   let renderer;
   try{renderer=new T.WebGLRenderer({antialias:devicePixelRatio<2,powerPreference:'high-performance'});}
   catch{shell.stage.textContent='WebGL tidak tersedia. Aktifkan akselerasi grafis di peramban.';return;}
@@ -567,7 +625,7 @@
   function bone(m,a,b,r){vd.subVectors(b,a);const n=vd.length()||.001;m.position.addVectors(a,b).multiplyScalar(.5);m.scale.set(r,n,r);m.quaternion.setFromUnitVectors(up,vd.divideScalar(n));}
   let faceKey='';
   function paintFace(look,lookX,blink){
-    const key=look+Math.round(lookX*8)+blink+g.def.level;
+    const key=look+Math.round(lookX*8)+blink+(g.def.level||0);
     if(key===faceKey)return;
     faceKey=key;
     const c=visor.c,col=g.def.boss?'#ffe14a':moods[g.def.chapter].foe;
@@ -621,11 +679,12 @@
   const foeSkin={emblem(c,r,s){
     const a=c.createRadialGradient(0,0,r*.1,0,0,r);a.addColorStop(0,'#ffffff');a.addColorStop(.3,s.glow);a.addColorStop(1,s.body);c.fillStyle=a;c.fillRect(-r,-r,r*2,r*2);
     c.strokeStyle='#ffffffd0';c.lineWidth=r*.1;c.beginPath();
-    const n=g.def.boss?8:3+g.def.level%4;for(let i=0;i<=n;i++)c.lineTo(Math.cos(i*TAU/n)*r*.6,Math.sin(i*TAU/n)*r*.6);c.stroke();}};
+    const n=g.def.boss?8:3+(g.def.level||1)%4;for(let i=0;i<=n;i++)c.lineTo(Math.cos(i*TAU/n)*r*.6,Math.sin(i*TAU/n)*r*.6);c.stroke();}};
   function wear(){skin=S.skins.data(ID);myMallet.wear(skin);}
   document.addEventListener('supis:skin',()=>{if(g)wear();});
   function dress(){
-    const d=g.def,m=moods[d.chapter],i=d.level-1;
+    const d=g.def,m=moods[d.chapter],i=(d.level||1)-1;
+    for(const part of [bot,...arms,...elbows,...shoulders,hand])part.visible=!g.peer;
     foeMallet.wear({...foeSkin,body:'#'+tint.set(m.foe).multiplyScalar(.42).getHexString(),glow:d.boss?'#ffd84a':m.foe});
     shellMat.color.set(['#4a5590','#8a93b8','#2c3568','#7a4a86','#3f7a86','#a8703c'][(i*5+d.chapter)%6]);
     if(d.boss)shellMat.color.set(['#a01e62','#c25a12','#a83018','#6a2ab8','#8a1230'][d.chapter]);
@@ -633,11 +692,12 @@
     bot.scale.setScalar(d.boss?1.1:1);faceKey='';
   }
   function hud(){
-    shell.setHud('level',g.def.level+'/50');shell.setHud('goals',g.us+' : '+g.them);shell.setHud('score',g.score);
+    if(!g.def.duel){shell.setHud('level',g.def.level+'/50');shell.setHud('goals',g.us+' : '+g.them);shell.setHud('score',g.score);}
     mePoint.textContent=g.us;foePoint.textContent=g.them;foeName.textContent=g.def.name;board.dataset.final=deciding(g)?'ya':'';
   }
-  function reset(level){
-    g=match(level);clock=callTime=shake=boom=slow=zoom=dash=glare=0;boomColor='#fff';mood={look:'',time:0};point=null;want={x:0,z:.7,v:2};
+  function reset(level,duel){
+    g=duel?.active?duelMatch(duel,shell.net):match(level);
+    clock=callTime=shake=boom=slow=zoom=dash=glare=0;boomColor='#fff';mood={look:'',time:0};point=held=null;want={x:0,z:.7,v:2};
     brain={t:0,x:0,z:.7,v:1,strike:0,miss:0};
     for(const b of bits)b.life=0;for(const w of waves)w.life=0;for(const s of sideSeg)s.lit=0;for(const e of ends)e.flash=0;for(const b of bumpers)b.flash=0;for(const d of discs){d.ref=null;d.path=[];}
     const m=moods[g.def.chapter];board.style.setProperty('--me',m.me);board.style.setProperty('--foe',m.foe);meter.style.setProperty('--me',m.me);
@@ -783,7 +843,7 @@
     const small=w<240;board.classList.toggle('is-small',small);board.classList.toggle('is-wide',!tall);meter.hidden=Boolean(S.bot);
     glareEl.style.opacity=calm?0:Math.max(0,glare).toFixed(2);
     const start=g.play<4&&!g.us&&!g.them,left=TIME-g.play;
-    const text=g.phase!=='main'?'':start?(small?'Geser pemukul':'Geser pemukul, dorong keping ke gawang atas'):g.gold?'Gol emas':g.mallets.us.charge>=1?(small?'Super siap':'Pukulan super siap'):left<16?'Sisa '+Math.max(0,Math.ceil(left))+' detik':'';
+    const text=g.phase!=='main'?'':g.peer&&!g.peer.ready?'Menunggu teman…':start?(small?'Geser pemukul':g.def.duel?'Geser pemukul · Cetak 5 gol untuk menang':'Geser pemukul, dorong keping ke gawang atas'):g.gold?'Gol emas':g.mallets.us.charge>=1?(small?'Super siap':'Pukulan super siap'):!g.def.duel&&left<16?'Sisa '+Math.max(0,Math.ceil(left))+' detik':'';
     if(tip.textContent!==text)tip.textContent=text;tip.hidden=!text;
     renderer.render(scene,cam);
   }
@@ -816,7 +876,7 @@
       point=null;
     }else if(dx||dz){const n=Math.hypot(dx,dz);want={x:m.x+dx/n*.4,z:m.z+dz/n*.4,v:1.75};point=null;}
     else if(point)want={x:point.x,z:point.z,v:3.4};
-    else want={x:m.x,z:m.z,v:1};
+    else want={x:m.x,z:m.z,v:1,idle:true};
   }
   function react(e){
     const m=moods[g.def.chapter];
@@ -861,15 +921,32 @@
     clock+=dt;shake=Math.max(0,shake-dt*3.4);boom=Math.max(0,boom-dt);glare=Math.max(0,glare-dt*1.5);
     if(callTime>0&&(callTime-=dt)<=0)callout.classList.remove('is-on');
     if(!S.bot)control(dt);
-    const now=g.score,final=deciding(g)&&g.phase==='main'&&doomed();
-    slow=final?.14:Math.max(0,slow-dt);
-    const h=dt*(slow>0&&!still()?.36:1)/8;
-    for(let i=0;i<8;i++)step(g,h,want,Math.random);
+    const peer=g.peer,now=g.score;
+    if(!peer||!peer.guest&&peer.ready){
+      const final=!peer&&deciding(g)&&doomed();
+      slow=final?.14:Math.max(0,slow-dt);
+      const h=dt*(slow>0&&!still()?.36:1)/8;
+      for(let i=0;i<8;i++)step(g,h,want,Math.random);
+    }
     const list=g.events;g.events=[];
+    if(peer&&g.phase!=='end'){
+      if(!peer.guest)peer.events.push(...list);
+      const time=performance.now();
+      if((peer.guest||peer.ready)&&time-peer.lastSend>=1000/30){
+        peer.lastSend=time;
+        shell.net.send(peer.guest?{seed:peer.seed,input:want}:snapshot(g));
+      }
+    }
     for(const e of list)react(e);
-    if(now!==g.score)hud();
+    if(!g.def.duel&&now!==g.score)hud();
     if(g.phase==='end'){
       hud();
+      if(g.def.duel){
+        if(peer&&!peer.guest)shell.net.publish(snapshot(g));
+        const win=g.us>g.them;
+        shell.finish({result:win?'win':'lose',title:win?'Menang!':'Kalah',message:g.us+' : '+g.them+' gol melawan '+g.def.name});
+        return;
+      }
       shell.finish({score:g.score,stars:g.stars,result:g.stars?'win':'lose',
         title:g.stars?(g.def.boss?'Bos tumbang!':g.stars===3?'Menang telak!':'Menang!'):'Coba lagi!',
         message:g.us+' : '+g.them+' lawan '+g.def.name+' · '+g.saves+' tepisan · '+g.bank+' gol pantul'});
@@ -877,7 +954,6 @@
   }
   shell.loop(update,render);
   /* ---------- AI ---------- */
-  const minds={easy:{move:.85,react:.24,err:.15,attack:.75,bank:.1,home:.72},medium:{move:1.35,react:.13,err:.08,attack:.9,bank:.2,home:.74},hard:{move:2,react:.07,err:.03,attack:.95,bank:.3,home:.74}};
-  shell.bot((dt,ai)=>{think(g,'us',minds[ai.level],brain,dt,()=>ai.rand());want={x:brain.x,z:brain.z,v:brain.v};});
+  shell.bot((dt,ai)=>{if(g.def.duel)return;think(g,'us',minds[ai.level],brain,dt,()=>ai.rand());want={x:brain.x,z:brain.z,v:brain.v};});
   shell.ready();
 })();

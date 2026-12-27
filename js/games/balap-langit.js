@@ -126,7 +126,7 @@
       occupied.push(r);
     }
     if(s.trace.length<=s.time*5)s.trace.push([Math.round(s.d*10),Math.round(s.x*100),Math.round(s.air*100)]);
-    s.timeout=s.time>=120-1e-7 && s.d<s.total;
+    s.timeout=!s.duel && s.time>=120-1e-7 && s.d<s.total;
     s.done=s.d>=s.total || s.timeout;
   }
   function driver(s,skill=1){
@@ -139,22 +139,70 @@
     if(skill<.45 && s.time%7<3.4)return [0,false];
     return [steer,skill>.45 && Math.sin(s.time*1.23)<skill];
   }
+  // Dua mobil memakai fisika dan lintasan yang sama. Satu simulasi menentukan
+  // tabrakan dan waktu finis, termasuk saat kedua mobil melewati garis pada tick yang sama.
+  function race(seed){
+    const course=1+(seed%50);
+    return [-2.4,2.4].map(x=>{
+      const car=start(course);
+      car.duel=true;car.x=x;car.rivals=[];car.total=car.def.length;
+      return car;
+    });
+  }
+  function advance(pair,dt,controls,sound){
+    const before=pair.map(r=>r.d);
+    for(let i=0;i<2;i++)step(pair[i],dt,...controls[i],i===0?sound:undefined);
+    const [a,b]=pair;
+    if(a.done||b.done){
+      const fraction=pair.map((r,i)=>r.done?(r.total-before[i])/(r.d-before[i]):Infinity);
+      return Math.sign(fraction[1]-fraction[0]);
+    }
+    if(Math.abs(a.d-b.d)<4.15&&Math.abs(a.x-b.x)<2.55&&Math.abs(a.air-b.air)<.2){
+      if(Math.abs(a.d-b.d)>3.5){
+        const rear=a.d>b.d?b:a;
+        rear.d=Math.max(a.d,b.d)-4.16;
+        rear.v=Math.max(0,Math.min(a.v,b.v)-1);
+      }else{
+        const left=a.x<b.x?a:b,right=left===a?b:a;
+        const middle=clamp((left.x+right.x)/2,-5.77,5.77);
+        left.x=middle-1.28;right.x=middle+1.28;
+        left.vx=Math.min(0,left.vx);right.vx=Math.max(0,right.vx);
+      }
+    }
+    return null;
+  }
+  const fields=['d','x','v','vx','time','turbo','charge','air','impact','drifting'];
+  const frameOf=pair=>pair.map(r=>fields.map(key=>r[key]));
+  function readFrame(pair,frame){
+    if(!Array.isArray(frame)||frame.length!==2||frame.some(row=>!Array.isArray(row)||row.length!==fields.length||
+      row.some((v,i)=>fields[i]==='drifting'?typeof v!=='boolean':!Number.isFinite(v)||Math.abs(v)>1e5)))return false;
+    frame.forEach((row,i)=>fields.forEach((key,k)=>{pair[i][key]=row[k];}));
+    return true;
+  }
   if(typeof window==='undefined'){
-    module.exports={campaign,start,step,driver,stars,score,rank};return;
+    module.exports={campaign,start,step,driver,stars,score,rank,race,advance,frameOf,readFrame};return;
   }
   const T=window.THREE, still=Supis.reducedMotion;
   let s,skin,record,key,pointer=null,anchor,origin,aim,pressed,control=[0,false];
   const fingers=new Map();
+  let pair,other,guest,remote,sendIn,elapsed,lastFrame;
   const shell=Supis.mount({id:ID,campaign,pausable:true,
     hud:[{id:'score',label:'Skor',value:0},{id:'rank',label:'Posisi',value:'6/6'},{id:'lap',label:'Putaran',value:'1/2'}],
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause:()=>{pointer=null;fingers.clear();}});
-  function reset(level){
-    s=start(level);pointer=null;fingers.clear();control=[0,false];
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level,shell.duel.active),onPause:()=>{pointer=null;fingers.clear();}});
+  function reset(level,duel){
+    pair=duel?race(shell.duel.seed):null;
+    guest=duel&&shell.net.active&&!shell.net.first;
+    s=duel?pair[guest?1:0]:start(level);
+    other=duel?pair[guest?0:1]:null;
+    if(other)other.i=1;
+    pointer=null;fingers.clear();control=[0,false];
+    remote=null;sendIn=0;elapsed=0;lastFrame=null;
     key='langit:'+Supis.account.profile+':'+level;
-    record=Supis.bot?null:Supis.store.get(key,null);
+    record=duel||Supis.bot?null:Supis.store.get(key,null);
     skin=Supis.skins.data(ID);skyPaint();hud();
   }
   function hud(){
+    if(pair)return;
     shell.setHud('score',score(s));shell.setHud('rank',rank(s)+'/6');
     shell.setHud('lap',Math.min(s.def.laps,1+Math.floor(s.d/s.def.length))+'/'+s.def.laps);
   }
@@ -196,6 +244,46 @@
   const keys=['ArrowLeft','ArrowRight','KeyA','KeyD','Space','ShiftLeft','ShiftRight'];
   shell.onKey(code=>keys.includes(code));
   const timeText=t=>Math.floor(Math.round(t*10)/600)+':'+((Math.round(t*10)%600)/10).toFixed(1).padStart(4,'0');
+  function finishRace(lead){
+    shell.finish({result:lead===0?'draw':lead>0?'win':'lose',message:'Garis finis tercapai dalam '+timeText(s.time)+'.'});
+  }
+  shell.net.onData(data=>{
+    if(!pair||!data||data.seed!==shell.duel.seed)return;
+    if(guest){
+      if(readFrame(pair,data.frame))lastFrame=data.frame;
+    }else if(Number.isFinite(data.steer)&&Math.abs(data.steer)<=1&&typeof data.hold==='boolean'){
+      remote=[data.steer,data.hold];elapsed=0;
+    }
+  });
+  shell.net.listen(data=>{
+    if(guest&&data&&data.seed===shell.duel.seed&&[-1,0,1].includes(data.lead)&&readFrame(pair,data.frame))finishRace(-data.lead);
+  });
+  function raceTick(dt){
+    const seed=shell.duel.seed;
+    sendIn-=dt;
+    if(guest){
+      if(sendIn<=0){
+        shell.net.send({seed,steer:control[0],hold:control[1]});
+        sendIn=1/30;
+      }
+      // Perhalus posisi di antara dua paket. Hasil tetap ditentukan simulasi utama.
+      if(lastFrame&&s.time-lastFrame[1][4]<.05)for(const r of pair){
+        r.d+=dt*r.v;r.x=clamp(r.x+dt*r.vx,-7.05,7.05);r.time+=dt;
+      }
+      return;
+    }
+    elapsed+=dt;
+    if(shell.net.active&&(!remote||elapsed>.75))return;
+    const input=shell.net.active?remote:driver(other,{easy:.32,medium:.66,hard:.98}[shell.duel.skill]);
+    const lead=advance(pair,dt,[control,input],name=>Supis.sound.play(name));
+    if(lead!==null){
+      if(shell.net.active)shell.net.publish({seed,frame:frameOf(pair),lead});
+      finishRace(lead);
+    }else if(shell.net.active&&sendIn<=0){
+      shell.net.send({seed,frame:frameOf(pair)});
+      sendIn=1/30;
+    }
+  }
   function update(dt){
     const down=i=>shell.keys.has(keys[i]);
     if(!Supis.bot){
@@ -203,6 +291,7 @@
         [Number(down(1)||down(3))-Number(down(0)||down(2)),down(4)||down(5)||down(6)] :
         [clamp((aim-s.x)*.41,-1,1),s.time-pressed>.18];
     }
+    if(pair)return raceTick(dt);
     step(s,dt,...control,name=>Supis.sound.play(name));
     hud();
     if(!s.done)return;
@@ -371,8 +460,8 @@
     c.beginPath();
     for(const n of s.nodes)c.lineTo(mx(n),mz(n));
     c.closePath();c.lineWidth=3;c.strokeStyle='#bbdafe';c.stroke();
-    for(const r of s.rivals){
-      const n=point(s,r.d);dot(mx(n),mz(n),2.6,rivalColors[r.i]);
+    for(const r of pair?[other]:s.rivals){
+      const n=point(s,r.d);dot(mx(n),mz(n),pair?4:2.6,rivalColors[r.i]);
     }
     const here=point(s,s.d);dot(mx(here),mz(here),4,'#ffff54');
     if(w>205){
@@ -380,10 +469,15 @@
       c.font='bold '+size+'px system-ui';c.textAlign='right';
       const x=w-10;
       c.fillStyle='rgba(5,18,54,.8)';c.beginPath();
-      c.roundRect(x-119,10,119,record?82:61,12);c.fill();
+      c.roundRect(x-119,10,119,record||pair?82:61,12);c.fill();
       c.fillStyle=s.time>105?'#ff947a':'white';c.fillText(timeText(s.time),x-10,31);
       c.fillStyle='#8afaff';c.fillText(Math.round(s.v*3.6)+' km/j',x-10,55);
       if(record){c.font='bold 12px system-ui';c.fillText('Rekor '+timeText(record.time),x-10,80);}
+      if(pair){
+        const gap=Math.round(s.d-other.d);
+        c.font='bold 12px system-ui';c.fillStyle=gap<0?'#ff9ba8':'#fff462';
+        c.fillText(gap===0?'Sejajar':(gap>0?'Unggul ':'Tertinggal ')+Math.abs(gap)+' m',x-10,80);
+      }
       const bar=Math.min(216,w*.61),left=(w-bar)/2;
       c.fillStyle='rgba(5,18,54,.8)';c.beginPath();c.roundRect(left,h-44,bar,34,12);c.fill();
       c.fillStyle=s.turbo?'#fff462':'#34f8ff';c.textAlign='center';
@@ -409,7 +503,7 @@
     }
     pools.forEach(m=>m.count=0);
     track();car(s,true);
-    for(const r of s.rivals)if(r.d>s.d-6 && r.d<s.d+200)car(r);
+    for(const r of pair?[other]:s.rivals)if(r.d>s.d-6 && r.d<s.d+200)car(r);
     if(record){
       const f=s.time*5,i=Math.floor(f),a=record.trace[i],b=record.trace[i+1];
       if(a&&b && a[0]/10>s.d-5 && a[0]/10<s.d+200){
@@ -418,8 +512,11 @@
       }
     }
     pools.forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
-    const n=point(s,s.d),look=point(s,s.d+13),x=s.x*.85;
-    const dist=w<h?12:12.6;
+    const n=point(s,s.d),look=point(s,s.d+13);
+    // Dekat garis start dan ketika berdampingan, beri ruang bagi kedua mobil di HP.
+    const near=pair&&w<h?clamp((12-Math.abs(other.d-s.d))/9,0,1):0;
+    const x=s.x*.85+(pair?(other.x-s.x)*.42*near:0);
+    const dist=w<h?12+near*3:12.6;
     camera.position.set(n.x+Math.cos(n.yaw)*x+Math.sin(n.yaw)*dist,
       n.y+5.65+n.bank*x+Math.sin(Math.PI*s.air/1.12)*2.4,n.z-Math.sin(n.yaw)*x+Math.cos(n.yaw)*dist);
     camera.lookAt(look.x+Math.cos(look.yaw)*x*.68,n.y-.52+(look.y-n.y)*.4,look.z-Math.sin(look.yaw)*x*.68);

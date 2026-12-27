@@ -149,7 +149,8 @@
     const isBoss = def.level % 10 === 0;
     const mode = def.mode || 'solo';
     const tags = [];
-    if (mode === 'pair') tags.push('Tim 2v2');
+    if (mode === 'duel') tags.push('Blok 1v1');
+    else if (mode === 'pair') tags.push('Tim 2v2');
     else tags.push('Solo 4P');
     if (def.openSix) tags.push('Buka 6-6');
     if (def.balakBonus) tags.push('Balak +' + def.balakBonus);
@@ -512,7 +513,7 @@
     }
 
     const unseen = seen.map((n) => Math.max(0, 7 - n));
-    const rightOpp = nextSeat(view.seat);
+    const rightOpp = view.mode === 'duel' ? partnerSeat(view.seat) : nextSeat(view.seat);
     const leftOpp = (view.seat + 1) % 4;
     const isPair = view.mode === 'pair' && view.partnerSeat !== null && view.partnerSeat !== undefined;
     const partner = isPair ? view.partnerSeat : -1;
@@ -638,7 +639,7 @@
         } else {
           // Di mode Solo, tekan siapa pun yang kartunya paling sedikit (<= 2)
           for (let s = 0; s < 4; s++) {
-            if (s === view.seat) continue;
+            if (s === view.seat || counts[s] === 0) continue;
             if (counts[s] <= 2) {
               const mL = seatPassed(s, newLeft);
               const mR = seatPassed(s, newRight);
@@ -687,12 +688,33 @@
     return ranked[0].mv;
   }
 
-  /* ---------- Mesin Pertandingan Gaple (Multi-Ronde, Solo & Pair) ---------- */
+  /* ---------- Mesin Pertandingan Gaple ---------- */
+  function duelTable(skill, friend) {
+    const easy = skill === 'easy';
+    const hard = skill === 'hard';
+    return makeTable({
+      level: 1, mode: 'duel', name: 'Domino Blok', skill,
+      foe: friend ? 'Teman' : easy ? 'AI Santai' : hard ? 'AI Jago' : 'AI Tangguh',
+    });
+  }
+
   function createMatch(levelDef, onEvent, opts) {
     const o = opts || {};
     const fast = Boolean(o.fast);
     const emit = onEvent || function () {};
     const isPair = levelDef.mode === 'pair';
+    const duel = levelDef.mode === 'duel';
+    const net = o.net;
+    const after = duel ? partnerSeat : nextSeat;
+    // Di meja blok selalu bergantian, termasuk ketika lewat. Lawan hanya bisa
+    // merespons setelah membaca langkah kita, jadi cukup kirim langkah terakhir.
+    let ply = 0;
+    let pending = null;
+    function record(seat, action) {
+      if (!net) return;
+      ply++;
+      if (seat === 0) net.publish({ ply, ...action });
+    }
 
     const match = {
       levelDef,
@@ -700,6 +722,8 @@
       chapter: levelDef.chapter,
       mode: levelDef.mode,
       isPair,
+      duel,
+      online: Boolean(net),
       targetPoints: levelDef.targetPoints,
       round: 0,
       maxRounds: 8,
@@ -736,12 +760,13 @@
       anim: null,
 
       addLiveScore(pts) {
-        if (pts <= 0) return;
+        if (duel || pts <= 0) return;
         this.score += Math.round(pts);
       },
 
       seatName(seat) {
         if (seat === 0) return 'Kamu';
+        if (duel) return this.levelDef.foe;
         if (this.isPair) {
           if (seat === 2) return this.levelDef.partner || 'Rekan';
           return SEAT_NAMES_PAIR[seat];
@@ -794,7 +819,7 @@
 
       legalMovesFor(seat) {
         return getLegalMoves(this.hands[seat], this.leftEnd, this.rightEnd, {
-          mustPlaySixSix: this.mustPlaySixNow && this.chain.length === 0,
+          mustPlaySixSix: this.mustPlaySixSixNow && this.chain.length === 0,
         });
       },
 
@@ -804,10 +829,18 @@
 
       startRound(forcedStarterSeat) {
         this.round += 1;
-        const deck = shuffleDeck(createDeck(), Math.random);
-        this.hands = [
-          deck.slice(0, 7),
-          deck.slice(7, 14),
+        const deck = shuffleDeck(createDeck(), o.rand || Math.random);
+        // Blok dua pemain. Masing-masing mendapat tujuh kartu, sisanya
+        // disisihkan tertutup. Pemain lokal selalu duduk di bawah (kursi 0).
+        const second = net && !net.first;
+        const firstHand = deck.slice(0, 7);
+        const secondHand = deck.slice(7, 14);
+        this.hands = duel ? [
+          second ? secondHand : firstHand, [],
+          second ? firstHand : secondHand, [],
+        ] : [
+          firstHand,
+          secondHand,
           deck.slice(14, 21),
           deck.slice(21, 28),
         ];
@@ -824,7 +857,9 @@
         this.lastRoundInfo = null;
         this.anim = null;
 
-        if (this.round === 1 || this.levelDef.openSix) {
+        if (duel) {
+          this.turn = second ? 2 : 0;
+        } else if (this.round === 1 || this.levelDef.openSix) {
           this.turn = findStartingSeatForRound1(this.hands);
           this.mustPlaySixSixNow = Boolean(this.levelDef.openSix) && this.hands[this.turn].some((c) => c.a === 6 && c.b === 6);
         } else {
@@ -852,6 +887,9 @@
           } else {
             this.statusText = 'Giliranmu! Ketuk kartu yang menyala.';
           }
+        } else if (net) {
+          this.phase = 'wait_friend';
+          this.statusText = 'Menunggu teman bermain...';
         } else {
           this.phase = 'ai_think';
           this.aiWait = fast ? 0 : (0.38 / this.speedMult);
@@ -859,13 +897,23 @@
         }
       },
 
+      receive(data) {
+        if (!net || this.done || !data || data.ply !== ply + 1) return;
+        const replying = this.phase === 'card_anim' && this.anim.seat === 0 && !this.anim.finishedHand;
+        if (!replying && this.phase !== 'wait_friend') return;
+        if (data.pass === true) pending = { pass: true };
+        else if (Number.isInteger(data.id) && ['left', 'right', 'center'].includes(data.side)) {
+          pending = { id: data.id, side: data.side };
+        }
+      },
+
       /** Pasang kartu dari kursi aktif. Mengembalikan true jika sah. */
       playCard(seat, cardIndex, side) {
         if (this.done || seat !== this.turn) return false;
-        if (this.phase !== 'player_turn' && this.phase !== 'ai_think') return false;
+        if (this.phase !== 'player_turn' && this.phase !== 'ai_think' && this.phase !== 'wait_friend') return false;
 
         const hand = this.hands[seat];
-        if (cardIndex < 0 || cardIndex >= hand.length) return false;
+        if (!Number.isInteger(cardIndex) || cardIndex < 0 || cardIndex >= hand.length) return false;
         const card = hand[cardIndex];
         const validSides = getCardSides(card, this.leftEnd, this.rightEnd, {
           mustPlaySixSix: this.mustPlaySixSixNow && this.chain.length === 0,
@@ -874,6 +922,7 @@
 
         const chosenSide = side || validSides[0];
         if (!validSides.includes(chosenSide)) return false;
+        record(seat, { id: card.id, side: chosenSide });
 
         // Catat apakah kartu cocok di kedua sisi sebelum dipasang (untuk Tutup Dua Sisi)
         const matchedBothEnds =
@@ -933,7 +982,7 @@
           if (finishedHand) {
             this.resolveDominoWin(seat, card, matchedBothEnds);
           } else {
-            this.turn = nextSeat(seat);
+            this.turn = after(seat);
             this.enterTurn();
           }
         } else {
@@ -954,8 +1003,9 @@
       /** Lewat giliran: HANYA sah jika pemain benar-benar tidak punya kartu yang cocok! */
       passTurn(seat) {
         if (this.done || seat !== this.turn) return false;
-        if (this.phase !== 'player_turn' && this.phase !== 'ai_think') return false;
+        if (this.phase !== 'player_turn' && this.phase !== 'ai_think' && this.phase !== 'wait_friend') return false;
         if (!this.canSeatPass(seat)) return false; // DILARANG lewat jika masih ada kartu cocok!
+        record(seat, { pass: true });
 
         // Catat angka ujung yang dilewati (informasi publik)
         if (this.leftEnd !== null) this.passedMask[seat] |= (1 << this.leftEnd);
@@ -981,16 +1031,28 @@
           causedByPlayer,
         });
 
-        if (this.consecutivePasses >= 4) {
+        if (this.consecutivePasses >= (duel ? 2 : 4)) {
           this.resolveBuntu();
         } else {
-          this.turn = nextSeat(seat);
+          this.turn = after(seat);
           this.enterTurn();
         }
         return true;
       },
 
+      finishDuel(winnerSeat) {
+        if (this.done) return;
+        this.done = true;
+        this.phase = 'done';
+        const mine = handPipSum(this.hands[0]);
+        const theirs = handPipSum(this.hands[2]);
+        const blocked = winnerSeat === undefined;
+        const lead = blocked ? theirs - mine : winnerSeat === 0 ? 1 : -1;
+        emit('end', { result: lead > 0 ? 'win' : lead < 0 ? 'lose' : 'draw', blocked, mine, theirs });
+      },
+
       resolveDominoWin(winnerSeat, lastCard, matchedBothEnds) {
+        if (duel) return this.finishDuel(winnerSeat);
         const isBalak = isDouble(lastCard);
         let closeType = 'normal';
         let mult = 1;
@@ -1062,6 +1124,7 @@
       },
 
       resolveBuntu() {
+        if (duel) return this.finishDuel();
         const pipTotals = [0, 1, 2, 3].map((s) => handPipSum(this.hands[s]));
         const buntuMult = this.levelDef.buntuMult || 1;
         let winnerSeat = 0;
@@ -1243,10 +1306,15 @@
             if (a.finishedHand) {
               this.resolveDominoWin(a.seat, a.card, a.matchedBothEnds);
             } else {
-              this.turn = nextSeat(a.seat);
+              this.turn = after(a.seat);
               this.enterTurn();
             }
           }
+        } else if (this.phase === 'wait_friend' && pending) {
+          const action = pending;
+          pending = null;
+          if (action.pass) this.passTurn(2);
+          else this.playCard(2, this.hands[2].findIndex((card) => card.id === action.id), action.side);
         } else if (this.phase === 'ai_think') {
           this.aiWait -= dt;
           if (this.aiWait <= 0) {
@@ -1343,9 +1411,10 @@
     } else if (name === 'pass') {
       sound.play(data.causedByPlayer ? 'domino-lock' : 'domino-pass');
       const pt = seatOrigin(data.seat);
-      addFloater(clamp(pt.x, 110, W - 110), data.seat === 0 ? 410 : 146, data.causedByPlayer ? 'KUNCI LAWAN! +30' : match.seatName(data.seat) + ' LEWAT', data.causedByPlayer ? '#7cf7c6' : '#ffb87a', 17);
+      const message = data.causedByPlayer && !match.duel ? 'KUNCI LAWAN! +30' : match.seatName(data.seat) + ' LEWAT';
+      addFloater(clamp(pt.x, 110, W - 110), data.seat === 0 ? 410 : 146, message, data.causedByPlayer ? '#7cf7c6' : '#ffb87a', 17);
     } else if (name === 'round_start') {
-      cachedLayout = computeChainLayout(match.chain, TABLE_BOX);
+      cachedLayout = null;
     } else if (name === 'round_end') {
       if (data.closeType === 'balak_duasisi') {
         sound.play('domino-special');
@@ -1371,6 +1440,16 @@
       syncHud();
       const won = data.result === 'win';
       const lv = match.levelDef;
+      if (match.duel) {
+        shell.finish({
+          result: data.result,
+          title: won ? 'Kamu Menang!' : data.result === 'draw' ? 'Seri!' : 'Lawan Menang',
+          message: data.blocked
+            ? 'Meja buntu. Sisa titikmu ' + data.mine + ', lawan ' + data.theirs + '.'
+            : won ? 'Kartumu habis lebih dulu.' : 'Kartu lawan habis lebih dulu.',
+        });
+        return;
+      }
       shell.finish({
         result: data.result,
         stars: data.stars,
@@ -1393,7 +1472,7 @@
     pausable: true,
     intro: {
       title: 'Domino Raja',
-      text: 'Gaple Indonesia 28 kartu lawan AI cerdik di 50 meja, sendiri atau berpasangan.',
+      text: 'Habiskan kartumu dengan menyambung angka yang sama. Saat buntu, sisa titik paling sedikit menang.',
     },
     campaign,
     onStart({ level }) {
@@ -1415,20 +1494,27 @@
   });
 
   function syncHud() {
-    if (!match) return;
+    if (!match || match.duel) return;
     shell.setHud('level', match.level + '/' + campaign.length);
     shell.setHud('score', match.score);
     shell.setHud('poin', match.playerPoints() + '/' + match.targetPoints);
   }
 
   function startLevel(levelNum) {
-    const def = campaign[clamp(levelNum, 1, campaign.length) - 1];
+    const duel = shell.duel && shell.duel.active;
+    const net = duel && shell.net.active ? shell.net : null;
+    const def = duel ? duelTable(shell.duel.skill, net) : campaign[clamp(levelNum, 1, campaign.length) - 1];
+    const rand = duel ? Supis.randomFrom(shell.duel.seed) : Math.random;
     resetFx();
-    match = createMatch(def, handleMatchEvent);
+    match = createMatch(def, handleMatchEvent, { net, rand });
     cachedLayout = computeChainLayout(match.chain, TABLE_BOX);
     tableCacheKey = '';
     syncHud();
   }
+
+  if (shell.net) shell.net.listen((data) => {
+    if (match && match.online) match.receive(data);
+  });
 
   function previewLevel(levelNum) {
     const def = campaign[clamp(levelNum, 1, campaign.length) - 1];
@@ -1479,7 +1565,7 @@
     if (idx < 0 || idx >= hand.length) return;
     const card = hand[idx];
     const sides = getCardSides(card, match.leftEnd, match.rightEnd, {
-      mustPlaySixSix: match.mustPlaySixNow && match.chain.length === 0,
+      mustPlaySixSix: match.mustPlaySixSixNow && match.chain.length === 0,
     });
     if (sides.length === 0) {
       sound.play('error');
@@ -1781,12 +1867,14 @@
     ctx.textAlign = 'left';
     ctx.fillStyle = '#fff8e2';
     ctx.font = '700 16px Lexend, sans-serif';
-    ctx.fillText(ch.title + ' · ' + lv.name, 14, 20, 292);
+    ctx.fillText(match.duel ? 'Domino Blok · 1 lawan 1' : ch.title + ' · ' + lv.name, 14, 20, 292);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = ch.accent;
     ctx.font = '700 16px Lexend, sans-serif';
-    const scoreTxt = match.isPair
+    const scoreTxt = match.duel
+      ? (match.turn === 0 ? 'Giliran kamu' : 'Giliran lawan')
+      : match.isPair
       ? 'Tim ' + match.matchPoints[0] + ' - ' + match.matchPoints[1] + ' / ' + lv.targetPoints
       : 'Poin ' + match.matchPoints[0] + ' / ' + lv.targetPoints;
     ctx.fillText(scoreTxt, W - 14, 20, 164);
@@ -1795,6 +1883,10 @@
     ctx.textAlign = 'left';
     ctx.fillStyle = '#d9ecd8';
     ctx.font = '600 15px Lexend, sans-serif';
+    if (match.duel) {
+      ctx.fillText('Jika keduanya lewat, sisa titik terendah menang.', 14, 46, W - 28);
+      return;
+    }
     ctx.fillText(lv.ruleTag, 14, 46, 330);
 
     ctx.textAlign = 'right';
@@ -1805,7 +1897,7 @@
 
   function drawOpponentSeats(time) {
     const sk = currentSkin();
-    const seats = [
+    const seats = match.duel ? [{ s: 2, x: 12, y: 68, w: W - 24, h: 46, dir: '' }] : [
       { s: 1, x: 12,  y: 68, w: 146, h: 46, dir: '◄ ' },
       { s: 2, x: 166, y: 68, w: 148, h: 46, dir: match.isPair ? '★ ' : '▲ ' },
       { s: 3, x: 322, y: 68, w: 146, h: 46, dir: ' ►' },
@@ -1855,6 +1947,9 @@
       if (passedStr) {
         ctx.fillStyle = '#ffbf78';
         ctx.fillText('Lwt: ' + passedStr, box.x + 8, box.y + 35, box.w - 16);
+      } else if (match.duel) {
+        ctx.fillStyle = '#c4baa8';
+        ctx.fillText('7 kartu per pemain · Tanpa ambil kartu', box.x + 8, box.y + 35, box.w - 16);
       } else if (!match.isPair) {
         ctx.fillStyle = '#c4baa8';
         ctx.fillText('Poin: ' + match.matchPoints[box.s], box.x + 8, box.y + 35, box.w - 16);
@@ -1901,7 +1996,8 @@
       ctx.font = '700 18px Lexend, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(match.mustPlaySixSixNow ? 'Buka Meja dengan Balak [6|6]' : 'Meja Siap! Pasang Kartu Pembuka', W * 0.5, 273);
+      const opening = match.duel && match.turn !== 0 ? 'Menunggu lawan membuka meja' : 'Meja Siap! Pasang Kartu Pembuka';
+      ctx.fillText(match.mustPlaySixSixNow ? 'Buka Meja dengan Balak [6|6]' : opening, W * 0.5, 273);
       return;
     }
 

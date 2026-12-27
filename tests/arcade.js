@@ -160,6 +160,10 @@ async function rounds(page, offline) {
   for (const id of offline ? v7Games : ids) {
     await page.goto(base + 'games/' + id + '.html');
     await page.waitForSelector(ready);
+    if (await page.locator('#game.is-duel').count()) {
+      await page.click('.arena-option label:has([value="solo"])');
+      assert.equal(await page.locator('.level-select:visible').count(), 1, id + ' menyimpan tantangan solo');
+    }
     if (v7Games.includes(id)) {
       assert.equal(await page.locator('.option:not(.arena-option) .option-choice').count(), 3, '3 difficulty choices for ' + id);
       await page.click('.level-select');

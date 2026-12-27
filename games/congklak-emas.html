@@ -16,15 +16,15 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="../css/tokens.css?v=15">
-  <link rel="stylesheet" href="../css/style.css?v=15">
-  <link rel="stylesheet" href="../css/games.css?v=15">
-  <link rel="stylesheet" href="../css/games/congklak-emas.css?v=15">
-  <link rel="stylesheet" href="../css/battle.css?v=15">
-  <link rel="stylesheet" href="../css/social.css?v=15">
-  <link rel="stylesheet" href="../css/rewards.css?v=15">
-  <script src="../js/config.js?v=15"></script>
-  <script src="../js/gate.js?v=15"></script>
+  <link rel="stylesheet" href="../css/tokens.css?v=16">
+  <link rel="stylesheet" href="../css/style.css?v=16">
+  <link rel="stylesheet" href="../css/games.css?v=16">
+  <link rel="stylesheet" href="../css/games/congklak-emas.css?v=16">
+  <link rel="stylesheet" href="../css/battle.css?v=16">
+  <link rel="stylesheet" href="../css/social.css?v=16">
+  <link rel="stylesheet" href="../css/rewards.css?v=16">
+  <script src="../js/config.js?v=16"></script>
+  <script src="../js/gate.js?v=16"></script>
 </head>
 <body class="page-game" data-game="congklak-emas">
   <header id="site-nav"><a class="logo wrap" href="../index.html">SUPIS GAME</a></header>
@@ -32,7 +32,7 @@
   <main class="play-layout wrap">
     <div class="play-head">
       <h1>Congklak Emas</h1>
-      <p>Congklak tradisional lawan 50 jagoan dari seluruh Nusantara.</p>
+      <p>Sebar biji dari tujuh lubang dan isi lumbungmu sebanyak mungkin.</p>
       <noscript><p class="notice">Game ini butuh JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang halaman ini.</p></noscript>
     </div>
 
@@ -41,51 +41,59 @@
     <div class="play-info">
       <section class="how-to" aria-labelledby="how-to-title">
         <h2 id="how-to-title">Cara bermain</h2>
-        <h3>Tujuan</h3>
-        <p>Kumpulkan biji terbanyak di lumbung kanan milikmu dan kalahkan 50 jagoan Nusantara dalam 5 babak. Sebar biji berlawanan arah jarum jam: mendarat di lubang berisi berarti Putar Terus, mendarat di lumbung sendiri berarti Main Lagi, dan mendarat di lubang kosong sisimu akan Menembak seluruh biji lubang seberang.</p>
+        <div class="duel-guide">
+          <h3>Duel 1 lawan 1</h3>
+          <p>Setiap pemain memulai dengan tujuh lubang berisi tujuh biji per lubang. Pilih lubang di baris bawah untuk menyebar biji. Biji terakhir yang jatuh di lumbungmu memberi giliran lagi. Pemain dengan biji terbanyak di lumbung menang.</p>
+        </div>
+        <div class="mission-guide">
+          <h3>Tantangan solo</h3>
+          <p>Kumpulkan biji terbanyak di lumbung kanan milikmu dan kalahkan 50 jagoan Nusantara dalam 5 babak. Sebar biji berlawanan arah jarum jam: mendarat di lubang berisi berarti Putar Terus, mendarat di lumbung sendiri berarti Main Lagi, dan mendarat di lubang kosong sisimu akan Menembak seluruh biji lubang seberang.</p>
+        </div>
         <h3>Kontrol</h3>
         <dl>
           <div class="for-keyboard">
             <dt>Keyboard</dt>
-            <dd><kbd>←</kbd> <kbd>→</kbd> atau <kbd>1</kbd>-<kbd>7</kbd> pilih lubang, <kbd>Spasi</kbd> / <kbd>Enter</kbd> sebar biji, <kbd>H</kbd> petunjuk langkah, <kbd>F</kbd> ubah kecepatan 1x/2x</dd>
+            <dd><kbd>←</kbd> <kbd>→</kbd> atau <kbd>1</kbd>-<kbd>7</kbd> pilih lubang, <kbd>Spasi</kbd> / <kbd>Enter</kbd> sebar biji, <kbd>H</kbd> petunjuk saat bermain sendiri, <kbd>F</kbd> ubah kecepatan 1x/2x</dd>
           </div>
           <div>
             <dt>Mouse / sentuh</dt>
-            <dd>Arahkan atau ketuk salah satu dari 7 lubang bawah untuk menyebar biji. Gunakan tombol Petunjuk dan 1x/2x di bawah papan.</dd>
+            <dd>Arahkan atau ketuk salah satu dari 7 lubang bawah untuk menyebar biji. Ketuk 1x/2x untuk mengubah kecepatan.</dd>
           </div>
           <div>
             <dt>Jeda</dt>
-            <dd>Tombol Jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd></dd>
+            <dd>Saat melawan AI atau bermain Tantangan, tekan tombol jeda, <kbd>P</kbd>, atau <kbd>Esc</kbd>.</dd>
           </div>
         </dl>
-        <h3>Skor</h3>
-        <p>Setiap biji yang masuk lumbung, bonus Lubang Emas, Putar Terus, Main Lagi beruntun, Tembak, dan Tembak Pusaka menambah skor langsung. Kemenangan memberi bonus selisih biji dan 1 sampai 3 bintang.</p>
-        <p data-gold-rule></p>
-        <h3>Akhir permainan</h3>
-        <p>Ronde berakhir saat semua lubang kecil di salah satu sisi kosong; sisa biji di sisi lainnya langsung masuk ke lumbungnya. Pemilik biji terbanyak di lumbung menjadi pemenang.</p>
+        <div class="mission-guide">
+          <h3>Skor</h3>
+          <p>Setiap biji yang masuk lumbung, bonus Lubang Emas, Putar Terus, Main Lagi beruntun, Tembak, dan Tembak Pusaka menambah skor langsung. Kemenangan memberi bonus selisih biji dan 1 sampai 3 bintang.</p>
+          <p data-gold-rule></p>
+          <h3>Akhir permainan</h3>
+          <p>Ronde berakhir saat semua lubang kecil di salah satu sisi kosong; sisa biji di sisi lainnya langsung masuk ke lumbungnya. Pemilik biji terbanyak di lumbung menjadi pemenang.</p>
+        </div>
       </section>
       <nav id="more-games" class="more-games" aria-label="Game lain"></nav>
     </div>
   </main>
 
   <footer class="site-footer wrap">
-    <p>Rekor dan ronde yang selesai tercatat di <a href="../akun.html#riwayat">halaman riwayat</a>.</p>
+    <p>Lihat <a href="../teman.html">hasil bersama teman</a> atau <a href="../akun.html#riwayat">riwayat Tantangan</a>.</p>
   </footer>
 
-  <script src="../js/core.js?v=15"></script>
-  <script src="../js/sound.js?v=15"></script>
-  <script src="../js/account.js?v=15"></script>
-  <script src="../js/wallet.js?v=15"></script>
-  <script src="../js/campaign.js?v=15"></script>
-  <script src="../js/skins.js?v=15"></script>
-  <script src="../js/navigation.js?v=15"></script>
-  <script src="../js/social.js?v=15"></script>
-  <script src="../js/rtc.js?v=15"></script>
-  <script src="../js/social-ui.js?v=15"></script>
-  <script src="../js/rewards.js?v=15"></script>
-  <script src="../js/battle.js?v=15"></script>
-  <script src="../js/pwa.js?v=15"></script>
-  <script src="../js/skins/congklak-emas.js?v=15"></script>
-  <script src="../js/games/congklak-emas.js?v=15"></script>
+  <script src="../js/core.js?v=16"></script>
+  <script src="../js/sound.js?v=16"></script>
+  <script src="../js/account.js?v=16"></script>
+  <script src="../js/wallet.js?v=16"></script>
+  <script src="../js/campaign.js?v=16"></script>
+  <script src="../js/skins.js?v=16"></script>
+  <script src="../js/navigation.js?v=16"></script>
+  <script src="../js/social.js?v=16"></script>
+  <script src="../js/rtc.js?v=16"></script>
+  <script src="../js/social-ui.js?v=16"></script>
+  <script src="../js/rewards.js?v=16"></script>
+  <script src="../js/battle.js?v=16"></script>
+  <script src="../js/pwa.js?v=16"></script>
+  <script src="../js/skins/congklak-emas.js?v=16"></script>
+  <script src="../js/games/congklak-emas.js?v=16"></script>
 </body>
 </html>

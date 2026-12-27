@@ -56,3 +56,30 @@ console.log('Batas dua menit berlaku saat diam dan terus ke kanan.');
   assert.equal(baca(),null);
 }
 console.log('Gold saat ditinggal dan kendali dua jari lulus.');
+
+// Satu simulasi dengan dua masukan. Kondisi finis harus sama di dua perangkat.
+{
+  const {race,advance,frameOf,readFrame}=require('../js/games/balap-langit');
+  const leads=new Set();
+  for(const seed of [0,8,21,38,45,49]){
+    for(const skills of [[.32,.98],[.98,.32],[.66,.66]]){
+      const host=race(seed),guest=race(seed);
+      assert(host.every(r=>r.rivals.length===0&&r.total===r.def.length));
+      let lead=null;
+      for(let tick=0;tick<9000&&lead===null;tick++){
+        lead=advance(host,1/60,host.map((s,i)=>driver(s,skills[i])));
+        if(tick%30===0||lead!==null)assert(readFrame(guest,JSON.parse(JSON.stringify(frameOf(host)))));
+      }
+      assert.notEqual(lead,null);
+      assert.deepEqual(frameOf(guest),frameOf(host));
+      assert.equal(guest[lead<0?1:0].d>=host[0].total,true);
+      assert(!readFrame(guest,[[NaN],[]]));
+      leads.add(lead);
+    }
+  }
+  assert(leads.has(1)&&leads.has(-1));
+  const pair=race(3);
+  for(const r of pair){r.d=r.total-.05;r.v=24;}
+  assert.equal(advance(pair,1/60,[[0,false],[0,false]]),0);
+  console.log('Duel Balap Langit lulus untuk kedua posisi, data tamu dan finis seri.');
+}
