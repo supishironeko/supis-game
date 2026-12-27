@@ -88,7 +88,9 @@
   function resolve(g){
     const cue=g.balls[0],d=g.def.duel;
     const foul=cue.out||!g.valid.includes(g.first);
-    const final=g.pots.includes(d)&&d!==0;
+    // Bola 9 yang masuk saat pelanggaran dikembalikan ke meja, permainan tetap lanjut.
+    if(foul&&d===9)for(const b of g.balls)if(b.n===9&&b.out)respot(g,b);
+    const final=g.pots.includes(d)&&d!==0&&!(foul&&d===9);
     const legal=g.pots.filter(n=>n&&(d!==8||g.valid.includes(n)));
     const good=!foul&&legal.length>0;
     if(cue.out)respot(g,cue);
@@ -174,6 +176,7 @@
   const strip=document.createElement('div'),tip=document.createElement('span');
   strip.className='biliar-strip';
   const spinButton=document.createElement('button'),sideButton=document.createElement('button');
+  strip.onmousedown=e=>e.preventDefault(); // fokus tetap di meja, jadi Spasi memukul bola dan bukan menekan tombol putaran
   strip.append(tip,spinButton,sideButton);shell.stage.append(strip);
   const bg=document.createElement('canvas');
   const cw=W+margin*2,ch=H+margin*2;

@@ -13,6 +13,7 @@
   const PLAYER_ANCHOR_X = 240;
   const PLAYER_ANCHOR_Y = 606;
   const MAX_LIVES = 3;
+  const CUT_RATE = 0.3;
   const REBUT_RADIUS = 54;
   const STRING_SEGS = 6;
 
@@ -953,10 +954,13 @@
         }
 
         const enemyPower = e.pulling ? e.pullPow : e.ulurPow;
-        const playerWins = playerPower >= enemyPower;
+        const playerWins = p.pulling && playerPower >= enemyPower;
         if (playerWins) winningClash = true;
 
-        const dmg = playerPower * (playerWins ? 1.18 : 0.52) * dt;
+        // Hanya Tarik yang memotong, dan gesekan ikut laju layangan. Diam atau sekadar menahan tombol tidak cukup.
+        const dmg = p.pulling
+          ? playerPower * (playerWins ? 1.18 : 0.52) * CUT_RATE * clamp(pSpeed / 130, 0.3, 1) * dt
+          : 0;
         e.hp -= dmg;
         e.flash = 1;
 
@@ -1125,7 +1129,8 @@
       }
 
       if (round.timeLeft <= 0) {
-        finishRound('lose', 'Waktu sore telah habis sebelum semua lawan putus.');
+        if (allCut) finishRound('win', 'Semua layangan lawan berhasil diputus!');
+        else finishRound('lose', 'Waktu sore telah habis sebelum semua lawan putus.');
       }
     }
 
@@ -1207,6 +1212,7 @@
 
   // Input pointer
   let skyPointerId = null;
+  const skyPointers = new Map(); // semua jari yang sedang menahan langit
   let skyPointerX = 240;
   let skyPointerY = 280;
   let btnPullPointerId = null;
@@ -1402,6 +1408,7 @@
   canvas.style.touchAction = 'none';
 
   function clearPointers() {
+    skyPointers.clear();
     skyPointerId = null;
     btnPullPointerId = null;
     btnUlurPointerId = null;
@@ -2453,22 +2460,31 @@
       return;
     }
 
-    skyPointerId = ev.pointerId;
-    const isTouch = ev.pointerType === 'touch';
-    skyPointerX = clamp(pt.x, SKY_LEFT, SKY_RIGHT);
-    skyPointerY = clamp(pt.y - (isTouch ? 24 : 0), SKY_TOP, SKY_BOTTOM);
+    skyPointers.set(ev.pointerId, pt);
+    aimSky(ev, pt);
   });
 
-  canvas.addEventListener('pointermove', (ev) => {
-    if (ev.pointerId !== skyPointerId) return;
-    const pt = view.toLogical(ev);
-    const isTouch = ev.pointerType === 'touch';
+  function aimSky(ev, pt) {
+    skyPointerId = ev.pointerId;
     skyPointerX = clamp(pt.x, SKY_LEFT, SKY_RIGHT);
-    skyPointerY = clamp(pt.y - (isTouch ? 24 : 0), SKY_TOP, SKY_BOTTOM);
+    skyPointerY = clamp(pt.y - (ev.pointerType === 'touch' ? 24 : 0), SKY_TOP, SKY_BOTTOM);
+  }
+
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!skyPointers.has(ev.pointerId)) return;
+    const pt = view.toLogical(ev);
+    skyPointers.set(ev.pointerId, pt);
+    if (ev.pointerId === skyPointerId) aimSky(ev, pt);
   });
 
   function releasePointer(ev) {
-    if (ev.pointerId === skyPointerId) skyPointerId = null;
+    skyPointers.delete(ev.pointerId);
+    if (ev.pointerId === skyPointerId) {
+      // Kendali kembali ke jari yang masih menahan langit
+      const last = [...skyPointers].pop();
+      if (last) aimSky({ pointerId: last[0], pointerType: ev.pointerType }, last[1]);
+      else skyPointerId = null;
+    }
     if (ev.pointerId === btnPullPointerId) btnPullPointerId = null;
     if (ev.pointerId === btnUlurPointerId) btnUlurPointerId = null;
   }

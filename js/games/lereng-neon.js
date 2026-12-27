@@ -40,7 +40,9 @@
       const danger = ['block','wall','hole'].includes(r.kind);
       const margin = r.kind === 'wall' ? 1.28-dx : dx-(r.kind === 'hole' ? 1.42 : 1.72);
       const size = r.kind === 'hole' ? (r.z%2 ? 3 : 2) : 1.25;
-      if (danger && Math.abs(t)<size && margin<0 && !s.turbo) {
+      if (danger && Math.abs(t)<size && margin<0) {
+        // Turbo yang habis di tengah rintangan tidak membunuh: rintangan ini sudah ditembus.
+        if (s.turbo) { r.done = true; continue; }
         s.dead = true; sound('hit'); return;
       }
       if (t>=0 && r.kind === 'ring' && dx<1.4) {
@@ -71,9 +73,10 @@
   }
   const T=window.THREE, still=Supis.reducedMotion;
   let s, skin, dir=0, pointer=null, anchor, origin, drag, burst=0, dirty=true;
+  const fingers=new Map();
   function wear() { skin=Supis.skins.data(ID); dirty=true; }
   function reset() {
-    wear(); s=start(); dir=burst=0; pointer=null; hud();
+    wear(); s=start(); dir=burst=0; pointer=null; fingers.clear(); hud();
   }
   const shell=Supis.mount({id:ID,pausable:true,onReady:reset,onStart:reset,
     hud:[{id:'score',label:'Skor',value:0},{id:'gems',label:'Kristal',value:0},{id:'power',label:'Turbo',value:'0/2'}]});
@@ -102,16 +105,26 @@
   layout(); window.addEventListener('resize',layout);
   canvas.onpointerdown=e=>{
     if(shell.state!=='playing') return;
-    pointer=e.pointerId; canvas.setPointerCapture(pointer);
-    anchor=e.clientX; origin=s.x; drag=false;
-    dir=anchor<canvas.getBoundingClientRect().left+canvas.clientWidth/2 ? -1:1;
+    fingers.set(e.pointerId,e.clientX); canvas.setPointerCapture(e.pointerId);
+    take(e.pointerId,e.clientX);
   };
+  function take(id,x) {
+    pointer=id; anchor=x; origin=s.x; drag=false;
+    dir=anchor<canvas.getBoundingClientRect().left+canvas.clientWidth/2 ? -1:1;
+  }
   canvas.onpointermove=e=>{
+    if(fingers.has(e.pointerId)) fingers.set(e.pointerId,e.clientX);
     if(pointer!==e.pointerId) return;
     if(Math.abs(e.clientX-anchor)>6) drag=true;
     if(drag) dir=origin+(e.clientX-anchor)*12/canvas.clientWidth;
   };
-  canvas.onlostpointercapture=()=>{ pointer=null; dir=0; };
+  // Kendali kembali ke jari yang masih menahan, jadi main dua jempol tetap lancar.
+  canvas.onlostpointercapture=e=>{
+    fingers.delete(e.pointerId);
+    if(pointer!==e.pointerId) return;
+    const last=[...fingers].pop();
+    if(last) take(...last); else { pointer=null; dir=0; }
+  };
   const keys=['ArrowLeft','ArrowRight','KeyA','KeyD'];
   shell.onKey(code=>keys.includes(code));
   function update(dt) {

@@ -393,6 +393,8 @@
     const pengali = 1 + lv.babak * 0.1;
     const poin = (n) => { const p = Math.round(n * pengali); r.skor += p; return p; };
 
+    // Undian kata diambil di awal ronde, jadi bantuan yang dibeli tidak mengubah kata berikutnya.
+    const undian = Array.from({ length: r.total * 2 }, () => Math.random());
     function ambil() {
       const awal = lv.rantai && r.lewat.length ? r.lewat[r.lewat.length - 1].slice(-1) : '';
       const layak = (k) => !r.lewat.includes(k) && !r.papan.some((p) => p.jawab === k) && (!lv.tema || GOLONGAN_KATA.get(k) === lv.tema);
@@ -400,7 +402,7 @@
       if (!daftar.length) daftar = KATA[lv.huruf].filter(layak);
       const segar = daftar.filter((k) => !hindari.includes(k));
       if (segar.length > 3) daftar = segar;
-      return daftar[Math.floor(Math.random() * daftar.length)];
+      return daftar[Math.floor(undian.shift() * daftar.length)];
     }
 
     function soalBaru() {
@@ -1106,11 +1108,14 @@
     }
   }
 
+  // Hiasan memakai acak sendiri, supaya kata berikutnya sama bagi kedua pemain battle.
+  const hias = Supis.randomFrom(20254);
+
   function percik(x, y, n) {
     if (HEMAT) return;
     for (let i = 0; i < n && serpih.length < 220; i++) {
-      const a = Math.random() * TAU, v = 60 + Math.random() * 190;
-      serpih.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, t: 0, lama: 0.6 + Math.random() * 0.5, r: 2 + Math.random() * 3.2, c: skin.warna.percik[i % skin.warna.percik.length], p: Math.random() * TAU });
+      const a = hias() * TAU, v = 60 + hias() * 190;
+      serpih.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, t: 0, lama: 0.6 + hias() * 0.5, r: 2 + hias() * 3.2, c: skin.warna.percik[i % skin.warna.percik.length], p: hias() * TAU });
     }
   }
 

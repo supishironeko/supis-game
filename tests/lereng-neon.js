@@ -29,3 +29,36 @@ for(let i=0;i<30;i++){
 }
 assert.equal(kinds.size,6);
 console.log('Lulus 30 lintasan 180 detik, 6 jenis, turbo, lompatan, tabrakan dan gold.');
+
+// Turbo yang habis tepat di dalam rintangan tidak boleh membunuh pemain.
+let ditembus=0;
+for(let i=0;i<40;i++){
+  const s=start(random), r=s.rows.find(row=>row.kind==='block');
+  if(!r) continue;
+  while(s.d<r.z-.6){ s.turbo=1; s.x=r.lane; step(s,0,dt); }
+  assert(!s.dead);
+  s.turbo=.001;
+  while(s.d<r.z+1.3){ step(s,0,dt); assert(!s.dead,'Mati di dalam rintangan yang sudah ditembus turbo'); }
+  ditembus++;
+}
+assert(ditembus>5);
+
+// Dua jempol: jari yang dilepas tidak boleh membatalkan jari yang masih menahan.
+const kode=require('node:fs').readFileSync(require.resolve('../js/games/lereng-neon'),'utf8').replace(/\r/g,'');
+const awal=kode.indexOf('  canvas.onpointerdown='),akhir=kode.indexOf('  const keys=',awal);
+assert(awal>0&&akhir>awal);
+const sentuh=new Function('shell','canvas','s',
+  'let pointer=null,dir=0,drag=false,anchor,origin;const fingers=new Map();'+kode.slice(awal,akhir)+'return ()=>[pointer,dir];');
+const kanvas={clientWidth:400,setPointerCapture(){},getBoundingClientRect:()=>({left:0})};
+const baca=sentuh({state:'playing'},kanvas,{x:0});
+kanvas.onpointerdown({pointerId:1,clientX:50});
+kanvas.onpointerdown({pointerId:2,clientX:350});
+assert.deepEqual(baca(),[2,1]);
+kanvas.onlostpointercapture({pointerId:1});
+assert.deepEqual(baca(),[2,1]);
+kanvas.onpointerdown({pointerId:3,clientX:50});
+kanvas.onlostpointercapture({pointerId:3});
+assert.deepEqual(baca(),[2,1],'Kendali kembali ke jari yang masih menahan');
+kanvas.onlostpointercapture({pointerId:2});
+assert.deepEqual(baca(),[null,0]);
+console.log('Turbo habis di dalam rintangan dan kendali dua jempol lulus.');

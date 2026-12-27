@@ -68,6 +68,21 @@ C.LEVEL.forEach((lv, i) => {
 
 /* ---------- Aturan ronde ---------- */
 
+// Battle: bantuan yang dibeli satu pemain tidak mengubah kata berikutnya
+for (let benih = 0; benih < 20; benih++) {
+  const kata = [false, true].map((beli) => {
+    Math.random = acakTetap(benih);
+    const r = C.buatRonde(C.LEVEL.find((lv) => lv.kata > 1), { battle: true }), semua = [];
+    while (!r.usai) {
+      if (beli) { r.skor = 999; assert(r.bantu('buang')); r.skor = 999; assert(r.bantu('huruf')); }
+      semua.push(r.papan.map((p) => p.jawab).join());
+      if (r.tebak(r.papan[0].jawab).selesai && !r.usai) r.lanjut();
+    }
+    return semua.join(' ');
+  });
+  assert.equal(kata[0], kata[1], 'Kata battle harus sama walau salah satu pemain membeli bantuan');
+}
+
 Math.random = acakTetap(11);
 {
   let r = C.buatRonde(C.LEVEL[10]);
@@ -193,7 +208,7 @@ function layar() {
   const dokumen = { createElement: elemen, addEventListener: (n, f) => { pendengarDok[n] = f; }, activeElement: null };
   let config, gerak, gambar, tombol, otak, usai = null, kanvas;
   const hud = {};
-  const jendela = { Supis: { reducedMotion: false } };
+  const jendela = { Supis: { reducedMotion: false, randomFrom: acakTetap } };
   const paket = {}, Supis = jendela.Supis;
   new Function('window', read('js/config.js'))(jendela);
   const info = Supis.allGames.find((g) => g.id === 'tebak-kata');

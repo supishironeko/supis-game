@@ -25,3 +25,34 @@ for(const dir of [0,1]){
   assert(s.timeout && stars(s)===0 && Math.abs(s.time-120)<.001);
 }
 console.log('Batas dua menit berlaku saat diam dan terus ke kanan.');
+
+// Balapan yang ditinggal, atau terus menempel di pinggir, hampir tidak menghasilkan gold (150 skor = 1 gold).
+{
+  const {start,step,score,driver}=require('../js/games/balap-langit');
+  for(const level of [1,11,25,40,50]){
+    const main=(kendali)=>{const s=start(level);while(!s.done)step(s,1/60,...kendali(s));return score(s);};
+    const diam=main(()=>[0,false]),kanan=main(()=>[1,false]),jago=main(s=>driver(s,1));
+    assert(diam<jago*.5,'Diam mendapat '+diam+' dari '+jago);
+    assert(kanan<150,'Menempel di pinggir mendapat '+kanan);
+  }
+}
+// Dua jari: yang dilepas tidak boleh membatalkan jari yang masih mengemudi.
+{
+  const kode=require('node:fs').readFileSync(require.resolve('../js/games/balap-langit'),'utf8').replace(/\r/g,'');
+  const awal=kode.indexOf('  canvas.onpointerdown='),akhir=kode.indexOf('  const keys=',awal);
+  assert(awal>0&&akhir>awal);
+  const sentuh=new Function('shell','canvas','s','clamp',
+    'let pointer=null,anchor,origin,aim,pressed;const fingers=new Map();'+kode.slice(awal,akhir)+'return ()=>pointer;');
+  const kanvas={clientWidth:400,setPointerCapture(){}};
+  const baca=sentuh({state:'playing'},kanvas,{x:0,time:0},(x,a,b)=>Math.max(a,Math.min(b,x)));
+  kanvas.onpointerdown({pointerId:1,clientX:50});
+  kanvas.onpointerdown({pointerId:2,clientX:350});
+  kanvas.onlostpointercapture({pointerId:1});
+  assert.equal(baca(),2);
+  kanvas.onpointerdown({pointerId:3,clientX:350});
+  kanvas.onlostpointercapture({pointerId:3});
+  assert.equal(baca(),2);
+  kanvas.onlostpointercapture({pointerId:2});
+  assert.equal(baca(),null);
+}
+console.log('Gold saat ditinggal dan kendali dua jari lulus.');

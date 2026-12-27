@@ -55,12 +55,13 @@
     const rivals=Array.from({length:5},(_,i)=>({i,d:8+Math.floor(i/2)*8,x:(i%2?1:-1)*3,v:0}));
     const pads=Array.from({length:5+def.chapter},(_,i)=>({d:(i+.6)*def.length/(5+def.chapter),
       x:Math.sin(level+3*i)*4.7,jump:i%3===1,gate:def.chapter>0 && i%3===2}));
-    return {def,nodes:circuit(def),rivals,pads,total:def.length*def.laps,d:0,x:0,v:0,vx:0,
+    return {def,nodes:circuit(def),rivals,pads,total:def.length*def.laps,d:0,clean:0,x:0,v:0,vx:0,
       time:0,turbo:0,charge:0,air:0,bumps:0,impact:0,drifting:false,boosts:0,done:false,trace:[]};
   }
   function rank(s){return 1+s.rivals.filter(r=>r.d>s.d).length;}
   function stars(s){return s.done && !s.timeout && (!s.def.boss||rank(s)===1)?Math.max(0,4-rank(s)):0;}
-  const score=s=>Math.floor(s.d*.78)+s.boosts*18+stars(s)*130;
+  // Jarak sambil menabrak tidak dihitung, supaya balapan yang ditinggal tidak menghasilkan gold.
+  const score=s=>Math.floor(s.clean*.78)+s.boosts*18+stars(s)*130;
   function step(s,dt,steer,hold,sound=()=>{}){
     if(s.done) return;
     const {def}=s, lane=point(s,s.d);
@@ -92,6 +93,7 @@
     }
     const lap=Math.floor(s.d/def.length);
     s.d+=s.v*dt;
+    if(!s.impact)s.clean+=s.v*dt;
     if(Math.floor(s.d/def.length)>lap)sound('coin');
     for(const r of s.rivals){
       const bend=point(s,r.d).curve;
@@ -142,11 +144,12 @@
   }
   const T=window.THREE, still=Supis.reducedMotion;
   let s,skin,record,key,pointer=null,anchor,origin,aim,pressed,control=[0,false];
+  const fingers=new Map();
   const shell=Supis.mount({id:ID,campaign,pausable:true,
     hud:[{id:'score',label:'Skor',value:0},{id:'rank',label:'Posisi',value:'6/6'},{id:'lap',label:'Putaran',value:'1/2'}],
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause:()=>{pointer=null;}});
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause:()=>{pointer=null;fingers.clear();}});
   function reset(level){
-    s=start(level);pointer=null;control=[0,false];
+    s=start(level);pointer=null;fingers.clear();control=[0,false];
     key='langit:'+Supis.account.profile+':'+level;
     record=Supis.bot?null:Supis.store.get(key,null);
     skin=Supis.skins.data(ID);skyPaint();hud();
@@ -175,13 +178,21 @@
   layout();window.addEventListener('resize',layout);
   canvas.onpointerdown=e=>{
     if(shell.state!=='playing')return;
-    pointer=e.pointerId;canvas.setPointerCapture(pointer);
-    anchor=e.clientX;origin=aim=s.x;pressed=s.time;
+    fingers.set(e.pointerId,e.clientX);canvas.setPointerCapture(e.pointerId);
+    take(e.pointerId,e.clientX);
   };
+  function take(id,x){pointer=id;anchor=x;origin=aim=s.x;pressed=s.time;}
   canvas.onpointermove=e=>{
+    if(fingers.has(e.pointerId))fingers.set(e.pointerId,e.clientX);
     if(e.pointerId===pointer)aim=clamp(origin+24*(e.clientX-anchor)/canvas.clientWidth,-6.8,6.8);
   };
-  canvas.onlostpointercapture=()=>{pointer=null;};
+  // Kendali kembali ke jari yang masih menahan.
+  canvas.onlostpointercapture=e=>{
+    fingers.delete(e.pointerId);
+    if(pointer!==e.pointerId)return;
+    const last=[...fingers].pop();
+    if(last)take(...last);else pointer=null;
+  };
   const keys=['ArrowLeft','ArrowRight','KeyA','KeyD','Space','ShiftLeft','ShiftRight'];
   shell.onKey(code=>keys.includes(code));
   const timeText=t=>Math.floor(Math.round(t*10)/600)+':'+((Math.round(t*10)%600)/10).toFixed(1).padStart(4,'0');

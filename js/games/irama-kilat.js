@@ -2003,7 +2003,7 @@
       try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* abaikan */ }
     }
     const lane = pointToLane(pt, round.lanes);
-    activePointers.set(ev.pointerId, { lane, startX: pt.x, startY: pt.y, swiped: false });
+    activePointers.set(ev.pointerId, { lane, from: lane, startX: pt.x, startY: pt.y, swiped: false });
     round.pressLane(lane);
   });
 
@@ -2028,7 +2028,10 @@
     const info = activePointers.get(ev.pointerId);
     if (!info) return;
     activePointers.delete(ev.pointerId);
-    if (round) round.releaseLane(info.lane);
+    if (!round) return;
+    round.releaseLane(info.lane);
+    // Setelah geser, jalur asal juga harus dilepas supaya tidak menyala terus
+    if (info.from !== info.lane && ![...activePointers.values()].some((p) => p.lane === info.from)) round.releaseLane(info.from);
   }
 
   canvas.addEventListener('pointerup', endPointer);

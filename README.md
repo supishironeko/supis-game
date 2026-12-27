@@ -1,6 +1,6 @@
 # SUPIS GAME
 
-SUPIS GAME berisi 49 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
+SUPIS GAME berisi 54 game arcade yang bisa dimainkan di browser. Masuk dengan username bebas (anonim boleh, tanpa email), lalu kumpulkan gold untuk membeli skin. Situs ini memakai HTML, CSS, dan JavaScript murni tanpa proses build.
 
 **Main di sini: https://supishironeko.github.io/supis-game/**
 
@@ -72,7 +72,7 @@ SUPIS GAME berisi 49 game arcade yang bisa dimainkan di browser. Masuk dengan us
 - Semua game memberi gold sesuai skornya. Tarifnya tertulis di toko.
 - Hadiah harian, tiga misi per hari, roda keberuntungan, level pemain, dan prestasi. Aturannya di [HADIAH.md](docs/HADIAH.md).
 - Beranda dengan panggung game unggulan, rak per kategori, pencarian, favorit, dan tombol Kejutkan aku.
-- Toko menyediakan 188 skin untuk 47 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
+- Toko menyediakan 208 skin untuk 52 game. Setiap game tersebut punya satu skin gratis dan tiga pilihan berharga 100, 150, dan 250 gold. Efek visual tiap skin tidak mengubah aturan permainan.
 - Tampilan yang menyesuaikan perangkat: bilah tab dan tombol sentuh di HP, panel samping di tablet dan desktop.
 - Bisa dipasang sebagai aplikasi (PWA) dan dimainkan offline setelah sekali dibuka.
 - Efek suara khas arcade, disintesis dengan Web Audio tanpa file audio. Musik latar buatan sendiri di beranda. Volume musik dan efek bisa diatur terpisah lewat ikon speaker, dan pilihannya diingat.

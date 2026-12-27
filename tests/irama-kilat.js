@@ -476,6 +476,28 @@ assert(typeof definedScene.panel === 'string' && definedScene.panel.length > 10,
   loopRender(2.5);
 }
 
+/* ---------- 8b. Setelah geser, kedua jalur harus lepas saat jari diangkat ---------- */
+{
+  const awal = gameSource.indexOf("  canvas.addEventListener('pointerdown'"), akhir = gameSource.indexOf("  canvas.addEventListener('pointerup'", awal);
+  assert(awal > 0 && akhir > awal);
+  const sentuh = {}, tekan = new Set();
+  const kanvas = { addEventListener(nama, fn) { sentuh[nama] = fn; } };
+  const round = { lanes: 3, pressLane: (l) => tekan.add(l), releaseLane: (l) => tekan.delete(l), swipeLane() {} };
+  new Function('canvas', 'shell', 'round', 'view', 'pointToLane', 'clamp', 'activePointers', 'TRACK_TOP_Y',
+    gameSource.slice(awal, akhir) + 'canvas.lepas = endPointer;'
+  )(kanvas, { state: 'playing' }, round, { toLogical: (e) => e }, (p) => Math.floor(p.x / 100), (v, lo, hi) => Math.max(lo, Math.min(hi, v)), new Map(), 0);
+  const jari = (id, x) => ({ pointerId: id, x, y: 300, preventDefault() {} });
+  sentuh.pointerdown(jari(1, 50));
+  sentuh.pointermove(jari(1, 150));
+  kanvas.lepas(jari(1, 150));
+  assert.equal(tekan.size, 0, 'Jalur asal harus dilepas setelah geser');
+  sentuh.pointerdown(jari(1, 50));
+  sentuh.pointermove(jari(1, 150));
+  sentuh.pointerdown(jari(2, 50));
+  kanvas.lepas(jari(1, 150));
+  assert(tekan.has(0), 'Jari lain yang masih menahan jalur asal tidak ikut dilepas');
+}
+
 /* ---------- 9. Verifikasi Bot (shell.bot) Tanpa Web Audio pada easy / medium / hard ---------- */
 const botScores = {};
 for (const [lvl, skill] of [['easy', 0.35], ['medium', 0.65], ['hard', 0.92]]) {

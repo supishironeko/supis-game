@@ -238,7 +238,8 @@ function layar() {
   let ukuran = { width: 760, height: 600, left: 0, top: 0 };
   const dokumen = { createElement: elemen, addEventListener() {}, currentScript: { src: 'x' }, pendengar: {} };
   let config, gerak, gambar, tombol, otak, usai = null;
-  const jendela = { Supis: { reducedMotion: false } };
+  const acakTetap = (benih) => () => { benih = (Math.imul(benih, 1103515245) + 12345) >>> 0; return benih / 4294967296; };
+  const jendela = { Supis: { reducedMotion: false, randomFrom: acakTetap } };
   const paket = {};
   const Supis = jendela.Supis;
   new Function('window', read('js/config.js'))(jendela);
@@ -260,7 +261,8 @@ function layar() {
   for (const s of info.skins) for (let t = 0; t < 3; t++) paket.preview(buatCtx(), 160, 120, s.id, t * 0.7);
 
   const tunda = [];
-  class Pekerja { constructor() { this.mesin = C.buatMesin(); } postMessage({ id, tugas }) { tunda.push(() => this.onmessage({ data: { id, hasil: C.kerjakan(this.mesin, tugas) } })); } }
+  let undian = 0;
+  class Pekerja { constructor() { this.mesin = C.buatMesin(); } postMessage({ id, tugas }) { if (tugas.acak !== undefined && !('sasaran' in tugas)) undian++; tunda.push(() => this.onmessage({ data: { id, hasil: C.kerjakan(this.mesin, tugas) } })); } }
   class Pengamat { observe() {} }
   new Function('window', 'Supis', 'document', 'Worker', 'ResizeObserver', source)(jendela, Supis, dokumen, Pekerja, Pengamat);
   assert.equal(config.campaign.length, info.levels);
@@ -289,6 +291,14 @@ function layar() {
   }
   usai = null;
   config.onStart({ reason: 'battle', options: {}, level: 3 });
-  jalan(240, { level: 'hard', skill: 0.92, rand: Math.random });
+  // Acak bersama saat battle hanya boleh dipakai untuk langkah lawan, tidak untuk percikan dan pecahan bidak
+  const acakAsli = Math.random, gambarAsli = gambar;
+  let dipanggil = 0, menggambar = false;
+  gambar = (...isi) => { menggambar = true; gambarAsli(...isi); menggambar = false; };
+  Math.random = () => { if (!menggambar) dipanggil++; return acakAsli(); };
+  undian = 0;
+  jalan(240, { level: 'hard', skill: 0.92, rand: acakTetap(5) });
+  Math.random = acakAsli;
   assert(usai && usai.score > 0, 'Battle selesai oleh juri atau mat');
+  assert(undian > 0 && dipanggil === undian, 'Hiasan menggeser acak battle: ' + dipanggil + ' panggilan untuk ' + undian + ' langkah');
 }

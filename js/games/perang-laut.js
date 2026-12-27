@@ -1282,6 +1282,8 @@
             if (!inBounds(size, nr, nc)) { ok = false; break; }
             if (b.rocks[nr][nc] || b.mines[nr][nc]) { ok = false; break; }
             if (match.playerView[nr][nc] !== 'unknown') { ok = false; break; }
+            // Petak yang sudah dinyatakan kosong oleh Sonar tetap kosong, supaya tandanya tidak menyesatkan
+            if (match.sonarMarks[nr][nc] === 'clear') { ok = false; break; }
             const occ = b.shipGrid[nr][nc];
             if (occ !== -1 && occ !== s.id) { ok = false; break; }
           }
@@ -1313,6 +1315,19 @@
 
     function executeSonar(r, c) {
       if (match.ammo.sonar <= 0) return false;
+      // Area yang sudah terbuka semua tidak menghabiskan stok Sonar
+      let hidden = false;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!inBounds(size, r + dr, c + dc)) continue;
+          const v = match.playerView[r + dr][c + dc];
+          if (v === 'unknown' || v === 'cracked') hidden = true;
+        }
+      }
+      if (!hidden) {
+        match.statusText = 'Area ini sudah terbuka. Pilih petak lain.';
+        return false;
+      }
       match.ammo.sonar -= 1;
       match.startedShots = true;
 

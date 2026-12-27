@@ -1569,11 +1569,14 @@
 
   /* ---------- Efek ---------- */
 
+  // Hiasan memakai acak sendiri, supaya acak untuk langkah lawan sama bagi kedua pemain battle.
+  const hias = Supis.randomFrom(20253);
+
   function percik(x, y, n, warna, tenaga) {
     if (HEMAT) return;
     for (let i = 0; i < n && serpih.length < 130; i++) {
-      const a = Math.random() * TAU, v = (0.4 + Math.random()) * (tenaga || 90);
-      serpih.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: 1.4 + Math.random() * 3, t: 0, lama: 0.5 + Math.random() * 0.5, c: warna[(Math.random() * warna.length) | 0], berat: 200 });
+      const a = hias() * TAU, v = (0.4 + hias()) * (tenaga || 90);
+      serpih.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: 1.4 + hias() * 3, t: 0, lama: 0.5 + hias() * 0.5, c: warna[(hias() * warna.length) | 0], berat: 200 });
     }
   }
   /** Teks melompat. Bila ada teks lain di tempat yang sama, yang baru turun satu baris. */
@@ -1590,8 +1593,8 @@
     const c = gambarBidak(p), s = L.u * 1.24, keping = [];
     const n = HEMAT ? 1 : 3;
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const a = Math.atan2(j - 1, i - 1) + (Math.random() - 0.5);
-      keping.push({ i, j, vx: Math.cos(a) * 70 * Math.random() + (i - 1) * 60, vy: -60 - Math.random() * 90 + (j - 1) * 30, vr: (Math.random() - 0.5) * 9 });
+      const a = Math.atan2(j - 1, i - 1) + (hias() - 0.5);
+      keping.push({ i, j, vx: Math.cos(a) * 70 * hias() + (i - 1) * 60, vy: -60 - hias() * 90 + (j - 1) * 30, vr: (hias() - 0.5) * 9 });
     }
     gugur.push({ c, n, s, x: x - s / 2, y: y - s * (1.12 / 1.24), keping, t: 0 });
     percik(x, y - L.u * 0.4, 16, skin.warna.pecah, 130);
@@ -1902,7 +1905,7 @@
     panah = null;
     pasangTampil();
     latarKunci = '';
-    if (!HEMAT) for (const b of bidakTampil) { b.dari = [b.x, b.y - L.u * 1.4]; b.t = -Math.random() * 0.14; b.lama = 0.26; b.masuk = true; }
+    if (!HEMAT) for (const b of bidakTampil) { b.dari = [b.x, b.y - L.u * 1.4]; b.t = -hias() * 0.14; b.lama = 0.26; b.masuk = true; }
     umumkan('Mat dalam ' + r.sisa + ' langkah', 'Kamu ' + (r.kita ? 'hitam' : 'putih') + '. Soal ' + (r.soal + 1) + ' dari ' + r.lv.soal.length);
     kursor = balik() ? petakDari('e7') : petakDari('e2');
     giliranKita();

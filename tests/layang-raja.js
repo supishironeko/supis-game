@@ -21,14 +21,15 @@ const sceneSource = fs.readFileSync(path.join(rootDir, 'js/scenes/layang-raja.js
 const configSource = fs.readFileSync(path.join(rootDir, 'js/config.js'), 'utf8');
 const htmlSource = fs.readFileSync(path.join(rootDir, 'games/layang-raja.html'), 'utf8');
 
-const t0 = Date.now();
 
 /* ---------- 1. Muat logika murni game ---------- */
 const logicPart = gameSource.split('  /* ---------- Antarmuka ---------- */')[0];
 assert(logicPart.length < gameSource.length, 'Pemisah Antarmuka harus ditemukan di layang-raja.js');
 
+// Acak tetap, supaya hasil uji selalu sama
+const acakTetap = 'Math.random = (() => { let benih = 2026; return () => { benih = (Math.imul(benih, 1664525) + 1013904223) >>> 0; return benih / 4294967296; }; })();\n';
 const sim = vm.runInNewContext(
-  logicPart +
+  acakTetap + logicPart +
     '\nreturn { W, H, SKY_LEFT, SKY_RIGHT, SKY_TOP, SKY_BOTTOM, PLAYER_ANCHOR_X, PLAYER_ANCHOR_Y, MAX_LIVES, REBUT_RADIUS, campaign, createRound, computeStringControl, sampleBezierPoints, findStringCrossing }; })()'
 );
 
@@ -165,6 +166,32 @@ assert(campaign.slice(30, 40).every((lv) => lv.storms.length >= 1), 'Babak 4 har
   assert.equal(r2.result, 'lose');
   assert.equal(r2.stars, 0);
   assert(endTime && endTime.result === 'lose', 'Kalah akibat waktu habis harus memicu event end');
+
+  // Waktu habis saat menunggu layangan putus jatuh tetap menang, karena semua lawan sudah putus
+  const r3 = createRound(campaign[0]);
+  r3.nextWaveIdx = campaign[0].waves.length;
+  r3.enemies.length = 0;
+  r3.drifting.push({ x: 60, y: 90, vx: 0, vy: 0, angle: 0, spin: 0, scale: 1, life: 9, bonus: 0, palette: {} });
+  r3.timeLeft = 0.05;
+  r3.update(0.1);
+  assert.equal(r3.result, 'win', 'Semua lawan sudah putus, waktu habis tidak boleh jadi kalah');
+}
+
+/* ---------- 5b. Level tidak boleh menang sendiri tanpa kendali ---------- */
+for (const lv of [10, 21, 50]) {
+  for (const pull of [false, true]) {
+    let menang = 0;
+    for (let n = 0; n < (pull ? 3 : 1); n++) {
+      const r = createRound(campaign[lv - 1]);
+      while (!r.done) {
+        r.setControl({ hasTarget: false, dirX: 0, dirY: 0, pull });
+        r.update(1 / 60);
+      }
+      if (r.result === 'win') menang++;
+      if (!pull) assert.equal(r.score, 0, 'Diam saja tidak boleh menghasilkan skor');
+    }
+    assert(menang <= (pull ? 1 : 0), 'Level ' + lv + ' menang sendiri ' + menang + ' kali ' + (pull ? 'dengan menahan Tarik' : 'saat ditinggal'));
+  }
 }
 
 /* ---------- 6. Buktikan 50/50 Level Bisa Dimenangkan Agen Simulasi ---------- */
@@ -397,6 +424,29 @@ assert(typeof definedScene.panel === 'string' && definedScene.panel.length > 10,
   assert.equal(hud.target, '0/2');
 }
 
+/* ---------- 9b. Dua jari di langit: kendali kembali ke jari yang masih menahan ---------- */
+{
+  const awal = gameSource.indexOf("  canvas.addEventListener('pointerdown'"), akhir = gameSource.indexOf("  canvas.addEventListener('pointerup'", awal);
+  assert(awal > 0 && akhir > awal);
+  const sentuh = {};
+  const kanvas = { addEventListener(nama, fn) { sentuh[nama] = fn; } };
+  const baca = new Function('canvas', 'shell', 'round', 'view', 'hitRect', 'clamp',
+    'const BTN_BURST = 0, BTN_TARIK = 0, BTN_ULUR = 0, SKY_LEFT = 0, SKY_RIGHT = 480, SKY_TOP = 0, SKY_BOTTOM = 600, skyPointers = new Map();' +
+    'let skyPointerId = null, skyPointerX = 0, skyPointerY = 0, btnPullPointerId = null, btnUlurPointerId = null;' +
+    gameSource.slice(awal, akhir) + 'canvas.lepas = releasePointer; return () => [skyPointerId, skyPointerX];'
+  )(kanvas, { state: 'playing' }, {}, { toLogical: (e) => ({ x: e.x, y: e.y }) }, () => false, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  const jari = (id, x) => ({ pointerId: id, x, y: 200, pointerType: 'touch', preventDefault() {} });
+  sentuh.pointerdown(jari(1, 90));
+  sentuh.pointerdown(jari(2, 380));
+  assert.deepEqual(baca(), [2, 380]);
+  sentuh.pointermove(jari(1, 110));
+  assert.deepEqual(baca(), [2, 380]);
+  kanvas.lepas(jari(2, 380));
+  assert.deepEqual(baca(), [1, 110], 'Jari pertama harus kembali mengendalikan');
+  kanvas.lepas(jari(1, 110));
+  assert.equal(baca()[0], null);
+}
+
 /* ---------- 10. Verifikasi Otak AI (shell.bot) pada easy / medium / hard ---------- */
 for (const [lvl, skill] of [['easy', 0.35], ['medium', 0.65], ['hard', 0.92]]) {
   let botFn = null;
@@ -450,7 +500,7 @@ for (const [lvl, skill] of [['easy', 0.35], ['medium', 0.65], ['hard', 0.92]]) {
   assert(botHud.score > 0 || (finished && finished.score > 0), `Bot ${lvl} harus mencetak skor > 0`);
 }
 
-const elapsedMs = Date.now() - t0;
+const elapsedMs = Math.round(process.cpuUsage().user / 1000); // waktu prosesor, supaya komputer yang sedang sibuk tidak membuat uji gagal
 assert(elapsedMs < 20000, `Uji Node harus selesai < 20 detik (tercatat ${elapsedMs}ms)`);
 console.log(
   `Layang Raja OK (${elapsedMs}ms): 50/50 level valid & menang (skor rata-rata ${avgScore}, rentang ${minWinScore}-${maxWinScore}, rebut ${totalRebut}x), 4 skin, scene SVG, 7 suara, & reset onStart lulus.`

@@ -32,8 +32,11 @@ assert(!/\bISI\b/.test(htmlSource), 'Semua placeholder ISI di games/perang-laut.
 const logicPart = gameSource.split('  /* ---------- Antarmuka ---------- */')[0];
 assert(logicPart.length < gameSource.length, 'Pemisah Antarmuka harus ditemukan di perang-laut.js');
 
+// Acak tetap, supaya hasil uji selalu sama (ronde yang sial sekali dulu membuat uji gagal sesekali)
+const acakTetap = 'Math.random = (() => { let benih = 2026; return () => { benih = (Math.imul(benih, 1664525) + 1013904223) >>> 0; return benih / 4294967296; }; })();\n';
+Math.random = (() => { let benih = 2026; return () => { benih = (Math.imul(benih, 1664525) + 1013904223) >>> 0; return benih / 4294967296; }; })();
 const sim = vm.runInNewContext(
-  logicPart +
+  acakTetap + logicPart +
     '\nreturn { W, H, WEAPON_BOXES, MINI_BOX, campaign, buildBoard, chooseFairShot, createMatch, makeGrid }; })()'
 );
 
@@ -524,6 +527,42 @@ assert(definedScene.screen().includes('<rect'), 'Scene screen harus mengembalika
   assert.equal(hud.score, 0, 'Skor harus kembali ke 0 saat onStart');
   listeners['supis:skin']();
   loopRender(2.0);
+}
+
+/* ---------- Tanda Sonar tidak boleh menyesatkan & stok Sonar tidak terbuang ---------- */
+{
+  const lvGesit = campaign.find((l) => l.enemyFleet.some((s) => s.stealth));
+  let geser = 0;
+  for (let n = 0; n < 60; n++) {
+    const m = createMatch(lvGesit, (ev) => { if (ev === 'stealth_move') geser++; }, { fast: true });
+    // Sapu seluruh peta dengan Sonar, lalu buka satu petak kosong tiap giliran sampai kapal gesit bergerak
+    m.ammo.sonar = 99;
+    for (let r = 1; r < m.size; r += 3) for (let c = 1; c < m.size; c += 3) { m.weapon = 'sonar'; m.fireAt(r, c); }
+    for (let k = 0; k < 9 && !m.done; k++) {
+      let t = null;
+      for (let r = 0; r < m.size && !t; r++) for (let c = 0; c < m.size && !t; c++) {
+        if (m.playerView[r][c] === 'unknown' && m.enemyBoard.shipGrid[r][c] === -1 && !m.enemyBoard.mines[r][c]) t = [r, c];
+      }
+      if (!t) break;
+      // Kapal hanya boleh bersembunyi di petak yang belum dinyatakan kosong
+      m.sonarMarks = m.sonarMarks.map((row, r) => row.map((v, c) => (v === 'clear' && (r + c + n) % 3 === 0 ? null : v)));
+      m.weapon = 'cannon';
+      m.fireAt(t[0], t[1]);
+      for (const s of m.enemyBoard.ships) for (const cell of s.cells) {
+        assert(m.sonarMarks[cell.r][cell.c] !== 'clear', 'Kapal pindah ke petak yang sudah ditandai kosong oleh Sonar');
+      }
+    }
+  }
+  assert(geser > 0, 'Kapal gesit harus tetap bisa bergerak');
+
+  const m = createMatch(campaign[0], null, { fast: true });
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m.playerView[r][c] = 'miss';
+  const stok = m.ammo.sonar = 2;
+  m.weapon = 'sonar';
+  assert.equal(m.fireAt(1, 1), false, 'Sonar di area yang sudah terbuka harus ditolak');
+  assert.equal(m.ammo.sonar, stok);
+  assert.equal(m.fireAt(3, 3), true);
+  assert.equal(m.ammo.sonar, stok - 1);
 }
 
 const elapsedMs = Date.now() - t0;

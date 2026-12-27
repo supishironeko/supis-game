@@ -50,3 +50,23 @@ step(hidden,dt,jump);
 for(let i=0;i<26;i++)step(hidden,dt,right);
 assert.equal(hidden.secrets,1);
 console.log('Lulus batas waktu, pengejar, toleransi dan antrean lompat, jatuh, harta rahasia.');
+
+// Ketukan lompat dengan jari kedua tidak boleh menghentikan lari jari pertama.
+const kode=require('node:fs').readFileSync(require.resolve('../js/games/petualang-gua'),'utf8').replace(/\r/g,'');
+const awal=kode.indexOf('  canvas.onpointerdown='),akhir=kode.indexOf('  function effect',awal);
+assert(awal>0&&akhir>awal);
+const sentuh=new Function('shell','canvas','s','view','cam',
+  'let pointer=0,action={};const fingers=new Map();'+kode.slice(awal,akhir)+'return ()=>pointer;');
+const kanvas={setPointerCapture(){}};
+const baca=sentuh({state:'playing'},kanvas,{x:200,ground:{}},{toLogical:e=>e},0);
+kanvas.onpointerdown({pointerId:1,x:300,button:0});
+kanvas.onpointerdown({pointerId:2,x:310,button:0});
+kanvas.onlostpointercapture({pointerId:2});
+assert.equal(baca(),1);
+kanvas.onpointerdown({pointerId:3,x:20,button:0});
+assert.equal(baca(),-1);
+kanvas.onlostpointercapture({pointerId:3});
+assert.equal(baca(),1);
+kanvas.onlostpointercapture({pointerId:1});
+assert.equal(baca(),0);
+console.log('Kendali dua jari lulus.');

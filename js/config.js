@@ -117,7 +117,6 @@
       title: 'Basket Bintang',
       category: 'olahraga',
       tagline: 'Lempar basket 3D. Kejar kombo bersih di 50 lapangan.',
-      draft: true, // rilis v14
       levels: 50,
       scores: [{ key: 'basket-bintang', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -133,7 +132,6 @@
       title: 'Tenis Meja',
       category: 'olahraga',
       tagline: 'Tenis meja 3D dengan putaran bola melawan 50 penantang.',
-      draft: true, // rilis v14
       levels: 50,
       scores: [{ key: 'tenis-meja', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -149,7 +147,6 @@
       title: 'Rally Bukit',
       category: 'refleks',
       tagline: 'Taklukkan 50 bukit terjal tanpa terbalik dan kehabisan bensin.',
-      draft: true, // rilis v14
       levels: 50,
       scores: [{ key: 'rally-bukit', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
@@ -165,7 +162,6 @@
       title: 'Domino Raja',
       category: 'strategi',
       tagline: 'Gaple lawan komputer cerdik di 50 meja, sendiri atau berpasangan.',
-      draft: true, // rilis v14
       levels: 50,
       scores: [{ key: 'domino-raja', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -181,7 +177,6 @@
       title: 'Pancing Juara',
       category: 'refleks',
       tagline: 'Lempar kail, tarik ulur, dan lengkapi 60 ikan dari 5 perairan.',
-      draft: true, // rilis v14
       levels: 50,
       scores: [{ key: 'pancing-juara', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },

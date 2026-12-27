@@ -74,3 +74,34 @@ const context={Supis:{skins:{define(id,data,preview){
 }}}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../js/skins/biliar-malam'),'utf8'),context);
 console.log('Giliran lawan duel dan empat pratinjau toko lulus.');
+
+// Bola 9: masuk saat pelanggaran dikembalikan ke meja dan giliran berpindah, untuk pemain maupun lawan.
+const sembilan=campaign.filter(d=>d.duel===9);
+assert.ok(sembilan.length);
+for(const turn of [0,1])for(const cueOut of [false,true]){
+  const g=rack(sembilan[0].level),nine=g.balls.find(b=>b.n===9);
+  g.turn=turn;
+  strike(g,0,.1);
+  for(const b of g.balls)b.vx=b.vy=0;
+  nine.out=true;g.pots=[9];g.first=cueOut?g.valid[0]:9;
+  if(cueOut)g.balls[0].out=true;
+  finish(g);
+  assert.equal(g.phase,'aim','Ronde tidak boleh berakhir karena bola 9 masuk saat pelanggaran');
+  assert.ok(!nine.out&&!g.balls[0].out);
+  assert.equal(g.turn,1-turn);
+}
+const sah=rack(sembilan[0].level);
+strike(sah,0,.1);
+for(const b of sah.balls)b.vx=b.vy=0;
+sah.balls.find(b=>b.n===9).out=true;sah.pots=[9];sah.first=sah.valid[0];
+finish(sah);
+assert.ok(sah.phase==='end'&&sah.stars>0,'Bola 9 lewat pukulan sah tetap menang');
+console.log('Bola 9 saat pelanggaran lulus.');
+
+// Tombol putaran tidak boleh mengambil fokus saat diklik, karena Spasi harus tetap memukul bola.
+let dicegah=0;
+const pasang=fs.readFileSync(require.resolve('../js/games/biliar-malam'),'utf8').match(/strip\.onmousedown=.*?;/);
+assert.ok(pasang);
+new Function('strip',pasang[0]+'strip.onmousedown({preventDefault:strip.catat});')({catat(){dicegah++;}});
+assert.equal(dicegah,1);
+console.log('Fokus tombol putaran lulus.');

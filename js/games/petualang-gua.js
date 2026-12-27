@@ -120,17 +120,18 @@
   }
   const still=Supis.reducedMotion;
   let s,skin,action={},pointer=0,cam=0,camY=0,particles=[],trail=[],hint='',notice=0;
+  const fingers=new Map();
   const shell=Supis.mount({
     id:ID,campaign,pausable:true,
     hud:[{id:'score',label:'Skor',value:0},{id:'life',label:'Nyawa',value:3},{id:'key',label:'Kunci',value:'0/3'}],
-    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause:()=>{pointer=0;action={};}
+    onReady:()=>reset(shell.level),onStart:({level})=>reset(level),onPause:()=>{pointer=0;fingers.clear();action={};}
   });
   function hud(){
     shell.setHud('score',score(s));shell.setHud('life',s.hearts);shell.setHud('key',s.keys+'/3');
   }
   function reset(level){
     s=start(level);skin=Supis.skins.data(ID);
-    cam=camY=pointer=notice=0;particles=[];trail=[];action={};hint='';
+    cam=camY=pointer=notice=0;fingers.clear();particles=[];trail=[];action={};hint='';
     hud();paintBackdrop();
   }
   document.addEventListener('supis:skin',()=>{skin=Supis.skins.data(ID);});
@@ -159,11 +160,16 @@
     if(shell.state!=='playing')return;
     canvas.setPointerCapture(e.pointerId);
     pointer=view.toLogical(e).x<s.x-cam?-1:1;
+    fingers.set(e.pointerId,pointer);
     if(e.button===2)action.dash=true;
     else if(!s.ground&&!s.wall&&s.ready)action.dash=true;
     else action.jump=true;
   };
-  canvas.onlostpointercapture=()=>{pointer=0;};
+  // Arah kembali ke jari yang masih menahan, jadi ketukan lompat tidak menghentikan lari.
+  canvas.onlostpointercapture=e=>{
+    fingers.delete(e.pointerId);
+    pointer=[...fingers.values()].pop()||0;
+  };
   function effect(name){
     Supis.sound.play(name);
     if(name==='powerup'||name==='streak'||name==='hit'){
