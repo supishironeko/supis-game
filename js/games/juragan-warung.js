@@ -1760,11 +1760,11 @@
       ctx.fillStyle = '#2b160a';
       ctx.font = '700 15px Lexend, sans-serif';
       const shortMenu = m.name.split(' ')[0];
-      ctx.fillText(shortMenu.length > 7 ? shortMenu.slice(0, 6) + '.' : shortMenu, bx + 34, by + 16);
+      ctx.fillText(shortMenu, bx + 34, by + 16, bw - 38);
 
       ctx.fillStyle = ready ? '#147a3e' : '#c92a2a';
       ctx.font = '700 15px Lexend, sans-serif';
-      ctx.fillText(ready ? (cust.qty > 1 ? 'x2 OK' : 'SIAP!') : 'HABIS', bx + 34, by + 35);
+      ctx.fillText(ready ? (cust.qty > 1 ? 'x2 OK' : 'SIAP!') : 'HABIS', bx + 34, by + 35, bw - 38);
 
       // Bar kesabaran tebal di dasar gelembung
       const pbx = bx + 7, pby = by + 46, pbw = bw - 14, pbh = 7;
@@ -1886,13 +1886,12 @@
       ctx.fillStyle = '#fff6e0';
       ctx.font = '700 15px Lexend, sans-serif';
       const firstWord = m.name.split(' ')[0];
-      const label = firstWord.length > 8 ? firstWord.slice(0, 7) + '.' : firstWord;
-      ctx.fillText(label + ' ' + st + '/' + cap, b.x + 36, b.y + 21);
+      ctx.fillText(firstWord + ' ' + st + '/' + cap, b.x + 36, b.y + 21, b.w - 42);
 
       ctx.fillStyle = q.full ? '#9be8b8' : q.canBuy ? '#7bffa8' : '#d4aa90';
       ctx.font = '700 15px Lexend, sans-serif';
       const sub = q.full ? 'Stok Penuh' : '+' + q.qty + ' Rp' + q.cost;
-      ctx.fillText(sub, b.x + 36, b.y + 45);
+      ctx.fillText(sub, b.x + 36, b.y + 45, b.w - 42);
     }
 
     // --- BARIS 3: PELAYAN, WARUNG, PROMO (2 baris padat, font >= 15px!) ---
@@ -1947,11 +1946,11 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = u.can || u.max ? '#fff8e6' : '#c9b3a0';
       ctx.font = '700 16px Lexend, sans-serif';
-      ctx.fillText(u.title, b.x + b.w / 2, b.y + 21);
+      ctx.fillText(u.title, b.x + b.w / 2, b.y + 21, b.w - 12);
 
       ctx.fillStyle = u.max ? '#8cf5b4' : u.can ? '#ffd86b' : '#c9a087';
       ctx.font = '700 15px Lexend, sans-serif';
-      ctx.fillText(u.sub, b.x + b.w / 2, b.y + 45);
+      ctx.fillText(u.sub, b.x + b.w / 2, b.y + 45, b.w - 12);
     }
 
     // --- BARIS 4: PAPAN INFO TAKTIS SINGKAT (font 15px!) ---

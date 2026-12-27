@@ -1,0 +1,213 @@
+/* Perang Laut - Tema Samudra Dalam, Baja Angkatan Laut, & Radar Hijau Neon. */
+
+body[data-game="perang-laut"] {
+  --sea-navy: #0d3c78;
+  --sea-deep: #071e3d;
+  --sea-blue: #2a7de1;
+  --sea-radar: #34d399;
+  --sea-gold: #f5b938;
+  --sea-mist: #e8f3fd;
+
+  background:
+    radial-gradient(circle at 14% 10%, rgba(42, 125, 225, 0.2), transparent 45%),
+    radial-gradient(circle at 86% 16%, rgba(52, 211, 153, 0.16), transparent 42%),
+    linear-gradient(180deg, #e7f2fc 0%, #d4e7fa 55%, #c3dcf4 100%);
+  color: var(--sea-deep);
+}
+
+body[data-game="perang-laut"] .play-head h1 {
+  color: var(--sea-navy);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+body[data-game="perang-laut"] .play-head p:not(.notice) {
+  color: #25486e;
+}
+
+body[data-game="perang-laut"] .hud-label {
+  color: #274f7d;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="perang-laut"] .hud-value {
+  color: var(--sea-navy);
+}
+
+body[data-game="perang-laut"] .btn-tool {
+  border-color: var(--sea-navy);
+  background: #f4faff;
+  color: var(--sea-navy);
+}
+
+body[data-game="perang-laut"] .btn-tool:hover:not(:disabled) {
+  background: #d8ebfc;
+  border-color: var(--sea-blue);
+}
+
+body[data-game="perang-laut"] .btn-tool:disabled {
+  border-color: rgba(13, 60, 120, 0.24);
+  background: rgba(244, 250, 255, 0.45);
+  color: rgba(13, 60, 120, 0.45);
+}
+
+body[data-game="perang-laut"] .stage-frame {
+  border-color: var(--sea-deep);
+  background: #081b2e;
+  box-shadow:
+    0 0 0 2px #4ca6e8,
+    0 12px 28px rgba(7, 30, 61, 0.28);
+}
+
+body[data-game="perang-laut"] .stage-frame:has(.stage-canvas) {
+  background: #081b2e;
+}
+
+body[data-game="perang-laut"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+body[data-game="perang-laut"] .overlay {
+  background: rgba(6, 22, 44, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="perang-laut"] .overlay-card {
+  border-color: var(--sea-deep);
+  background: #f3f9ff;
+  color: var(--sea-deep);
+  box-shadow:
+    0 0 0 2px #58b4f5,
+    0 16px 34px rgba(5, 18, 38, 0.4);
+}
+
+body[data-game="perang-laut"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--sea-navy);
+  --sign-on: #f2f9ff;
+}
+
+body[data-game="perang-laut"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #147a4d;
+  --sign-on: #f2fff8;
+}
+
+body[data-game="perang-laut"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #b82c3a;
+  --sign-on: #fff6f7;
+}
+
+body[data-game="perang-laut"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #22466e;
+  --sign-on: #f2f8ff;
+}
+
+body[data-game="perang-laut"] .overlay-title {
+  border-bottom: 3px solid var(--sea-gold);
+}
+
+body[data-game="perang-laut"] .level-select {
+  background: var(--sea-navy);
+  color: #edf6ff;
+  border: 1px solid rgba(124, 198, 255, 0.45);
+}
+
+body[data-game="perang-laut"] .level-select b {
+  color: #ffe07d;
+}
+
+body[data-game="perang-laut"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffcf4d 0%, #e09a16 100%);
+  color: #1f1100;
+  border-color: var(--sea-deep);
+}
+
+body[data-game="perang-laut"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffdd75 0%, #eda924 100%);
+}
+
+body[data-game="perang-laut"] .how-to {
+  background: rgba(246, 251, 255, 0.88);
+  padding: 16px 18px;
+  border: 2px solid rgba(13, 60, 120, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="perang-laut"] .how-to h2,
+body[data-game="perang-laut"] .how-to h3 {
+  color: var(--sea-navy);
+}
+
+body[data-game="perang-laut"] .how-to dt {
+  color: #17559c;
+  font-weight: 600;
+}
+
+body[data-game="perang-laut"] .level-map {
+  border-color: var(--sea-deep);
+  background: #f3f9ff;
+  color: var(--sea-deep);
+}
+
+body[data-game="perang-laut"] .map-head {
+  background: var(--sea-navy);
+  color: #eef6ff;
+  border-bottom: 3px solid var(--sea-gold);
+}
+
+body[data-game="perang-laut"] .level-tile {
+  background: #1a549c;
+  border-color: var(--sea-deep);
+}
+
+body[data-game="perang-laut"] .level-tile[aria-current] {
+  background: #c93242;
+  box-shadow: 0 0 0 3px #ffe07d;
+}
+
+@media (max-width: 599px) {
+  body[data-game="perang-laut"] .stage-frame {
+    box-shadow:
+      0 0 0 2px #4ca6e8,
+      0 6px 16px rgba(7, 30, 61, 0.22);
+  }
+  body[data-game="perang-laut"] .overlay {
+    padding: 6px;
+    overflow-y: auto;
+  }
+  body[data-game="perang-laut"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.2rem;
+  }
+  body[data-game="perang-laut"] .level-mission {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="perang-laut"] .level-mission strong {
+    margin-top: 5px;
+    font-size: 0.94rem;
+  }
+  body[data-game="perang-laut"] .overlay-text {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="perang-laut"] .overlay-skin {
+    min-height: 36px;
+    margin-top: 4px;
+    font-size: 0.86rem;
+  }
+  body[data-game="perang-laut"] .overlay-actions {
+    padding: 8px 12px 12px;
+  }
+  body[data-game="perang-laut"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="perang-laut"] .how-to {
+    padding: 12px 14px;
+  }
+}

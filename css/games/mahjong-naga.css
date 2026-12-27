@@ -1,0 +1,214 @@
+/* Mahjong Naga - Tema Giok Zamrud, Kayu Jati, dan Kilau Naga Emas. */
+
+body[data-game="mahjong-naga"] {
+  --jade-deep: #07261f;
+  --jade-mid: #0e4738;
+  --jade-soft: #1b6b55;
+  --gold: #dfa935;
+  --gold-bright: #ffe27a;
+  --ivory: #fdf6e6;
+  --wood-dark: #2c1a0c;
+
+  background:
+    radial-gradient(circle at 14% 12%, rgba(255, 226, 122, 0.28), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(27, 107, 85, 0.18), transparent 42%),
+    linear-gradient(180deg, #edf7f2 0%, #d8ece2 56%, #c6e1d5 100%);
+  color: var(--jade-deep);
+}
+
+body[data-game="mahjong-naga"] .play-head h1 {
+  color: var(--jade-mid);
+  text-shadow: 0 2px 0 rgba(255, 250, 232, 0.9);
+}
+
+body[data-game="mahjong-naga"] .play-head p:not(.notice) {
+  color: #264f43;
+}
+
+body[data-game="mahjong-naga"] .hud-label {
+  color: #245749;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="mahjong-naga"] .hud-value {
+  color: var(--jade-mid);
+}
+
+body[data-game="mahjong-naga"] .btn-tool {
+  border-color: var(--jade-mid);
+  background: #fffcf4;
+  color: var(--jade-mid);
+}
+
+body[data-game="mahjong-naga"] .btn-tool:hover:not(:disabled) {
+  background: #f5ead0;
+  border-color: var(--gold);
+}
+
+body[data-game="mahjong-naga"] .btn-tool:disabled {
+  border-color: rgba(14, 71, 56, 0.24);
+  background: rgba(255, 252, 244, 0.45);
+  color: rgba(14, 71, 56, 0.45);
+}
+
+body[data-game="mahjong-naga"] .stage-frame {
+  border-color: var(--jade-deep);
+  background: var(--wood-dark);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 12px 28px rgba(7, 38, 31, 0.28);
+}
+
+body[data-game="mahjong-naga"] .stage-frame:has(.stage-canvas) {
+  background: var(--wood-dark);
+}
+
+body[data-game="mahjong-naga"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+body[data-game="mahjong-naga"] .overlay {
+  background: rgba(7, 30, 24, 0.68);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="mahjong-naga"] .overlay-card {
+  border-color: var(--jade-deep);
+  background: var(--ivory);
+  color: var(--jade-deep);
+  box-shadow:
+    0 0 0 2px var(--gold-bright),
+    0 16px 34px rgba(5, 26, 20, 0.4);
+}
+
+body[data-game="mahjong-naga"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: var(--jade-mid);
+  --sign-on: #fff8e1;
+}
+
+body[data-game="mahjong-naga"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #147a4b;
+  --sign-on: #fffdf5;
+}
+
+body[data-game="mahjong-naga"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #a82838;
+  --sign-on: #fff6f7;
+}
+
+body[data-game="mahjong-naga"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #6b4319;
+  --sign-on: #fff7e6;
+}
+
+body[data-game="mahjong-naga"] .overlay-title {
+  border-bottom: 3px solid var(--gold);
+}
+
+body[data-game="mahjong-naga"] .level-select {
+  background: var(--jade-mid);
+  color: #fff6e0;
+  border: 1px solid rgba(255, 226, 122, 0.45);
+}
+
+body[data-game="mahjong-naga"] .level-select b {
+  color: var(--gold-bright);
+}
+
+body[data-game="mahjong-naga"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ffd152 0%, #db9716 100%);
+  color: #241300;
+  border-color: var(--jade-deep);
+}
+
+body[data-game="mahjong-naga"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ffe07d 0%, #eaa826 100%);
+}
+
+body[data-game="mahjong-naga"] .how-to {
+  background: rgba(255, 252, 244, 0.88);
+  padding: 16px 18px;
+  border: 2px solid rgba(14, 71, 56, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="mahjong-naga"] .how-to h2,
+body[data-game="mahjong-naga"] .how-to h3 {
+  color: var(--jade-mid);
+}
+
+body[data-game="mahjong-naga"] .how-to dt {
+  color: #7c5119;
+  font-weight: 600;
+}
+
+body[data-game="mahjong-naga"] .level-map {
+  border-color: var(--jade-deep);
+  background: var(--ivory);
+  color: var(--jade-deep);
+}
+
+body[data-game="mahjong-naga"] .map-head {
+  background: var(--jade-mid);
+  color: #fff3d1;
+  border-bottom: 3px solid var(--gold);
+}
+
+body[data-game="mahjong-naga"] .level-tile {
+  background: #17614c;
+  border-color: var(--jade-deep);
+}
+
+body[data-game="mahjong-naga"] .level-tile[aria-current] {
+  background: #c22e42;
+  box-shadow: 0 0 0 3px var(--gold-bright);
+}
+
+@media (max-width: 599px) {
+  body[data-game="mahjong-naga"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--gold),
+      0 6px 16px rgba(7, 38, 31, 0.22);
+  }
+  body[data-game="mahjong-naga"] .overlay {
+    padding: 6px;
+    overflow-y: auto;
+  }
+  body[data-game="mahjong-naga"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.2rem;
+  }
+  body[data-game="mahjong-naga"] .level-mission {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="mahjong-naga"] .level-mission strong {
+    margin-top: 5px;
+    font-size: 0.94rem;
+  }
+  body[data-game="mahjong-naga"] .overlay-text {
+    margin-top: 6px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="mahjong-naga"] .overlay-skin {
+    min-height: 36px;
+    margin-top: 4px;
+    font-size: 0.86rem;
+  }
+  body[data-game="mahjong-naga"] .overlay-actions {
+    padding: 8px 12px 12px;
+  }
+  body[data-game="mahjong-naga"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="mahjong-naga"] .how-to {
+    padding: 12px 14px;
+  }
+}

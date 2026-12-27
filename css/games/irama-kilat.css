@@ -1,0 +1,233 @@
+/* Irama Kilat: tema panggung konser neon magenta, sian, dan emas hangat. */
+
+body[data-game="irama-kilat"] {
+  --stage-night: #120926;
+  --stage-mid: #28134d;
+  --neon-pink: #ff3d9a;
+  --neon-cyan: #24e5ff;
+  --stage-gold: #ffd24c;
+  --cream-light: #fff6fb;
+
+  background:
+    radial-gradient(circle at 82% 8%, rgba(255, 61, 154, 0.26), transparent 44%),
+    radial-gradient(circle at 14% 18%, rgba(36, 229, 255, 0.22), transparent 46%),
+    linear-gradient(180deg, #fcebf5 0%, #f5daf0 56%, #ead1f2 100%);
+  color: var(--stage-night);
+}
+
+body[data-game="irama-kilat"] .play-head h1 {
+  color: var(--stage-night);
+  text-shadow: 0 2px 0 rgba(255, 246, 251, 0.9);
+}
+
+body[data-game="irama-kilat"] .play-head p:not(.notice) {
+  color: #4d2252;
+}
+
+body[data-game="irama-kilat"] .hud-label {
+  color: #8a0f52;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+body[data-game="irama-kilat"] .hud-value {
+  color: var(--stage-night);
+}
+
+body[data-game="irama-kilat"] .btn-tool {
+  border-color: var(--stage-night);
+  background: var(--cream-light);
+  color: var(--stage-night);
+}
+
+body[data-game="irama-kilat"] .btn-tool:hover:not(:disabled) {
+  background: #ffd9ee;
+  border-color: var(--neon-pink);
+}
+
+body[data-game="irama-kilat"] .btn-tool:disabled {
+  border-color: rgba(18, 9, 38, 0.24);
+  background: rgba(255, 246, 251, 0.55);
+  color: rgba(18, 9, 38, 0.45);
+}
+
+body[data-game="irama-kilat"] .stage-frame {
+  border-color: var(--stage-night);
+  background: #140928;
+  box-shadow:
+    0 0 0 2px var(--neon-pink),
+    0 12px 30px rgba(28, 9, 54, 0.34);
+}
+
+body[data-game="irama-kilat"] .stage-frame:has(.stage-canvas) {
+  background: #140928;
+}
+
+body[data-game="irama-kilat"] .stage-canvas {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+body[data-game="irama-kilat"] .overlay {
+  background: rgba(14, 7, 32, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+body[data-game="irama-kilat"] .overlay-card {
+  border-color: var(--stage-night);
+  background: #fff9fd;
+  color: var(--stage-night);
+  box-shadow:
+    0 0 0 2px var(--stage-gold),
+    0 16px 36px rgba(14, 5, 32, 0.46);
+}
+
+body[data-game="irama-kilat"] .overlay[data-kind="ready"] .overlay-card {
+  --sign: #28114d;
+  --sign-on: #ffe8f5;
+}
+
+body[data-game="irama-kilat"] .overlay[data-kind="win"] .overlay-card {
+  --sign: #117a65;
+  --sign-on: #f4fffc;
+}
+
+body[data-game="irama-kilat"] .overlay[data-kind="lose"] .overlay-card {
+  --sign: #b8224a;
+  --sign-on: #fff3f7;
+}
+
+body[data-game="irama-kilat"] .overlay[data-kind="paused"] .overlay-card {
+  --sign: #6b267a;
+  --sign-on: #fff4fc;
+}
+
+body[data-game="irama-kilat"] .overlay-title {
+  border-bottom: 3px solid var(--stage-gold);
+}
+
+body[data-game="irama-kilat"] .level-select {
+  background: #28114d;
+  color: #fff2fa;
+  border: 1px solid rgba(255, 210, 76, 0.52);
+}
+
+body[data-game="irama-kilat"] .level-select b {
+  color: var(--stage-gold);
+}
+
+body[data-game="irama-kilat"] .overlay-actions .btn-primary {
+  background: linear-gradient(180deg, #ff54a7 0%, #d41876 100%);
+  color: #ffffff;
+  border-color: var(--stage-night);
+  text-shadow: 0 1px 2px rgba(40, 0, 22, 0.4);
+}
+
+body[data-game="irama-kilat"] .overlay-actions .btn-primary:hover {
+  background: linear-gradient(180deg, #ff6fb6 0%, #e42384 100%);
+}
+
+body[data-game="irama-kilat"] .how-to {
+  background: rgba(255, 249, 253, 0.88);
+  padding: 16px 18px;
+  border: 2px solid rgba(18, 9, 38, 0.2);
+  border-radius: var(--radius-m);
+}
+
+body[data-game="irama-kilat"] .how-to h2,
+body[data-game="irama-kilat"] .how-to h3 {
+  color: var(--stage-night);
+}
+
+body[data-game="irama-kilat"] .how-to dt {
+  color: #8a0f52;
+  font-weight: 600;
+}
+
+body[data-game="irama-kilat"] .level-map {
+  border-color: var(--stage-night);
+  background: #fff9fd;
+  color: var(--stage-night);
+}
+
+body[data-game="irama-kilat"] .map-head {
+  background: #28114d;
+  color: #ffe8f5;
+  border-bottom: 3px solid var(--stage-gold);
+}
+
+body[data-game="irama-kilat"] .level-tile {
+  background: #331961;
+  border-color: var(--stage-night);
+}
+
+body[data-game="irama-kilat"] .level-tile[aria-current] {
+  background: var(--neon-pink);
+  box-shadow: 0 0 0 3px var(--stage-gold);
+}
+
+@media (max-width: 599px) {
+  body[data-game="irama-kilat"] .hud {
+    gap: 10px;
+  }
+  body[data-game="irama-kilat"] .hud-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.01em;
+  }
+  body[data-game="irama-kilat"] .hud-value {
+    font-size: 0.96rem;
+  }
+  body[data-game="irama-kilat"] .stage-frame {
+    box-shadow:
+      0 0 0 2px var(--neon-pink),
+      0 6px 16px rgba(28, 9, 54, 0.24);
+  }
+  body[data-game="irama-kilat"] .overlay {
+    padding: 8px;
+  }
+  body[data-game="irama-kilat"] .overlay-card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  body[data-game="irama-kilat"] .overlay-title {
+    padding: 8px 12px;
+    font-size: 1.2rem;
+  }
+  body[data-game="irama-kilat"] .level-mission {
+    margin: 7px 12px 0;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="irama-kilat"] .level-mission strong {
+    margin-top: 5px;
+    font-size: 0.96rem;
+  }
+  body[data-game="irama-kilat"] .overlay-text {
+    margin: 6px 12px 0;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+  body[data-game="irama-kilat"] .arena-option {
+    margin: 6px 12px 0;
+  }
+  body[data-game="irama-kilat"] .overlay-skin {
+    min-height: 36px;
+    margin: 4px 12px 0;
+    font-size: 0.88rem;
+  }
+  body[data-game="irama-kilat"] .overlay-actions {
+    padding: 8px 12px 10px;
+    gap: 8px;
+  }
+  body[data-game="irama-kilat"] .overlay-actions .btn-primary {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  body[data-game="irama-kilat"] .how-to {
+    padding: 12px 14px;
+  }
+}
