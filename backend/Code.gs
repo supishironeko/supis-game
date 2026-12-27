@@ -39,6 +39,11 @@ var HEADERS = {
  */
 var LEVELS = ['easy', 'medium', 'hard'];
 var GAMES = {
+  'hoki-neon': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'solitaire-istana': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'parkir-kilat': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'cermin-laser': { levels: 50, order: 'high', min: 0, max: 10000000 },
+  'heli-penolong': { levels: 50, order: 'high', min: 0, max: 10000000 },
   'basket-bintang': { levels: 50, order: 'high', min: 0, max: 10000000 },
   'tenis-meja': { levels: 50, order: 'high', min: 0, max: 10000000 },
   'rally-bukit': { levels: 50, order: 'high', min: 0, max: 10000000 },
@@ -100,6 +105,11 @@ var GAMES = {
  * Harga dan saldo selalu dihitung di sini, angka dari browser tidak dipakai.
  */
 var GOLD = {
+  'hoki-neon': { per: 120, max: 35 },
+  'solitaire-istana': { per: 120, max: 35 },
+  'parkir-kilat': { per: 110, max: 35 },
+  'cermin-laser': { per: 110, max: 35 },
+  'heli-penolong': { per: 130, max: 35 },
   'basket-bintang': { per: 120, max: 35 },
   'tenis-meja': { per: 120, max: 35 },
   'rally-bukit': { per: 150, max: 35 },
@@ -156,6 +166,11 @@ var GOLD = {
   'tower-stack': { per: 5, max: 60 }
 };
 var SKINS = {
+  'hoki-neon': { perak: 100, safir: 150, mahkota: 250 },
+  'solitaire-istana': { perak: 100, safir: 150, mahkota: 250 },
+  'parkir-kilat': { perak: 100, safir: 150, mahkota: 250 },
+  'cermin-laser': { perak: 100, safir: 150, mahkota: 250 },
+  'heli-penolong': { perak: 100, safir: 150, mahkota: 250 },
   'basket-bintang': { perak: 100, safir: 150, mahkota: 250 },
   'tenis-meja': { perak: 100, safir: 150, mahkota: 250 },
   'rally-bukit': { perak: 100, safir: 150, mahkota: 250 },

@@ -233,6 +233,41 @@
   --game-tint: #e0f7f6;
 }
 
+[data-game="hoki-neon"] {
+  --game: #00b8c4;
+  --game-deep: #005a66;
+  --game-on: #00262b;
+  --game-tint: #dffbfd;
+}
+
+[data-game="solitaire-istana"] {
+  --game: #b03a5b;
+  --game-deep: #5c1029;
+  --game-on: #ffffff;
+  --game-tint: #fbe8ee;
+}
+
+[data-game="parkir-kilat"] {
+  --game: #e0a100;
+  --game-deep: #6b4a00;
+  --game-on: #2b1d00;
+  --game-tint: #fff6da;
+}
+
+[data-game="cermin-laser"] {
+  --game: #d633a8;
+  --game-deep: #6e0f53;
+  --game-on: #ffffff;
+  --game-tint: #fde7f6;
+}
+
+[data-game="heli-penolong"] {
+  --game: #e2502b;
+  --game-deep: #7a1f08;
+  --game-on: #ffffff;
+  --game-tint: #fdeae4;
+}
+
 [data-game="tambang-kilau"] {
   --game: #f0a828;
   --game-deep: #8d5504;

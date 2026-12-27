@@ -33,6 +33,86 @@
      karena saldo pemain dihitung ulang dari riwayatnya. */
   Supis.games = [
     {
+      id: 'hoki-neon',
+      title: 'Hoki Neon',
+      category: 'olahraga',
+      tagline: 'Hoki meja penuh cahaya melawan 50 jagoan arena.',
+      draft: true, // rilis v15
+      levels: 50,
+      scores: [{ key: 'hoki-neon', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Pemukul Neon', price: 0, effect: '' },
+        { id: 'perak', name: 'Pemukul Lava', price: 100, effect: 'Percikan bara di tiap pukulan' },
+        { id: 'safir', name: 'Pemukul Es', price: 150, effect: 'Kristal es di jejak keping' },
+        { id: 'mahkota', name: 'Pemukul Mahkota', price: 250, effect: 'Kilat emas saat gol' },
+      ],
+    },
+    {
+      id: 'solitaire-istana',
+      title: 'Solitaire Istana',
+      category: 'strategi',
+      tagline: 'Susun kartu solitaire dan pugar istana di 50 babak.',
+      draft: true, // rilis v15
+      levels: 50,
+      scores: [{ key: 'solitaire-istana', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Kartu Batik', price: 0, effect: '' },
+        { id: 'perak', name: 'Kartu Perunggu', price: 100, effect: 'Ukiran perunggu di punggung kartu' },
+        { id: 'safir', name: 'Kartu Samudra', price: 150, effect: 'Gelombang safir saat kartu dibuka' },
+        { id: 'mahkota', name: 'Kartu Kerajaan', price: 250, effect: 'Serbuk emas saat tumpukan lengkap' },
+      ],
+    },
+    {
+      id: 'parkir-kilat',
+      title: 'Parkir Kilat',
+      category: 'puzzle',
+      tagline: 'Geser mobil yang menghalangi dan keluarkan mobilmu dari 50 parkiran.',
+      draft: true, // rilis v15
+      levels: 50,
+      scores: [{ key: 'parkir-kilat', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 110, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Mobil Kuning', price: 0, effect: '' },
+        { id: 'perak', name: 'Mobil Klasik', price: 100, effect: 'Asap kecil dari knalpot' },
+        { id: 'safir', name: 'Mobil Balap', price: 150, effect: 'Garis cahaya saat meluncur' },
+        { id: 'mahkota', name: 'Limusin Emas', price: 250, effect: 'Karpet merah menyambut di pintu' },
+      ],
+    },
+    {
+      id: 'cermin-laser',
+      title: 'Cermin Laser',
+      category: 'puzzle',
+      tagline: 'Putar cermin, belokkan laser, dan nyalakan kristal di 50 ruang.',
+      draft: true, // rilis v15
+      levels: 50,
+      scores: [{ key: 'cermin-laser', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 110, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Laser Merah', price: 0, effect: '' },
+        { id: 'perak', name: 'Laser Zamrud', price: 100, effect: 'Serbuk hijau di sepanjang sinar' },
+        { id: 'safir', name: 'Laser Safir', price: 150, effect: 'Kilat biru di titik pantul' },
+        { id: 'mahkota', name: 'Laser Pelangi', price: 250, effect: 'Sinar berganti tujuh warna' },
+      ],
+    },
+    {
+      id: 'heli-penolong',
+      title: 'Heli Penolong',
+      category: 'refleks',
+      tagline: 'Terbangkan helikopter dan selamatkan warga di 50 misi.',
+      draft: true, // rilis v15
+      levels: 50,
+      scores: [{ key: 'heli-penolong', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 130, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Heli Merah', price: 0, effect: '' },
+        { id: 'perak', name: 'Heli Rimba', price: 100, effect: 'Dedaunan beterbangan di bawah baling' },
+        { id: 'safir', name: 'Heli Malam', price: 150, effect: 'Lampu sorot biru yang menyapu' },
+        { id: 'mahkota', name: 'Heli Kerajaan', price: 250, effect: 'Pita emas mengikuti ekor' },
+      ],
+    },
+    {
       id: 'basket-bintang',
       title: 'Basket Bintang',
       category: 'olahraga',

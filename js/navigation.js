@@ -32,6 +32,11 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'hoki-neon': '<path d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v7h3.100a5 5 0 0 1 9.800 0H20V4zm0 9v7h16v-7h-3.100a5 5 0 0 1-9.800 0zm8-4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill-rule="evenodd"/>',
+    'solitaire-istana': '<path d="M4 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm4.500 5C6.500 10 5 11.300 5 13a2 2 0 0 0 3 1.700L7.500 17h2L9 14.700A2 2 0 0 0 12 13c0-1.700-1.500-3-3.500-5z" fill-rule="evenodd"/><path d="M17 5l3.500 1a2 2 0 0 1 1.400 2.400l-3 11A2 2 0 0 1 17 20.800z"/>',
+    'parkir-kilat': '<path d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm3 4v12h3v-4h2a4 4 0 0 0 0-8zm3 2.500h2a1.500 1.500 0 0 1 0 3h-2z" fill-rule="evenodd"/>',
+    'cermin-laser': '<path d="M2 4l8.500 8L2 20v-3l5.500-5L2 7z"/><path d="M12 2h3v20h-3z"/><path d="M17 11h5v2h-5zM16.500 8l4-4 1.500 1.500-4 4zM16.500 16l1.500-1.500 4 4-1.500 1.500z"/>',
+    'heli-penolong': '<path d="M4 2h15v2h-6.500v2H15a6 6 0 0 1 6 6v3H12a5 5 0 0 1-4.600-3L2 11V7h2l1.500 2H9V6h1.500V4H4zm11 6v4h4a4 4 0 0 0-4-4z" fill-rule="evenodd"/><path d="M9 18h13v2H9zM12 15h2v4h-2zM17 15h2v4h-2z"/>',
     'basket-bintang': '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 2.100V11H4.100A8 8 0 0 1 11 4.100zm2 0A8 8 0 0 1 19.900 11H13zM4.100 13H11v6.900A8 8 0 0 1 4.100 13zM13 13h6.900A8 8 0 0 1 13 19.900z" fill-rule="evenodd"/>',
     'tenis-meja': '<path d="M10 2a8 8 0 0 1 7 11.800l5 5-3 3-5-5A8 8 0 1 1 10 2z"/><circle cx="20" cy="5" r="2.500"/>',
     'rally-bukit': '<path d="M3 8h4l2-4h7l3 5h3v6h-2a3.500 3.500 0 0 0-7 0h-2a3.500 3.500 0 0 0-7 0H2z"/><circle cx="7.500" cy="16" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/><path d="M1 22l7-2 7 1.500 8-2V23H1z"/>',
