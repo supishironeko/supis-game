@@ -15,3 +15,5 @@
 [data-game="biliar-malam"] .arena #game#game .stage-canvas {
   width:min(100cqw,(100cqh - 52px)*var(--w)/var(--h)) !important;
 }
+
+[data-game="biliar-malam"] .overlay[data-kind="ready"] .overlay-card { --sign: #127a55; }

@@ -198,6 +198,41 @@
   --game-tint: #fde9e8;
 }
 
+[data-game="basket-bintang"] {
+  --game: #ff7a1f;
+  --game-deep: #8f3a00;
+  --game-on: #2b0f00;
+  --game-tint: #ffeede;
+}
+
+[data-game="tenis-meja"] {
+  --game: #1f8fd6;
+  --game-deep: #0a4570;
+  --game-on: #ffffff;
+  --game-tint: #e2f2fc;
+}
+
+[data-game="rally-bukit"] {
+  --game: #7a9a1c;
+  --game-deep: #3d4f06;
+  --game-on: #ffffff;
+  --game-tint: #f3f8e0;
+}
+
+[data-game="domino-raja"] {
+  --game: #5b4bd6;
+  --game-deep: #2a1f80;
+  --game-on: #ffffff;
+  --game-tint: #ecebfd;
+}
+
+[data-game="pancing-juara"] {
+  --game: #1ba3a3;
+  --game-deep: #085252;
+  --game-on: #ffffff;
+  --game-tint: #e0f7f6;
+}
+
 [data-game="tambang-kilau"] {
   --game: #f0a828;
   --game-deep: #8d5504;

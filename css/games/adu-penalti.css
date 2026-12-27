@@ -10,3 +10,5 @@
 @media(max-width:599px){
   [data-game="adu-penalti"] .stage-canvas {--w: 4 !important; --h: 5 !important}
 }
+
+[data-game="adu-penalti"] .overlay[data-kind="ready"] .overlay-card { --sign: #1b7f35; }

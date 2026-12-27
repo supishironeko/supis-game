@@ -1,24 +1,91 @@
-/* Toko skin, bentuknya seperti loket hadiah di arcade: etalase per game dengan papan nama berwarna,
-   dan contoh skin yang bergerak di dalam kotak kacanya. */
+/* Toko skin, bentuknya seperti loket hadiah di aula arkade: panggung berlampu untuk satu skin yang disorot,
+   lalu etalase per game dengan papan nama berwarna dan contoh skin yang bergerak.
+   Kelangkaan (data-tier: dasar, perak, safir, mahkota) dihitung js/shop-page.js dari urutan skinnya. */
 
 html { scroll-behavior: smooth; }
-.page-shop main { overflow-x: clip; } /* koin yang berhamburan tidak menambah gulir ke samping */
+.page-shop { --panel: #07303a; --night: #04212a; --soft: #c3dede; background: var(--night); }
+.page-shop main { --focus: var(--coin); overflow-x: clip; color: var(--surface); }
+/* Karpetnya diam di belakang halaman yang panjang, jadi menggulir tetap ringan. */
+.page-shop::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(6 44 53 / 0.86), rgb(4 33 42 / 0.94)), url("../assets/images/carpet.svg") center top / 640px auto, var(--carpet); }
+.page-shop .site-footer { color: var(--soft); }
+.page-shop :is(.btn, .notice, .refund) { --focus: var(--coin); }
 
-/* ---------- Judul dan saldo ---------- */
-.shop-head { --focus: var(--coin); background: var(--carpet); color: var(--surface); }
-.shop-head-row { display: grid; gap: 12px; padding-block: 18px 20px; }
-.shop-head h1 { font-size: clamp(1.7rem, 8vw, 2.8rem); }
+/* ---------- Kelangkaan ---------- */
+[data-tier] { --metal: linear-gradient(135deg, #64858b, #3d5b61); --glow: #6f959b; --gem: #a9c4c6; }
+[data-tier="perak"] { --metal: linear-gradient(135deg, #ffffff, #93a7b1 38%, #e8f0f3 58%, #71858f); --glow: #c4d5de; --gem: #dfe9ee; }
+[data-tier="safir"] { --metal: linear-gradient(135deg, #b8dcff, #2f7bff 38%, #6fc2ff 58%, #0c3fb0); --glow: #3a8bff; --gem: #7fc4ff; }
+[data-tier="mahkota"] { --metal: linear-gradient(135deg, #fff6cf, #ffb91a 32%, #fff0a8 54%, #a86400); --glow: #ffb91a; --gem: #ffcf4d; }
+.tier { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px; background: #021a21; box-shadow: inset 0 0 0 1px var(--gem); color: var(--gem); font-size: 0.78rem; font-weight: 600; line-height: 1.5; }
+.tier svg { width: 13px; height: 13px; fill: currentColor; }
+
+/* ---------- Judul, saldo, dan panggung ---------- */
+.shop-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-bottom: 14px;
+  background: radial-gradient(60% 80% at 34% 62%, #0f5b69, transparent), var(--night);
+  color: var(--surface);
+}
+/* Rel lampu di tepi panggung, sama dengan beranda. */
+.shop-head::after { content: ""; position: absolute; inset: auto 0 0; height: 14px; border-top: 3px solid var(--coin); background: radial-gradient(circle, #fff3c4 0 2.5px, rgb(255 197 49 / 0.45) 3.5px, transparent 6px) center / 22px 100% repeat-x, var(--ink); }
+.shop-head-row { position: relative; z-index: 1; display: grid; gap: 8px; padding-block: 16px 6px; }
+.shop-head h1 { font-size: clamp(1.7rem, 8vw, 2.8rem); text-shadow: 0 2px 0 #b9d6d3, 0 4px 0 var(--ink), 0 8px 18px rgb(0 0 0 / 0.55); }
 .shop-head p { max-width: 48ch; }
-.shop-head h1 + p { margin-top: 6px; line-height: 1.45; }
+.shop-head h1 + p { margin-top: 8px; line-height: 1.45; }
 
 .till { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .till-amount { display: flex; align-items: center; gap: 8px; color: var(--coin); font-family: var(--font-display); font-size: 1.7rem; line-height: 1.2; }
 .till-amount span { font-size: 0.6em; align-self: end; line-height: 1.9; }
 .till a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 4px; }
 
+.podium { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.podium-show { position: relative; isolation: isolate; display: grid; justify-items: center; min-width: 0; padding: 14px 0 40px; }
+/* Sorot lampu dari atas, dan panggung bundar di bawah layarnya. */
+.podium-show::before { content: ""; position: absolute; z-index: -2; inset: -120px 0 26px; background: linear-gradient(transparent, color-mix(in srgb, var(--glow) 34%, transparent) 45%, transparent 96%); clip-path: polygon(44% 0, 56% 0, 96% 100%, 4% 100%); }
+.podium-show::after { content: ""; position: absolute; z-index: -1; bottom: 2px; width: min(30rem, 96%); height: 74px; border: 5px solid var(--coin); border-bottom-width: 14px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 70%, transparent), transparent), #0e5663; box-shadow: 0 0 0 3px var(--ink), 0 14px 26px rgb(0 0 0 / 0.5); }
+.podium .skin-window { width: min(22rem, 78%); padding: 6px; border-radius: var(--radius-m); box-shadow: 0 0 0 3px var(--ink), 0 0 46px color-mix(in srgb, var(--glow) 60%, transparent), 0 18px 26px rgb(0 0 0 / 0.5); }
+.podium .skin-window canvas { border-radius: 9px; }
+.podium.is-new-show .skin-window { animation: podium-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.podium.is-new-show .podium-text > * { animation: text-in 0.4s var(--ease) backwards; }
+@keyframes podium-in { from { opacity: 0; transform: translateY(24px) scale(0.86) rotate(-2deg); } }
+@keyframes text-in { from { opacity: 0; transform: translateX(22px); } }
+.podium-text { display: grid; align-content: center; justify-items: start; min-width: 0; }
+.podium-text h2 { margin-top: 8px; font-family: var(--font-display); font-size: clamp(1.4rem, 6.4vw, 2.2rem); font-weight: 400; line-height: 1.1; }
+.podium-text h2:focus { outline: none; }
+.podium-game { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; }
+.podium-game .game-icon { width: 26px; height: 26px; }
+.podium .skin-effect { min-height: 1.35em; margin-top: 6px; font-size: 1rem; }
+.podium .skin-action { display: flex; flex-wrap: wrap; align-items: center; width: 100%; max-width: 27rem; margin: 0; padding-top: 12px; }
+.podium .skin-action > * { flex: 1 1 9rem; }
+.podium .skin-action > :is(.skin-ask, .saving) { flex-basis: 100%; }
+.podium-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.podium-nav button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--aqua); border-radius: 50%; background: var(--panel); color: var(--surface); cursor: pointer; }
+.podium-nav .icon { width: 20px; height: 20px; }
+.podium-nav span { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Pratinjau besar dari etalase: panggung yang sama, dipindah ke dialog supaya letak gulirnya tidak hilang. */
+.podium-box { width: min(26rem, 100vw - 20px); max-width: none; max-height: calc(100dvh - 20px); overflow: auto; padding: 0 16px 18px; border: var(--edge) solid var(--coin); border-radius: var(--radius-l); background: radial-gradient(70% 50% at 50% 30%, #0f5b69, transparent), var(--night); color: var(--surface); --focus: var(--coin); }
+.podium-box::backdrop { background: rgb(2 18 23 / 0.82); }
+.podium-box[open] { animation: podium-in 0.36s var(--ease); }
+.podium-box .podium-nav { display: none; }
+.podium-box .podium { grid-template-columns: minmax(0, 1fr); }
+.podium-close { position: absolute; top: 10px; right: 10px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--aqua); border-radius: 50%; background: var(--panel); color: var(--surface); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+
+/* ---------- Saringan ---------- */
+.shop-filter { display: flex; gap: 8px; min-width: 0; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.shop-filter::-webkit-scrollbar { display: none; }
+.shop-chip { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px; border: 2px solid rgb(127 220 210 / 0.45); border-radius: 22px; background: rgb(4 33 42 / 0.7); color: var(--surface); font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shop-chip .icon { width: 17px; height: 17px; color: var(--coin); }
+.shop-chip[aria-pressed="true"] { border-color: var(--coin); background: var(--coin); color: var(--ink); }
+.shop-chip[aria-pressed="true"] .icon { color: var(--ink); }
+.shop-gap { flex: none; width: 2px; margin-block: 8px; background: rgb(127 220 210 / 0.35); }
+@media (hover: hover) { .shop-chip[aria-pressed="false"]:hover { border-color: var(--aqua); background: var(--carpet); } }
+.no-skin { padding: 26px 18px; border: 2px dashed rgb(127 220 210 / 0.5); border-radius: var(--radius-m); text-align: center; }
+.no-skin .btn { margin-top: 12px; }
+
 /* ---------- Daftar etalase: baris ikon di HP dan tablet, daftar nama di laptop ---------- */
 .shop-rail {
-  --focus: var(--coin);
   position: sticky;
   top: 0;
   z-index: 5;
@@ -40,28 +107,42 @@ html { scroll-behavior: smooth; }
 .shop-rail a[aria-current] .game-icon { box-shadow: 0 0 0 3px var(--carpet-deep), 0 0 0 6px var(--coin); }
 
 .shop { padding-block: 0 12px; }
-.shop-floor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 18px; }
+.shop-floor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 14px; }
 .counters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .counter, .gold-guide { scroll-margin-top: calc(var(--shop-top, 0px) + 72px); }
 
 /* ---------- Etalase ---------- */
-.counter { border: var(--edge) solid var(--ink); border-bottom-width: 9px; border-radius: var(--radius-m) var(--radius-m) 4px 4px; overflow: hidden; background: var(--surface); }
-.counter-sign { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; border-bottom: var(--edge) solid var(--ink); border-radius: 11px 11px 0 0; background: var(--game); color: var(--game-on); }
-.counter-sign h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; line-height: 1.1; }
+.counter { border: var(--edge) solid var(--ink); border-bottom-width: 9px; border-radius: var(--radius-m) var(--radius-m) 6px 6px; overflow: hidden; background: linear-gradient(color-mix(in srgb, var(--game) 20%, transparent), transparent 60%), var(--panel); box-shadow: 0 0 0 2px var(--coin), 0 16px 26px rgb(0 0 0 / 0.35); }
+.counter-sign { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; border-bottom: var(--edge) solid var(--ink); border-radius: 11px 11px 0 0; background: linear-gradient(rgb(255 255 255 / 0.2), transparent 55%), var(--game); color: var(--game-on); }
+.counter-sign .game-icon { background: var(--game-on); color: var(--game); }
+.counter-sign h2 { margin-right: auto; font-family: var(--font-display); font-size: 1.2rem; font-weight: 400; line-height: 1.1; }
 
-/* Sekatnya dari celah antar kolom: warna garis terlihat di antara isi yang berlatar putih. */
-.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: var(--line); }
-.skin { display: flex; flex-direction: column; min-width: 0; padding: 10px; background: var(--surface); }
+.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; }
+.skin { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 8px; border: 3px solid transparent; border-radius: 12px; background: linear-gradient(170deg, color-mix(in srgb, var(--glow) 26%, var(--night)), var(--night) 62%) padding-box, var(--metal) border-box; }
+.skin[data-tier="dasar"] { border-width: 2px; padding: 9px; }
 
 .skin-window { position: relative; padding: 4px; border-radius: var(--radius-s); background: var(--ink); }
 .skin-window canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 5px; background: var(--game-tint); }
 .skin[data-state="used"] .skin-window { background: var(--game); box-shadow: 0 0 0 2px var(--ink); }
+.skin .tier { align-self: start; margin: 0 0 7px; }
+.skin-zoom { position: absolute; inset: 0; z-index: 1; display: grid; align-items: start; justify-items: end; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--surface); cursor: zoom-in; }
+.skin-zoom .icon { box-sizing: content-box; width: 18px; height: 18px; margin: 8px; padding: 5px; border-radius: 50%; background: rgb(2 26 33 / 0.72); }
+@media (hover: hover) {
+  .skin-window canvas { transition: transform 0.25s var(--ease); }
+  .skin-zoom:hover ~ canvas { transform: scale(1.03); }
+}
+
+/* Skin mahkota berkilau, hanya selama terlihat. */
+.skin[data-tier="mahkota"] .skin-window::after, .podium[data-tier="mahkota"] .skin-window::after { content: ""; position: absolute; inset: 4px; border-radius: 5px; background: linear-gradient(105deg, transparent 42%, rgb(255 246 207 / 0.6) 50%, transparent 58%) no-repeat; background-size: 100% 100%; clip-path: inset(0); opacity: 0; pointer-events: none; }
+:is(.skin, .podium)[data-tier="mahkota"] .skin-window.is-seen::after { animation: glint 4.2s ease-in-out infinite; }
+@keyframes glint { 0%, 55% { opacity: 0; } 62% { opacity: 1; } 74%, 100% { opacity: 0; } }
 
 /* Label harga karton, digantung di sudut etalase. */
 .price-tag {
   position: absolute;
   right: -4px;
   bottom: -13px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -71,50 +152,58 @@ html { scroll-behavior: smooth; }
   clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
   font-family: var(--font-display);
   line-height: 1.1;
+  pointer-events: none;
 }
 .price-tag b { font-weight: 400; }
 .price-tag .icon { width: 18px; height: 18px; }
 
 .skin h3 { margin-top: 19px; font-size: 1rem; line-height: 1.25; }
 .skin h3:focus { outline: none; }
-.skin-effect { margin-top: 3px; font-size: 0.9rem; line-height: 1.35; }
-.skin[data-state="poor"] .skin-effect { color: var(--ink-soft); }
+.skin-effect { margin-top: 3px; color: var(--soft); font-size: 0.9rem; line-height: 1.35; }
 .skin-action { scroll-margin-block: 130px calc(var(--tab-h) + 14px); display: grid; gap: 8px; margin-top: auto; padding-top: 12px; }
-.skin-action .btn { width: 100%; padding-inline: 8px; }
+.skin-action .btn { width: 100%; padding-inline: 8px; text-align: center; }
 .skin-action .btn-primary { margin-bottom: 4px; }
 .skin-ask { font-size: 0.9rem; font-weight: 600; line-height: 1.35; }
 
-.skin-used { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 2px solid var(--game-deep); border-radius: var(--radius-s); background: var(--game-tint); color: var(--game-deep); font-weight: 700; }
-.skin-short { display: flex; align-items: center; min-height: 26px; color: var(--ink-soft); font-size: 0.9rem; font-weight: 600; }
-.saving { height: 10px; margin-bottom: 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--ground); }
+.skin-used { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 2px solid var(--game); border-radius: var(--radius-s); background: var(--game-tint); color: var(--game-deep); font-weight: 700; }
+.skin-short { display: flex; align-items: center; min-height: 26px; color: var(--soft); font-size: 0.9rem; font-weight: 600; }
+.saving { height: 10px; margin-bottom: 8px; border: 2px solid var(--ink); border-radius: 5px; overflow: hidden; background: #1b4a55; }
 .saving i { display: block; height: 100%; background: var(--coin); }
-.skin-error { margin-top: 8px; color: var(--bad); font-size: 0.9rem; font-weight: 500; line-height: 1.35; }
+.skin-error { margin-top: 8px; color: #ffb3a8; font-size: 0.9rem; font-weight: 500; line-height: 1.35; }
 .skin-error:empty { display: none; }
 
-/* Koin berhamburan setelah membeli. */
-.burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.burst i { grid-area: 1 / 1; border-radius: 50%; background: radial-gradient(circle, var(--surface) 60%, transparent 62%); color: var(--coin); animation: burst 0.85s var(--ease) both; }
+/* ---------- Momen membeli ----------
+   Sinar berputar di belakang layar, skinnya melompat, lalu koin dan konfeti berhamburan. */
+.burst { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.burst i { grid-area: 1 / 1; border-radius: 50%; background: radial-gradient(circle, var(--surface) 60%, transparent 62%); color: var(--coin); animation: burst 1s var(--ease) both; }
+.burst b { grid-area: 1 / 1; width: 9px; height: 14px; border-radius: 2px; background: var(--c); animation: burst 1.5s var(--ease) both; }
+.burst em { position: absolute; top: 50%; left: 50%; width: 34rem; height: 34rem; margin: -17rem 0 0 -17rem; background: repeating-conic-gradient(color-mix(in srgb, var(--glow) 80%, transparent) 0 10deg, transparent 10deg 22deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); animation: burst-rays 1.9s ease-out both; }
 .burst .icon { width: 24px; height: 24px; stroke: var(--ink); stroke-width: 1.200; }
-.skin:has(.burst) { position: relative; z-index: 2; }
-.counter:has(.burst) { overflow: visible; }
+.skin:has(.burst) { z-index: 2; }
+.counter:has(.burst) { position: relative; z-index: 2; overflow: visible; }
+.is-won .skin-window { animation: won 0.75s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.is-won h3, .is-won h2 { animation: won 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.12s backwards; }
+@keyframes won { 0% { transform: scale(0.72) rotate(-5deg); } 45% { transform: scale(1.1) rotate(2deg); } 100% { transform: none; } }
 @keyframes burst {
   0% { opacity: 0; transform: scale(0.3); }
   20% { opacity: 1; }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 30px)) rotate(200deg); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 30px)) rotate(var(--r, 200deg)); }
 }
+@keyframes burst-rays { 0% { opacity: 0; transform: scale(0.2); } 25% { opacity: 0.85; } 100% { opacity: 0; transform: scale(1.15) rotate(70deg); } }
 
-.refund { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 16px; border: 2px solid var(--ink); border-radius: var(--radius-s); background: var(--coin); }
+.refund { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 16px; border: 2px solid var(--ink); border-radius: var(--radius-s); background: var(--coin); color: var(--ink); --focus: var(--ink); }
 .refund p { flex: 1 1 18rem; line-height: 1.45; }
 
 /* ---------- Cara dapat gold ---------- */
-.gold-guide h2 { font-size: 1.25rem; line-height: 1.3; }
+.gold-guide { padding: 18px 18px 8px; border-radius: var(--radius-m); background: rgb(4 33 42 / 0.82); }
+.gold-guide h2 { color: var(--coin); font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; line-height: 1.3; }
 .gold-guide > p { max-width: 60ch; margin-top: 4px; }
 .gold-guide dl { display: grid; gap: 0 2.5rem; margin-top: 10px; }
-.gold-guide dl > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0 12px; border-top: 2px solid var(--line); }
+.gold-guide dl > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0 12px; border-top: 2px solid rgb(127 220 210 / 0.2); }
 .gold-guide dt { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .gold-guide dt a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
-.gold-guide dd { font-size: 0.95rem; line-height: 1.45; }
+.gold-guide dd { color: var(--soft); font-size: 0.95rem; line-height: 1.45; }
 
 /* HP tegak: bilah atas menempel dan sudah memuat saldo. */
 @media (max-width: 699px) and (orientation: portrait) {
@@ -122,16 +211,19 @@ html { scroll-behavior: smooth; }
   .shop-rail { top: var(--shop-top); }
   .rail-balance { display: none; }
   .shop-rail ul { flex: 1; justify-content: space-between; }
+  .till-amount { display: none; } /* saldo sudah ada di bilah atas */
 }
 
 @media (min-width: 700px) {
-  .shop-head-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px; padding-block: 24px; }
+  .shop-head-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 32px; padding-block: 22px 0; }
   .till { display: grid; justify-items: end; }
-  .till-amount { font-size: 2.4rem; }
-  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .counter-sign { padding-left: 18px; }
+  .till-amount { font-size: 2.2rem; }
+  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+  .counter-sign { padding-left: 14px; }
   .counter-sign h2 { font-size: 1.4rem; }
   .gold-guide dl { grid-template-columns: 1fr 1fr; }
+  .podium { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 28px; }
+  .podium .skin-window { width: min(25rem, 84%); }
 }
 
 /* Laptop: bilah atas menempel, jadi saldo di sana selalu terlihat. */
@@ -141,12 +233,13 @@ html { scroll-behavior: smooth; }
   .shop-floor { padding-top: 0; }
   .counters { gap: 2rem; }
   .counter, .gold-guide { scroll-margin-top: calc(var(--nav-h) + 1rem); }
-  .skin { padding: 14px; }
-  .skin h3 { font-size: 1.1rem; }
+  .skin { padding: 11px; }
+  .skin[data-tier="dasar"] { padding: 12px; }
+  .skin h3 { font-size: 1.05rem; }
 
-  .shop-rail { top: calc(var(--nav-h) + 1rem); display: block; margin: 0; padding: 12px 8px; border-radius: var(--radius-m); }
+  .shop-rail { top: calc(var(--nav-h) + 1rem); display: block; margin: 0; padding: 12px 8px; border-radius: var(--radius-m); box-shadow: 0 0 0 2px var(--coin); }
   .rail-balance { display: none; }
-  .shop-rail ul { display: grid; margin: 0; max-height: calc(100dvh - var(--nav-h) - 3rem - 24px); overflow-y: auto; }
+  .shop-rail ul { display: grid; margin: 0; max-height: calc(100dvh - var(--nav-h) - 3rem - 24px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2b6b76 transparent; }
   .shop-rail a { display: flex; gap: 12px; height: auto; min-height: 46px; padding: 4px 10px; font-weight: 500; line-height: 1.25; }
   .rail-name, .rail-count { display: block; }
   .rail-count { margin-left: auto; color: var(--aqua); font-size: 0.9rem; font-variant-numeric: tabular-nums; }

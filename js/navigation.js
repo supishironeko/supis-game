@@ -32,6 +32,11 @@
 
   /* Ikon kecil tiap game, di atas ubin warna gamenya. Game tanpa ikon tetap tampil sebagai ubin polos. */
   const GAME_ICONS = {
+    'basket-bintang': '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 2.100V11H4.100A8 8 0 0 1 11 4.100zm2 0A8 8 0 0 1 19.900 11H13zM4.100 13H11v6.900A8 8 0 0 1 4.100 13zM13 13h6.900A8 8 0 0 1 13 19.900z" fill-rule="evenodd"/>',
+    'tenis-meja': '<path d="M10 2a8 8 0 0 1 7 11.800l5 5-3 3-5-5A8 8 0 1 1 10 2z"/><circle cx="20" cy="5" r="2.500"/>',
+    'rally-bukit': '<path d="M3 8h4l2-4h7l3 5h3v6h-2a3.500 3.500 0 0 0-7 0h-2a3.500 3.500 0 0 0-7 0H2z"/><circle cx="7.500" cy="16" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/><path d="M1 22l7-2 7 1.500 8-2V23H1z"/>',
+    'domino-raja': '<path d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm-.500 10.250v1.500h11v-1.500zM12 4.500a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zM9 14.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zm6 3a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z" fill-rule="evenodd"/>',
+    'pancing-juara': '<path d="M13 2h2v11a5.500 5.500 0 0 1-11 0v-3l3.500 3.500H6A3.500 3.500 0 0 0 13 13zM16 12c2-3 5-3 7-1-2 2-5 2-7-1z"/><path d="M14 0a2 2 0 1 0 .010 0z"/>',
     'irama-kilat': '<path d="M9 3l11-2v14.500a3.500 3 0 1 1-2.500-2.800V6L11.500 7.200v11.300a3.500 3 0 1 1-2.500-2.800z"/>',
     'mahjong-naga': '<path d="M6 2h13v17H6zM3 5h2v15h11v2H3zM12.500 5l-4 5.500 4 5.500 4-5.500z" fill-rule="evenodd"/>',
     'perang-laut': '<path d="M2 14h20l-3 6H5zM11 2h2v3h5v3h-5v2h6v3H5v-3h6V8H6V5h5z"/>',

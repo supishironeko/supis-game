@@ -123,9 +123,9 @@ body[data-game="layang-raja"] .level-select b {
 
 body[data-game="layang-raja"] .overlay-actions .btn-primary {
   background: linear-gradient(180deg, #ff9d3b 0%, #e05b22 100%);
-  color: #ffffff;
+  color: #2b0f00;
   border-color: var(--dusk-deep);
-  text-shadow: 0 1px 2px rgba(40, 12, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 226, 180, 0.45);
 }
 
 body[data-game="layang-raja"] .overlay-actions .btn-primary:hover {

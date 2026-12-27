@@ -33,6 +33,86 @@
      karena saldo pemain dihitung ulang dari riwayatnya. */
   Supis.games = [
     {
+      id: 'basket-bintang',
+      title: 'Basket Bintang',
+      category: 'olahraga',
+      tagline: 'Lempar basket 3D. Kejar kombo bersih di 50 lapangan.',
+      draft: true, // rilis v14
+      levels: 50,
+      scores: [{ key: 'basket-bintang', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Bola Jalanan', price: 0, effect: '' },
+        { id: 'perak', name: 'Bola Api', price: 100, effect: 'Lidah api saat kombo menyala' },
+        { id: 'safir', name: 'Bola Galaksi', price: 150, effect: 'Bintang berputar di dalam bola' },
+        { id: 'mahkota', name: 'Bola Emas', price: 250, effect: 'Kilau emas dan jejak bintang' },
+      ],
+    },
+    {
+      id: 'tenis-meja',
+      title: 'Tenis Meja',
+      category: 'olahraga',
+      tagline: 'Tenis meja 3D dengan putaran bola melawan 50 penantang.',
+      draft: true, // rilis v14
+      levels: 50,
+      scores: [{ key: 'tenis-meja', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Bet Merah', price: 0, effect: '' },
+        { id: 'perak', name: 'Bet Karbon', price: 100, effect: 'Garis cahaya saat smes' },
+        { id: 'safir', name: 'Bet Ombak', price: 150, effect: 'Riak air di titik pantul' },
+        { id: 'mahkota', name: 'Bet Juara', price: 250, effect: 'Percikan emas di tiap poin' },
+      ],
+    },
+    {
+      id: 'rally-bukit',
+      title: 'Rally Bukit',
+      category: 'refleks',
+      tagline: 'Taklukkan 50 bukit terjal tanpa terbalik dan kehabisan bensin.',
+      draft: true, // rilis v14
+      levels: 50,
+      scores: [{ key: 'rally-bukit', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 150, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Jip Hijau', price: 0, effect: '' },
+        { id: 'perak', name: 'Jip Gurun', price: 100, effect: 'Debu keemasan di belakang roda' },
+        { id: 'safir', name: 'Jip Salju', price: 150, effect: 'Serpihan salju dan lampu biru' },
+        { id: 'mahkota', name: 'Jip Kerajaan', price: 250, effect: 'Bodi emas dan panji berkibar' },
+      ],
+    },
+    {
+      id: 'domino-raja',
+      title: 'Domino Raja',
+      category: 'strategi',
+      tagline: 'Gaple lawan komputer cerdik di 50 meja, sendiri atau berpasangan.',
+      draft: true, // rilis v14
+      levels: 50,
+      scores: [{ key: 'domino-raja', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Batu Putih', price: 0, effect: '' },
+        { id: 'perak', name: 'Batu Marmer', price: 100, effect: 'Urat marmer yang berkilau' },
+        { id: 'safir', name: 'Batu Malam', price: 150, effect: 'Titik menyala seperti bintang' },
+        { id: 'mahkota', name: 'Batu Emas', price: 250, effect: 'Percikan emas saat batu jatuh' },
+      ],
+    },
+    {
+      id: 'pancing-juara',
+      title: 'Pancing Juara',
+      category: 'refleks',
+      tagline: 'Lempar kail, tarik ulur, dan lengkapi 60 ikan dari 5 perairan.',
+      draft: true, // rilis v14
+      levels: 50,
+      scores: [{ key: 'pancing-juara', label: 'Rekor', order: 'high', format: 'number' }],
+      gold: { per: 120, max: 35 },
+      skins: [
+        { id: 'dasar', name: 'Joran Bambu', price: 0, effect: '' },
+        { id: 'perak', name: 'Joran Koral', price: 100, effect: 'Gelembung dan ikan kecil mengiringi' },
+        { id: 'safir', name: 'Joran Petir', price: 150, effect: 'Senar berkilat saat menegang' },
+        { id: 'mahkota', name: 'Joran Samudra', price: 250, effect: 'Ombak emas saat ikan terangkat' },
+      ],
+    },
+    {
       id: 'irama-kilat',
       title: 'Irama Kilat',
       category: 'refleks',
@@ -235,7 +315,6 @@
       title: 'Pinball Galaksi',
       category: 'aksi',
       tagline: 'Pinball kosmik penuh lampu, multiball, dan jackpot.',
-      draft: true, // rilis v11
       scores: [{ key: 'pinball-galaksi', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 2500, max: 60 },
       skins: [
@@ -280,7 +359,6 @@
       title: 'Congklak Emas',
       category: 'strategi',
       tagline: 'Congklak tradisional lawan 50 jagoan dari seluruh Nusantara.',
-      draft: true, // rilis v12
       levels: 50,
       scores: [{ key: 'congklak-emas', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -296,7 +374,6 @@
       title: 'Layang Raja',
       category: 'olahraga',
       tagline: 'Adu layangan di langit sore. Tarik, ulur, dan putuskan benang lawan.',
-      draft: true, // rilis v12
       levels: 50,
       scores: [{ key: 'layang-raja', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 120, max: 35 },
@@ -327,7 +404,6 @@
       title: 'Petualang Gua',
       category: 'aksi',
       tagline: 'Lompat, panjat, dan rebut harta di 50 gua penuh jebakan.',
-      draft: true, // rilis v12
       levels: 50,
       scores: [{ key: 'petualang-gua', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 35 },
@@ -343,7 +419,6 @@
       title: 'Gabung Mahkota',
       category: 'puzzle',
       tagline: 'Geser dan gabungkan permata sampai jadi mahkota raja.',
-      draft: true, // rilis v12
       scores: [{ key: 'gabung-mahkota', label: 'Rekor', order: 'high', format: 'number' }],
       gold: { per: 150, max: 60 },
       skins: [

@@ -125,6 +125,9 @@
     lock: '<path d="M7 10V7.500a5 5 0 0 1 10 0V10h2v11H5V10zm2.500 0h5V7.500a2.500 2.500 0 0 0-5 0z" fill-rule="evenodd"/>',
     check: '<path d="m4 12.500 5.500 5.500L20 6.500" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>',
     fire: '<circle cx="12" cy="12" r="4"/><path d="M11 1.500h2v5h-2zM11 17.500h2v5h-2zM1.500 11h5v2h-5zM17.500 11h5v2h-5z"/>',
+    full: '<path d="M4 9.500V4h5.500M14.500 4H20v5.500M20 14.500V20h-5.500M9.500 20H4v-5.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
+    shrink: '<path d="M9.500 4v5.500H4M20 9.500h-5.500V4M14.500 20v-5.500H20M4 14.500h5.500V20" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
+    star: '<path d="M12 1.800 15.100 8.400l7.200.900-5.300 5 1.400 7.200L12 17.900l-6.400 3.600 1.400-7.200-5.300-5 7.200-.900z"/>',
     'sound-on': '<path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a8.500 8.500 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     'sound-off': '<path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="m15.500 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
@@ -276,6 +279,8 @@
     let arena = null; // battle dan layar penuh, lihat js/battle.js
     let thinker = null; // otak AI milik game, lihat shell.bot
     let counted = true; // false: battle di level yang belum terbuka, tidak memberi bintang atau gold
+    let full = false; // layar penuh solo, lihat setFull
+    let flight = null; // koin yang sedang terbang ke dompet
     let winStreak = 0; // rentetan menang di sesi solo/campaign saat ini
     const campaign = config.campaign ? Supis.campaign(game, config.campaign, toReady, () => state) : null;
     const owner = Supis.account && Supis.account.profile;
@@ -328,14 +333,53 @@
       pause();
       campaign.open();
     });
-    const toolbar = el('div', { class: 'toolbar' }, [pauseButton, restartButton, menuButton, levelButton].filter(Boolean));
+    const fullButton = Supis.bot ? null : toolButton('full', 'Layar penuh', () => setFull(!full));
+    const toolbar = el('div', { class: 'toolbar' }, [pauseButton, restartButton, menuButton, levelButton, fullButton].filter(Boolean));
 
     const stage = el('div', { class: 'stage', tabindex: '-1' });
     const overlay = el('div', { class: 'overlay' });
     const frame = el('div', { class: 'stage-frame' }, [stage, overlay]);
     const controls = el('div', { class: 'controls' });
     root.classList.add('game-shell');
-    root.append(el('div', { class: 'game-bar' }, [hud, toolbar]), frame, controls);
+    // Papan nama mesin. Hanya hiasan, judul untuk pembaca layar tetap h1 di halamannya.
+    const sign = el('div', { class: 'machine-sign', 'aria-hidden': 'true' }, [gameIcon(), el('span', {}, game.title)].filter(Boolean));
+    root.append(el('div', { class: 'game-bar' }, [sign, hud, toolbar]), frame, controls);
+
+    function gameIcon() {
+      return Supis.ui && Supis.ui.gameIcon ? Supis.ui.gameIcon(config.id) : null;
+    }
+
+    /* ---------- Layar penuh (mode Solo) ----------
+       Susunannya dari CSS (.is-full di css/games.css), jadi tetap jalan di iPhone yang tidak punya layar penuh
+       untuk halaman. Kelas has-arena menahan gulir dan kabar hadiah, sama seperti saat battle. */
+    function setFull(on, keepScreen) {
+      if (!fullButton || on === full || (on && root.closest('.arena'))) return;
+      const page = document.documentElement;
+      full = on;
+      root.classList.toggle('is-full', on);
+      page.classList.toggle('has-full', on);
+      page.classList.toggle('has-arena', on);
+      setToolButton(fullButton, on ? 'shrink' : 'full', on ? 'Layar biasa' : 'Layar penuh');
+      if (on && !document.fullscreenElement && page.requestFullscreen) {
+        try {
+          const asked = page.requestFullscreen({ navigationUI: 'hide' });
+          if (asked && asked.catch) asked.catch(() => {});
+        } catch (err) {
+          /* susunan CSS-nya sudah cukup */
+        }
+      } else if (!on && !keepScreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      window.dispatchEvent(new Event('resize')); // sebagian game mengukur ruangnya sendiri
+      if (state === 'playing') stage.focus({ preventScroll: true });
+    }
+
+    // Esc di layar penuh browser tidak sampai ke halaman, hanya mengirim kejadian ini.
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement || !full) return;
+      pause();
+      setFull(false);
+    });
 
     /* Overlay */
     function optionField(def) {
@@ -368,6 +412,69 @@
       return el('a', { class: 'overlay-skin', href: '../toko.html#' + config.id }, [el('span', {}, 'Skin: ' + skin.name), el('b', {}, 'Ganti')]);
     }
 
+    /** Papan skor di kartu akhir ronde. Angkanya menghitung naik, pembaca layar langsung mendapat nilai akhirnya. */
+    function scoreBoard({ value, best, record }) {
+      const text = Supis.formatNumber(value);
+      const count = el('b', { 'aria-hidden': 'true' }, text);
+      if (!Supis.reducedMotion && value > 0) {
+        const began = performance.now();
+        const length = Math.min(1100, 450 + value * 4);
+        const step = (now) => {
+          const part = Math.min(1, Math.max(0, (now - began) / length));
+          count.textContent = Supis.formatNumber(Math.round(value * (1 - Math.pow(1 - part, 3))));
+          if (part < 1 && count.isConnected) requestAnimationFrame(step);
+          else count.textContent = text;
+        };
+        count.textContent = '0';
+        requestAnimationFrame(step);
+      }
+      return el('p', { class: 'overlay-score' }, [el('span', {}, 'Skor'), count, el('span', { class: 'visually-hidden' }, ' ' + text)].concat(record || best === '-' ? [] : el('small', {}, 'Rekormu ' + best)));
+    }
+
+    function starRow(stars) {
+      const row = el('div', { class: 'overlay-stars', 'aria-hidden': 'true' });
+      for (let i = 0; i < 3; i++) {
+        row.insertAdjacentHTML('beforeend', icon('star').replace('class="icon"', 'class="' + (i < stars ? 'is-lit' : '') + '" style="--i:' + i + '"'));
+      }
+      return row;
+    }
+
+    /** Beberapa koin terbang dari kartu ke dompet di bilah atas. Dilewati bila salah satunya tidak terlihat. */
+    function flyGold(from) {
+      const wallet = document.querySelector('#site-nav .nav-gold');
+      if (Supis.reducedMotion || full || !wallet || !from || !from.animate) return;
+      setTimeout(() => {
+        if (!from.isConnected || full) return;
+        const start = from.getBoundingClientRect();
+        const end = wallet.querySelector('.icon').getBoundingClientRect();
+        if (!end.width || end.bottom < 0 || start.top > innerHeight || start.bottom < 0) return;
+        const layer = el('div', { class: 'gold-flight', 'aria-hidden': 'true' });
+        const x = start.left + 4;
+        const y = start.top;
+        const dx = end.left + end.width / 2 - 13 - x;
+        const dy = end.top + end.height / 2 - 13 - y;
+        for (let i = 0; i < 9; i++) {
+          const coin = el('i', { html: icon('gold') });
+          const side = (i % 2 ? 1 : -1) * (18 + (i % 4) * 16);
+          coin.style.left = x + 'px';
+          coin.style.top = y + 'px';
+          coin.animate([
+            { transform: 'scale(0.3)', opacity: 0 },
+            { transform: 'translate(' + side + 'px, ' + (-22 - (i % 3) * 14) + 'px) scale(1.1)', opacity: 1, offset: 0.28, easing: 'cubic-bezier(0.5, 0, 0.8, 0.6)' },
+            { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.75)', opacity: 1 },
+          ], { duration: 820, delay: i * 55, easing: 'ease-out', fill: 'both' });
+          layer.append(coin);
+        }
+        document.body.append(layer);
+        flight = layer;
+        setTimeout(() => wallet.classList.add('is-paid'), 760);
+        setTimeout(() => {
+          layer.remove();
+          wallet.classList.remove('is-paid');
+        }, 1500);
+      }, 520);
+    }
+
     const CONFETTI_COLORS = ['#ffcf4d', '#ff5b77', '#4ce8ff', '#62f798', '#c98bff', '#ff9a44'];
 
     /** Konfeti CSS ringan untuk merayakan kemenangan tanpa memakai loop JS. */
@@ -385,18 +492,26 @@
       return wrap;
     }
 
-    function showOverlay({ kind, title, message, badge, hype, bossWin, gold, primary, onPrimary, withOptions, withRestart, stars }) {
+    function showOverlay({ kind, title, message, badge, hype, bossWin, score, gold, primary, onPrimary, withOptions, withRestart, stars }) {
       const card = el('div', { class: 'overlay-card', 'data-boss-win': bossWin ? 'true' : false });
-      if (kind === 'win' && !Supis.reducedMotion) card.append(confettiLayer());
+      const cheer = kind === 'win' || Boolean(score && score.record);
+      if (cheer && !Supis.reducedMotion) card.append(confettiLayer());
       if (badge) card.append(el('p', { class: 'overlay-badge' }, badge));
-      card.append(el('h2', { class: 'overlay-title' }, title));
+      const crest = kind === 'ready' && gameIcon();
+      card.append(el('h2', { class: 'overlay-title' }, crest ? [crest, el('span', {}, title)] : title));
+      if (kind === 'win' && stars) card.append(starRow(stars));
       if (hype && hype.length) {
         card.append(el('div', { class: 'overlay-hype' }, hype.map((item) => el('span', { class: 'hype-chip', 'data-tone': item.tone }, item.text))));
       }
       if (campaign) card.append(campaign.panel(kind, stars));
+      if (score) card.append(scoreBoard(score));
       if (message) card.append(el('p', { class: 'overlay-text' }, message));
       if (arena && kind === 'ready') card.append(arena.picker());
-      if (gold) card.append(goldLine(gold));
+      if (kind === 'ready' && game.scores.length === 1 && Supis.scores.best(config.id) !== null) {
+        card.append(el('p', { class: 'overlay-best' }, [game.scores[0].label + ' ', el('b', {}, Supis.scores.text(config.id))]));
+      }
+      const prize = gold ? goldLine(gold) : null;
+      if (prize) card.append(prize);
       if (withOptions) card.append(...optionDefs.map(optionField));
       if (withOptions && Supis.skins && Supis.skins.list(config.id).length) card.append(skinLink());
 
@@ -419,6 +534,7 @@
       card.append(actions);
       if (arena && kind === 'ready') arena.label(main.querySelector('span'));
       overlay.replaceChildren(card);
+      if (kind === 'ready' || cheer) overlay.prepend(el('div', { class: 'overlay-rays', 'aria-hidden': 'true', 'data-record': Boolean(score && score.record) }, el('i')));
       overlay.dataset.kind = kind;
       overlay.hidden = false;
 
@@ -429,6 +545,7 @@
       guardUntil = 0;
       if (kind === 'ready' || kind === 'paused') focusPrimary();
       else holdGuard();
+      if (prize) flyGold(prize.querySelector('.gold-amount'));
     }
 
     /** Setelah game berakhir, tombol "Main lagi" baru aktif setelah pemain berhenti menekan sebentar,
@@ -458,6 +575,7 @@
       if (!samePlayer()) return;
       clearTimeout(guardTimer);
       overlay.hidden = true;
+      if (flight) flight.remove();
       setState('playing');
       playedMs = 0;
       sound.play('start');
@@ -479,9 +597,22 @@
         title: intro.title || game.title,
         message: campaign && campaign.level > 1 ? '' : intro.text || game.tagline,
         primary: 'Start',
-        onPrimary: () => (arena ? arena.go() : begin('start')),
+        onPrimary: start,
         withOptions: true,
       });
+    }
+
+    /** Tombol Start. Solo dengan centang layar penuh memakai layar penuh di atas, battle diurus arena. */
+    function start() {
+      const mode = overlay.querySelector('[name="arena-mode"]:checked');
+      if (!arena || (mode && mode.value === 'solo')) {
+        const box = overlay.querySelector('.arena-full input');
+        if (box && box.checked) setFull(true);
+        begin('start');
+        return;
+      }
+      setFull(false, Boolean(mode && mode.value === 'ai'));
+      arena.go();
     }
 
     function pause() {
@@ -592,6 +723,7 @@
         badge: isRecord ? 'Rekor baru!' : '',
         hype,
         bossWin: isBossWin,
+        score: typeof end.score === 'number' && 'score' in hudValues ? { value: end.score, best: Supis.scores.text(end.scoreKey || config.id), record: isRecord } : null,
         gold,
         stars,
         primary: won ? (campaign.last ? 'Pilih level' : 'Lanjut ke level ' + (campaign.level + 1)) : 'Main lagi',
@@ -634,8 +766,15 @@
       return handled;
     }
 
+    const isTyping = (node) => Boolean(node.closest && node.closest('textarea, select, input:not([type="radio"], [type="checkbox"]), [contenteditable]'));
+
     window.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (full && event.code === 'Escape' && !event.repeat && state !== 'playing' && !document.querySelector('dialog[open]')) {
+        setFull(false);
+        event.preventDefault();
+        return;
+      }
       if (config.pausable && (event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
         if (state === 'playing') pause();
         else if (state === 'paused') resume();
@@ -655,6 +794,7 @@
         return;
       }
       if (press(event.code, { repeat: event.repeat, virtual: false, key: event.key })) event.preventDefault();
+      else if (event.code === 'KeyF' && !event.repeat && !isTyping(event.target) && !document.querySelector('dialog[open]')) setFull(!full); // game yang memakai F didahulukan
     });
     window.addEventListener('pointerdown', () => {
       if (state === 'over' && performance.now() < guardUntil) holdGuard();
